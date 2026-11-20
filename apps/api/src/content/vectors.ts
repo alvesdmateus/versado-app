@@ -880,7 +880,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-area",
     estimatedMinutes: 4,
     prerequisites: ["math-determinant-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Aligned matrix columns flatten the plane to a line: zero area merges distinct inputs and loses information.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 20 },
