@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec } from "@versado/core";
 // @ts-ignore TS6059: this real-content test fixture intentionally lives outside web's rootDir.
 import { vectorsModules } from "../../../../../api/src/content/vectors";
-import { matrixOrder, orderLanding } from "./MatrixOrder";
+import type { PlaneScale } from "./board-kit";
+import { markerAvoid, matrixOrder, orderLanding } from "./MatrixOrder";
 import type { BoardProps, Values } from "./types";
 
 const lesson = vectorsModules.find((module) => module.id === "math-transform-order-01")!;
@@ -99,6 +100,16 @@ describe("matrixOrder", () => {
     // Both ends of the gap carry their addresses; no length tag sits between them.
     expect(revealed).not.toContain("Δ 2.24");
     expect(revealed).toContain("(-1, 4)");
+  });
+
+  it("steps the x-axis numbers aside from the marker's address tag", () => {
+    // The order board's floor: 340px wide, −7..7 across, 20px per unit.
+    const s = { x: (v: number) => 30 + (v + 7) * 20, y: (v: number) => 120 - v * 20, fromX: (px: number) => (px - 30) / 20 - 7, fromY: (py: number) => (120 - py) / 20 } as PlaneScale;
+    const avoid = markerAvoid(s, { x: 0, y: 0 });
+    // PlaneTicks drops a number when an avoided point lies within 16px of the number's centre.
+    const hides = (v: number) => avoid.some((p) => Math.hypot(s.x(p.x) - (s.x(v) + 9), s.y(p.y) - (s.y(0) + 11)) < 16);
+    expect([1, 2].map(hides)).toEqual([true, true]);
+    expect(hides(4)).toBe(false);
   });
 
   it("anchors silently with a fixed frame and an informative final motion frame", () => {

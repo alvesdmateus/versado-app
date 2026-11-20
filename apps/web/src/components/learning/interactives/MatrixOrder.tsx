@@ -79,6 +79,15 @@ function trail(s: PlaneScale, c: OrderCase, order: number, step: number, progres
   }).join(" ");
 }
 
+/**
+ * The marker and its address tag (13px right, baseline 18px down): tick labels under either step
+ * aside. A marker on the x-axis row used to show a tick number through its "(0, 0)".
+ */
+export function markerAvoid(s: PlaneScale, marker: Point): Point[] {
+  const row = s.fromY(s.y(marker.y) + 13);
+  return [marker, ...[18, 32, 46, 60].map((dx) => ({ x: s.fromX(s.x(marker.x) + dx), y: row }))];
+}
+
 function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdict, pulse, clip }: {
   s: PlaneScale; c: OrderCase; order: number; stage: BoardProps["stage"]; t: number;
   hidden: boolean; selected: boolean; missed: boolean; marker: Point;
@@ -167,7 +176,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdic
             <Tag x={s.x(midway.x) + 12} y={s.y(midway.y) + 20} color={colors[0]} anchor="start" size={12}>{order === 0 ? "S" : "R"}</Tag>
             <Tag x={s.x(final.x) - 12} y={s.y(final.y) + 20} color={colors[1]} anchor="end" size={12}>{order === 0 ? "R" : "S"}</Tag>
           </>}
-          <PlaneTicks s={s} yStep={2} avoid={[source, ...(hidden ? [] : [final, midway]), ...(selected ? [marker] : [])]} />
+          <PlaneTicks s={s} yStep={2} avoid={[source, ...(hidden ? [] : [final, midway]), ...(selected && stage === 3 ? markerAvoid(s, marker) : [])]} />
         </>
       )}
     </g>
