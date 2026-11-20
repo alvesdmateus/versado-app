@@ -52,6 +52,16 @@ function factorText(value: number) {
   return fmt(value);
 }
 
+/**
+ * Points along a 12px tag's middle line, in plane units, for `PlaneTicks` to step aside from:
+ * "2 × 0.5 = 1" under the undo arrow ran into the y-axis "−2".
+ */
+export function tagAvoid(s: PlaneScale, x: number, y: number, anchor: "start" | "middle" | "end", text: string) {
+  const width = text.length * 7;
+  const left = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2;
+  return [0, 0.25, 0.5, 0.75, 1].map((f) => ({ x: s.fromX(left + f * width), y: s.fromY(y - 4) }));
+}
+
 function WarpedGrid({ s, m }: { s: PlaneScale; m: Diagonal }) {
   return (
     <g aria-hidden>
@@ -103,6 +113,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const shownUndo = task ? undo : moving;
   const label = anchoring ? spec.stage1Anchoring.visualMetaphor : task ? spec.stage3Prediction.challengePrompt : spec.stage2Exploration.prompt;
   const bounded = (v: number) => clamp(v, -4.8, 4.8);
+  const showProducts = task && !hidden && !morphing;
+  const products = [
+    { x: s.x(undo.a), y: s.y(UNDO_OFFSET) + (formal ? 42 : 24), anchor: "middle" as const, text: `${factorText(forward.a)} × ${factorText(undo.a)} = ${fmt(shown.a)}` },
+    { x: s.x(UNDO_OFFSET) - 10, y: s.y(undo.d) + (formal ? 8 : -10), anchor: "end" as const, text: `${factorText(forward.d)} × ${factorText(undo.d)} = ${fmt(shown.d)}` },
+  ];
+  const tickAvoid = showProducts ? products.flatMap((p) => tagAvoid(s, p.x, p.y, p.anchor, p.text)) : [];
 
   return (
     <Svg width={W} height={H} label={label} anchoring={anchoring} gutter={GUTTER}>
@@ -147,7 +163,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <Tag x={s.x(forward.a)} y={s.y(0) + 26} color={blue} size={12}>{formal ? `A: ${fmt(forward.a)}` : fmt(forward.a)}</Tag>
           <Tag x={s.x(0) + 10} y={s.y(singular ? 0 : forward.d) - 12} color={blue} anchor="start" size={12}>{formal ? `A: ${fmt(forward.d)}` : fmt(singular ? 0 : forward.d)}</Tag>
           {/* On a miss the Δ tags occupy the frame's corner; the dashed frame itself stays. */}
-          {!missed && <Tag x={s.x(1) + 6} y={s.y(1) - 6} color={slate} anchor="start">{formal ? "I" : "1 × 1"}</Tag>}
+          {/* Formal "I" names the restored square from inside it; at the corner it met the "A: d" tag. */}
+          {!missed && (formal
+            ? <Tag x={s.x(0.5)} y={s.y(0.5) + 5} color={slate}>I</Tag>
+            : <Tag x={s.x(1) + 6} y={s.y(1) - 6} color={slate} anchor="start">1 × 1</Tag>)}
         </>
       )}
       {undoVisible && (
@@ -162,10 +181,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           )}
         </g>
       )}
-      {task && !hidden && !morphing && (
+      {showProducts && (
         <g data-products>
-          <Tag x={s.x(undo.a)} y={s.y(UNDO_OFFSET) + (formal ? 42 : 24)} color={emerald} size={12}>{`${factorText(forward.a)} × ${factorText(undo.a)} = ${fmt(shown.a)}`}</Tag>
-          <Tag x={s.x(UNDO_OFFSET) - 10} y={s.y(undo.d) + (formal ? 8 : -10)} color={emerald} anchor="end" size={12}>{`${factorText(forward.d)} × ${factorText(undo.d)} = ${fmt(shown.d)}`}</Tag>
+          {products.map((p) => <Tag key={p.text} x={p.x} y={p.y} color={emerald} anchor={p.anchor} size={12}>{p.text}</Tag>)}
         </g>
       )}
       {missed && (
@@ -174,7 +192,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <Tag x={s.x(1) + 10} y={s.y((1 + bounded(moving.d)) / 2) + 4} color={red} anchor="start" size={12}>{`Δd = ${signed(undo.d - (target.d ?? 1 / forward.d))}`}</Tag>
         </g>
       )}
-      {!anchoring && <PlaneTicks s={s} avoid={[{ x: forward.a, y: 0 }, { x: 0, y: forward.d }, { x: 1, y: 1 }]} />}
+      {!anchoring && <PlaneTicks s={s} avoid={[{ x: forward.a, y: 0 }, { x: 0, y: forward.d }, { x: 1, y: 1 }, ...tickAvoid]} />}
       <Rails input={task ? input : undefined} values={values} bind={{
         a: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(UNDO_OFFSET) },
         d: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(UNDO_OFFSET) },

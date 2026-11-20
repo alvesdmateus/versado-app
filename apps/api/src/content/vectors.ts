@@ -972,7 +972,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-inverse",
     estimatedMinutes: 5,
     prerequisites: ["math-singular-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A diagonal inverse uses reciprocal stretches to restore the original grid; a collapsed direction cannot be uniquely restored.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 24 },
