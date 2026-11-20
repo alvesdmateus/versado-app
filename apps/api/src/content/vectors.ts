@@ -1076,7 +1076,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-system",
     estimatedMinutes: 4,
     prerequisites: ["math-inverse-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Solving Ax = b means choosing the input arrow whose transformed landing reaches the target b.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -1138,13 +1138,13 @@ export const vectorsModules: LearningModuleInput[] = [
         },
       },
       stage4Formalization: {
-        formalExpression: "Ax⃗ = b⃗  ⇒  x⃗ = A⁻¹b⃗",
+        formalExpression: "Ax = b  ⇒  x = A⁻¹b",
         caption: "Each equation constrains the same input. Their intersection sends the shadow to the pin.",
         colorMapping: [
           { symbol: "A", matchesVisual: "Fixed transformation's grid", colorToken: "slate" },
-          { symbol: "x⃗", matchesVisual: "Input arrow's across and up steps", colorToken: "blue" },
-          { symbol: "Ax⃗", matchesVisual: "Transformed shadow", colorToken: "amber" },
-          { symbol: "b⃗", matchesVisual: "Target pin's coordinates", colorToken: "rose" },
+          { symbol: "x", matchesVisual: "Input arrow's across and up steps", colorToken: "blue" },
+          { symbol: "Ax", matchesVisual: "Transformed shadow", colorToken: "amber" },
+          { symbol: "b", matchesVisual: "Target pin's coordinates", colorToken: "rose" },
         ],
       },
       retentionHooks: {

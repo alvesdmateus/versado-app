@@ -59,7 +59,7 @@ describe("learning content", () => {
     // Vectors lessons 20–26 are published one per PR, in order; the rest stay drafts.
     expect(
       content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20 && m.status === "published").map((m) => m.id),
-    ).toEqual(["math-matrix-rotation-01", "math-transform-order-01", "math-determinant-01", "math-singular-01", "math-inverse-01"]);
+    ).toEqual(["math-matrix-rotation-01", "math-transform-order-01", "math-determinant-01", "math-singular-01", "math-inverse-01", "math-linear-system-01"]);
     for (const { track, chapters, modules } of content) {
       expect(chapters.every((c) => c.trackId === track.id)).toBe(true);
       for (const module of modules) {
@@ -121,6 +121,19 @@ describe("learning content", () => {
     for (const { modules } of content) {
       const ids = new Set(modules.map((m) => m.id));
       for (const m of modules) for (const p of m.prerequisites) expect(ids.has(p)).toBe(true);
+    }
+  });
+
+  it("writes formulas without combining marks, which Figtree draws as empty boxes", () => {
+    // e.g. "x⃗" (x + U+20D7) rendered as "x□" in the lesson player.
+    const combining = /[̀-ͯ᪰-᫿᷀-᷿⃐-⃿︠-︯]/u;
+    for (const { modules } of content) {
+      for (const m of modules) {
+        const { formalExpression, colorMapping } = m.spec.stage4Formalization;
+        for (const text of [formalExpression, ...colorMapping.map((c) => c.symbol)]) {
+          expect({ lesson: m.id, text, combining: combining.test(text) }).toEqual({ lesson: m.id, text, combining: false });
+        }
+      }
     }
   });
 
