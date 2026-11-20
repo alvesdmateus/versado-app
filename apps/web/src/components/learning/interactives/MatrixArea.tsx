@@ -222,9 +222,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           {formal && !collapse && <Tag x={s.x(0) - 12} y={s.y(0) + 32} color={slate} anchor="end">b·c = 0</Tag>}
         </g>
       )}
-      {missed && (
-        <Tag x={s.x(collapse ? u.x + v.x : correctionA / 2)} y={collapse ? s.y(u.y + v.y) + 16 : s.y(correctionBaseD) + (correctionBaseD >= 0 ? -18 : 25)} color={red} size={14}>
-          {collapse && "answer" in target ? "Au = Av" : collapse ? `${signed(verdict.delta)}°` : signed(verdict.delta)}
+      {missed && collapse && (
+        <Tag x={s.x(u.x + v.x)} y={s.y(u.y + v.y) + 16} color={red} size={14}>
+          {"answer" in target ? "Au = Av" : `${signed(verdict.delta)}°`}
+        </Tag>
+      )}
+      {/* Beside the strip, away from the up axis: above the tile it printed over the up arrow's value. */}
+      {missed && !collapse && (
+        <Tag x={s.x(correctionA) + (correctionA >= 0 ? 8 : -8)} y={s.y((correctionBaseD + correctionD) / 2) + 5} color={red} size={14} anchor={correctionA >= 0 ? "start" : "end"}>
+          {signed(verdict.delta)}
         </Tag>
       )}
 

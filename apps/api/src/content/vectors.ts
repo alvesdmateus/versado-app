@@ -778,7 +778,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-area",
     estimatedMinutes: 4,
     prerequisites: ["math-transform-order-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "For a diagonal matrix, det(A) = a·d scales area; a negative product records an orientation flip.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
