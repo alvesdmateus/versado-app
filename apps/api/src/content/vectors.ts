@@ -1177,7 +1177,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-eigenvector",
     estimatedMinutes: 4,
     prerequisites: ["math-linear-system-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Eigenvectors mark lines that a matrix preserves: their arrows stretch or flip along that line without moving sideways.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 24 },
