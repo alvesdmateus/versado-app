@@ -366,7 +366,7 @@ export const growthModules: LearningModuleInput[] = [
     interactive: "doubling-machine",
     estimatedMinutes: 4,
     prerequisites: ["math-compound-growth-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Interpret a logarithm as the number of multiplicative steps needed to reach a chosen height.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
