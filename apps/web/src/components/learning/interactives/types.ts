@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { ColorToken, ModuleSpec, ModuleStage } from "@versado/core";
+import type { Cue } from "../feedback/cues";
 
 export type Values = Record<string, number>;
 
@@ -147,4 +148,15 @@ export interface InteractiveDefinition {
   evaluate(values: Values, target: Values, tolerance: number, spec?: ModuleSpec): Verdict;
   /** Short diagnostic delta drawn on the board, e.g. "+6 tiles". */
   formatDelta(verdict: Verdict): string;
+  /**
+   * Feedback-layer opt-in (see `components/learning/feedback`): the sound a control change makes on
+   * this board, from the value before and after (null: silent). Boards without it make no control
+   * sounds; verdict and completion cues play for every board.
+   */
+  cue?(name: string, next: number, prev: Values, spec: ModuleSpec, stage: ModuleStage): Cue | null;
+  /**
+   * How long the board's reveal (e.g. a program running line by line) takes after a committed
+   * prediction, in ms. The run cue plays at commit and the verdict cue and particles at the end.
+   */
+  revealMs?(target: Values, spec: ModuleSpec): number;
 }
