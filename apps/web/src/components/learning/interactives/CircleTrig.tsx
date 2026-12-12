@@ -142,6 +142,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const gaugeY = 337;
   const gaugeW = 216;
   const gaugeH = 32;
+  const goalHeight = wallStrike(goalTheta) ?? 0;
+  // The tick's number would print over the strike's own once they meet, and the formal stage names the strike.
+  const tickLabel = labels && !formal && (hidden || strike === null || Math.abs(strike - goalHeight) >= 0.25);
   // The ribbon's length rides outside its midpoint, except where that is the π or 0 tick: then inside the rim.
   const arcTagR = Math.abs(angleDelta(theta / 2, PI)) < 0.4 || theta / 2 < 0.3 ? r - 24 : r + 18;
   const symbol = (index: number, fallback: string) => spec.stage4Formalization.colorMapping[index]?.symbol ?? fallback;
@@ -191,7 +194,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <Arrow x1={cx} y1={cy} x2={cx} y2={py} color={rose} width={5} head={10} />
         {labels && <g data-circle="projection-lengths">
           {/* With the squares drawn on the legs (mode 3), lengths ride the dashed copies of the legs, outside the squares. */}
-          <Tag x={cx + (px - cx) / 2} y={mode === 3 ? py - 8 : tagY} color={blue}>{formal && mode !== 3 ? `${symbol(mode === 2 ? 2 : 0, "cos θ")} = ${fmt(x)}` : fmt(x)}</Tag>
+          <Tag x={cx + (px - cx) / 2} y={mode === 3 ? py - 8 : actualY < -0.2 ? cy - 10 : tagY} color={blue}>{formal && mode !== 3 ? `${symbol(mode === 2 ? 2 : 0, "cos θ")} = ${fmt(x)}` : fmt(x)}</Tag>
           <Tag x={mode === 3 ? px + 8 : x < 0 ? cx + 12 : cx - 12} y={(cy + py) / 2 + 4} color={rose} anchor={mode === 3 || x < 0 ? "start" : "end"}>{formal && mode !== 3 ? `${symbol(1, "sin θ")} = ${fmt(y)}` : fmt(y)}</Tag>
         </g>}
       </g>}
@@ -231,7 +234,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>}
         {stage >= 3 && !guided && target.answer === undefined && <g data-circle="wall-goal">
           <line x1={wallX - 8} x2={wallX + 8} y1={cy - r * (wallStrike(goalTheta) ?? 0)} y2={cy - r * (wallStrike(goalTheta) ?? 0)} stroke={slate} strokeWidth={2} />
-          {labels && target.answer === undefined && <Tag x={wallX + 15} y={cy - r * (wallStrike(goalTheta) ?? 0) - 9} color={slate} anchor="start">{fmt(wallStrike(goalTheta) ?? 0)}</Tag>}
+          {tickLabel && <Tag x={wallX + (hidden || strike === null ? 15 : 46)} y={cy - r * goalHeight - 9} color={slate} anchor="start">{fmt(goalHeight)}</Tag>}
         </g>}
         {missed && <g data-circle="discrepancy">
           <line x1={wallX + 6} x2={wallX + 6} y1={target.answer !== undefined ? cy - r * clamp(choice ?? 0, -reach, reach) : wallY} y2={cy - r * (wallStrike(goalTheta) ?? 0)} {...discrepancy} />
@@ -268,7 +271,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {!lengthQuestion && <circle data-circle="bead" cx={cx + r * Math.cos(theta)} cy={cy - r * Math.sin(theta)} r={6} fill={amber} />}
       {lengthQuestion && !hidden && <circle data-circle="independent-leg" cx={px} cy={py} r={6} fill={rose} />}
-      {labels && mode > 0 && !lengthQuestion && !hidden && <Tag x={cx + 30} y={cy + (mode === 3 ? 120 : mode === 1 && actualY < -0.2 ? -40 : 52)} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>}
+      {labels && mode > 0 && !lengthQuestion && !hidden && <Tag x={cx + 30} y={cy + (mode === 3 ? 120 : actualY < -0.2 ? -40 : 52)} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>}
       {board.can("theta") && !lengthQuestion && <g data-circle="angular-input">
         <DragArea cursor="grab" onDrag={(pt) => {
           const a = Math.atan2(cy - pt.y, pt.x - cx);
