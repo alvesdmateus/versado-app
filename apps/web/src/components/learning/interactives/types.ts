@@ -68,6 +68,8 @@ export interface Verdict {
     | "wrongBase"
     /** Practice compounding run with a different split count than the one asked for. */
     | "wrongCount"
+    /** Practice placement tried before the ruler was fully warped. */
+    | "unwarped"
     | "offByOne"
     | "negativeValue"
     | "forward"

@@ -76,7 +76,7 @@ Principles for the refactor:
   "clockwise", "swap"), `matrix-order` (stretch/turn order; "reversed"), `matrix-area` (diagonal a·d signed area | collapse angle;
   "unsigned", "thin", "perpendicular"), `matrix-inverse` (rewind + undo stretches; "negate", "same", "subtract"),
   `matrix-system` (input x so Ax hits the pin; "destination"), `matrix-eigenvector` (probe angle; "sideways").
-  Chapters 3–5 boards (contracts in each content file's header; chapter 3 is published, 4–5 lessons still draft): `circle-trig` (radians | sin/cos
+  Chapters 3–5 boards (contracts in each content file's header; chapters 3–4 are published, 5 lessons still draft): `circle-trig` (radians | sin/cos
   shadows | tangent wall | identity squares), `circle-wave` (amplitude rail + spin speed), `growth-race`, `exponent-ribbon`,
   `compound-growth` (e as a ceiling), `doubling-machine` (log as step count), `log-ruler`, `calculus-slope` (secant →
   tangent | derivative trail | extrema), `calculus-area` (Riemann strips | accumulation rate).
