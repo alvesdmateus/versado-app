@@ -89,7 +89,7 @@ describe("calculusSlope", () => {
       [extrema, goal(extrema), { surfer_x: 1 }, "swapped"],
       [extrema, review(extrema), { surfer_x: -1 }, "swapped"],
       [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 0 }, "shelf"],
-      [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 1 }, "swapped"],
+      [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 1 }, "reversed"],
     ];
     for (const [s, t, v, kind] of cases) {
       const result = calculusSlope.evaluate(v, t, s.stage3Prediction.tolerance, s);
@@ -151,7 +151,7 @@ describe("calculusSlope", () => {
     expect(calculusSlope.initialValues(changed, 2, goal(changed))).toEqual({ probe_x: -0.5, zoom_magnification: 7 });
   });
 
-  it("runs setup then choice, retaining assisted presets and only one live practice variable", () => {
+  it("runs setup then choice, retaining assisted presets and one live variable except a movable pin", () => {
     for (const s of specs) {
       for (const item of s.practice!.items.filter((i) => i.fade !== "guided")) {
         const controls = calculusSlope.predictionControls(s, item.target);
@@ -162,9 +162,16 @@ describe("calculusSlope", () => {
         expect(waiting.controls.some((c) => c.choices)).toBe(false);
         const solved = calculusSlope.solve(item.target, s);
         const ready = practiceInput({ controls, onChange() {}, locked: item.presetControls }, { [setup.variableName]: solved[setup.variableName]! }, item.target, s)!;
+        expect(ready.controls.some((c) => c.choices)).toBe(true);
+        if (s === extrema && !item.presetControls?.length) {
+          // The pin is a prediction: any placement opens the choice, and the pin stays correctable.
+          const placed = practiceInput({ controls, onChange() {} }, { surfer_x: -0.5 }, item.target, s)!;
+          expect(placed.controls.some((c) => c.choices)).toBe(true);
+          expect(placed.locked ?? []).not.toContain("surfer_x");
+          continue;
+        }
         expect(ready.locked).toContain(setup.variableName);
         expect(ready.controls.filter((c) => !ready.locked?.includes(c.variableName))).toHaveLength(1);
-        expect(ready.controls.some((c) => c.choices)).toBe(true);
       }
     }
   });

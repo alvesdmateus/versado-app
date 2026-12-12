@@ -52,7 +52,7 @@ describe("learning content", () => {
     ]);
     // Chapters 3–5 publish one lesson per PR, in course order; a chapter goes live with its first lesson.
     const laterChapters = ["math-trig", "math-growth", "math-calculus"];
-    const publishedLater = ["math-trig-radians-01", "math-trig-sincos-01", "math-trig-tangent-01", "math-trig-waves-01", "math-trig-identity-01", "math-growth-race-01", "math-exponent-folding-01", "math-compound-growth-01", "math-logarithm-01", "math-log-scale-01", "math-secant-01", "math-derivative-01"];
+    const publishedLater = ["math-trig-radians-01", "math-trig-sincos-01", "math-trig-tangent-01", "math-trig-waves-01", "math-trig-identity-01", "math-growth-race-01", "math-exponent-folding-01", "math-compound-growth-01", "math-logarithm-01", "math-log-scale-01", "math-secant-01", "math-derivative-01", "math-extrema-01"];
     for (const chapterId of laterChapters) {
       const lessons = content[0]!.modules.filter((m) => m.chapterId === chapterId);
       expect(lessons).toHaveLength(5);
