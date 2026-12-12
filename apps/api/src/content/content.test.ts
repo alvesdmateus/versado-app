@@ -25,7 +25,6 @@ describe("learning content", () => {
   });
 
   it("keeps Algebra, Vectors & matrices, then Trig, Growth and Calculus in Mathematics", () => {
-    expect(content).toHaveLength(1);
     expect(content[0]!.track).toMatchObject({ id: "mathematics", title: "Mathematics", domain: "mathematics" });
     expect(content[0]!.chapters.map((c) => c.id)).toEqual([
       "math-algebra",
@@ -121,6 +120,20 @@ describe("learning content", () => {
       "math-linear-inequality-01",
       "math-difference-of-squares-01",
     ]);
+  });
+
+  it("adds Programming (software) with its published Values & names chapter in teaching order", () => {
+    const programming = content.find((c) => c.track.id === "programming")!;
+    expect(programming.track).toMatchObject({ domain: "software", status: "published" });
+    expect(programming.chapters.map((c) => [c.id, c.status])).toEqual([["py-values", "published"]]);
+    expect(programming.modules.map((m) => m.id)).toEqual([
+      "py-variable-01",
+      "py-update-01",
+      "py-copy-01",
+      "py-swap-01",
+      "py-types-01",
+    ]);
+    expect(programming.modules.every((m) => m.status === "published" && m.spec.practice)).toBe(true);
   });
 
   it("only references prerequisites that exist in the same track", () => {
