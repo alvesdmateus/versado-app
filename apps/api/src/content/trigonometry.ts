@@ -351,7 +351,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-wave",
     estimatedMinutes: 5,
     prerequisites: ["math-trig-tangent-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A spinning bead's vertical shadow traces a sine wave; amplitude sets peak height and angular frequency sets cycle spacing.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 24 },
