@@ -66,6 +66,8 @@ export interface Verdict {
     | "linearThinking"
     /** Practice race run with a different multiplier than the one asked for. */
     | "wrongBase"
+    /** Practice compounding run with a different split count than the one asked for. */
+    | "wrongCount"
     | "offByOne"
     | "negativeValue"
     | "forward"
