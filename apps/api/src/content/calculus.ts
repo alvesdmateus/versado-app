@@ -382,7 +382,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-area",
     estimatedMinutes: 5,
     prerequisites: ["math-extrema-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Sum thinner rectangles toward exact area under a curve, treating slices below the axis as negative contributions.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },

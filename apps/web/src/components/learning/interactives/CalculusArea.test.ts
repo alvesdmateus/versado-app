@@ -105,6 +105,9 @@ describe("calculusArea stages and fading", () => {
       expect(markup).toContain('stroke-dasharray="6 4"');
       expect(markup).toContain("gb-march");
     }
+    // A wall miss labels its red region with the area gap, not the wall offset (area 9 vs 4; 1.96 vs 4).
+    expect(render(integral, { values: { right_bound_b: 3, slice_count_n: 200 }, verdict: { correct: false, delta: 1 } })).toContain(">+5</text>");
+    expect(render(integral, { values: { right_bound_b: 1.4, slice_count_n: 200 }, verdict: { correct: false, delta: -0.6 } })).toContain(">−2.04</text>");
     const integralFormal = render(integral, { stage: 4 });
     expect(integralFormal).toContain('data-calculus="signed"');
     expect(integralFormal).toContain("−1 + 1 = 0");
