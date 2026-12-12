@@ -167,7 +167,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 4,
     prerequisites: ["math-trig-radians-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Cosine and sine are the signed horizontal and vertical shadows of a bead on a unit circle.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -216,7 +216,7 @@ export const trigModules: LearningModuleInput[] = [
           byKind: {
             unequal: "The ghost bars share a start; their unmatched ends show the length gap.",
             swapped: "Blue measures across; rose measures up. Follow each beam to its own shadow.",
-            sign: "Left and down have negative shadows; this target needs right and up.",
+            sign: "Left and down shadows are negative; check which way each bar points.",
           },
         },
       },
