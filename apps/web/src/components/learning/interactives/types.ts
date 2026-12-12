@@ -55,6 +55,7 @@ export interface Verdict {
     | "degrees"
     | "diameter"
     | "fullTurn"
+    | "halfTurn"
     | "unequal"
     | "swapped"
     | "sineOnly"
@@ -129,6 +130,8 @@ export interface ControlDef {
   choiceLabels?: Readonly<Record<number, string>>;
   /** Literal option text from the lesson content (a toggle's two states), aligned with `choices`. */
   optionLabels?: readonly string[];
+  /** Options per row in the choice grid (default 2, or 3 for three); one row of short numbers saves height on phones. */
+  columns?: number;
 }
 
 export interface InteractiveDefinition {

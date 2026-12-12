@@ -41,6 +41,8 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
     variableName: "answer", label: mode === 0 ? "s/r" : mode === 1 ? "x" : mode === 2 ? "tan θ" : area ? "y²" : "y",
     min: Math.min(...choices), max: Math.max(...choices), step: 0.01,
     colorToken: mode === 0 ? "amber" : mode === 1 ? "blue" : mode === 2 ? "emerald" : "rose", choices,
+    // Four short numbers fit one row, so a locked turn slider above them still leaves the board on screen.
+    ...(choices.length === 4 ? { columns: 4 } : {}),
   };
   // The player presets and locks theta; the result choice is the only movable variable.
   return target.theta === undefined ? [answer] : [angleControl(spec), answer];
@@ -59,7 +61,8 @@ function evaluate(values: Values, target: Values, tolerance: number, spec?: Modu
   const near = (n: number) => Math.abs(picked - n) <= Math.max(tolerance, 0.025);
   let kind: Verdict["kind"];
   if (mode === 0) {
-    kind = near(90) || near(180) ? "degrees" : near(TAU) ? "fullTurn" : near(2) ? "diameter" : near(3) ? "shortArc" : undefined;
+    kind = near(90) || near(180) ? "degrees" : near(TAU) ? "fullTurn" : near(2) ? "diameter" : near(3) ? "shortArc"
+      : near(PI) && truth < PI ? "halfTurn" : undefined;
   } else if (mode === 1) {
     if (answering ? target.theta !== undefined && near(Math.sin(target.theta))
       : Math.abs(angleDelta(picked, PI / 2 - truth)) <= Math.max(tolerance, 0.025)) kind = "swapped";
@@ -137,6 +140,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const gaugeY = 337;
   const gaugeW = 216;
   const gaugeH = 32;
+  // The ribbon's length rides outside its midpoint, except where that is the π or 0 tick: then inside the rim.
+  const arcTagR = Math.abs(angleDelta(theta / 2, PI)) < 0.4 || theta / 2 < 0.3 ? r - 24 : r + 18;
   const symbol = (index: number, fallback: string) => spec.stage4Formalization.colorMapping[index]?.symbol ?? fallback;
 
   return (
@@ -158,11 +163,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         }).join(" ")} fill="none" stroke={amber} strokeWidth={6} strokeLinecap="round" /> : !hidden && <g data-circle="ribbon">
           <polyline points={arc(cx, cy, r, 0, theta)} fill="none" stroke={amber} strokeWidth={6} strokeLinecap="round" />
           {Array.from({ length: Math.floor(Math.max(0, theta)) }, (_, i) => i + 1).map((a) => <line key={a} x1={cx + (r - 5) * Math.cos(a)} y1={cy - (r - 5) * Math.sin(a)} x2={cx + (r + 5) * Math.cos(a)} y2={cy - (r + 5) * Math.sin(a)} stroke={amber} strokeWidth={2} />)}
-          {labels && <Tag x={cx + (r + 18) * Math.cos(theta / 2)} y={cy - (r + 18) * Math.sin(theta / 2)} color={amber}>{`${formal ? "s = " : ""}${fmt(radius * theta)}`}</Tag>}
+          {labels && <Tag x={cx + arcTagR * Math.cos(theta / 2)} y={cy - arcTagR * Math.sin(theta / 2) + (arcTagR < r ? 5 : 0)} color={amber}>{`${formal ? "s = " : ""}${fmt(radius * theta)}`}</Tag>}
         </g>}
         {labels && <Tag x={cx + r * Math.cos(theta) / 2} y={cy - r * Math.sin(theta) / 2 - 10} color={blue}>{`${formal ? "r = " : ""}${fmt(radius)}`}</Tag>}
         {labels && !hidden && <g data-circle="endpoint-ticks">
-          <Tag x={cx - r - 14} y={cy + 5} color={amber}>π</Tag>
+          <Tag x={cx - r - 20} y={cy + 5} color={amber}>π</Tag>
           <Tag x={cx + r + 12} y={cy + 20} color={amber} size={12}>0</Tag>
           <Tag x={cx + 25} y={cy + 30} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>
         </g>}

@@ -21,7 +21,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Mode 0: fixed.radius = 1; review uses reviewRadius = 2 and reviewDistance = 6.
  * Read s = radius * theta. Hide pi/endpoint ticks until a prediction is committed.
  * evaluate reads theta; assisted practice also reads answer = theta in radius
- * lengths. Choices: pi/2, pi, 2*pi, 90. Kinds: shortArc, degrees, diameter, fullTurn.
+ * lengths. Choices: pi/2, pi, 2*pi, 90. Kinds: shortArc, degrees, diameter, fullTurn,
+ * halfTurn (picked pi for a smaller turn).
  * Mode 1: fixed.radius = 1. Blue x = cos(theta), rose y = sin(theta), amber angle.
  * evaluate reads theta; assisted answer is the horizontal projection at the top.
  * Choices: 0, 1, -1. Kinds: unequal, swapped, sign. Hide both projection lengths
@@ -61,7 +62,7 @@ export const trigChapter: LearningChapterInput = {
   subtitle: "From spinning wheels to endless waves.",
   description:
     "Wrap a circle's edge, follow a spinning bead's shadows, and unroll its motion into waves. Discover how turns, slopes and triangles fit together.",
-  status: "draft",
+  status: "published",
 };
 
 export const trigModules: LearningModuleInput[] = [
@@ -74,7 +75,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 3,
     prerequisites: ["math-point-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A radian wraps one radius length along a circle's edge; any turn measures arc length divided by radius.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 20 },
@@ -123,6 +124,7 @@ export const trigModules: LearningModuleInput[] = [
             degrees: "That count uses degrees; count the blue stick lengths along the rim.",
             diameter: "The blue stick reaches the centre; the diameter crosses the whole wheel.",
             fullTurn: "That ribbon wraps the entire rim; the marked turn covers only part of it.",
+            halfTurn: "That ribbon reaches the opposite edge; the marked turn stops sooner.",
           },
         },
       },
