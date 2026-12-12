@@ -114,7 +114,7 @@ stage_2_exploration:
   prompt: "Drag a value in. Step the pointer down the lines."
   program: ["x = 4", "x = {value}", "print(x)"]
   interactive_controls:
-    - { control_type: drag_handle, variable_name: value, label: "Value", range: 0..9, color: amber,
+    - { control_type: drag_handle, variable_name: second, label: "Line 2 value", range: 0..9, color: amber,
         visual_signaling: "The token on line 2 and in the box change together" }
     - { control_type: slider, variable_name: step, label: "Line", range: 0..3, color: slate, axis: y,
         visual_signaling: "Pointer slides to the line; that line's effect plays on the box" }
@@ -209,7 +209,7 @@ stage_2_exploration:
   prompt: "Set a. Step through and watch b."
   program: ["a = {value}", "b = a", "a = 9", "print(b)"]
   interactive_controls:
-    - { control_type: drag_handle, variable_name: value, label: "a", range: 0..8, color: amber }
+    - { control_type: drag_handle, variable_name: first, label: "Line 1 value", range: 0..8, color: amber }
     - { control_type: slider, variable_name: step, label: "Line", range: 0..4, color: slate, axis: y }
   spatial_contiguity_rules: ["The twin token flies along a dashed arc from a to b"]
 stage_3_prediction_loop:
@@ -291,8 +291,9 @@ stage_2_exploration:
   prompt: "Flip each value between number and text."
   program: ["print({a} + {b})"]
   interactive_controls:
-    - { control_type: toggle, variable_name: aText, label: "Left", states: ["Number", "Text"], color: amber }
-    - { control_type: toggle, variable_name: bText, label: "Right", states: ["Number", "Text"], color: violet }
+    - { control_type: toggle, variable_name: aText, label: "Left", states: ["Number", "Text"], color: slate }
+    - { control_type: toggle, variable_name: bText, label: "Right", states: ["Number", "Text"], color: slate }
+  # Toggles are slate: on this board colour means kind (amber number, violet text), not left or right.
   spatial_contiguity_rules: ["Quotes appear on the token itself when it becomes text"]
 stage_3_prediction_loop:
   icap_target: interactive
