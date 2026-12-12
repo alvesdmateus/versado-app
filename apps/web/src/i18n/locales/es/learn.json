@@ -9,7 +9,8 @@
   "domain": {
     "mathematics": "Matemáticas",
     "software": "Desarrollo de software",
-    "science": "Ciencia"
+    "science": "Ciencia",
+    "engineering": "Ingeniería"
   },
   "stage": {
     "anchor": "Ver",
