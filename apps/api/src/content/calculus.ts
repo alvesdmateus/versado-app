@@ -80,7 +80,7 @@ export const calculusChapter: LearningChapterInput = {
   subtitle: "Zooming in until curves become lines, and slicing shapes into infinitely thin strips.",
   description:
     "Shrink a bridge into a tangent, zoom into a curve, and find its turning points. Add thin slices into area, then connect the area's growth to the height at its moving edge.",
-  status: "draft",
+  status: "published",
 };
 
 export const calculusModules: LearningModuleInput[] = [
@@ -93,7 +93,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-slope",
     estimatedMinutes: 4,
     prerequisites: ["math-quad-shape-01", "math-slope-intercept-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Shrink a two-point average slope toward the single-point slope without dividing by a zero gap.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
