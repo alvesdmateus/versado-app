@@ -138,6 +138,11 @@
       "matrix-eigenvector": {
         "a": "A",
         "b": "B"
+      },
+      "breadboard": {
+        "a": "A",
+        "b": "B",
+        "c": "C"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar."
@@ -182,6 +187,42 @@
       "guided": "Observa",
       "assisted": "Con ayuda",
       "autonomous": "Por tu cuenta"
+    }
+  },
+  "breadboard": {
+    "board": "protoboard",
+    "tray": "Bandeja de piezas",
+    "power": "Corriente",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "help": "Las flechas mueven entre los orificios. Enter toma o suelta una pieza. R la gira, Suprimir la quita, Escape cancela.",
+    "part": {
+      "led": "LED",
+      "resistor": "Resistencia",
+      "switch": "Interruptor",
+      "button": "Pulsador",
+      "buzzer": "Zumbador",
+      "potentiometer": "Potenciómetro",
+      "wire": "Cable",
+      "supply": "Batería",
+      "mcu": "Placa de desarrollo"
+    },
+    "say": {
+      "hole": "Orificio {{hole}}",
+      "holeWith": "Orificio {{hole}}, {{part}}",
+      "picked": "{{part}} en la mano",
+      "placed": "{{part}} colocado en {{hole}}",
+      "removed": "{{part}} quitado",
+      "blocked": "No cabe ahí",
+      "wireFrom": "Cable desde {{hole}}",
+      "wirePlaced": "Cable de {{from}} a {{to}}"
+    },
+    "describe": {
+      "board": "Placa {{letter}}: {{parts}}",
+      "led": "LED, pata larga en {{anode}}, pata corta en {{cathode}}",
+      "part": "{{part}} de {{from}} a {{to}}",
+      "wire": "cable de {{from}} a {{to}}",
+      "terminal": "batería {{sign}}"
     }
   }
 }

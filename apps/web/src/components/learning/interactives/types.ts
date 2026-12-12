@@ -78,7 +78,13 @@ export interface Verdict {
     | "shelf"
     | "coarse"
     | "total"
-    | "curve_flat";
+    | "curve_flat"
+    /** Breadboard gate: picked a board whose loop never closes (a gap, or a switch left open). */
+    | "open"
+    /** Breadboard gate: picked a board whose supply is joined + to − with nothing in between. */
+    | "short"
+    /** Breadboard gate: picked a board whose LED takes too much current (no resistor). */
+    | "burnt";
 }
 
 export interface BoardProps {

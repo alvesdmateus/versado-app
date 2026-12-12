@@ -138,6 +138,11 @@
       "matrix-eigenvector": {
         "a": "A",
         "b": "B"
+      },
+      "breadboard": {
+        "a": "A",
+        "b": "B",
+        "c": "C"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar."
@@ -182,6 +187,42 @@
       "guided": "Observe",
       "assisted": "Com ajuda",
       "autonomous": "Sozinho"
+    }
+  },
+  "breadboard": {
+    "board": "protoboard",
+    "tray": "Bandeja de peças",
+    "power": "Energia",
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "help": "As setas movem entre os furos. Enter pega ou solta uma peça. R gira, Delete remove, Escape cancela.",
+    "part": {
+      "led": "LED",
+      "resistor": "Resistor",
+      "switch": "Chave",
+      "button": "Botão",
+      "buzzer": "Buzzer",
+      "potentiometer": "Potenciômetro",
+      "wire": "Fio",
+      "supply": "Bateria",
+      "mcu": "Placa de desenvolvimento"
+    },
+    "say": {
+      "hole": "Furo {{hole}}",
+      "holeWith": "Furo {{hole}}, {{part}}",
+      "picked": "{{part}} na mão",
+      "placed": "{{part}} colocado em {{hole}}",
+      "removed": "{{part}} removido",
+      "blocked": "Não cabe aí",
+      "wireFrom": "Fio a partir de {{hole}}",
+      "wirePlaced": "Fio de {{from}} até {{to}}"
+    },
+    "describe": {
+      "board": "Placa {{letter}}: {{parts}}",
+      "led": "LED, perna longa em {{anode}}, perna curta em {{cathode}}",
+      "part": "{{part}} de {{from}} a {{to}}",
+      "wire": "fio de {{from}} a {{to}}",
+      "terminal": "bateria {{sign}}"
     }
   }
 }
