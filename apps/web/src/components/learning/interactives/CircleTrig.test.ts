@@ -118,7 +118,15 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(circleTrig.evaluate({ answer: -0.8 }, { answer: 0.8 }, 0, squares).kind).toBe("sign");
     expect(circleTrig.evaluate({ answer: 0.8 }, { answer: -0.8 }, 0, squares).kind).toBe("sign");
     expect(circleTrig.evaluate({ theta: PI / 6, answer: 0.5 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("areaAsLength");
-    expect(circleTrig.evaluate({ theta: PI / 6, answer: 0.75 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("linearRemainder");
+    // 0.75 is the floor square's own area (cos²); 1 is the whole box.
+    expect(circleTrig.evaluate({ theta: PI / 6, answer: 0.75 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("swapped");
+    expect(circleTrig.evaluate({ theta: PI / 6, answer: 1 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("total");
+    // A magnitude slip outranks direction for the lower length.
+    expect(circleTrig.evaluate({ answer: 0.64 }, { answer: -0.8 }, 0, squares).kind).toBe("areaAsLength");
+    expect(circleTrig.evaluate({ answer: 0.4 }, { answer: -0.8 }, 0, squares).kind).toBe("linearRemainder");
+    for (const kind of ["swapped", "total", "sign", "areaAsLength", "linearRemainder"]) {
+      expect(squares.stage3Prediction.adaptiveFeedback.byKind?.[kind]).toBeDefined();
+    }
     for (const spec of specs) {
       for (const invalid of [{}, { theta: NaN, answer: NaN }, { theta: Infinity, answer: Infinity }] as Values[]) {
         expect(circleTrig.evaluate(invalid, spec.stage3Prediction.target, 0.02, spec).correct).toBe(false);
