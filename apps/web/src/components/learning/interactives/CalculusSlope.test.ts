@@ -182,6 +182,14 @@ describe("calculusSlope", () => {
     }
   });
 
+  it("draws the bridge as one tall panel, without the linked trace below", () => {
+    for (const stage of [1, 2, 3, 4] as const) {
+      const html = render(secant, { stage });
+      expect(html).toContain('viewBox="0 0 340 340"');
+      expect(html).not.toContain('data-slope="trace"');
+    }
+  });
+
   it("hides limiting rails and slope traces until commit, including the negative-slope review", () => {
     for (const t of [goal(secant), review(secant)]) {
       const waiting = render(secant, { target: t, values: { step_gap_h: 3, answer: t.answer! } });
@@ -237,7 +245,9 @@ describe("calculusSlope", () => {
       const t = s.practice!.items[0]!.target;
       const moving = render(s, { target: t, guide: 0.5, values: calculusSlope.solve(t, s) });
       expect(moving).toContain('data-slope="curve"');
-      expect(moving).toContain('data-slope="trace"');
+      // The bridge is one panel: its limiting rail carries the slope, so only modes 2-3 draw a trace.
+      if (s === secant) expect(moving).not.toContain('data-slope="trace"');
+      else expect(moving).toContain('data-slope="trace"');
       expect(moving).not.toContain('data-slope="hidden-pin"');
       // Axis ticks remain; value tags are withheld during the demonstration.
       expect(moving).not.toContain('stroke-width="4" stroke-linejoin="round"');

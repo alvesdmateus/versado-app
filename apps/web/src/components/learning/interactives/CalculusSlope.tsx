@@ -11,6 +11,8 @@ const W = 340;
 const H = 480;
 const LOWER = 252;
 const PANEL_H = 218;
+/** The bridge (mode 1) is one tall panel: its slope rail is the whole lesson, so no linked trace below. */
+const BRIDGE_H = 340;
 const MIN_GAP = 0.01;
 const EPS = 1e-9;
 const blue = bandColor("blue");
@@ -88,6 +90,8 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
     {
       variableName: "answer", label: mode === 2 ? "f′(x)" : "f′", min: Math.min(...choices), max: Math.max(...choices), step: 1,
       colorToken: "emerald", choices,
+      // Four short slopes sit in one row, so the bridge and its choices fit a small phone.
+      ...(mode === 1 ? { columns: 4 } : {}),
       ...(mode === 2 ? { choiceLabels: graphLabels } : mode === 3 ? { choiceLabels: {
         [-1]: "lesson.choice.calculus-slope.downhill", [1]: "lesson.choice.calculus-slope.uphill", [0]: "lesson.choice.calculus-slope.level",
       } } : {}),
@@ -153,7 +157,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const topClip = `${id}-top`;
   const lowClip = `${id}-low`;
   const lensClip = `${id}-lens`;
-  const top = usePlane({ width: W, height: PANEL_H, pad: 24, xMin: mode === 1 ? -2 : -2.2, xMax: mode === 1 ? 4 : 2.2, yMin: mode === 1 ? -1 : straight ? -6 : mode === 3 ? -3 : -1, yMax: mode === 1 ? 17 : straight ? 8 : mode === 3 ? 3 : 5 });
+  const topH = mode === 1 ? BRIDGE_H : PANEL_H;
+  const top = usePlane({ width: W, height: topH, pad: 24, xMin: mode === 1 ? -2 : -2.2, xMax: mode === 1 ? 4 : 2.2, yMin: mode === 1 ? -2 : straight ? -6 : mode === 3 ? -3 : -1, yMax: mode === 1 ? 17 : straight ? 8 : mode === 3 ? 3 : 5 });
   const low = usePlane({ width: W, height: PANEL_H - 24, pad: 24, xMin: top.xMin, xMax: top.xMax, yMin: -4, yMax: mode === 3 ? 10 : 6 });
   const f = (x: number) => mode === 3 ? x ** 3 - 3 * x : straight ? 3 * x + 1 : x * x;
   const df = (x: number) => mode === 3 ? 3 * x * x - 3 : straight ? 3 : 2 * x;
@@ -183,13 +188,21 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const limiting = lineEnds(top, settledSlope, anchor * anchor - settledSlope * anchor);
   const bridge = lineEnds(top, finiteSlope, anchor * anchor - finiteSlope * anchor);
   const pulse = changed?.tick ?? 0;
+  // Bridge readouts: the steepness sits off the chord's outer side; tiny gaps move rise and run
+  // clear of the anchor (rise right of the pin, run under the axis where the tick steps aside).
+  const ay = anchor * anchor;
+  const chord = { x1: top.x(anchor), y1: top.y(ay), x2: top.x(anchor + gap), y2: top.y((anchor + gap) ** 2) };
+  const chordLen = Math.hypot(chord.x2 - chord.x1, chord.y2 - chord.y1) || 1;
+  const normal = { x: (chord.y2 - chord.y1) / chordLen, y: -(chord.x2 - chord.x1) / chordLen };
+  const tight = chord.x2 - chord.x1 < 40;
+  const runAt = { x: anchor + gap / 2, y: 0 };
   const label = anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : formal ? spec.stage4Formalization.caption : spec.stage3Prediction.challengePrompt;
 
   return <>
     <div className="relative">
-    <Svg width={W} height={H} anchoring={anchoring} gutter={{ bottom: RAIL_GUTTER }} label={label}>
+    <Svg width={W} height={mode === 1 ? BRIDGE_H : H} anchoring={anchoring} gutter={mode === 1 ? undefined : { bottom: RAIL_GUTTER }} label={label}>
       <defs>
-        <clipPath id={topClip}><rect x={24} y={24} width={W - 48} height={PANEL_H - 48} /></clipPath>
+        <clipPath id={topClip}><rect x={24} y={24} width={W - 48} height={topH - 48} /></clipPath>
         <clipPath id={lowClip}><rect x={24} y={24} width={W - 48} height={PANEL_H - 72} /></clipPath>
         <clipPath id={lensClip}><circle cx={268} cy={78} r={49} /></clipPath>
       </defs>
@@ -226,9 +239,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         </g>}
       </g>
       {tags && mode === 1 && <>
-        <Tag x={top.x(anchor + gap / 2)} y={top.y(anchor * anchor) + 19} color={amber}>{formal ? "h" : fmt(gap)}</Tag>
-        <Tag x={Math.min(W - 12, top.x(anchor + gap) + 8)} y={top.y((anchor * anchor + (anchor + gap) ** 2) / 2) - 8} anchor={gap > 2 ? "end" : "start"} color={rose} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>
-        <Tag x={top.x(anchor - 0.65)} y={top.y(anchor * anchor - 0.65 * finiteSlope) - 12} color={slate}>{fmt(finiteSlope)}</Tag>
+        <Tag x={top.x(runAt.x)} y={Math.max(chord.y1 + 19, top.y(0) + 15)} color={amber}>{formal ? "h" : fmt(gap)}</Tag>
+        {tight
+          ? <Tag x={chord.x2 + 14} y={chord.y1 + 7} anchor="start" color={rose} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>
+          : <Tag x={Math.min(W - 12, chord.x2 + 8)} y={(chord.y1 + chord.y2) / 2 - 8} anchor={gap > 2 ? "end" : "start"} color={rose} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>}
+        <Tag x={(chord.x1 + chord.x2) / 2 + normal.x * 14} y={(chord.y1 + chord.y2) / 2 + normal.y * 14 + 4} anchor={normal.x < 0 ? "end" : "start"} color={slate}>{fmt(finiteSlope)}</Tag>
         {!hidden && <Tag x={top.x(anchor + 1)} y={top.y(anchor * anchor + 2 * anchor) - 12} color={emerald}>{formal ? "f′(x)" : fmt(2 * anchor)}</Tag>}
         {wrong && <Tag x={top.x(anchor + 0.8) + 10} y={top.y(anchor * anchor + 0.8 * 2 * anchor) + 18} color={red} anchor="start">{`Δ ${signed(verdict.delta)}`}</Tag>}
       </>}
@@ -254,9 +269,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         <circle cx={top.x(probe)} cy={top.y(0)} r={7} fill={amber} />
         <Tag x={top.x(probe)} y={top.y(0) - 15} color={amber}>{fmt(probe)}</Tag>
       </g>}
-      {!anchoring && <PlaneTicks s={top} yStep={mode === 1 ? 4 : 2} avoid={[{ x: topPoint, y: f(topPoint) }]} />}
+      {!anchoring && <PlaneTicks s={top} yStep={mode === 1 ? 4 : 2} avoid={[{ x: topPoint, y: f(topPoint) }, ...(mode === 1 ? [runAt] : [])]} />}
 
-      <g transform={`translate(0 ${LOWER})`}>
+      {mode !== 1 && <g transform={`translate(0 ${LOWER})`}>
         <PlaneGrid s={low} />
         <g clipPath={`url(#${lowClip})`}>
           {/* A completed derivative is withheld only for the graph-shape prediction. */}
@@ -280,7 +295,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         {tags && wrong && mode === 2 && candidate !== undefined && <Tag x={low.x(-1) + 10} y={low.y((slopeGraph(candidate, -1) + df(-1)) / 2)} anchor="start" color={red}>{`Δ ${signed(slopeGraph(candidate, -1) - df(-1))}`}</Tag>}
         {tags && wrong && mode === 3 && <Tag x={low.x((probe + solution.surfer_x!) / 2)} y={low.y(0) + 22} color={red}>{`Δx ${signed(probe - solution.surfer_x!)}`}</Tag>}
         {!anchoring && <PlaneTicks s={low} yStep={2} avoid={[{ x: topPoint, y: df(topPoint) }]} />}
-      </g>
+      </g>}
       {mode !== 1 && showTop && <line x1={top.x(probe)} x2={top.x(probe)} y1={PANEL_H - 24} y2={LOWER + 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.4} />}
 
       {/* A static shelf comparison makes zero-without-a-turn visible without another variable. */}
