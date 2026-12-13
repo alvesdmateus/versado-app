@@ -1,0 +1,27 @@
+/**
+ * Words for what a board holds, for screen readers: the gate's boards are pictures, so each one is
+ * described part by part ("LED, long leg in d6, short leg in d5; wire from e6 to battery −").
+ */
+import { parseHole, type Build, type HoleId } from "@/lib/circuit";
+
+type T = (key: string, vars?: Record<string, string>) => string;
+
+function holeName(h: HoleId | null, t: T): string {
+  if (!h) return "?";
+  const p = parseHole(h);
+  if (p?.area === "pin") return t("breadboard.describe.terminal", { sign: p.pin === "+" ? "+" : p.pin === "-" ? "−" : p.pin });
+  return h;
+}
+
+export function describeBuild(build: Build, t: T): string {
+  return build.parts
+    .filter((p) => p.kind !== "supply")
+    .map((p) => {
+      if (p.kind === "led") return t("breadboard.describe.led", { anode: holeName(p.pins.anode ?? null, t), cathode: holeName(p.pins.cathode ?? null, t) });
+      const ends = Object.values(p.pins);
+      const vars = { from: holeName(ends[0] ?? null, t), to: holeName(ends[ends.length - 1] ?? null, t) };
+      if (p.kind === "wire") return t("breadboard.describe.wire", vars);
+      return t("breadboard.describe.part", { ...vars, part: t(`breadboard.part.${p.kind}`) });
+    })
+    .join("; ");
+}

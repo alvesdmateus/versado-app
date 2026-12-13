@@ -85,9 +85,6 @@
     "close": "Fermer la leçon",
     "continue": "Continuer",
     "replay": "Rejouer",
-    "sound": "Effets sonores",
-    "soundOn": "Effets sonores activés",
-    "soundOff": "Effets sonores désactivés",
     "tryControls": "Bougez d'abord un réglage",
     "check": "Vérifier ma prédiction",
     "checkAgain": "Vérifier à nouveau",
@@ -142,9 +139,17 @@
       "matrix-eigenvector": {
         "a": "A",
         "b": "B"
+      },
+      "breadboard": {
+        "a": "A",
+        "b": "B",
+        "c": "C"
       }
     },
-    "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer."
+    "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
+    "sound": "Effets sonores",
+    "soundOn": "Effets sonores activés",
+    "soundOff": "Effets sonores désactivés"
   },
   "review": {
     "title": "Réviser",
@@ -186,6 +191,42 @@
       "guided": "Observez",
       "assisted": "Avec aide",
       "autonomous": "En autonomie"
+    }
+  },
+  "breadboard": {
+    "board": "plaque d’essai",
+    "tray": "Bac de composants",
+    "power": "Alimentation",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "help": "Les flèches déplacent d’un trou à l’autre. Entrée prend ou pose un composant. R le tourne, Suppr le retire, Échap annule.",
+    "part": {
+      "led": "LED",
+      "resistor": "Résistance",
+      "switch": "Interrupteur",
+      "button": "Bouton-poussoir",
+      "buzzer": "Buzzer",
+      "potentiometer": "Potentiomètre",
+      "wire": "Fil",
+      "supply": "Pile",
+      "mcu": "Carte de développement"
+    },
+    "say": {
+      "hole": "Trou {{hole}}",
+      "holeWith": "Trou {{hole}}, {{part}}",
+      "picked": "{{part}} en main",
+      "placed": "{{part}} posé en {{hole}}",
+      "removed": "{{part}} retiré",
+      "blocked": "Pas de place ici",
+      "wireFrom": "Fil depuis {{hole}}",
+      "wirePlaced": "Fil de {{from}} à {{to}}"
+    },
+    "describe": {
+      "board": "Plaque {{letter}} : {{parts}}",
+      "led": "LED, patte longue en {{anode}}, patte courte en {{cathode}}",
+      "part": "{{part}} de {{from}} à {{to}}",
+      "wire": "fil de {{from}} à {{to}}",
+      "terminal": "pile {{sign}}"
     }
   },
   "code": {

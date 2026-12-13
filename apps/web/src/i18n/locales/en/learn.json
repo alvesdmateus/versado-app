@@ -85,9 +85,6 @@
     "close": "Close lesson",
     "continue": "Continue",
     "replay": "Replay",
-    "sound": "Sound effects",
-    "soundOn": "Sound effects on",
-    "soundOff": "Sound effects off",
     "tryControls": "Move a control first",
     "check": "Check my prediction",
     "checkAgain": "Check again",
@@ -142,9 +139,17 @@
       "matrix-eigenvector": {
         "a": "A",
         "b": "B"
+      },
+      "breadboard": {
+        "a": "A",
+        "b": "B",
+        "c": "C"
       }
     },
-    "predictionLost": "Your prediction did not save. Check it once more to finish."
+    "predictionLost": "Your prediction did not save. Check it once more to finish.",
+    "sound": "Sound effects",
+    "soundOn": "Sound effects on",
+    "soundOff": "Sound effects off"
   },
   "review": {
     "title": "Review",
@@ -186,6 +191,42 @@
       "guided": "Watch",
       "assisted": "With help",
       "autonomous": "On your own"
+    }
+  },
+  "breadboard": {
+    "board": "breadboard",
+    "tray": "Parts tray",
+    "power": "Power",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "help": "Arrow keys move between holes. Enter picks up or drops a part. R turns it, Delete removes it, Escape cancels.",
+    "part": {
+      "led": "LED",
+      "resistor": "Resistor",
+      "switch": "Switch",
+      "button": "Push button",
+      "buzzer": "Buzzer",
+      "potentiometer": "Knob",
+      "wire": "Wire",
+      "supply": "Battery",
+      "mcu": "Dev board"
+    },
+    "say": {
+      "hole": "Hole {{hole}}",
+      "holeWith": "Hole {{hole}}, {{part}}",
+      "picked": "{{part}} picked up",
+      "placed": "{{part}} placed at {{hole}}",
+      "removed": "{{part}} removed",
+      "blocked": "No room there",
+      "wireFrom": "Wire from {{hole}}",
+      "wirePlaced": "Wire from {{from}} to {{to}}"
+    },
+    "describe": {
+      "board": "Board {{letter}}: {{parts}}",
+      "led": "LED, long leg in {{anode}}, short leg in {{cathode}}",
+      "part": "{{part}} from {{from}} to {{to}}",
+      "wire": "wire from {{from}} to {{to}}",
+      "terminal": "battery {{sign}}"
     }
   },
   "code": {

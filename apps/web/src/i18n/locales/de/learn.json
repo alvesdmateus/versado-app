@@ -85,9 +85,6 @@
     "close": "Lektion schließen",
     "continue": "Weiter",
     "replay": "Wiederholen",
-    "sound": "Soundeffekte",
-    "soundOn": "Soundeffekte an",
-    "soundOff": "Soundeffekte aus",
     "tryControls": "Bewege zuerst einen Regler",
     "check": "Vorhersage prüfen",
     "checkAgain": "Erneut prüfen",
@@ -142,9 +139,17 @@
       "matrix-eigenvector": {
         "a": "A",
         "b": "B"
+      },
+      "breadboard": {
+        "a": "A",
+        "b": "B",
+        "c": "C"
       }
     },
-    "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen."
+    "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
+    "sound": "Soundeffekte",
+    "soundOn": "Soundeffekte an",
+    "soundOff": "Soundeffekte aus"
   },
   "review": {
     "title": "Wiederholen",
@@ -186,6 +191,42 @@
       "guided": "Zuschauen",
       "assisted": "Mit Hilfe",
       "autonomous": "Selbstständig"
+    }
+  },
+  "breadboard": {
+    "board": "Steckbrett",
+    "tray": "Bauteilablage",
+    "power": "Strom",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "help": "Pfeiltasten wechseln das Loch. Enter nimmt ein Bauteil auf oder setzt es ab. R dreht, Entf entfernt, Esc bricht ab.",
+    "part": {
+      "led": "LED",
+      "resistor": "Widerstand",
+      "switch": "Schalter",
+      "button": "Taster",
+      "buzzer": "Summer",
+      "potentiometer": "Drehregler",
+      "wire": "Kabel",
+      "supply": "Batterie",
+      "mcu": "Entwicklungsboard"
+    },
+    "say": {
+      "hole": "Loch {{hole}}",
+      "holeWith": "Loch {{hole}}, {{part}}",
+      "picked": "{{part}} aufgenommen",
+      "placed": "{{part}} in {{hole}} gesteckt",
+      "removed": "{{part}} entfernt",
+      "blocked": "Dort ist kein Platz",
+      "wireFrom": "Kabel ab {{hole}}",
+      "wirePlaced": "Kabel von {{from}} nach {{to}}"
+    },
+    "describe": {
+      "board": "Brett {{letter}}: {{parts}}",
+      "led": "LED, langes Bein in {{anode}}, kurzes Bein in {{cathode}}",
+      "part": "{{part}} von {{from}} nach {{to}}",
+      "wire": "Kabel von {{from}} nach {{to}}",
+      "terminal": "Batterie {{sign}}"
     }
   },
   "code": {
