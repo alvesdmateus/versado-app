@@ -85,6 +85,9 @@
     "close": "Close lesson",
     "continue": "Continue",
     "replay": "Replay",
+    "sound": "Sound effects",
+    "soundOn": "Sound effects on",
+    "soundOff": "Sound effects off",
     "tryControls": "Move a control first",
     "check": "Check my prediction",
     "checkAgain": "Check again",
@@ -168,7 +171,7 @@
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
     "error": "We couldn't load the tracks. Your flashcards are still available.",
-    "more": "Software development and science tracks are in the works.",
+    "more": "More tracks, starting with science, are in the works.",
     "flashcards": {
       "title": "Flashcards",
       "body": "Make and study your own decks."
@@ -183,6 +186,32 @@
       "guided": "Watch",
       "assisted": "With help",
       "autonomous": "On your own"
+    }
+  },
+  "code": {
+    "output": "output",
+    "error": "Error",
+    "goal": "should print {{value}}",
+    "goalError": "should stop with an error",
+    "youPicked": "you picked {{value}}",
+    "printed": "Printed",
+    "line1Value": "Line 1 value",
+    "line2Value": "Line 2 value",
+    "line3Value": "Line 3 value",
+    "amount": "Amount",
+    "lineOrder": "Line order",
+    "leftValue": "Left value",
+    "rightValue": "Right value",
+    "number": "Number",
+    "text": "Text",
+    "aria": {
+      "predict": "A program of {{lines}} lines; the boxes are hidden until it runs",
+      "printed": "The program printed {{value}}",
+      "step": "The pointer has run {{step}} of {{lines}} lines",
+      "anchor": "Values drop into named boxes",
+      "kinds": "The two values meet: the result is {{result}}",
+      "kindsPredict": "Two values about to meet; the result is hidden",
+      "kindsAnchor": "Numbers merge, text tiles join, a number and a tile bounce apart"
     }
   }
 }

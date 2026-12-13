@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { ColorToken, ModuleSpec, ModuleStage } from "@versado/core";
+import type { Cue } from "../feedback/cues";
 
 export type Values = Record<string, number>;
 
@@ -55,6 +56,7 @@ export interface Verdict {
     | "degrees"
     | "diameter"
     | "fullTurn"
+    | "halfTurn"
     | "unequal"
     | "swapped"
     | "sineOnly"
@@ -63,6 +65,12 @@ export interface Verdict {
     | "amplitude"
     | "frequency"
     | "linearThinking"
+    /** Practice race run with a different multiplier than the one asked for. */
+    | "wrongBase"
+    /** Practice compounding run with a different split count than the one asked for. */
+    | "wrongCount"
+    /** Practice placement tried before the ruler was fully warped. */
+    | "unwarped"
     | "offByOne"
     | "negativeValue"
     | "forward"
@@ -78,7 +86,23 @@ export interface Verdict {
     | "shelf"
     | "coarse"
     | "total"
-    | "curve_flat";
+    | "curve_flat"
+    // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
+    | "first"
+    | "added"
+    | "both"
+    | "once"
+    | "unchanged"
+    | "equation"
+    | "linked"
+    | "swapped"
+    | "backwards"
+    | "lost"
+    | "numeric"
+    | "joins"
+    | "error"
+    | "converts"
+    | "text";
 }
 
 export interface BoardProps {
@@ -129,6 +153,8 @@ export interface ControlDef {
   choiceLabels?: Readonly<Record<number, string>>;
   /** Literal option text from the lesson content (a toggle's two states), aligned with `choices`. */
   optionLabels?: readonly string[];
+  /** Options per row in the choice grid (default 2, or 3 for three); one row of short numbers saves height on phones. */
+  columns?: number;
 }
 
 export interface InteractiveDefinition {
@@ -147,4 +173,15 @@ export interface InteractiveDefinition {
   evaluate(values: Values, target: Values, tolerance: number, spec?: ModuleSpec): Verdict;
   /** Short diagnostic delta drawn on the board, e.g. "+6 tiles". */
   formatDelta(verdict: Verdict): string;
+  /**
+   * Feedback-layer opt-in (see `components/learning/feedback`): the sound a control change makes on
+   * this board, from the value before and after (null: silent). Boards without it make no control
+   * sounds; verdict and completion cues play for every board.
+   */
+  cue?(name: string, next: number, prev: Values, spec: ModuleSpec, stage: ModuleStage): Cue | null;
+  /**
+   * How long the board's reveal (e.g. a program running line by line) takes after a committed
+   * prediction, in ms. The run cue plays at commit and the verdict cue and particles at the end.
+   */
+  revealMs?(target: Values, spec: ModuleSpec): number;
 }

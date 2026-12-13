@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { learningApi, type DueReview } from "@/lib/learning-api";
@@ -8,6 +8,7 @@ import { getInteractive, type Values, type Verdict } from "@/components/learning
 import { ControlStack, splitControls, unanswered } from "@/components/learning/controls";
 import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
+import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 const MAX_ATTEMPTS = 3;
 
@@ -96,6 +97,11 @@ function ReviewCheck({ review, onDone }: { review: DueReview; onDone: () => void
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  useLessonFeedback();
+  const boardRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const revealTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(revealTimer.current), []);
 
   if (!def) return null;
   const Board = def.Board;
@@ -106,6 +112,18 @@ function ReviewCheck({ review, onDone }: { review: DueReview; onDone: () => void
     setVerdict(v);
     setAttempts((a) => a + 1);
     setTouched(false);
+    const reveal = def.revealMs?.(target, spec) ?? 0;
+    if (reveal > 0) cue("run");
+    clearTimeout(revealTimer.current);
+    revealTimer.current = setTimeout(() => {
+      cue(v.correct ? "correct" : "miss");
+      if (v.correct)
+        burstFrom(
+          boardRef.current?.querySelector("[data-burst]") ??
+            controlsRef.current?.querySelector('[role="radio"][aria-checked="true"]') ??
+            boardRef.current
+        );
+    }, reveal);
   };
 
   const next = async () => {
@@ -129,6 +147,9 @@ function ReviewCheck({ review, onDone }: { review: DueReview; onDone: () => void
   };
 
   const onControl = (name: string, v: number) => {
+    const sound = def.cue?.(name, v, values, spec, 3);
+    if (sound) cue(sound);
+    clearTimeout(revealTimer.current);
     setValues((p) => ({ ...p, [name]: v }));
     setVerdict(null);
     setTouched(true);
@@ -145,6 +166,7 @@ function ReviewCheck({ review, onDone }: { review: DueReview; onDone: () => void
 
   return (
     <section className="flex flex-col gap-3">
+      <ParticleLayer />
       <h2
         className="min-h-[3.5rem] text-[22px] font-bold leading-snug tracking-tight text-balance"
         aria-live="polite"
@@ -153,6 +175,7 @@ function ReviewCheck({ review, onDone }: { review: DueReview; onDone: () => void
         {prompt}
       </h2>
       <BoardPanel>
+        <div ref={boardRef}>
         <Board
           spec={spec}
           stage={3}
@@ -163,8 +186,11 @@ function ReviewCheck({ review, onDone }: { review: DueReview; onDone: () => void
           changed={changed}
           input={!finished ? { controls: reviewControls, onChange: onControl } : undefined}
         />
+        </div>
       </BoardPanel>
-      {!finished && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
+      <div ref={controlsRef}>
+        {!finished && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
+      </div>
       <div className="mt-2">
         {finished ? (
           <>

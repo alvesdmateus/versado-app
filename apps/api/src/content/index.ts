@@ -11,6 +11,7 @@ import { vectorsChapter, vectorsModules } from "./vectors";
 import { trigChapter, trigModules } from "./trigonometry";
 import { growthChapter, growthModules } from "./growth";
 import { calculusChapter, calculusModules } from "./calculus";
+import { programmingTrack, valuesChapter, valuesModules } from "./programming";
 import {
   buildsChapter,
   buildsModules,
@@ -37,6 +38,10 @@ const SOURCES = [
       { chapter: growthChapter, modules: growthModules },
       { chapter: calculusChapter, modules: calculusModules },
     ],
+  },
+  {
+    track: programmingTrack,
+    chapters: [{ chapter: valuesChapter, modules: valuesModules }],
   },
   {
     track: electronicsTrack,

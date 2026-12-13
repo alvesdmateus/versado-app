@@ -82,7 +82,8 @@ describe("compoundGrowth", () => {
   it("requires the requested practice count, but ignores exploration leftovers in the million-step prediction", () => {
     const task = { split_count_n: 1000, height_y: 2.717 };
     const solved = compoundGrowth.solve(task, spec);
-    expect(compoundGrowth.evaluate({ ...solved, split_count_n: 999 }, task, 0.005, spec).correct).toBe(false);
+    expect(compoundGrowth.evaluate({ ...solved, split_count_n: 999 }, task, 0.005, spec)).toMatchObject({ correct: false, kind: "wrongCount" });
+    expect(spec.stage3Prediction.adaptiveFeedback.byKind?.wrongCount).toBeDefined();
     expect(compoundGrowth.evaluate({ height_y: 2.717 }, task, 0.005, spec).correct).toBe(false);
     expect(compoundGrowth.evaluate({ split_count_n: 1, height_y: 2.718 }, target, 0.005, spec).correct).toBe(true);
   });
@@ -242,7 +243,7 @@ describe("compoundGrowth", () => {
           expect(ticks).toBeCloseTo(Math.round(ticks), 8);
         }
         for (const key of Object.keys(realSpec.stage3Prediction.adaptiveFeedback.byKind!)) {
-          expect(["unbounded", "singleJump"]).toContain(key);
+          expect(["unbounded", "singleJump", "wrongCount"]).toContain(key);
         }
       }
     }

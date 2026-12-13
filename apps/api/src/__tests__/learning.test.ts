@@ -56,7 +56,9 @@ describe("learning routes", () => {
     expect(res.status).toBe(200);
     const { track, chapters, modules } = await res.json();
     expect(track.chapterCount).toBe(math!.chapters.filter((c) => c.status === "published").length);
-    expect(chapters.map((c: { id: string }) => c.id)).toEqual(["math-algebra", "math-vectors"]);
+    expect(chapters.map((c: { id: string }) => c.id)).toEqual(
+      math!.chapters.filter((c) => c.status === "published").map((c) => c.id),
+    );
     expect(chapters[0]).toMatchObject({ id: "math-algebra", completedCount: 0 });
     expect(chapters.flatMap((c: { modules: unknown[] }) => c.modules)).toEqual(modules);
     expect(chapters.reduce((n: number, c: { moduleCount: number }) => n + c.moduleCount, 0)).toBe(modules.length);

@@ -75,6 +75,14 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 90 }, target, 0.02, radians).kind).toBe("degrees");
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 2 * PI }, target, 0.02, radians).kind).toBe("fullTurn");
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 2 }, target, 0.02, radians).kind).toBe("diameter");
+    // pi for a quarter turn names the half turn, not the stage 3 "opposite edge" gap.
+    expect(circleTrig.evaluate({ theta: PI / 2, answer: PI }, target, 0.02, radians).kind).toBe("halfTurn");
+    expect(radians.stage3Prediction.adaptiveFeedback.byKind?.halfTurn).toBeDefined();
+  });
+
+  it("puts four short numeric choices in one row so the assisted quarter turn fits a phone", () => {
+    expect(circleTrig.predictionControls(radians, { theta: PI / 2, answer: PI / 2 })[1]!.columns).toBe(4);
+    expect(circleTrig.predictionControls(shadows, { theta: PI / 2, answer: 0 })[1]!.columns).toBeUndefined();
   });
 
   it("compares signed shadows and names exchanged axes", () => {
@@ -82,8 +90,11 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(circleTrig.evaluate({ theta: 5 * PI / 4 }, { theta: PI / 4 }, 0.02, shadows).kind).toBe("sign");
     expect(circleTrig.evaluate({ theta: 0 }, { theta: PI / 2 }, 0.02, shadows).kind).toBe("swapped");
     expect(circleTrig.evaluate({ theta: PI / 4 + 2 * PI }, { theta: PI / 4 }, 0.02, shadows).correct).toBe(true);
-    expect(circleTrig.evaluate({ theta: PI / 2, answer: -1 }, { theta: PI / 2, answer: 0 }, 0, shadows).kind).toBe("sign");
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 1 }, { theta: PI / 2, answer: 0 }, 0, shadows).kind).toBe("swapped");
+    // -1 at the top is the wall shadow's full length read on the floor, not a direction slip.
+    expect(circleTrig.evaluate({ theta: PI / 2, answer: -1 }, { theta: PI / 2, answer: 0 }, 0, shadows).kind).toBe("swapped");
+    expect(circleTrig.evaluate({ theta: PI, answer: 1 }, { theta: PI, answer: -1 }, 0, shadows).kind).toBe("sign");
+    expect(circleTrig.evaluate({ theta: PI, answer: 0 }, { theta: PI, answer: -1 }, 0, shadows).kind).toBe("unequal");
   });
 
   it("compares tangent modulo pi, diagnoses sine-only heights, and handles upright lines", () => {
@@ -107,7 +118,15 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(circleTrig.evaluate({ answer: -0.8 }, { answer: 0.8 }, 0, squares).kind).toBe("sign");
     expect(circleTrig.evaluate({ answer: 0.8 }, { answer: -0.8 }, 0, squares).kind).toBe("sign");
     expect(circleTrig.evaluate({ theta: PI / 6, answer: 0.5 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("areaAsLength");
-    expect(circleTrig.evaluate({ theta: PI / 6, answer: 0.75 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("linearRemainder");
+    // 0.75 is the floor square's own area (cos²); 1 is the whole box.
+    expect(circleTrig.evaluate({ theta: PI / 6, answer: 0.75 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("swapped");
+    expect(circleTrig.evaluate({ theta: PI / 6, answer: 1 }, { theta: PI / 6, answer: 0.25 }, 0, squares).kind).toBe("total");
+    // A magnitude slip outranks direction for the lower length.
+    expect(circleTrig.evaluate({ answer: 0.64 }, { answer: -0.8 }, 0, squares).kind).toBe("areaAsLength");
+    expect(circleTrig.evaluate({ answer: 0.4 }, { answer: -0.8 }, 0, squares).kind).toBe("linearRemainder");
+    for (const kind of ["swapped", "total", "sign", "areaAsLength", "linearRemainder"]) {
+      expect(squares.stage3Prediction.adaptiveFeedback.byKind?.[kind]).toBeDefined();
+    }
     for (const spec of specs) {
       for (const invalid of [{}, { theta: NaN, answer: NaN }, { theta: Infinity, answer: Infinity }] as Values[]) {
         expect(circleTrig.evaluate(invalid, spec.stage3Prediction.target, 0.02, spec).correct).toBe(false);

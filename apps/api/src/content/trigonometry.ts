@@ -21,7 +21,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Mode 0: fixed.radius = 1; review uses reviewRadius = 2 and reviewDistance = 6.
  * Read s = radius * theta. Hide pi/endpoint ticks until a prediction is committed.
  * evaluate reads theta; assisted practice also reads answer = theta in radius
- * lengths. Choices: pi/2, pi, 2*pi, 90. Kinds: shortArc, degrees, diameter, fullTurn.
+ * lengths. Choices: pi/2, pi, 2*pi, 90. Kinds: shortArc, degrees, diameter, fullTurn,
+ * halfTurn (picked pi for a smaller turn).
  * Mode 1: fixed.radius = 1. Blue x = cos(theta), rose y = sin(theta), amber angle.
  * evaluate reads theta; assisted answer is the horizontal projection at the top.
  * Choices: 0, 1, -1. Kinds: unequal, swapped, sign. Hide both projection lengths
@@ -41,7 +42,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * theta = pi/6 and asks for the vertical square area: 0.25, 0.5, 0.75, 1.
  * Guided/autonomous practice use the same missing-length task as prediction.
  * evaluate reads answer, plus theta when supplied as locked practice context.
- * Kinds: areaAsLength, linearRemainder, sign. Reveal signed legs and area gaps.
+ * Kinds: areaAsLength, linearRemainder, sign; the area task adds swapped (the
+ * floor square's area) and total (the whole box). Reveal signed legs and area gaps.
  *
  * circle-wave: a spinning wheel linked to a trace on a time axis, fixed.mode = 0
  * (vertical/sine shadow); an optional narrated comparison uses mode = 1 (cosine).
@@ -61,7 +63,7 @@ export const trigChapter: LearningChapterInput = {
   subtitle: "From spinning wheels to endless waves.",
   description:
     "Wrap a circle's edge, follow a spinning bead's shadows, and unroll its motion into waves. Discover how turns, slopes and triangles fit together.",
-  status: "draft",
+  status: "published",
 };
 
 export const trigModules: LearningModuleInput[] = [
@@ -74,7 +76,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 3,
     prerequisites: ["math-point-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A radian wraps one radius length along a circle's edge; any turn measures arc length divided by radius.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 20 },
@@ -123,6 +125,7 @@ export const trigModules: LearningModuleInput[] = [
             degrees: "That count uses degrees; count the blue stick lengths along the rim.",
             diameter: "The blue stick reaches the centre; the diameter crosses the whole wheel.",
             fullTurn: "That ribbon wraps the entire rim; the marked turn covers only part of it.",
+            halfTurn: "That ribbon reaches the opposite edge; the marked turn stops sooner.",
           },
         },
       },
@@ -165,7 +168,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 4,
     prerequisites: ["math-trig-radians-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Cosine and sine are the signed horizontal and vertical shadows of a bead on a unit circle.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -214,7 +217,7 @@ export const trigModules: LearningModuleInput[] = [
           byKind: {
             unequal: "The ghost bars share a start; their unmatched ends show the length gap.",
             swapped: "Blue measures across; rose measures up. Follow each beam to its own shadow.",
-            sign: "Left and down have negative shadows; this target needs right and up.",
+            sign: "Left and down shadows are negative; check which way each bar points.",
           },
         },
       },
@@ -257,7 +260,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 4,
     prerequisites: ["math-trig-sincos-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Tangent is a radius line's slope and its signed intersection height on the wall one unit right of the centre.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -305,7 +308,7 @@ export const trigModules: LearningModuleInput[] = [
           byKind: {
             height: "Compare the wall spot with the tick, not the bead's height.",
             sineOnly: "The bead's vertical shadow stops short; extend its line all the way to the wall.",
-            sign: "The wall segment points downward; this target needs an upward strike.",
+            sign: "The wall spot lands on the wrong side of the floor; aim toward the tick.",
           },
         },
       },
@@ -328,7 +331,7 @@ export const trigModules: LearningModuleInput[] = [
       },
       practice: {
         items: [
-          { prompt: "Watch the beam meet the wall at floor level.", fade: "guided", target: { theta: 0 } },
+          { prompt: "Watch a steeper beam strike higher up the wall.", fade: "guided", target: { theta: Math.PI / 3 } },
           {
             prompt: "The beam turn is set. Predict the wall height.",
             fade: "assisted",
@@ -349,7 +352,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-wave",
     estimatedMinutes: 5,
     prerequisites: ["math-trig-tangent-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A spinning bead's vertical shadow traces a sine wave; amplitude sets peak height and angular frequency sets cycle spacing.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 24 },
@@ -451,7 +454,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 4,
     prerequisites: ["math-trig-waves-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "The squared shadows of a unit-circle bead always add to one because its radius stays fixed.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -500,7 +503,9 @@ export const trigModules: LearningModuleInput[] = [
           byKind: {
             areaAsLength: "The leftover area is not a side length; compare the square your chosen side builds.",
             linearRemainder: "Subtracting side lengths leaves an area gap; the box collects squares, not loose sides.",
-            sign: "Squaring hides direction; the requested upper shadow needs a positive length.",
+            sign: "Squaring hides direction; check whether the requested shadow points up or down.",
+            swapped: "That is the floor square's area; the wall square fills what remains.",
+            total: "That fills the whole box; the floor square already takes part of it.",
           },
         },
       },
@@ -529,7 +534,7 @@ export const trigModules: LearningModuleInput[] = [
             target: { theta: Math.PI / 6, answer: 0.25 },
             presetControls: ["theta"],
           },
-          { prompt: "Horizontal square area: 0.36. Choose the upper vertical length.", fade: "autonomous", target: { answer: 0.8 } },
+          { prompt: "Same horizontal square. Choose the lower vertical length.", fade: "autonomous", target: { answer: -0.8 } },
         ],
       },
     },
