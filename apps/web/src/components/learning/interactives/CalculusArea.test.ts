@@ -113,6 +113,11 @@ describe("calculusArea stages and fading", () => {
     expect(integralFormal).toContain("−1 + 1 = 0");
     expect(integralFormal).toContain("Δx → dx");
     expect(render(ftc, { stage: 4 })).toContain("A′(x) = ");
+    // Near the floor the rate readout replaces the tick number under it (no "31" at x = 1).
+    const low = render(ftc, { target: { sweep_x: 1, answer: 3 }, values: { sweep_x: 1, answer: 3 }, verdict: { correct: true, delta: 0 } });
+    const lowPanel = low.slice(low.indexOf('data-calculus="accumulated"'), low.indexOf('data-calculus="nudges"'));
+    expect(lowPanel).toContain(">3</text>");
+    expect(lowPanel.match(/>1<\/text>/g) ?? []).toHaveLength(0);
   });
 
   it("guides both demos without leaking intermediate tags", () => {

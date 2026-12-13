@@ -484,7 +484,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-area",
     estimatedMinutes: 4,
     prerequisites: ["math-integral-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "The rate at which accumulated area grows equals the curve's height at the moving edge.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 24 },
