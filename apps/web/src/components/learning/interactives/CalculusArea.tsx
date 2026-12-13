@@ -115,7 +115,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           const left = a + i * dx, right = left + dx;
           return <path key={i} d={`M ${s.x(left)},${s.y(f(left))} L ${s.x(right)},${s.y(f(left))} L ${s.x(right)},${s.y(f(right))} Z`} fill={bandFill("red", 20)} stroke={red} strokeWidth={1.5} strokeDasharray="6 4" className="gb-march" />;
         }) : <path d={deltaPath} fill={bandFill("red", 14)} stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />}
-        <Tag x={s.x(diagnosticX)} y={s.y(diagnosticY)} color={red}>{signed(verdict.delta)}</Tag>
+        {/* The red shape is area, so its number is the area gap too (the coarse delta already is). */}
+        <Tag x={s.x(diagnosticX)} y={s.y(diagnosticY)} color={red}>{signed(verdict.kind === "coarse" ? verdict.delta : exact - (taskEdge * taskEdge - a * a))}</Tag>
       </g>}
       {labels && <>
         <Tag x={s.x(edge)} y={s.y(0) + 32} color={amber}>{formal ? `${ftc ? "x" : "b"} = ` : ""}{fmt(edge)}</Tag>
