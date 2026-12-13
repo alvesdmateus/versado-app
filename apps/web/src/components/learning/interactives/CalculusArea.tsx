@@ -25,7 +25,8 @@ function solve(target: Values, spec?: ModuleSpec): Values {
 function rateControl(target: Values): ControlDef {
   const x = target.sweep_x ?? 2;
   const choices = [edgeHeight(x), areaAt(x), x, 4 - 2 * x];
-  return { variableName: "answer", label: "A′(x)", colorToken: "emerald", min: Math.min(...choices), max: Math.max(...choices), step: 1 / 3, choices: [...new Set(choices)] };
+  // Four short rates sit in one row, so the practice board fits a small phone.
+  return { variableName: "answer", label: "A′(x)", colorToken: "emerald", min: Math.min(...choices), max: Math.max(...choices), step: 1 / 3, choices: [...new Set(choices)], columns: 4 };
 }
 
 /** The area outline is sampled from the same function as the strips, never from their sum. */
@@ -151,7 +152,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <path d={tangent(edge, clamp(values.answer!, -1, 12))} stroke={red} fill="none" strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
           <Tag x={lower.x(edge) + 22} y={lower.y(areaAt(edge)) + 5} color={red} anchor="start">{signed(verdict.delta)}</Tag>
         </g>}
-        {labels && <PlaneTicks s={lower} yStep={4} avoid={[{ x: edge, y: areaAt(edge) }]} />}
+        {/* The rate readout sits 27px under the dot; near the floor the tick number there steps aside. */}
+        {labels && <PlaneTicks s={lower} yStep={4} avoid={[{ x: edge, y: areaAt(edge) }, ...(rateVisible ? [{ x: edge, y: areaAt(edge) - 27 / lower.yUnit }] : [])]} />}
       </g>}
       {ftc && rateVisible && (stage === 3 || stage === 4 || anchor) && <g data-calculus="nudges">
         <path d={patch(edge)} fill={bandFill("amber", 40)} stroke={amber} strokeWidth={1.5} />
@@ -173,7 +175,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <Rails input={boardInput} values={values} bind={{ [name]: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(0) } }} />
       {board.can(name) && <PlaneHandle x={s.x(edge)} y={s.y(f(edge))} color={amber} cursor="ew-resize" onDrag={(p) => board.set(name, s.fromX(p.x))} />}
     </Svg>
-    {practiceRate && !guided && <div className="mt-3 min-h-[136px]">
+    {practiceRate && !guided && <div className="mt-3 min-h-[68px]">
       {positioned && answerControl && <div data-calculus="rate-choice">
         <ChoiceGrid control={answerControl} value={values.answer} onChange={(v) => input?.onChange("answer", v)} disabled={input?.locked?.includes("answer")} />
       </div>}
