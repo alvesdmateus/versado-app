@@ -25,6 +25,7 @@ import { doublingMachine } from "./DoublingMachine";
 import { logRuler } from "./LogRuler";
 import { calculusSlope } from "./CalculusSlope";
 import { calculusArea } from "./CalculusArea";
+import { breadboard } from "./breadboard";
 
 /** Client components keyed by `module.interactive` (the content's interactive slug). */
 export const INTERACTIVES: Record<string, InteractiveDefinition> = {
@@ -54,6 +55,7 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = {
   "log-ruler": logRuler,
   "calculus-slope": calculusSlope,
   "calculus-area": calculusArea,
+  breadboard,
 };
 
 export function getInteractive(key: string): InteractiveDefinition | null {

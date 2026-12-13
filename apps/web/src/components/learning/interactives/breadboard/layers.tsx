@@ -1,0 +1,544 @@
+/**
+ * SVG layers of the workbench, all in world units: the breadboard plate, part glyphs, and what
+ * Power draws (current dots, LED glow, fault marks on the parts). No interaction lives here; the
+ * workbench and the gate's mini boards both compose these.
+ */
+import { memo, useEffect, useState } from "react";
+import { LED_COLORS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
+import { bandColor, bandFill, GROUND, INK, MUTE, PANEL, PEG, SEAM } from "../../bands";
+import { formatOhms, P, resistorBands, suppliesOf, wirePath, wireRole, type CodeName, type Geometry, type Pt } from "./geometry";
+import { domeFrom, DOT_GAP, pinPoints, type FaultMark, type Flow } from "./marks";
+
+const RED = bandColor("red");
+const AMBER = bandColor("amber");
+/**
+ * Yellow of a physical part (a yellow LED, the colour-code yellow band): a material colour, not a UI
+ * state, so it sits outside the band palette on purpose. Pulled towards amber so it belongs to the board.
+ */
+const PART_YELLOW = `color-mix(in srgb, ${AMBER} 45%, #f2d64b)`;
+/** + side is rose (a breadboard's red line, kept apart from the error red); − side is graphite. */
+export const PLUS = bandColor("rose");
+export const MINUS = INK;
+const SIGNAL = bandColor("blue");
+export const GLOW = bandColor("blue");
+
+export function useReducedMotion(): boolean {
+  const query = "(prefers-reduced-motion: reduce)";
+  const [reduced, setReduced] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const m = typeof window !== "undefined" ? window.matchMedia?.(query) : undefined;
+    if (!m) return;
+    const on = () => setReduced(m.matches);
+    m.addEventListener?.("change", on);
+    return () => m.removeEventListener?.("change", on);
+  }, []);
+  return reduced;
+}
+
+/** Workbench motion and focus styles, scoped by the `bb-` prefix. */
+export function BenchStyles() {
+  return (
+    <style>{`
+.bb-flow { stroke-dasharray: 0.01 ${DOT_GAP}; stroke-linecap: round; animation: bb-flow var(--bb-s, 1s) linear infinite; }
+.bb-flow[data-reverse] { animation-direction: reverse; }
+@keyframes bb-flow { to { stroke-dashoffset: -${DOT_GAP}; } }
+.bb-gap { animation: bb-blink 1100ms ease-in-out infinite; }
+@keyframes bb-blink { 50% { opacity: 0.3; } }
+.bb-buzz { animation: bb-buzz 140ms linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes bb-buzz { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+.bb-smoke circle { animation: bb-smoke 2400ms cubic-bezier(0.16, 1, 0.3, 1) infinite; transform-box: fill-box; transform-origin: center; }
+.bb-smoke circle:nth-child(2) { animation-delay: 800ms; }
+.bb-smoke circle:nth-child(3) { animation-delay: 1600ms; }
+@keyframes bb-smoke { 0% { transform: translateY(0) scale(0.6); opacity: 0.7; } 100% { transform: translateY(-${1.4 * P}px) scale(1.5); opacity: 0; } }
+.bb-glow { transition: opacity 200ms ease-out; }
+.bb-btn { cursor: pointer; outline: none; }
+.bb-btn .bb-btn-face { transition: stroke 150ms ease-out; }
+.bb-btn:hover .bb-btn-face { stroke: var(--color-gb-mute); }
+.bb-btn:focus-visible .bb-btn-face { stroke: var(--color-band-blue); stroke-width: 2.5; }
+.bb-btn[aria-disabled="true"] { cursor: default; opacity: 0.35; }
+.bb-board { outline: none; }
+.bb-board:focus-visible .bb-frame { stroke: var(--color-band-blue); stroke-width: 2; }
+.bb-part { cursor: grab; }
+.bb-part[data-locked] { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .bb-flow, .bb-gap, .bb-buzz, .bb-smoke circle { animation: none; }
+  .bb-glow, .bb-btn .bb-btn-face { transition: none; }
+}
+`}</style>
+  );
+}
+
+// ── Plate ───────────────────────────────────────────────────────────────
+
+/** The breadboard: plate, centre channel, strip slots, rail lines and holes. Static per layout. */
+export const Plate = memo(function Plate({ geo }: { geo: Geometry }) {
+  const { plate, channel, layout } = geo;
+  // One slot per strip: the holes the board's metal already joins, drawn as a pill behind them.
+  const strips = new Map<string, Pt[]>();
+  for (const h of geo.holes) {
+    const key = stripKey(h);
+    const list = strips.get(key) ?? [];
+    list.push(geo.at(h)!);
+    strips.set(key, list);
+  }
+  const railLine = (line: "+T" | "-T" | "+B" | "-B") => {
+    const a = geo.at(`${line}1`);
+    const b = geo.at(`${line}${layout.columns}`);
+    if (!a || !b) return null;
+    const plus = line.startsWith("+");
+    // Each pair reads + above −: the + line runs above its row, the − line below its row.
+    const dy = (plus ? -1 : 1) * 0.62 * P;
+    return (
+      <g key={line}>
+        <line x1={a.x - 0.3 * P} x2={b.x + 0.3 * P} y1={a.y + dy} y2={b.y + dy} stroke={plus ? PLUS : MINUS} strokeWidth={1.5} strokeLinecap="round" opacity={plus ? 0.9 : 0.55} />
+        <text x={a.x - 0.62 * P} y={a.y + 4} fontSize={11} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
+          {plus ? "+" : "−"}
+        </text>
+      </g>
+    );
+  };
+  return (
+    <g aria-hidden>
+      <rect className="bb-frame" x={plate.x} y={plate.y} width={plate.w} height={plate.h} rx={6} fill={PANEL} stroke={SEAM} strokeWidth={1} />
+      <rect x={channel.x + 1} y={channel.y} width={channel.w - 2} height={channel.h} fill={GROUND} stroke={SEAM} strokeWidth={1} />
+      {[...strips.values()].map((pts, i) => {
+        const a = pts[0]!;
+        const b = pts[pts.length - 1]!;
+        return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={SEAM} strokeWidth={0.62 * P} strokeLinecap="round" opacity={0.75} />;
+      })}
+      {layout.rails && (["+T", "-T", "+B", "-B"] as const).map(railLine)}
+      {geo.holes.map((h) => {
+        const p = geo.at(h)!;
+        const s = 0.32 * P;
+        return <rect key={h} x={p.x - s / 2} y={p.y - s / 2} width={s} height={s} rx={1.4} fill={PEG} />;
+      })}
+    </g>
+  );
+});
+
+/** Blue outline of the strips a dragged leg or wire end would join. */
+export function StripGlow({ geo, holes }: { geo: Geometry; holes: readonly string[] }) {
+  const seen = new Set<string>();
+  return (
+    <g aria-hidden pointerEvents="none">
+      {holes.map((h) => {
+        const key = stripKey(h);
+        if (seen.has(key)) return null;
+        seen.add(key);
+        const r = geo.stripRect(h);
+        if (!r) return null;
+        return <rect key={key} x={r.x} y={r.y} width={r.w} height={r.h} rx={0.42 * P} fill={bandFill("blue", 18)} stroke={GLOW} strokeWidth={1.5} />;
+      })}
+    </g>
+  );
+}
+
+// ── Parts ───────────────────────────────────────────────────────────────
+
+const CODE_COLOR: Record<CodeName, string> = {
+  black: INK,
+  brown: `color-mix(in srgb, ${AMBER} 55%, ${INK})`,
+  red: RED,
+  orange: AMBER,
+  yellow: PART_YELLOW,
+  green: bandColor("emerald"),
+  blue: bandColor("blue"),
+  violet: bandColor("violet"),
+  grey: PEG,
+  white: PANEL,
+  gold: `color-mix(in srgb, ${AMBER} 60%, ${PANEL})`,
+};
+
+/** Band token of an LED colour index (red, yellow, green, blue). */
+export function ledBand(color: number | undefined): string {
+  const name = LED_COLORS[color ?? 0]?.name ?? "red";
+  return name === "red" ? RED : name === "yellow" ? PART_YELLOW : name === "green" ? bandColor("emerald") : bandColor("blue");
+}
+
+function unit(a: Pt, b: Pt) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return { ux: (b.x - a.x) / len, uy: (b.y - a.y) / len, len };
+}
+
+function Leg({ from, to, color = MUTE, width = 1.8 }: { from: Pt; to: Pt; color?: string; width?: number }) {
+  return <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={color} strokeWidth={width} strokeLinecap="round" />;
+}
+
+function LegFoot({ at, color = INK }: { at: Pt; color?: string }) {
+  return <circle cx={at.x} cy={at.y} r={2.4} fill={color} />;
+}
+
+/**
+ * One part drawn from its pin positions (world). `result` lights it after Power; `reduced` swaps
+ * motion for static marks.
+ */
+export function PartGlyph({
+  part,
+  pts,
+  result,
+  reduced = false,
+  tag = false,
+}: {
+  part: Part;
+  pts: Pt[];
+  result?: PartResult;
+  reduced?: boolean;
+  /** Print the part's value beside it (a resistor's ohms). */
+  tag?: boolean;
+}) {
+  if (pts.length < 2) return null;
+  const a = pts[0]!;
+  const b = pts[pts.length - 1]!;
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const { ux, uy } = unit(a, b);
+  const angle = (Math.atan2(uy, ux) * 180) / Math.PI;
+  const on = result?.state === "ok";
+
+  if (part.kind === "wire") {
+    const role = wireRole(part);
+    const color = role === "plus" ? PLUS : role === "minus" ? MINUS : SIGNAL;
+    const d = wirePath(a, b);
+    return (
+      <g data-wire-role={role}>
+        <path d={d} fill="none" stroke={GROUND} strokeWidth={7} strokeLinecap="round" />
+        <path d={d} fill="none" stroke={color} strokeWidth={4.2} strokeLinecap="round" />
+        <LegFoot at={a} />
+        <LegFoot at={b} />
+      </g>
+    );
+  }
+
+  if (part.kind === "led") {
+    const band = ledBand(part.props.color);
+    const dome = domeFrom(a, b);
+    const burnt = result?.state === "burnt";
+    const brightness = on ? Math.max(0.15, result?.brightness ?? 1) : 0;
+    const r = 0.56 * P;
+    // Legs leave the dome's rim; the anode (long leg) carries a knee bend so it reads longer.
+    const n = { x: dome.x - mid.x, y: dome.y - mid.y };
+    const nl = Math.hypot(n.x, n.y) || 1;
+    const base = { x: dome.x - (n.x / nl) * r * 0.85, y: dome.y - (n.y / nl) * r * 0.85 };
+    const footA = { x: base.x - ux * r * 0.45, y: base.y - uy * r * 0.45 };
+    const footK = { x: base.x + ux * r * 0.45, y: base.y + uy * r * 0.45 };
+    const knee = { x: (footA.x + a.x) / 2 - ux * 0.32 * P, y: (footA.y + a.y) / 2 - uy * 0.32 * P };
+    return (
+      <g data-part-kind="led">
+        <polyline points={`${a.x},${a.y} ${knee.x},${knee.y} ${footA.x},${footA.y}`} fill="none" stroke={MUTE} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" data-leg="anode" />
+        <Leg from={b} to={footK} />
+        <LegFoot at={a} />
+        <LegFoot at={b} />
+        <circle className="bb-glow" cx={dome.x} cy={dome.y} r={r * 2.6} fill={`url(#bb-glow-${part.props.color ?? 0})`} opacity={brightness} data-glow={brightness > 0 || undefined} />
+        <circle cx={dome.x} cy={dome.y} r={r} fill={burnt ? `color-mix(in srgb, ${band} 30%, ${INK})` : on ? band : `color-mix(in srgb, ${band} 30%, ${PANEL})`} stroke={burnt ? INK : band} strokeWidth={2} />
+        {/* Flat edge of the rim on the cathode side. */}
+        <line x1={dome.x + ux * r - uy * r * 0.55} y1={dome.y + uy * r + ux * r * 0.55} x2={dome.x + ux * r + uy * r * 0.55} y2={dome.y + uy * r - ux * r * 0.55} stroke={burnt ? INK : band} strokeWidth={3} strokeLinecap="round" />
+        {on && <circle cx={dome.x - r * 0.3} cy={dome.y - r * 0.3} r={r * 0.25} fill={PANEL} opacity={0.75} />}
+      </g>
+    );
+  }
+
+  if (part.kind === "resistor") {
+    const bands = resistorBands(part.props.ohms ?? 330);
+    const L = 1.9 * P;
+    const T = 0.62 * P;
+    return (
+      <g data-part-kind="resistor">
+        <Leg from={a} to={b} />
+        <LegFoot at={a} />
+        <LegFoot at={b} />
+        <g transform={`translate(${mid.x} ${mid.y}) rotate(${angle})`}>
+          <rect x={-L / 2} y={-T / 2} width={L} height={T} rx={T / 2} fill={`color-mix(in srgb, ${AMBER} 16%, ${PANEL})`} stroke={MUTE} strokeWidth={1} />
+          {bands.map((c, i) => (
+            <rect key={i} x={-L / 2 + L * (i < 3 ? 0.2 + i * 0.16 : 0.76) - 1.6} y={-T / 2 + 0.5} width={3.2} height={T - 1} fill={CODE_COLOR[c]} data-band={c} />
+          ))}
+        </g>
+        {tag && (() => {
+          const at = domeFrom(a, b, 0.8 * P);
+          return (
+            <text x={at.x} y={at.y + 4} fontSize={11} fontWeight={700} textAnchor="middle" fill={INK} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round" data-tag="ohms">
+              {formatOhms(part.props.ohms ?? 330)}
+            </text>
+          );
+        })()}
+      </g>
+    );
+  }
+
+  if (part.kind === "switch" || part.kind === "button") {
+    const closed = part.kind === "switch" ? part.props.closed === 1 : part.props.pressed === 1;
+    const L = part.kind === "switch" ? 2.6 * P : 1.7 * P;
+    const T = part.kind === "switch" ? 1.0 * P : 1.5 * P;
+    // The body stands off its legs (like the LED's dome) so both feet stay visible in their holes.
+    const lift = part.kind === "switch" ? 0.9 * P : 1.05 * P;
+    const body = domeFrom(a, b, lift);
+    const off = { x: body.x - mid.x, y: body.y - mid.y };
+    const shoulder = (p: Pt) => ({ x: p.x + off.x * 0.55, y: p.y + off.y * 0.55 });
+    return (
+      <g data-part-kind={part.kind}>
+        <Leg from={a} to={shoulder(a)} />
+        <Leg from={b} to={shoulder(b)} />
+        <LegFoot at={a} />
+        <LegFoot at={b} />
+        <g transform={`translate(${body.x} ${body.y}) rotate(${angle})`}>
+          <rect x={-L / 2} y={-T / 2} width={L} height={T} rx={3} fill={PANEL} stroke={INK} strokeWidth={1.5} />
+          {part.kind === "switch" ? (
+            <rect x={closed ? 0.1 * P : -L / 2 + 0.2 * P} y={-T / 2 + 0.2 * P} width={L / 2 - 0.3 * P} height={T - 0.4 * P} rx={2} fill={INK} data-closed={closed || undefined} />
+          ) : (
+            <circle r={0.5 * P} fill={closed ? INK : PANEL} stroke={INK} strokeWidth={1.5} data-closed={closed || undefined} />
+          )}
+        </g>
+      </g>
+    );
+  }
+
+  if (part.kind === "buzzer") {
+    const plus = pts[0]!;
+    return (
+      <g data-part-kind="buzzer">
+        <Leg from={a} to={b} />
+        <LegFoot at={a} />
+        <LegFoot at={b} />
+        <g className={on && !reduced ? "bb-buzz" : undefined}>
+          <circle cx={mid.x} cy={mid.y} r={0.78 * P} fill={INK} />
+          <circle cx={mid.x} cy={mid.y} r={0.3 * P} fill="none" stroke={MUTE} strokeWidth={1.5} />
+        </g>
+        <text x={plus.x - uy * 0.9 * P} y={plus.y + ux * 0.9 * P + 4} fontSize={11} fontWeight={700} textAnchor="middle" fill={PLUS}>+</text>
+        {on && (
+          <g fill="none" stroke={AMBER} strokeWidth={1.8} strokeLinecap="round" data-sound>
+            {[1.3, 1.7].map((k) => (
+              <path key={k} d={`M${mid.x + k * P * 0.7} ${mid.y - k * P * 0.6} q${0.35 * k * P} ${0.6 * k * P} 0 ${1.2 * k * P}`} />
+            ))}
+          </g>
+        )}
+      </g>
+    );
+  }
+
+  if (part.kind === "potentiometer") {
+    const turn = part.props.turn ?? 0.5;
+    const knob = -135 + turn * 270;
+    return (
+      <g data-part-kind="potentiometer">
+        {pts.map((p, i) => <LegFoot key={i} at={p} />)}
+        <g transform={`translate(${mid.x} ${mid.y}) rotate(${angle})`}>
+          <rect x={-1.4 * P} y={-2.2 * P} width={2.8 * P} height={1.9 * P} rx={3} fill={PANEL} stroke={INK} strokeWidth={1.5} />
+          <circle cy={-1.25 * P} r={0.7 * P} fill={INK} />
+          <line x1={0} y1={-1.25 * P} x2={0} y2={-1.85 * P} stroke={PANEL} strokeWidth={2} strokeLinecap="round" transform={`rotate(${knob} 0 ${-1.25 * P})`} />
+        </g>
+      </g>
+    );
+  }
+  return null;
+}
+
+/** Radial glow fills for the four LED colours (referenced as `url(#bb-glow-N)`). */
+export function GlowDefs() {
+  return (
+    <defs>
+      {LED_COLORS.map((_, i) => (
+        <radialGradient key={i} id={`bb-glow-${i}`}>
+          <stop offset="0%" style={{ stopColor: ledBand(i), stopOpacity: 0.65 }} />
+          <stop offset="55%" style={{ stopColor: ledBand(i), stopOpacity: 0.22 }} />
+          <stop offset="100%" style={{ stopColor: ledBand(i), stopOpacity: 0 }} />
+        </radialGradient>
+      ))}
+    </defs>
+  );
+}
+
+/** Batteries in the zone above the board: terminals are the off-board pins wires start from. */
+export function Supplies({ build, labels }: { build: Build; labels: boolean }) {
+  const supplies = suppliesOf(build);
+  return (
+    <g aria-hidden>
+      {supplies.map((s) => {
+        const part = build.parts.find((p) => p.id === s.id);
+        const volts = part?.props.volts ?? 5;
+        return (
+          <g key={s.id} data-supply={s.id}>
+            <rect x={s.box.x + s.box.w * 0.3} y={s.box.y - 0.3 * P} width={s.box.w * 0.4} height={0.3 * P} rx={1.5} fill={INK} />
+            <rect x={s.box.x} y={s.box.y} width={s.box.w} height={s.box.h} rx={5} fill={INK} />
+            {labels && (
+              <text x={s.box.x + s.box.w / 2} y={s.box.y + s.box.h / 2 + 5} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>
+                {`${volts} V`}
+              </text>
+            )}
+            <line x1={s.box.x + s.box.w} y1={s.plus.y} x2={s.plus.x} y2={s.plus.y} stroke={PLUS} strokeWidth={2} />
+            <line x1={s.box.x + s.box.w} y1={s.minus.y} x2={s.minus.x} y2={s.minus.y} stroke={MINUS} strokeWidth={2} />
+            <circle cx={s.plus.x} cy={s.plus.y} r={0.3 * P} fill={PANEL} stroke={PLUS} strokeWidth={2.5} />
+            <circle cx={s.minus.x} cy={s.minus.y} r={0.3 * P} fill={PANEL} stroke={MINUS} strokeWidth={2.5} />
+            {labels && (
+              <>
+                <text x={s.box.x + s.box.w / 2} y={s.box.y + 0.55 * P + 4} fontSize={12} fontWeight={700} textAnchor="middle" fill={PLUS}>+</text>
+                <text x={s.box.x + s.box.w / 2} y={s.box.y + s.box.h - 0.45 * P + 4} fontSize={12} fontWeight={700} textAnchor="middle" fill={GROUND}>−</text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Every placed part, wires on top of components so their ends stay visible. */
+export function Parts({
+  build,
+  geo,
+  sim,
+  hidden = [],
+  locked = [],
+  reduced = false,
+  interactive = false,
+  tags = false,
+}: {
+  build: Build;
+  geo: Geometry;
+  sim?: SimResult | null;
+  hidden?: readonly string[];
+  locked?: readonly string[];
+  reduced?: boolean;
+  interactive?: boolean;
+  /** Print part values (resistor ohms) beside the parts. */
+  tags?: boolean;
+}) {
+  const ordered = [...build.parts.filter((p) => p.kind !== "wire"), ...build.parts.filter((p) => p.kind === "wire")];
+  return (
+    <g>
+      {ordered.map((part) => {
+        if (part.kind === "supply") return null;
+        const pts = pinPoints(part, geo);
+        if (pts.length < Object.keys(part.pins).length) return null;
+        const isLocked = locked.includes(part.id);
+        return (
+          <g
+            key={part.id}
+            className={interactive ? "bb-part" : undefined}
+            data-bb-part={interactive && !isLocked && part.kind !== "wire" ? part.id : undefined}
+            data-locked={isLocked || undefined}
+            opacity={hidden.includes(part.id) ? 0.22 : 1}
+          >
+            {interactive && !isLocked && part.kind !== "wire" && <GrabArea pts={pts} kind={part.kind} />}
+            <PartGlyph part={part} pts={pts} result={sim?.parts[part.id]} reduced={reduced} tag={tags} />
+            {interactive && !isLocked && part.kind === "wire" && (
+              <>
+                {(["a", "b"] as const).map((end, i) => (
+                  <circle key={end} cx={pts[i]!.x} cy={pts[i]!.y} r={0.5 * P} fill="transparent" data-bb-wire-end={`${part.id}:${end}`} style={{ cursor: "grab" }} />
+                ))}
+              </>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** A finger-sized invisible hull over a part's legs and body, so thin legs are easy to grab. */
+function GrabArea({ pts, kind }: { pts: Pt[]; kind: Part["kind"] }) {
+  const a = pts[0]!;
+  const b = pts[pts.length - 1]!;
+  const lifted = kind === "led" || kind === "switch" || kind === "button" || kind === "potentiometer";
+  const body = lifted ? domeFrom(a, b, kind === "potentiometer" ? 1.2 * P : 0.9 * P) : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return <path d={`M${a.x} ${a.y} L${body.x} ${body.y} L${b.x} ${b.y}`} fill="none" stroke="transparent" strokeWidth={1.3 * P} strokeLinecap="round" strokeLinejoin="round" />;
+}
+
+// ── Power ───────────────────────────────────────────────────────────────
+
+/** Current dots along conducting parts; static dots plus a direction chevron under reduced motion. */
+export function FlowDots({ flows, reduced }: { flows: Flow[]; reduced: boolean }) {
+  return (
+    <g aria-hidden pointerEvents="none">
+      {flows.map((f) => (
+        <g key={f.partId} data-flow={f.partId}>
+          <path
+            d={f.d}
+            fill="none"
+            stroke={AMBER}
+            strokeWidth={4}
+            className={reduced ? undefined : "bb-flow"}
+            data-reverse={f.reverse || undefined}
+            style={reduced ? { strokeDasharray: `0.01 ${DOT_GAP}`, strokeLinecap: "round" } : ({ ["--bb-s" as string]: `${f.seconds}s` } as React.CSSProperties)}
+          />
+          {reduced && <Chevron d={f.d} reverse={f.reverse} />}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A small arrowhead at a path's middle pointing the way current flows. */
+function Chevron({ d, reverse }: { d: string; reverse: boolean }) {
+  const nums = d.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+  if (nums.length < 4) return null;
+  const a = { x: nums[0]!, y: nums[1]! };
+  const b = { x: nums[nums.length - 2]!, y: nums[nums.length - 1]! };
+  const mid = nums.length === 6 ? { x: 0.25 * a.x + 0.5 * nums[2]! + 0.25 * b.x, y: 0.25 * a.y + 0.5 * nums[3]! + 0.25 * b.y } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const [from, to] = reverse ? [b, a] : [a, b];
+  const ang = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+  return <path d="M-4 -5 L3 0 L-4 5" transform={`translate(${mid.x} ${mid.y}) rotate(${ang})`} fill="none" stroke={AMBER} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />;
+}
+
+/** Fault marks drawn on the parts themselves; red is the board's error band. */
+export function Faults({ marks, reduced }: { marks: FaultMark[]; reduced: boolean }) {
+  const march = reduced ? undefined : "gb-march";
+  return (
+    <g aria-hidden pointerEvents="none">
+      {marks.map((m, i) => {
+        switch (m.type) {
+          case "short":
+            return (
+              <g key={i} data-fault="short">
+                <polyline points={m.points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={RED} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" opacity={0.25} />
+                <polyline points={m.points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={RED} strokeWidth={3} strokeDasharray="6 4" strokeLinecap="round" strokeLinejoin="round" className={march} />
+              </g>
+            );
+          case "gap":
+            return (
+              <g key={i} data-fault="gap" className={reduced ? undefined : "bb-gap"}>
+                <line x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} stroke={RED} strokeWidth={3} strokeDasharray="5 4" strokeLinecap="round" />
+                <circle cx={m.a.x} cy={m.a.y} r={0.48 * P} fill="none" stroke={RED} strokeWidth={2.5} />
+                <circle cx={m.b.x} cy={m.b.y} r={0.48 * P} fill="none" stroke={RED} strokeWidth={2.5} />
+              </g>
+            );
+          case "idle":
+            return <rect key={i} data-fault="idle" x={m.box.x} y={m.box.y} width={m.box.w} height={m.box.h} rx={0.4 * P} fill="none" stroke={RED} strokeWidth={2} strokeDasharray="6 4" className={march} />;
+          case "reversed":
+            return (
+              <g key={i} data-fault="reversed">
+                {m.legs.map((l) => (
+                  <circle key={l.pin} cx={l.at.x} cy={l.at.y} r={0.45 * P} fill={bandFill("red", 18)} stroke={RED} strokeWidth={2.5} data-leg={l.pin} />
+                ))}
+              </g>
+            );
+          case "burnt":
+            return (
+              <g key={i} data-fault="burnt" className={reduced ? undefined : "bb-smoke"} fill={MUTE}>
+                <circle cx={m.at.x - 3} cy={m.at.y - 0.9 * P} r={4} opacity={reduced ? 0.55 : undefined} />
+                <circle cx={m.at.x + 3} cy={m.at.y - 1.3 * P} r={5} opacity={reduced ? 0.4 : undefined} />
+                <circle cx={m.at.x - 1} cy={m.at.y - 1.8 * P} r={6} opacity={reduced ? 0.25 : undefined} />
+              </g>
+            );
+          case "floating":
+            return <circle key={i} data-fault="floating" cx={m.at.x} cy={m.at.y} r={0.55 * P} fill="none" stroke={RED} strokeWidth={2} strokeDasharray="3 3" />;
+        }
+        return null;
+      })}
+    </g>
+  );
+}
+
+/** Faint amber under the strips that carry current, so the metal reads as part of the loop. */
+export function LiveStrips({ geo, holes }: { geo: Geometry; holes: readonly string[] }) {
+  const seen = new Set<string>();
+  return (
+    <g aria-hidden pointerEvents="none">
+      {holes.map((h) => {
+        if (parseHole(h)?.area === "pin") return null;
+        const key = stripKey(h);
+        if (seen.has(key)) return null;
+        seen.add(key);
+        const r = geo.stripRect(h);
+        return r ? <rect key={key} x={r.x} y={r.y} width={r.w} height={r.h} rx={0.42 * P} fill={bandFill("amber", 16)} /> : null;
+      })}
+    </g>
+  );
+}
