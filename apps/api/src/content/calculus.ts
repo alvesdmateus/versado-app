@@ -39,11 +39,14 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * valley x=1. Adaptation: collect pins sequentially, not as simultaneous variables.
  * evaluate reads surfer_x; practice also reads answer -> direction choice
  * (-1 falling afterward, 1 rising afterward, 0 staying flat).
- * Practice places the surfer first, locks it, then asks for direction; assisted
- * presets surfer_x. Only one variable is active at a time.
+ * Practice places the surfer first, then asks for direction; assisted presets and
+ * locks surfer_x. Autonomous shows the direction once the pin has moved off its
+ * start (not on the right spot, which would give it away) and keeps the pin movable.
+ * A direction miss with the pin in place draws the chosen heading (red) against the true one.
  * Interleaved shelf demonstration uses f(x)=x^3 at x=0: zero slope, no sign change.
  * Misconception kinds: height (curve-axis crossing), swapped (valley versus peak),
- * shelf (zero slope without a turn). Curve blue, surfer/pins amber, level glow emerald.
+ * shelf (zero slope without a turn); a wrong practice direction is reversed.
+ * Curve blue, surfer/pins amber, level glow emerald.
  *
  * calculus-area: shaded strips under a curve with an x-axis boundary handle;
  * a linked lower panel shows accumulated area when fixed.mode=2.
@@ -80,7 +83,7 @@ export const calculusChapter: LearningChapterInput = {
   subtitle: "Zooming in until curves become lines, and slicing shapes into infinitely thin strips.",
   description:
     "Shrink a bridge into a tangent, zoom into a curve, and find its turning points. Add thin slices into area, then connect the area's growth to the height at its moving edge.",
-  status: "draft",
+  status: "published",
 };
 
 export const calculusModules: LearningModuleInput[] = [
@@ -93,7 +96,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-slope",
     estimatedMinutes: 4,
     prerequisites: ["math-quad-shape-01", "math-slope-intercept-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Shrink a two-point average slope toward the single-point slope without dividing by a zero gap.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -185,7 +188,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-slope",
     estimatedMinutes: 4,
     prerequisites: ["math-secant-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A smooth curve looks straight up close; tracing its local slopes produces a new graph.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -288,7 +291,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-slope",
     estimatedMinutes: 4,
     prerequisites: ["math-derivative-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Find smooth peaks and valleys using zero slope and a change of slope sign; a flat spot alone need not turn.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -336,12 +339,13 @@ export const calculusModules: LearningModuleInput[] = [
             height: "Crossing the floor measures height, not whether the board is level.",
             swapped: "Your pin marks a valley: falling before, rising afterward.",
             shelf: "The board levels briefly, but the trail continues in the same direction.",
+            reversed: "Read the slope trail just past the pin: above the axis rises, below falls.",
           },
         },
       },
       stage4Formalization: {
         formalExpression: "f′(x) = 0 + sign change → peak or valley",
-        caption: "A smooth turning point has zero slope; check both sides to identify the turn.",
+        caption: "A smooth turn has zero slope; both sides tell peak from valley.",
         colorMapping: [
           { symbol: "f′(x) = 0", matchesVisual: "Level glow on the horizontal board", colorToken: "emerald" },
           { symbol: "peak", matchesVisual: "Hilltop pin with rising then falling trail", colorToken: "amber" },
@@ -378,7 +382,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-area",
     estimatedMinutes: 5,
     prerequisites: ["math-extrema-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Sum thinner rectangles toward exact area under a curve, treating slices below the axis as negative contributions.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -480,7 +484,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-area",
     estimatedMinutes: 4,
     prerequisites: ["math-integral-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "The rate at which accumulated area grows equals the curve's height at the moving edge.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 24 },

@@ -131,6 +131,14 @@ describe("matrixArea reveal and practice", () => {
     expect(after).toContain("gb-march");
   });
 
+  it("writes the area gap beside the strip, away from the up arrow's value", () => {
+    const text = (svg: string, content: string) => svg.match(new RegExp(`<text[^>]*>${content}</text>`))?.[0] ?? "";
+    const right = render(diagonal, { values: { a: 1, d: 1 }, verdict: { correct: false, delta: -2 } });
+    expect(text(right, "−2")).toContain('text-anchor="start"');
+    const left = render(diagonal, { values: { a: -1, d: 1 }, verdict: { correct: false, delta: -4, kind: "unsigned" } });
+    expect(text(left, "−4")).toContain('text-anchor="end"');
+  });
+
   it("hides the folded tile and landings until commitment (the plain plane stays), including assisted practice", () => {
     for (const target of [{ angle: 45 }, { angle: 45, answer: 0 }] as Values[]) {
       const before = render(collapse, { target, values: { angle: 45 } });

@@ -89,7 +89,7 @@ describe("calculusSlope", () => {
       [extrema, goal(extrema), { surfer_x: 1 }, "swapped"],
       [extrema, review(extrema), { surfer_x: -1 }, "swapped"],
       [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 0 }, "shelf"],
-      [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 1 }, "swapped"],
+      [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 1 }, "reversed"],
     ];
     for (const [s, t, v, kind] of cases) {
       const result = calculusSlope.evaluate(v, t, s.stage3Prediction.tolerance, s);
@@ -151,7 +151,7 @@ describe("calculusSlope", () => {
     expect(calculusSlope.initialValues(changed, 2, goal(changed))).toEqual({ probe_x: -0.5, zoom_magnification: 7 });
   });
 
-  it("runs setup then choice, retaining assisted presets and only one live practice variable", () => {
+  it("runs setup then choice, retaining assisted presets and one live variable except a movable pin", () => {
     for (const s of specs) {
       for (const item of s.practice!.items.filter((i) => i.fade !== "guided")) {
         const controls = calculusSlope.predictionControls(s, item.target);
@@ -162,9 +162,16 @@ describe("calculusSlope", () => {
         expect(waiting.controls.some((c) => c.choices)).toBe(false);
         const solved = calculusSlope.solve(item.target, s);
         const ready = practiceInput({ controls, onChange() {}, locked: item.presetControls }, { [setup.variableName]: solved[setup.variableName]! }, item.target, s)!;
+        expect(ready.controls.some((c) => c.choices)).toBe(true);
+        if (s === extrema && !item.presetControls?.length) {
+          // The pin is a prediction: any placement opens the choice, and the pin stays correctable.
+          const placed = practiceInput({ controls, onChange() {} }, { surfer_x: -0.5 }, item.target, s)!;
+          expect(placed.controls.some((c) => c.choices)).toBe(true);
+          expect(placed.locked ?? []).not.toContain("surfer_x");
+          continue;
+        }
         expect(ready.locked).toContain(setup.variableName);
         expect(ready.controls.filter((c) => !ready.locked?.includes(c.variableName))).toHaveLength(1);
-        expect(ready.controls.some((c) => c.choices)).toBe(true);
       }
     }
   });
@@ -179,6 +186,28 @@ describe("calculusSlope", () => {
       expect(last).toMatch(/opacity="0\.(25|3)"/);
       const boxes = [1, 2, 3, 4].map((stage) => render(s, { stage: stage as BoardProps["stage"] }).match(/viewBox="([^"]+)"/)?.[1]);
       expect(new Set(boxes).size).toBe(1);
+    }
+  });
+
+  it("keeps the lens slope trail unfinished before commit and the lens off the probe", () => {
+    // Stages 1-2 show the moving slope dot; the completed trail is the prediction's answer.
+    for (const stage of [1, 2] as const) {
+      const html = render(derivative, { stage, values: { probe_x: 1, zoom_magnification: 1 } });
+      expect(html).toContain('data-slope="slope-dot"');
+      expect(html).not.toContain('data-slope="trace"');
+    }
+    // The lens sits on the side away from the probe, for the bowl and the review line alike.
+    expect(render(derivative, { stage: 2, values: { probe_x: 1.8, zoom_magnification: 1 } })).toContain('cx="72" cy="78" r="51"');
+    expect(render(derivative, { stage: 2, values: { probe_x: -1.8, zoom_magnification: 1 } })).toContain('cx="268" cy="78" r="51"');
+    const t = review(derivative);
+    expect(render(derivative, { target: t, values: calculusSlope.initialValues(derivative, 3, t) })).toContain('cx="72" cy="78" r="51"');
+  });
+
+  it("draws the bridge as one tall panel, without the linked trace below", () => {
+    for (const stage of [1, 2, 3, 4] as const) {
+      const html = render(secant, { stage });
+      expect(html).toContain('viewBox="0 0 340 340"');
+      expect(html).not.toContain('data-slope="trace"');
     }
   });
 
@@ -237,7 +266,9 @@ describe("calculusSlope", () => {
       const t = s.practice!.items[0]!.target;
       const moving = render(s, { target: t, guide: 0.5, values: calculusSlope.solve(t, s) });
       expect(moving).toContain('data-slope="curve"');
-      expect(moving).toContain('data-slope="trace"');
+      // The bridge is one panel: its limiting rail carries the slope, so only modes 2-3 draw a trace.
+      if (s === secant) expect(moving).not.toContain('data-slope="trace"');
+      else expect(moving).toContain('data-slope="trace"');
       expect(moving).not.toContain('data-slope="hidden-pin"');
       // Axis ticks remain; value tags are withheld during the demonstration.
       expect(moving).not.toContain('stroke-width="4" stroke-linejoin="round"');

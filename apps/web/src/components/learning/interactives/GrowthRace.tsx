@@ -142,7 +142,8 @@ function Board(props: BoardProps) {
         </>}
         {compared && <g data-race="gap">
           <path d={`M ${bx} ${bTop} H ${cx} V ${aTop} H ${ax}`} fill="none" stroke={color} strokeWidth={2} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />
-          <Tag x={cx} y={Math.max(TOP + 18, (aTop + bTop) / 2 + 4)} color={color} size={11}>{`Δ ${signed(exactAmber - exactBlue)}`}</Tag>
+          {/* Between the towers the tag only fits a tall gap; otherwise (and always for the narrow previous pair) it rides above both height tags. */}
+          <Tag x={cx} y={old || Math.abs(aTop - bTop) < 36 ? Math.max(TOP + 8, Math.min(aTop, bTop) - 26) : Math.max(TOP + 18, (aTop + bTop) / 2 + 4)} color={color} size={11}>{`Δ ${signed(exactAmber - exactBlue)}`}</Tag>
         </g>}
         {!old && baseMiss && <g data-race="base-discrepancy">
           <rect x={ax - width / 2} y={y(heights(raceOf(target), step).amber)} width={width} height={FLOOR - y(heights(raceOf(target), step).amber)} rx={3} fill="none" stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
@@ -207,7 +208,7 @@ export const growthRace: InteractiveDefinition = {
     const delta = values.answer! - truth;
     if (target.growth_base_b !== undefined && !Number.isFinite(values.growth_base_b)) return { correct: false, delta: Infinity };
     if (target.growth_base_b !== undefined && values.growth_base_b !== target.growth_base_b) {
-      return { correct: false, delta: delta || values.growth_base_b! - target.growth_base_b };
+      return { correct: false, delta: delta || values.growth_base_b! - target.growth_base_b, kind: "wrongBase" };
     }
     if (Math.abs(delta) <= Math.max(0, tolerance)) return { correct: true, delta };
     const race = raceOf(target);

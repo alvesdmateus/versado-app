@@ -597,7 +597,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-turn",
     estimatedMinutes: 4,
     prerequisites: ["math-matrix-columns-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A rotation matrix turns both basis arrows together; every point follows the same turn.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -687,7 +687,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-order",
     estimatedMinutes: 4,
     prerequisites: ["math-matrix-rotation-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Stretching then turning can land a point differently from turning then stretching.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -778,7 +778,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-area",
     estimatedMinutes: 4,
     prerequisites: ["math-transform-order-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "For a diagonal matrix, det(A) = a·d scales area; a negative product records an orientation flip.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -880,7 +880,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-area",
     estimatedMinutes: 4,
     prerequisites: ["math-determinant-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Aligned matrix columns flatten the plane to a line: zero area merges distinct inputs and loses information.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 20 },
@@ -972,7 +972,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-inverse",
     estimatedMinutes: 5,
     prerequisites: ["math-singular-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A diagonal inverse uses reciprocal stretches to restore the original grid; a collapsed direction cannot be uniquely restored.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 24 },
@@ -1076,7 +1076,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-system",
     estimatedMinutes: 4,
     prerequisites: ["math-inverse-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Solving Ax = b means choosing the input arrow whose transformed landing reaches the target b.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -1138,13 +1138,13 @@ export const vectorsModules: LearningModuleInput[] = [
         },
       },
       stage4Formalization: {
-        formalExpression: "Ax⃗ = b⃗  ⇒  x⃗ = A⁻¹b⃗",
+        formalExpression: "Ax = b  ⇒  x = A⁻¹b",
         caption: "Each equation constrains the same input. Their intersection sends the shadow to the pin.",
         colorMapping: [
           { symbol: "A", matchesVisual: "Fixed transformation's grid", colorToken: "slate" },
-          { symbol: "x⃗", matchesVisual: "Input arrow's across and up steps", colorToken: "blue" },
-          { symbol: "Ax⃗", matchesVisual: "Transformed shadow", colorToken: "amber" },
-          { symbol: "b⃗", matchesVisual: "Target pin's coordinates", colorToken: "rose" },
+          { symbol: "x", matchesVisual: "Input arrow's across and up steps", colorToken: "blue" },
+          { symbol: "Ax", matchesVisual: "Transformed shadow", colorToken: "amber" },
+          { symbol: "b", matchesVisual: "Target pin's coordinates", colorToken: "rose" },
         ],
       },
       retentionHooks: {
@@ -1177,7 +1177,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-eigenvector",
     estimatedMinutes: 4,
     prerequisites: ["math-linear-system-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Eigenvectors mark lines that a matrix preserves: their arrows stretch or flip along that line without moving sideways.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 24 },

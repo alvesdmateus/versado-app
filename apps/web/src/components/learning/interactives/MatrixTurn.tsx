@@ -35,6 +35,46 @@ function solve(target: Values, spec?: ModuleSpec): Values {
   return { turn, x: target.x ?? landing.x, y: target.y ?? landing.y };
 }
 
+/** The turn tag sits under the x-axis numbers, just right of the centre. */
+const TURN_TAG_X = 0.8;
+const TURN_TAG_DY = 34;
+type Anchor = "start" | "end";
+type Place = { x: number; y: number; anchor: Anchor };
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Rough box of a 12px tag at a baseline: enough to tell whether two tags touch. */
+function box({ x, y, anchor }: Place, text: string): Box {
+  const width = text.length * 7.5;
+  const left = anchor === "start" ? x : x - width;
+  return { left: left - 2, right: left + width + 2, top: y - 12, bottom: y + 3 };
+}
+const touches = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** Where `tag` puts a point's label: outside the point, away from the centre. */
+export function pointTagPlace(s: PlaneScale, q: Point): Place {
+  return { x: s.x(q.x) + (q.x < 0 ? -12 : 12), y: s.y(q.y) + (q.y < 0 ? 23 : -12), anchor: q.x < 0 ? "end" : "start" };
+}
+
+export function turnTagPlace(s: PlaneScale): Place {
+  return { x: s.x(TURN_TAG_X), y: s.y(0) + TURN_TAG_DY, anchor: "start" };
+}
+
+/**
+ * The miss distance rides beside the learner's marker, preferring the side away from the landing.
+ * It takes the first spot that touches none of the board's other tags (`taken`), and falls back
+ * to the row under the turn tag.
+ */
+export function deltaPlace(s: PlaneScale, marker: Point, landing: Point, text: string, taken: Array<[Place, string]> = []): Place {
+  const away: Anchor = marker.x >= landing.x ? "start" : "end";
+  const toward: Anchor = away === "start" ? "end" : "start";
+  const beside = (anchor: Anchor, dy: number): Place => ({ x: s.x(marker.x) + (anchor === "start" ? 14 : -14), y: s.y(marker.y) + dy, anchor });
+  const turn = turnTagPlace(s);
+  const obstacles = [...taken, [turn, "1 × 90°"] as [Place, string]].map(([p, t]) => box(p, t));
+  const candidates = [beside(away, 26), beside(away, -16), beside(toward, 26), beside(toward, -16)];
+  return candidates.find((c) => !obstacles.some((o) => touches(box(c, text), o)))
+    ?? { x: turn.x, y: turn.y + 18, anchor: "start" };
+}
+
 function arcPoints(s: PlaneScale, p: Point, turn: number) {
   const steps = Math.max(1, Math.ceil(Math.abs(turn) * 24));
   return Array.from({ length: steps + 1 }, (_, i) => {
@@ -79,8 +119,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const points = FLAG.map((q) => `${s.x(q.x)},${s.y(q.y)}`).join(" ");
   const coordinates = (q: Point) => `(${fmt(q.x)}, ${fmt(q.y)})`;
   const tag = (q: Point, color: string, text: string) => (
-    <Tag x={s.x(q.x) + (q.x < 0 ? -12 : 12)} y={s.y(q.y) + (q.y < 0 ? 23 : -12)} color={color} anchor={q.x < 0 ? "end" : "start"} size={12}>{text}</Tag>
+    <Tag {...pointTagPlace(s, q)} color={color} size={12}>{text}</Tag>
   );
+  // The labels a revealed miss shares the board with (stage 3 never shows formal symbols).
+  const revealedTags: Array<[Place, string]> = [
+    [pointTagPlace(s, landing), coordinates(exactLanding)],
+    [pointTagPlace(s, iTip), coordinates(exactI)],
+    [pointTagPlace(s, jTip), coordinates(exactJ)],
+  ];
   // The small direction cue shows the task's turn, never the marked point's landing.
   const cueTurn = hidden ? requestedTurn : turn;
   const cueStart = { x: 0.65, y: 0 };
@@ -120,7 +166,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <g data-turn-miss="">
             <line x1={s.x(marker.x)} y1={s.y(marker.y)} x2={s.x(landing.x)} y2={s.y(landing.y)} stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
             {/* On the learner's marker, away from the landing: the gap's midpoint can fall on a turned arrow's tip label. */}
-            <Tag x={s.x(marker.x) + (marker.x >= landing.x ? 14 : -14)} y={s.y(marker.y) + 26} color={red} size={12} anchor={marker.x >= landing.x ? "start" : "end"}>{`Δ ${fmt(verdict.delta)}`}</Tag>
+            <Tag {...deltaPlace(s, marker, landing, `Δ ${fmt(verdict.delta)}`, revealedTags)} color={red} size={12}>{`Δ ${fmt(verdict.delta)}`}</Tag>
           </g>
         )}
       </g>
@@ -131,7 +177,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           {!hidden && tag(iTip, blue, formal ? spec.stage4Formalization.colorMapping[0]?.symbol ?? coordinates(exactI) : coordinates(exactI))}
           {!hidden && tag(jTip, amber, formal ? spec.stage4Formalization.colorMapping[1]?.symbol ?? coordinates(exactJ) : coordinates(exactJ))}
           {/* Below the x-axis number row (baseline y0 + 15), still beside the turn arc. */}
-          <Tag x={s.x(0.8)} y={s.y(0) + 34} color={turnColor} anchor="start" size={12}>{`${fmt(requestedTurn)} × 90°`}</Tag>
+          <Tag {...turnTagPlace(s)} color={turnColor} size={12}>{`${fmt(requestedTurn)} × 90°`}</Tag>
         </g>
       )}
       {predicting && (

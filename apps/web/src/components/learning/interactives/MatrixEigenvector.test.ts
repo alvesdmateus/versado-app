@@ -179,6 +179,13 @@ describe("matrixEigenvector", () => {
     expect(after).toContain("18°");
   });
 
+  it("grows the probe's angle tag away from its handle when the hidden output sits on the probe", () => {
+    // At 20° the probe points right; pulled inward, a left-anchored tag ran back under the handle.
+    const tagFor = (svg: string) => svg.match(/<text[^>]*>20°<\/text>/)?.[0] ?? "";
+    expect(tagFor(render())).toContain('text-anchor="end"');
+    expect(tagFor(render({ stage: 2 }))).toContain('text-anchor="start"');
+  });
+
   it("keeps Stage 1 silent, the viewport fixed, and the guided demonstration visible", () => {
     const anchor = render({ stage: 1 });
     expect(anchor).toContain("gb-anchoring");
