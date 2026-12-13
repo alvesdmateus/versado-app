@@ -1,180 +1,395 @@
 /**
- * `breadboard` lesson board (Electronics course).
+ * `breadboard` lesson board (Electronics course). Contract: the header of
+ * `apps/api/src/content/electronics.ts`; one board, the lesson picks its mode with `fixed.mode`.
+ * Builds per mode live in `scenes.ts`.
  *
- * - Stage 1: a preset loop (`fixed.anchorScene`, default 1); its closing wire swings into place and
- *   the loop runs. No numbers or signs.
- * - Stage 2: the workbench, starting from `fixed.scene` (default 0) with a tray of at most two kinds
- *   (`fixed.trayA` / `fixed.trayB`) and the wire tool (`fixed.wires`). A `power` control (toggle,
- *   0 = off, 1 = on) drives Power; without one the workbench shows its own switch. Controls named
- *   after a part property (`ohms`, `color`, `volts`, `closed`, `pressed`, `turn`) set it on every
- *   part of that kind, so a lesson never exposes more than two variables.
- * - Stage 3: "which board lights?" — two or three preset boards (`target.sceneA`…`sceneC`) picked by
- *   multiple choice (or by tapping a board); after the check every board powers up, so the miss is
- *   drawn on the picked board itself (its gap, reversed legs, short or smoke).
- * - Stage 4: the board that lights, powered, with its values.
- *
- * Scene numbers and their meaning: `scenes.ts`.
+ * - Stage 1: the mode's working build; its return wire swings into place and the loop runs. No
+ *   numbers or signs.
+ * - Stage 2: the mode's bench, built from the lesson's controls and always powered, so every
+ *   control change re-simulates at once. Controls also exist on the board: tap a wire end to plug it
+ *   in or pull it out (loop), tap the LED to turn it round (polarity), drag the + wire's end over
+ *   the holes or along its rails (strips), tap the switch (switch).
+ * - Stage 3, by target:
+ *   - pick a board (`answer` = a miss code): one mini board per option, shuffled by `target.seed`;
+ *     after the check every board powers, so each miss shows its own fault mark;
+ *   - pick an outcome (`brightness` in the switch lesson): the build powered, then the change runs;
+ *   - strips practice (`column`/`row`): place the free end, powered after the check;
+ *   - build (`build: 1`): the lesson's own controls set the build; the check simulates it and
+ *     grades `lit` / `faults` (the free-build gate is a later story).
+ * - Stage 4: the working build (or the outcome's after-state), powered.
  */
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { simulate, type Build, type Part, type SimResult } from "@/lib/circuit";
-import { INK, SEAM } from "../../bands";
-import { span, Tag } from "../board-kit";
+import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
+import { bandColor, INK, SEAM } from "../../bands";
+import { Tag } from "../board-kit";
+import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
-import { geometry, P, suppliesOf, type PlaceableKind } from "./geometry";
+import { geometry, P, suppliesOf, type Geometry, type Pt } from "./geometry";
 import { BenchStyles, Faults, FlowDots, GlowDefs, LiveStrips, Parts, Plate, Supplies, useReducedMotion } from "./layers";
 import { faultMarks, flows, liveHoles } from "./marks";
 import { describeBuild } from "./describe";
-import { gateScenes, KIND_CODES, scene, type Expect } from "./scenes";
-import { BENCH_H, BENCH_W, Workbench } from "./Workbench";
+import {
+  endHole,
+  gateCodes,
+  gateKind,
+  MISS_KINDS,
+  modeDef,
+  ROWS,
+  sameStrip,
+  stripTarget,
+  type Ctx,
+  type ModeDef,
+  type Scene,
+} from "./scenes";
+import { BENCH_H, BENCH_W, looseEnd, Workbench } from "./Workbench";
 
-const LETTERS = ["a", "b", "c"] as const;
+const LETTERS = ["a", "b", "c", "d"] as const;
 
-/** Part property each control name sets, by part kind. */
-const PROP_CONTROLS: Readonly<Record<string, Part["kind"]>> = {
-  ohms: "resistor",
-  color: "led",
-  volts: "supply",
-  closed: "switch",
-  pressed: "button",
-  turn: "potentiometer",
-};
+const modeOf = (spec: ModuleSpec | undefined) => spec?.stage2Exploration.fixed?.mode;
+const fixedOf = (spec: ModuleSpec) => spec.stage2Exploration.fixed ?? {};
 
-/** Apply control values (`ohms`, `color`, …) to every part of the matching kind. */
-export function applyControls(build: Build, values: Values): Build {
-  const entries = Object.entries(values).filter(([name]) => name in PROP_CONTROLS);
-  if (entries.length === 0) return build;
-  return {
-    parts: build.parts.map((p) => {
-      const props = { ...p.props };
-      let changed = false;
-      for (const [name, v] of entries)
-        if (PROP_CONTROLS[name] === p.kind) {
-          props[name] = v;
-          changed = true;
-        }
-      return changed ? { ...p, props } : p;
-    }),
-  };
+/** The build the simulator sees: loose wires are off the board. */
+export function circuitOf(s: Scene): Build {
+  return s.loose.length ? { parts: s.build.parts.filter((p) => !s.loose.includes(p.id)) } : s.build;
 }
 
-/** Tray kinds named by the spec (`fixed.trayA` / `fixed.trayB`), at most two. */
-export function trayOf(fixed: Record<string, number>): PlaceableKind[] {
-  const kinds = [fixed.trayA, fixed.trayB]
-    .filter((v): v is number => v !== undefined)
-    .map((v) => KIND_CODES[v])
-    .filter((k): k is PlaceableKind => !!k);
-  return [...new Set(kinds)].slice(0, 2);
+/** Stage-2 controls as the runner shows them (a toggle is two named states). */
+function stageControls(spec: ModuleSpec): ControlDef[] {
+  return spec.stage2Exploration.controls.map((c) => ({
+    variableName: c.variableName,
+    label: c.label,
+    min: c.min,
+    max: c.max,
+    step: c.step,
+    colorToken: c.colorToken,
+    ...(c.controlType === "toggle" && c.stateLabels ? { choices: [c.min, c.max], optionLabels: c.stateLabels } : {}),
+  }));
 }
 
-/** Named miss of a gate board: what is wrong with the board the learner picked. */
-export function missOf(expect: Expect): Verdict["kind"] {
-  return expect === "reversed" ? "reversed" : expect === "burnt" ? "burnt" : expect === "short" ? "short" : "open";
+function stageInitials(spec: ModuleSpec): Values {
+  return Object.fromEntries(spec.stage2Exploration.controls.map((c) => [c.variableName, c.initial]));
 }
 
-function predictionControls(_spec: ModuleSpec, target: Values): ControlDef[] {
-  const n = gateScenes(target).length;
-  if (n < 2) return [];
-  const choices = Array.from({ length: n }, (_, i) => i);
-  return [
-    {
-      variableName: "answer",
-      label: "Board",
-      min: 0,
-      max: n - 1,
-      step: 1,
-      colorToken: "amber",
-      choices,
-      choiceLabels: Object.fromEntries(choices.map((i) => [i, `lesson.choice.breadboard.${LETTERS[i]}`])),
-    },
-  ];
+/** A build item starts from the Stage-2 bench, with the loop lesson's wires both pulled out. */
+function buildStart(spec: ModuleSpec): Values {
+  const v = stageInitials(spec);
+  if (modeOf(spec) === 0) return { ...v, outWire: 0, backWire: 0 };
+  return v;
 }
 
-function evaluate(values: Values, target: Values): Verdict {
-  const picked = values.answer;
-  const truth = target.answer ?? 0;
-  if (picked === undefined || !Number.isFinite(picked)) return { correct: false, delta: 0 };
-  if (picked === truth) return { correct: true, delta: 0 };
-  const id = gateScenes(target)[picked];
-  return { correct: false, delta: picked - truth, kind: missOf(scene(id).expect) };
+/** The values that complete a build item (guided demonstrations and assisted presets). */
+function buildSolution(mode: number | undefined, target: Values): Values {
+  if (mode === 0) return { outWire: 1, backWire: 1 };
+  if (mode === 1) return { flip: 0 };
+  if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: 0 };
+  return {};
 }
 
-function Board({ spec, stage, values, target, verdict, anchorT, input }: BoardProps) {
-  const fixed = spec.stage2Exploration.fixed ?? {};
-  const gate = gateScenes(target);
-  if (stage === 1) return <Anchor sceneId={fixed.anchorScene ?? 1} t={anchorT} label={spec.stage1Anchoring.caption} />;
-  if (stage === 3 && gate.length >= 2) {
+function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
+  const mode = modeOf(spec);
+  const def = modeDef(mode);
+  const kind = gateKind(mode, target);
+  if (!def) return [];
+  if (kind === "board") {
+    const codes = gateCodes(mode, target);
+    if (codes.length < 2) return [];
+    return [
+      {
+        variableName: "answer",
+        label: "Board",
+        min: Math.min(...codes),
+        max: Math.max(...codes),
+        step: 1,
+        colorToken: "amber",
+        choices: codes,
+        choiceLabels: Object.fromEntries(codes.map((code, i) => [code, `lesson.choice.breadboard.${LETTERS[i]}`])),
+      },
+    ];
+  }
+  if (kind === "outcome" && def.answerKey) {
+    return [
+      {
+        variableName: def.answerKey,
+        label: "LED",
+        min: Math.min(...def.options),
+        max: Math.max(...def.options),
+        step: 0.5,
+        colorToken: "emerald",
+        choices: [...def.options],
+        choiceLabels: def.optionKeys,
+        columns: def.options.length,
+      },
+    ];
+  }
+  if (kind === "strip") return stageControls(spec).filter((c) => c.variableName === "column" || c.variableName === "row");
+  if (kind === "build") return stageControls(spec);
+  return [];
+}
+
+/** LEDs lit and faults found when a build powers up (the build gate's outcome keys). */
+export function buildOutcome(s: Scene): { lit: number; faults: number; sim: SimResult } {
+  const circuit = circuitOf(s);
+  const sim = simulate(circuit, s.layout);
+  const lit = circuit.parts.filter((p) => p.kind === "led" && sim.parts[p.id]?.state === "ok").length;
+  return { lit, faults: sim.faults.length, sim };
+}
+
+function evaluate(values: Values, target: Values, _tolerance: number, spec?: ModuleSpec): Verdict {
+  const mode = modeOf(spec);
+  const def = modeDef(mode);
+  const kind = gateKind(mode, target);
+  if (!def || !spec) return { correct: false, delta: 0 };
+  if (kind === "board" || kind === "none") {
+    const picked = values.answer;
+    if (picked === undefined || !Number.isFinite(picked)) return { correct: false, delta: 0 };
+    if (picked === (target.answer ?? 0)) return { correct: true, delta: 0 };
+    return { correct: false, delta: 0, kind: MISS_KINDS[picked] };
+  }
+  if (kind === "outcome" && def.answerKey) {
+    const picked = values[def.answerKey];
+    const truth = target[def.answerKey]!;
+    if (picked === undefined) return { correct: false, delta: 0 };
+    if (Math.abs(picked - truth) < 1e-9) return { correct: true, delta: 0 };
+    return { correct: false, delta: picked - truth, kind: def.outcomeKinds?.[picked] };
+  }
+  if (kind === "strip") {
+    const end = endHole(values.column ?? 1, values.row ?? 0, fixedOf(spec).columns);
+    const goal = stripTarget(target);
+    if (sameStrip(end, goal)) return { correct: true, delta: 0 };
+    const [col, goalCol] = [Number(end.slice(1)), Number(goal.slice(1))];
+    const sameSide = end[0]! <= "e" === goal[0]! <= "e";
+    // On the short leg's strip, + meets the return wire directly: the LED is skipped.
+    const missKind = col === goalCol ? "gap" : col === goalCol + 1 && sameSide ? "bypass" : "row";
+    return { correct: false, delta: col - goalCol, kind: missKind };
+  }
+  // Build: simulate the learner's bench and grade the outcome keys the target names.
+  const { lit, faults, sim } = buildOutcome(def.bench(values, { fixed: fixedOf(spec), target }));
+  const ok = (target.lit === undefined || lit === target.lit) && (target.faults === undefined || faults === target.faults);
+  if (ok) return { correct: true, delta: 0 };
+  const fault = sim.faults[0]?.kind;
+  return { correct: false, delta: lit - (target.lit ?? lit), kind: fault === "open" || fault === "reversed" ? fault : undefined };
+}
+
+function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: BoardProps) {
+  const fixed = fixedOf(spec);
+  const mode = modeOf(spec);
+  const def = modeDef(mode);
+  const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 3 ? spec.stage3Prediction.challengePrompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage2Exploration.prompt;
+  if (!def) {
+    // Modes 4–16 are still to do: an empty board of the lesson's size.
+    return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
+  }
+  const lesson: Ctx = { fixed, target: {} };
+  if (stage === 1) {
+    const s = def.working(lesson);
+    return <Anchor scene={s} t={anchorT} label={label} />;
+  }
+  if (stage === 2) {
+    return <Bench def={def} mode={mode!} ctx={lesson} values={values} input={input} powered label={label} />;
+  }
+  const ctx: Ctx = { fixed, target };
+  const kind = gateKind(mode, target);
+  if (stage === 4) {
+    const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
+    return <Workbench layout={s.layout} build={circuitOf(s)} powered label={label} />;
+  }
+  const guiding = guide !== null && guide !== undefined;
+  if (kind === "board") {
+    const codes = gateCodes(mode, target);
     const canPick = !!input?.controls.some((c) => c.variableName === "answer");
     return (
       <Gate
-        scenes={gate}
-        picked={values.answer}
-        powered={verdict !== null}
-        onPick={canPick ? (i) => input!.onChange("answer", i) : undefined}
-        label={spec.stage3Prediction.challengePrompt}
+        boards={codes.map((code) => def.board?.(code, ctx) ?? def.working(ctx))}
+        picked={values.answer === undefined ? undefined : codes.indexOf(values.answer)}
+        powered={verdict !== null || (guiding && guide! >= 0.5)}
+        onPick={canPick ? (i) => input!.onChange("answer", codes[i]!) : undefined}
+        label={label}
       />
     );
   }
-  if (stage === 4 && gate.length >= 2) {
-    const s = scene(gate[target.answer ?? 0]);
-    return <Workbench layout={s.layout} build={applyControls(s.build, values)} powered label={spec.stage4Formalization.caption} />;
+  if (kind === "outcome" && def.outcome) {
+    // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
+    const s = def.outcome(ctx, verdict !== null || (guiding && guide! >= 0.5));
+    return <Workbench layout={s.layout} build={circuitOf(s)} powered label={label} />;
   }
-  return <Bench key={JSON.stringify(fixed)} spec={spec} values={values} input={input} editable={stage === 2} />;
+  if (kind === "strip" || kind === "build") {
+    return <Bench def={def} mode={mode!} ctx={ctx} values={values} input={input} powered={verdict !== null || guiding} label={label} />;
+  }
+  return <Workbench layout={{ columns: fixed.columns ?? 10, rails: false }} build={{ parts: [] }} powered={false} label={label} />;
 }
 
-/** Stage 2: the editable bench. */
-function Bench({ spec, values, input, editable }: { spec: ModuleSpec; values: Values; input: BoardProps["input"]; editable: boolean }) {
-  const fixed = spec.stage2Exploration.fixed ?? {};
-  const preset = useMemo(() => scene(fixed.scene ?? 0), [fixed.scene]);
-  const layout = useMemo(
-    () => ({ columns: fixed.columns ?? preset.layout.columns, rails: fixed.rails === undefined ? preset.layout.rails : fixed.rails === 1 }),
-    [fixed.columns, fixed.rails, preset],
-  );
-  const [build, setBuild] = useState<Build>(preset.build);
-  const [ownPower, setOwnPower] = useState(false);
-  const powerControl = input?.controls.some((c) => c.variableName === "power") ?? false;
-  const powered = powerControl || values.power !== undefined ? values.power === 1 : ownPower;
-  return (
-    <Workbench
-      layout={layout}
-      build={applyControls(build, values)}
-      onBuildChange={editable ? setBuild : undefined}
-      tray={trayOf(fixed)}
-      wires={fixed.wires === 1}
-      defaults={{ resistor: { ohms: fixed.ohms ?? 330 }, led: { color: fixed.ledColor ?? 0 } }}
-      locked={preset.locked}
-      powered={powered}
-      onPowerChange={powerControl || values.power !== undefined ? undefined : setOwnPower}
-      label={spec.stage2Exploration.prompt}
-    />
-  );
-}
-
-/** Stage 1: the loop closes and runs, silently. */
-function Anchor({ sceneId, t, label }: { sceneId: number; t: number; label: string }) {
-  const s = useMemo(() => scene(sceneId), [sceneId]);
-  const swing = span(t, 0.1, 0.6);
+/**
+ * The mode's bench built from control values, with the controls also on the board: taps on the
+ * part a toggle changes, and for the strips lesson the free end's rails and in-plane grip.
+ */
+function Bench({
+  def,
+  mode,
+  ctx,
+  values,
+  input,
+  powered,
+  label,
+}: {
+  def: ModeDef;
+  mode: number;
+  ctx: Ctx;
+  values: Values;
+  input: BoardProps["input"];
+  powered: boolean;
+  label: string;
+}) {
+  const s = useMemo(() => def.bench(values, ctx), [def, values, ctx.fixed, ctx.target]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { can, set } = useBoardInput(input, values);
+  const strips = mode === 2;
+  const overlay = (toScreen: (p: Pt) => Pt, geo: Geometry): ReactNode => {
+    const at = (h: HoleId | null | undefined) => (h ? geo.at(h) : null);
+    const part = (id: string) => s.build.parts.find((p) => p.id === id);
+    if (strips) {
+      const lead = part("w+");
+      const endPt = at(lead?.pins.b);
+      if (!endPt) return null;
+      const end = toScreen(endPt);
+      const col1 = toScreen(geo.at("a1")!);
+      const rowY = (v: number) => {
+        const lo = Math.max(0, Math.min(9, Math.floor(v)));
+        const hi = Math.min(9, lo + 1);
+        const [a, b] = [toScreen(geo.at(`${ROWS[lo]}1`)!).y, toScreen(geo.at(`${ROWS[hi]}1`)!).y];
+        return a + (b - a) * (v - lo);
+      };
+      const z = toScreen({ x: 1, y: 0 }).x - toScreen({ x: 0, y: 0 }).x;
+      const bind: Partial<Record<string, RailBinding>> = {
+        column: { axis: "x", at: (v) => col1.x + (v - 1) * P * z, cross: BENCH_H - RAIL_CROSS, reach: end.y },
+        row: { axis: "y", at: rowY, cross: BENCH_W - RAIL_CROSS, reach: end.x },
+      };
+      const grip = can("column") || can("row");
+      return (
+        <>
+          <Rails input={input} values={values} bind={bind} />
+          {grip && (
+            <PlaneHandle
+              x={end.x}
+              y={end.y}
+              color={bandColor("blue")}
+              onDrag={(p) => {
+                const w = { x: (p.x - toScreen({ x: 0, y: 0 }).x) / z, y: (p.y - toScreen({ x: 0, y: 0 }).y) / z };
+                const hole = geo.holeAt(w, 0.71 * P);
+                const m = hole ? /^([a-j])(\d+)$/.exec(hole) : null;
+                if (!m) return;
+                set("column", Number(m[2]));
+                set("row", ROWS.indexOf(m[1] as (typeof ROWS)[number]));
+              }}
+            />
+          )}
+        </>
+      );
+    }
+    const taps: { name: string; pt: Pt }[] = [];
+    const tapPart = (name: string, p: Part | undefined) => {
+      if (!p || !can(name)) return;
+      const pts = Object.values(p.pins).map(at).filter((x): x is Pt => !!x);
+      if (pts.length) taps.push({ name, pt: { x: pts.reduce((a, q) => a + q.x, 0) / pts.length, y: pts.reduce((a, q) => a + q.y, 0) / pts.length - 0.3 * P } });
+    };
+    const tapEnd = (name: string, id: string) => {
+      const p = part(id);
+      const a = at(p?.pins.a);
+      const b = at(p?.pins.b);
+      if (!p || !a || !b || !can(name)) return;
+      taps.push({ name, pt: s.loose.includes(id) ? looseEnd(a, b, 0) : b });
+    };
+    if (mode === 0) {
+      tapEnd("outWire", "w+");
+      tapEnd("backWire", "w-");
+    }
+    if (mode === 1) tapPart("flip", part("led1"));
+    if (mode === 3) tapPart("closed", part("sw1"));
+    return taps.map(({ name, pt }) => {
+      const c = toScreen(pt);
+      const control = input!.controls.find((x) => x.variableName === name)!;
+      return <Tap key={name} x={c.x} y={c.y} onTap={() => set(name, values[name] === control.max ? control.min : control.max)} />;
+    });
+  };
   return (
     <Workbench
       layout={s.layout}
       build={s.build}
-      powered={t >= 0.65}
-      labels={false}
-      loose={s.closing ? { wireId: s.closing, t: swing } : undefined}
+      powered={powered}
+      loose={s.loose.map((wireId) => ({ wireId, t: 0 }))}
+      highlight={s.glow}
+      inset={strips ? { right: RAIL_GUTTER, bottom: RAIL_GUTTER } : undefined}
+      overlay={input ? overlay : undefined}
       label={label}
     />
   );
 }
 
-/** One preset board drawn into a cell, cropped to what it uses. */
-function Figure({ sceneId, powered, reduced }: { sceneId: number; powered: boolean; reduced: boolean }) {
-  const s = useMemo(() => scene(sceneId), [sceneId]);
-  const geo = useMemo(() => geometry(s.layout, s.build), [s]);
-  const sim: SimResult | null = useMemo(() => (powered ? simulate(s.build, s.layout) : null), [powered, s]);
-  // Crop: battery to the board's right edge, down to just past the lower of the battery and row e.
-  const bottom = Math.max(geo.at("e1")!.y + 0.6 * P, ...suppliesOf(s.build).map((x) => x.box.y + x.box.h)) + 0.6 * P;
-  const box = { x: 0, y: 0, w: geo.width, h: bottom };
+/** A finger-sized tap target over a part; the toggles under the board stay the keyboard path. */
+function Tap({ x, y, onTap }: { x: number; y: number; onTap: () => void }) {
+  return (
+    <circle
+      className="gb-handle"
+      data-bb-tap
+      aria-hidden
+      cx={x}
+      cy={y}
+      r={22}
+      fill="transparent"
+      style={{ cursor: "pointer" }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onTap();
+      }}
+    />
+  );
+}
+
+/** Stage 1: the loop closes and runs, silently. */
+function Anchor({ scene, t, label }: { scene: Scene; t: number; label: string }) {
+  const swing = Math.min(1, Math.max(0, (t - 0.1) / 0.5));
+  return (
+    <Workbench
+      layout={scene.layout}
+      build={scene.build}
+      powered={t >= 0.65}
+      labels={false}
+      loose={scene.closing ? [{ wireId: scene.closing, t: swing }] : []}
+      label={label}
+    />
+  );
+}
+
+/** Room above the board for LED domes standing on row a. */
+const CROP_TOP = 0.9 * P;
+
+/**
+ * The part of the board any gate option uses (holes, legs, battery), plus a margin, so every cell
+ * crops the same and the boards draw as large as the cell allows.
+ */
+function cropOf(boards: readonly Scene[]): { right: number; bottom: number } {
+  let bottom = 0;
+  let right = 0;
+  for (const s of boards) {
+    const geo = geometry(s.layout, s.build);
+    for (const p of s.build.parts)
+      for (const h of Object.values(p.pins)) {
+        const at = h ? geo.at(h) : null;
+        if (!at) continue;
+        bottom = Math.max(bottom, at.y);
+        right = Math.max(right, at.x);
+      }
+    for (const sup of suppliesOf(s.build)) bottom = Math.max(bottom, sup.box.y + sup.box.h);
+  }
+  return { right: right + 2.2 * P, bottom: bottom + 1.2 * P };
+}
+
+/** One gate board drawn into a cell, cropped to `bottom`. */
+function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: { right: number; bottom: number }; powered: boolean; reduced: boolean }) {
+  const geo = useMemo(() => geometry(scene.layout, scene.build), [scene]);
+  const sim: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
+  // From above the LED domes (row a's legs stand a pitch below its dome) down to the lowest part.
+  const box = { x: 0, y: -CROP_TOP, w: Math.min(crop.right, geo.width), h: Math.min(crop.bottom, geo.height) + CROP_TOP };
   const clip = useId();
   return (
     <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} preserveAspectRatio="xMidYMid meet">
@@ -182,26 +397,40 @@ function Figure({ sceneId, powered, reduced }: { sceneId: number; powered: boole
         <rect x={box.x} y={box.y} width={box.w} height={box.h} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-      <Plate geo={geo} />
-      {sim && <LiveStrips geo={geo} holes={liveHoles(sim, s.build)} />}
-      <Supplies build={s.build} labels />
-      <Parts build={s.build} geo={geo} sim={sim} reduced={reduced} />
-      {sim && <FlowDots flows={flows(sim, s.build, geo)} reduced={reduced} />}
-      {sim && <Faults marks={faultMarks(sim, s.build, geo)} reduced={reduced} />}
+        <Plate geo={geo} />
+        {sim && <LiveStrips geo={geo} holes={liveHoles(sim, scene.build)} />}
+        <Supplies build={scene.build} labels />
+        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} />
+        {sim && <FlowDots flows={flows(sim, scene.build, geo)} reduced={reduced} />}
+        {sim && <Faults marks={faultMarks(sim, scene.build, geo)} reduced={reduced} />}
       </g>
     </svg>
   );
 }
 
-/** Stage 3: two or three boards stacked full width, each cropped to its loop. */
+/** Cells per row for `n` boards of aspect w:h in the bench: the layout that draws them largest. */
+export function gateColumns(n: number, w: number, h: number, gap = 8): number {
+  let best = 1;
+  let bestScale = 0;
+  for (const cols of [1, 2]) {
+    const rows = Math.ceil(n / cols);
+    const cw = (BENCH_W - gap * (cols - 1)) / cols - 12;
+    const ch = (BENCH_H - gap * (rows - 1)) / rows - 8;
+    const scale = Math.min(cw / w, ch / h);
+    if (scale > bestScale + 1e-6) [best, bestScale] = [cols, scale];
+  }
+  return best;
+}
+
+/** Stage 3: one board per option, laid out so legs stay readable on a phone. */
 export function Gate({
-  scenes,
+  boards,
   picked,
   powered,
   onPick,
   label,
 }: {
-  scenes: number[];
+  boards: Scene[];
   picked: number | undefined;
   powered: boolean;
   onPick?: (i: number) => void;
@@ -209,12 +438,14 @@ export function Gate({
 }) {
   const reduced = useReducedMotion();
   const { t } = useTranslation("learn");
-  const n = scenes.length;
-  const cols = 1;
-  const rows = n;
+  const crop = useMemo(() => cropOf(boards), [boards]);
+  const n = boards.length;
+  const cols = gateColumns(n, crop.right, crop.bottom + CROP_TOP);
+  const rows = Math.ceil(n / cols);
   const gap = 8;
-  const cw = (BENCH_W - gap) / cols;
+  const cw = (BENCH_W - gap * (cols - 1)) / cols;
   const ch = (BENCH_H - gap * (rows - 1)) / rows;
+  const [hover, setHover] = useState<number | null>(null);
   return (
     <svg
       viewBox={`0 0 ${BENCH_W} ${BENCH_H}`}
@@ -225,7 +456,7 @@ export function Gate({
     >
       <BenchStyles />
       <GlowDefs />
-      {scenes.map((id, i) => {
+      {boards.map((s, i) => {
         const letter = LETTERS[i]!.toUpperCase();
         const x = (i % cols) * (cw + gap);
         const y = Math.floor(i / cols) * (ch + gap);
@@ -236,13 +467,24 @@ export function Gate({
             data-gate-board={LETTERS[i]}
             data-picked={chosen || undefined}
             role="img"
-            aria-label={t("breadboard.describe.board", { letter, parts: describeBuild(scene(id).build, t) })}
+            aria-label={t("breadboard.describe.board", { letter, parts: describeBuild(s.build, t) })}
             onClick={onPick ? () => onPick(i) : undefined}
+            onPointerEnter={onPick ? () => setHover(i) : undefined}
+            onPointerLeave={onPick ? () => setHover(null) : undefined}
             style={onPick ? { cursor: "pointer" } : undefined}
           >
-            <rect x={x + 0.5} y={y + 0.5} width={cw - 1} height={ch - 1} rx={6} fill="transparent" stroke={chosen ? INK : SEAM} strokeWidth={chosen ? 2 : 1} />
+            <rect
+              x={x + 0.5}
+              y={y + 0.5}
+              width={cw - 1}
+              height={ch - 1}
+              rx={6}
+              fill="transparent"
+              stroke={chosen || hover === i ? INK : SEAM}
+              strokeWidth={chosen ? 2 : 1}
+            />
             <svg x={x + 6} y={y + 4} width={cw - 12} height={ch - 8}>
-              <Figure sceneId={id} powered={powered} reduced={reduced} />
+              <Figure scene={s} crop={crop} powered={powered} reduced={reduced} />
             </svg>
             {/* The letter sits under the battery, the one corner of a loop that is always empty. */}
             <Tag x={x + 12} y={y + ch - 12} anchor="start" color={chosen ? INK : "var(--color-gb-mute)"}>
@@ -257,14 +499,30 @@ export function Gate({
 
 export const breadboard: InteractiveDefinition = {
   Board,
+  axes: { column: "x", row: "y" },
   initialValues(spec, stage, target) {
-    if (stage === 3) return {};
-    if (stage === 4) return { answer: target.answer ?? 0 };
-    return Object.fromEntries(spec.stage2Exploration.controls.map((c) => [c.variableName, c.initial]));
+    const mode = modeOf(spec);
+    const kind = gateKind(mode, target);
+    if (stage === 1 || stage === 2) return stageInitials(spec);
+    if (stage === 4) return kind === "board" ? { answer: target.answer ?? 0 } : {};
+    if (kind === "build") return buildStart(spec);
+    if (kind === "strip") {
+      const v = stageInitials(spec);
+      return { column: v.column ?? 1, row: v.row ?? 0 };
+    }
+    return {};
   },
   predictionControls,
-  solve: (target) => ({ answer: target.answer ?? 0 }),
+  solve(target, spec) {
+    const mode = modeOf(spec);
+    const def = modeDef(mode);
+    const kind = gateKind(mode, target);
+    if (kind === "outcome" && def?.answerKey) return { [def.answerKey]: target[def.answerKey]! };
+    if (kind === "strip") return { column: target.column ?? 1, row: target.row ?? 0 };
+    if (kind === "build") return buildSolution(mode, target);
+    return { answer: target.answer ?? 0 };
+  },
   evaluate,
-  // The miss is drawn on the picked board (gap, reversed legs, short, smoke); there is no number.
+  // The miss is drawn on the board itself (gap marks, a reversed LED, dots skipping a part).
   formatDelta: () => "",
 };

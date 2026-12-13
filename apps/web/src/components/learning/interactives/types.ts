@@ -93,6 +93,27 @@ export interface Verdict {
     | "short"
     /** Breadboard gate: picked a board whose LED takes too much current (no resistor). */
     | "burnt"
+    // Breadboard lessons (miss codes and outcomes): see the header of apps/api/src/content/electronics.ts.
+    /** No return wire: current leaves + with no way back. */
+    | "oneWire"
+    /** Both wires on one supply terminal. */
+    | "sameEnd"
+    /** Wire end on the LED leg's lettered row but in another column (rows are not joined). */
+    | "row"
+    /** Right column, but across the centre gap (the other strip). */
+    | "gap"
+    /** Both legs of a part in one strip: current takes the strip and skips the part. */
+    | "bypass"
+    | "parallel"
+    | "bare"
+    | "outerLegs"
+    | "wiperOnly"
+    | "wrongPin"
+    | "noGround"
+    /** Expected a switch after the LED to leave it lit (only the + side matters). */
+    | "plusOnly"
+    /** Expected the LED to use current up (dims instead of going out). */
+    | "usedUp"
     // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
     | "first"
     | "added"

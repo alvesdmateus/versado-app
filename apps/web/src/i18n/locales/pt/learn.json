@@ -143,7 +143,11 @@
       "breadboard": {
         "a": "A",
         "b": "B",
-        "c": "C"
+        "c": "C",
+        "d": "D",
+        "out": "Apaga",
+        "lit": "Continua acesa",
+        "dim": "Fica fraca"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
