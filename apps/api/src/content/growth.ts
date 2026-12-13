@@ -185,7 +185,7 @@ export const growthModules: LearningModuleInput[] = [
     interactive: "exponent-ribbon",
     estimatedMinutes: 4,
     prerequisites: ["math-growth-race-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Read negative exponents as division steps and fractional exponents as partial multiplicative steps.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
