@@ -8,7 +8,6 @@ import type { BoardInput, BoardProps, ControlDef, InteractiveDefinition, Values,
 
 /** Linked curve/slope panels: a shrinking bridge, a local lens, and a surfer. */
 const W = 340;
-const H = 480;
 const LOWER = 252;
 const PANEL_H = 218;
 /** The bridge (mode 1) is one tall panel: its slope rail is the whole lesson, so no linked trace below. */
@@ -104,7 +103,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
  * reserves it for rails, which this prediction never shows, so the options cost no page height.
  */
 const PICK = { x: 24, w: W - 48, h: 76 };
-/** The lens (mode 2) packs its panels closer so the graph-shape options still fit a phone screen. */
+/** Linked panels (modes 2-3) sit close so options, controls and formulas still fit a phone screen. */
 const LENS_LOWER = 240;
 const LENS_LOW_H = 182;
 const PREVIEW = { w: 64, h: 56, pad: 5, reach: 1.6 };
@@ -140,6 +139,13 @@ export function practiceInput(input: BoardInput | undefined, values: Values, tar
   if (!input || target.answer === undefined) return input;
   const key = slopeMode(spec) === 1 ? "step_gap_h" : slopeMode(spec) === 2 ? "zoom_magnification" : "surfer_x";
   if (target[key] === undefined) return input;
+  // The surfer's pin is itself a prediction: the direction appears once it is placed anywhere
+  // (unlocking on the right spot would give the spot away), and it stays movable after a miss.
+  if (slopeMode(spec) === 3 && !input.locked?.includes(key)) {
+    const start = spec.stage2Exploration.controls.find((c) => c.variableName === key)?.initial ?? -1.5;
+    const placed = Math.abs((values[key] ?? start) - start) > EPS;
+    return { ...input, controls: placed ? input.controls : input.controls.filter((c) => c.variableName !== "answer") };
+  }
   const ready = Math.abs((values[key] ?? Infinity) - target[key]!) < EPS;
   return {
     ...input,
@@ -162,9 +168,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const lensClip = `${id}-lens`;
   const topH = mode === 1 ? BRIDGE_H : PANEL_H;
   const top = usePlane({ width: W, height: topH, pad: 24, xMin: mode === 1 ? -2 : -2.2, xMax: mode === 1 ? 4 : 2.2, yMin: mode === 1 ? -2 : straight ? -6 : mode === 3 ? -3 : -1, yMax: mode === 1 ? 17 : straight ? 8 : mode === 3 ? 3 : 5 });
-  const lower = mode === 2 ? LENS_LOWER : LOWER;
-  const lowH = mode === 2 ? LENS_LOW_H : PANEL_H - 24;
-  const boardH = mode === 1 ? BRIDGE_H : mode === 2 ? lower + lowH + 34 : H;
+  const lower = mode === 1 ? LOWER : LENS_LOWER;
+  const lowH = mode === 1 ? PANEL_H - 24 : LENS_LOW_H;
+  const boardH = mode === 1 ? BRIDGE_H : lower + lowH + 34;
   const pickY = lower + lowH + 2;
   const low = usePlane({ width: W, height: lowH, pad: 24, xMin: top.xMin, xMax: top.xMax, yMin: -4, yMax: mode === 3 ? 10 : 6 });
   const f = (x: number) => mode === 3 ? x ** 3 - 3 * x : straight ? 3 * x + 1 : x * x;
@@ -213,6 +219,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   // The lens sits on the side away from the probe, so it never covers the point it magnifies.
   const lensX = probe > 0 ? 72 : 268;
   const lensY = 78;
+  // A direction miss with the pin in place shows the chosen heading against the true one, not a gap.
+  const pinOff = mode === 3 && Math.abs((values.surfer_x ?? NaN) - (solution.surfer_x ?? NaN)) > Math.max(spec.stage3Prediction.tolerance, 0) + EPS;
   const label = anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : formal ? spec.stage4Formalization.caption : spec.stage3Prediction.challengePrompt;
 
   return <>
@@ -304,20 +312,20 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
             <path d={curve(low, (x) => slopeGraph(candidate, x))} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
             <line x1={low.x(-1)} x2={low.x(-1)} y1={low.y(slopeGraph(candidate, -1))} y2={low.y(df(-1))} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           </g>}
-          {wrong && mode === 3 && <g data-slope="miss">
+          {wrong && mode === 3 && pinOff && <g data-slope="miss">
             <line x1={low.x(probe)} x2={low.x(solution.surfer_x!)} y1={low.y(0)} y2={low.y(0)} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
             <circle cx={low.x(solution.surfer_x!)} cy={low.y(0)} r={11} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           </g>}
         </g>
         {tags && (mode === 3 || !hidden) && <Tag x={low.x(topPoint) + 10} y={low.y(df(topPoint)) + (df(topPoint) < -0.5 ? 18 : -12)} anchor="start" color={emerald}>{formal ? mode === 2 ? straight ? "3" : "2x" : "f′(x)" : fmt(df(topPoint))}</Tag>}
         {tags && wrong && mode === 2 && candidate !== undefined && <Tag x={low.x(-1) + 10} y={low.y((slopeGraph(candidate, -1) + df(-1)) / 2)} anchor="start" color={red}>{`Δ ${signed(slopeGraph(candidate, -1) - df(-1))}`}</Tag>}
-        {tags && wrong && mode === 3 && <Tag x={low.x((probe + solution.surfer_x!) / 2)} y={low.y(0) + 22} color={red}>{`Δx ${signed(probe - solution.surfer_x!)}`}</Tag>}
+        {tags && wrong && mode === 3 && pinOff && <Tag x={low.x((probe + solution.surfer_x!) / 2)} y={low.y(0) + 22} color={red}>{`Δx ${signed(probe - solution.surfer_x!)}`}</Tag>}
         {!anchoring && <PlaneTicks s={low} yStep={2} avoid={[{ x: topPoint, y: df(topPoint) }]} />}
       </g>}
       {mode !== 1 && showTop && <line x1={top.x(probe)} x2={top.x(probe)} y1={PANEL_H - 24} y2={lower + 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.4} />}
 
       {/* A static shelf comparison makes zero-without-a-turn visible without another variable. */}
-      {(formal || wrong && verdict.kind === "shelf") && mode === 3 && <g data-slope="shelf" transform="translate(184 444)">
+      {(formal || wrong && verdict.kind === "shelf") && mode === 3 && <g data-slope="shelf" transform={`translate(184 ${lower + lowH - 8})`}>
         <path d={Array.from({ length: 41 }, (_, i) => { const x = (i - 20) / 20; return `${i ? "L" : "M"}${60 + 50 * x},${19 - 13 * x ** 3}`; }).join(" ")} fill="none" stroke={blue} strokeWidth={2} />
         <path d="M 10 24 Q 60 46 110 24" fill="none" stroke={emerald} strokeWidth={2} />
         <line x1={48} x2={72} y1={19} y2={19} stroke={amber} strokeWidth={5} />
@@ -340,7 +348,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       }} />
       </g>
       {(board.can("probe_x") || board.can("surfer_x")) && <PlaneHandle x={top.x(probe)} y={hidden && mode === 3 ? top.y(0) : top.y(f(probe))} color={mode === 3 ? amber : blue} cursor="ew-resize" onDrag={(pt) => board.set(mode === 3 ? "surfer_x" : "probe_x", top.fromX(pt.x))} />}
-      {stage === 3 && !hidden && mode === 3 && target.answer !== undefined && <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe + 0.45)} y2={top.y(f(probe + 0.45))} color={wrong ? red : emerald} width={3} className={wrong ? "gb-march" : undefined} dashed={wrong} />}
+      {stage === 3 && !hidden && mode === 3 && target.answer !== undefined && <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe + 0.45)} y2={top.y(f(probe + 0.45))} color={emerald} width={3} />}
+      {wrong && mode === 3 && !pinOff && values.answer !== undefined && <g data-slope="miss">
+        <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe) + 34} y2={top.y(f(probe)) - 22 * values.answer} color={red} width={3} className="gb-march" dashed />
+      </g>}
     </Svg>
     {/* Stays through a miss, so the learner can pick again while the evidence is on the board. */}
     {onBoardAnswer && <div data-slope="candidates" className="absolute" style={{
@@ -395,7 +406,8 @@ export const calculusSlope: InteractiveDefinition = {
     if (mode === 1 && failed === "answer") kind = values.answer === 0 ? "zero" : values.answer === bridgeSlope(slopeCase(target, spec).anchor, 3) ? "secant" : values.answer! * goal.answer! < 0 ? "sign" : "secant";
     if (mode === 2 && failed === "answer") kind = ({ 2: "height", 3: "sign", 4: "reversed", 6: "height", 7: "intercept", 8: "flat" } as const)[values.answer as 2 | 3 | 4 | 6 | 7 | 8];
     if (mode === 3) {
-      if (failed === "answer") kind = values.answer === 0 ? "shelf" : "swapped";
+      // A wrong heading with the pin in place is its own miss: the pin may be the system's (assisted).
+      if (failed === "answer") kind = values.answer === 0 ? "shelf" : "reversed";
       else if (Math.abs(values.surfer_x! + goal.surfer_x!) <= Math.max(tolerance, 0.05) + EPS) kind = "swapped";
       else kind = "height";
     }
