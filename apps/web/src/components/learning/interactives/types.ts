@@ -86,7 +86,23 @@ export interface Verdict {
     | "shelf"
     | "coarse"
     | "total"
-    | "curve_flat";
+    | "curve_flat"
+    // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
+    | "first"
+    | "added"
+    | "both"
+    | "once"
+    | "unchanged"
+    | "equation"
+    | "linked"
+    | "swapped"
+    | "backwards"
+    | "lost"
+    | "numeric"
+    | "joins"
+    | "error"
+    | "converts"
+    | "text";
 }
 
 export interface BoardProps {

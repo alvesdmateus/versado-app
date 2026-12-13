@@ -170,7 +170,7 @@
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
     "error": "Impossible de charger les parcours. Vos cartes restent disponibles.",
-    "more": "Des parcours en développement logiciel et en sciences sont en préparation.",
+    "more": "D'autres parcours, à commencer par les sciences, sont en préparation.",
     "flashcards": {
       "title": "Cartes",
       "body": "Créez et étudiez vos propres paquets."
@@ -185,6 +185,32 @@
       "guided": "Observez",
       "assisted": "Avec aide",
       "autonomous": "En autonomie"
+    }
+  },
+  "code": {
+    "output": "sortie",
+    "error": "Erreur",
+    "goal": "doit afficher {{value}}",
+    "goalError": "doit s'arrêter sur une erreur",
+    "youPicked": "tu as choisi {{value}}",
+    "printed": "Affiché",
+    "line1Value": "Valeur ligne 1",
+    "line2Value": "Valeur ligne 2",
+    "line3Value": "Valeur ligne 3",
+    "amount": "Quantité",
+    "lineOrder": "Ordre des lignes",
+    "leftValue": "Valeur de gauche",
+    "rightValue": "Valeur de droite",
+    "number": "Nombre",
+    "text": "Texte",
+    "aria": {
+      "predict": "Un programme de {{lines}} lignes ; les boîtes restent cachées jusqu'à l'exécution",
+      "printed": "Le programme a affiché {{value}}",
+      "step": "Le pointeur a exécuté {{step}} lignes sur {{lines}}",
+      "anchor": "Des valeurs tombent dans des boîtes nommées",
+      "kinds": "Les deux valeurs se rencontrent : le résultat est {{result}}",
+      "kindsPredict": "Deux valeurs sur le point de se rencontrer ; le résultat est caché",
+      "kindsAnchor": "Les nombres fusionnent, les tuiles de texte s'assemblent, un nombre et une tuile rebondissent"
     }
   }
 }
