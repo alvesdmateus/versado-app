@@ -56,9 +56,10 @@ describe("learning content", () => {
       expect(lessons.every((m) => m.status === "draft")).toBe(true);
       expect(content[0]!.chapters.find((c) => c.id === chapterId)!.status).toBe("draft");
     }
+    // Vectors lessons 20–26 are published one per PR, in order; the rest stay drafts.
     expect(
-      content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20).every((m) => m.status === "draft"),
-    ).toBe(true);
+      content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20 && m.status === "published").map((m) => m.id),
+    ).toEqual(["math-matrix-rotation-01"]);
     for (const { track, chapters, modules } of content) {
       expect(chapters.every((c) => c.trackId === track.id)).toBe(true);
       for (const module of modules) {
@@ -120,6 +121,16 @@ describe("learning content", () => {
     for (const { modules } of content) {
       const ids = new Set(modules.map((m) => m.id));
       for (const m of modules) for (const p of m.prerequisites) expect(ids.has(p)).toBe(true);
+    }
+  });
+
+  it("never publishes a lesson whose prerequisite is still a draft", () => {
+    // The API hides drafts, so such a lesson could never unlock.
+    for (const { modules } of content) {
+      const status = new Map(modules.map((m) => [m.id, m.status]));
+      for (const m of modules.filter((m) => m.status === "published")) {
+        for (const p of m.prerequisites) expect({ lesson: m.id, prerequisite: p, status: status.get(p) }).toEqual({ lesson: m.id, prerequisite: p, status: "published" });
+      }
     }
   });
 });

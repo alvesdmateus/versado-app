@@ -597,7 +597,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-turn",
     estimatedMinutes: 4,
     prerequisites: ["math-matrix-columns-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A rotation matrix turns both basis arrows together; every point follows the same turn.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
