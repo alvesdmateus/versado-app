@@ -187,7 +187,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {showTags && <>
         <Tag k={TAG_K} x={CX} y={y(amplitude) - 13} color={blue}>{formal ? `A = ${fmt(amplitude)}` : fmt(amplitude)}</Tag>
         <Tag k={TAG_K} x={CX} y={CY + radius + 24} color={amber}>{formal ? `ω = ${fmt(frequency)}` : fmt(frequency)}</Tag>
-        {!hidden && !missed && <Tag k={TAG_K} x={clamp(pen.x + 12, LEFT + 22, RIGHT - 30)} y={clamp(pen.y + (pen.y > CY ? 22 : -15), 78, 242)} color={rose} size={12}>{formal ? `${mode === 1 ? "cos" : "sin"}(ωt)` : fmt(waveHeight(amplitude, frequency, elapsed, mode, phase))}</Tag>}
+        {/* Near the right edge the pen's value stays above it, clear of the time-axis end tick. */}
+        {!hidden && !missed && <Tag k={TAG_K} x={clamp(pen.x + 12, LEFT + 22, RIGHT - 30)} y={clamp(pen.y + (pen.y > CY && pen.x < RIGHT - 50 ? 22 : -15), 78, 242)} color={rose} size={12}>{formal ? `${mode === 1 ? "cos" : "sin"}(ωt)` : fmt(waveHeight(amplitude, frequency, elapsed, mode, phase))}</Tag>}
         <Tag k={TAG_K} x={RIGHT} y={CY + 18} color={bandColor("slate")} size={11} anchor="end">{paperStart === 0 ? formal ? "t = 2π" : "2π" : `${formal ? "t = " : ""}${fmt(paperStart + timeSpan)}`}</Tag>
       </>}
       {!anchoring && !guided && <Rails input={boardInput} values={values} bind={{ amplitude: { axis: "y", at: y, cross: -RAIL_CROSS, reach: CX } }} />}
