@@ -24,7 +24,7 @@ describe("learning content", () => {
     }
   });
 
-  it("keeps Algebra, Vectors & matrices, then the draft Trig, Growth and Calculus chapters in Mathematics", () => {
+  it("keeps Algebra, Vectors & matrices, then Trig, Growth and Calculus in Mathematics", () => {
     expect(content).toHaveLength(1);
     expect(content[0]!.track).toMatchObject({ id: "mathematics", title: "Mathematics", domain: "mathematics" });
     expect(content[0]!.chapters.map((c) => c.id)).toEqual([
@@ -50,12 +50,18 @@ describe("learning content", () => {
       "math-linear-system-01",
       "math-eigenvector-01",
     ]);
-    for (const chapterId of ["math-trig", "math-growth", "math-calculus"]) {
+    // Chapters 3–5 publish one lesson per PR, in course order; a chapter goes live with its first lesson.
+    const laterChapters = ["math-trig", "math-growth", "math-calculus"];
+    const publishedLater = ["math-trig-radians-01"];
+    for (const chapterId of laterChapters) {
       const lessons = content[0]!.modules.filter((m) => m.chapterId === chapterId);
       expect(lessons).toHaveLength(5);
-      expect(lessons.every((m) => m.status === "draft")).toBe(true);
-      expect(content[0]!.chapters.find((c) => c.id === chapterId)!.status).toBe("draft");
+      const live = lessons.some((m) => publishedLater.includes(m.id));
+      expect({ chapterId, status: content[0]!.chapters.find((c) => c.id === chapterId)!.status }).toEqual({ chapterId, status: live ? "published" : "draft" });
     }
+    expect(
+      content[0]!.modules.filter((m) => laterChapters.includes(m.chapterId) && m.status === "published").map((m) => m.id),
+    ).toEqual(publishedLater);
     // Vectors lessons 20–26 were published one per PR, in order.
     expect(
       content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20 && m.status === "published").map((m) => m.id),

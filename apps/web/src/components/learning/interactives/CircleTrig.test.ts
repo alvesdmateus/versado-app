@@ -75,6 +75,14 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 90 }, target, 0.02, radians).kind).toBe("degrees");
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 2 * PI }, target, 0.02, radians).kind).toBe("fullTurn");
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 2 }, target, 0.02, radians).kind).toBe("diameter");
+    // pi for a quarter turn names the half turn, not the stage 3 "opposite edge" gap.
+    expect(circleTrig.evaluate({ theta: PI / 2, answer: PI }, target, 0.02, radians).kind).toBe("halfTurn");
+    expect(radians.stage3Prediction.adaptiveFeedback.byKind?.halfTurn).toBeDefined();
+  });
+
+  it("puts four short numeric choices in one row so the assisted quarter turn fits a phone", () => {
+    expect(circleTrig.predictionControls(radians, { theta: PI / 2, answer: PI / 2 })[1]!.columns).toBe(4);
+    expect(circleTrig.predictionControls(shadows, { theta: PI / 2, answer: 0 })[1]!.columns).toBeUndefined();
   });
 
   it("compares signed shadows and names exchanged axes", () => {
