@@ -259,7 +259,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 4,
     prerequisites: ["math-trig-sincos-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Tangent is a radius line's slope and its signed intersection height on the wall one unit right of the centre.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -307,7 +307,7 @@ export const trigModules: LearningModuleInput[] = [
           byKind: {
             height: "Compare the wall spot with the tick, not the bead's height.",
             sineOnly: "The bead's vertical shadow stops short; extend its line all the way to the wall.",
-            sign: "The wall segment points downward; this target needs an upward strike.",
+            sign: "The wall spot lands on the wrong side of the floor; aim toward the tick.",
           },
         },
       },
@@ -330,7 +330,7 @@ export const trigModules: LearningModuleInput[] = [
       },
       practice: {
         items: [
-          { prompt: "Watch the beam meet the wall at floor level.", fade: "guided", target: { theta: 0 } },
+          { prompt: "Watch a steeper beam strike higher up the wall.", fade: "guided", target: { theta: Math.PI / 3 } },
           {
             prompt: "The beam turn is set. Predict the wall height.",
             fade: "assisted",
