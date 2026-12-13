@@ -90,8 +90,11 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(circleTrig.evaluate({ theta: 5 * PI / 4 }, { theta: PI / 4 }, 0.02, shadows).kind).toBe("sign");
     expect(circleTrig.evaluate({ theta: 0 }, { theta: PI / 2 }, 0.02, shadows).kind).toBe("swapped");
     expect(circleTrig.evaluate({ theta: PI / 4 + 2 * PI }, { theta: PI / 4 }, 0.02, shadows).correct).toBe(true);
-    expect(circleTrig.evaluate({ theta: PI / 2, answer: -1 }, { theta: PI / 2, answer: 0 }, 0, shadows).kind).toBe("sign");
     expect(circleTrig.evaluate({ theta: PI / 2, answer: 1 }, { theta: PI / 2, answer: 0 }, 0, shadows).kind).toBe("swapped");
+    // -1 at the top is the wall shadow's full length read on the floor, not a direction slip.
+    expect(circleTrig.evaluate({ theta: PI / 2, answer: -1 }, { theta: PI / 2, answer: 0 }, 0, shadows).kind).toBe("swapped");
+    expect(circleTrig.evaluate({ theta: PI, answer: 1 }, { theta: PI, answer: -1 }, 0, shadows).kind).toBe("sign");
+    expect(circleTrig.evaluate({ theta: PI, answer: 0 }, { theta: PI, answer: -1 }, 0, shadows).kind).toBe("unequal");
   });
 
   it("compares tangent modulo pi, diagnoses sine-only heights, and handles upright lines", () => {

@@ -64,9 +64,11 @@ function evaluate(values: Values, target: Values, tolerance: number, spec?: Modu
     kind = near(90) || near(180) ? "degrees" : near(TAU) ? "fullTurn" : near(2) ? "diameter" : near(3) ? "shortArc"
       : near(PI) && truth < PI ? "halfTurn" : undefined;
   } else if (mode === 1) {
-    if (answering ? target.theta !== undefined && near(Math.sin(target.theta))
+    // A pick with the wall shadow's size (either sign) read the wrong beam, unless both shadows are the same size.
+    const wall = target.theta === undefined ? NaN : Math.abs(Math.sin(target.theta));
+    if (answering ? Math.abs(wall - Math.abs(Math.cos(target.theta!))) > 0.05 && Math.abs(picked) > EPS && near(Math.sign(picked) * wall)
       : Math.abs(angleDelta(picked, PI / 2 - truth)) <= Math.max(tolerance, 0.025)) kind = "swapped";
-    else if (answering ? picked < 0 : Math.cos(picked) * Math.cos(truth) < -EPS || Math.sin(picked) * Math.sin(truth) < -EPS) kind = "sign";
+    else if (answering ? picked * truth < -EPS || (Math.abs(truth) < EPS && picked < 0) : Math.cos(picked) * Math.cos(truth) < -EPS || Math.sin(picked) * Math.sin(truth) < -EPS) kind = "sign";
     else kind = "unequal";
   } else if (mode === 2) {
     const expected = answering ? truth : wallStrike(truth);
@@ -190,20 +192,25 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {labels && <g data-circle="projection-lengths">
           {/* With the squares drawn on the legs (mode 3), lengths ride the dashed copies of the legs, outside the squares. */}
           <Tag x={cx + (px - cx) / 2} y={mode === 3 ? py - 8 : tagY} color={blue}>{formal && mode !== 3 ? `${symbol(mode === 2 ? 2 : 0, "cos θ")} = ${fmt(x)}` : fmt(x)}</Tag>
-          <Tag x={mode === 3 ? px + 8 : cx - 12} y={(cy + py) / 2 + 4} color={rose} anchor={mode === 3 ? "start" : "end"}>{formal && mode !== 3 ? `${symbol(1, "sin θ")} = ${fmt(y)}` : fmt(y)}</Tag>
+          <Tag x={mode === 3 ? px + 8 : x < 0 ? cx + 12 : cx - 12} y={(cy + py) / 2 + 4} color={rose} anchor={mode === 3 || x < 0 ? "start" : "end"}>{formal && mode !== 3 ? `${symbol(1, "sin θ")} = ${fmt(y)}` : fmt(y)}</Tag>
         </g>}
       </g>}
 
       {mode === 1 && missed && <g data-circle="discrepancy">
         {/* Signed endpoint gaps, so equal magnitudes in the wrong quadrant still leave evidence. */}
+        {/* Gaps sit below the angle readout (cy + 52); a shadow that already matches draws no gap. */}
         {target.answer === undefined ? <g>
-          <line x1={px} y1={cy + 7} x2={cx + r * Math.cos(goalTheta)} y2={cy + 7} {...discrepancy} />
-          <line x1={cx + 7} y1={cy - r * Math.sin(theta)} x2={cx + 7} y2={cy - r * Math.sin(goalTheta)} {...discrepancy} />
-          <Tag x={cx + r * Math.cos(goalTheta)} y={cy + 43} color={red}>{`Δx ${signed(x - Math.cos(goalTheta))}`}</Tag>
-          <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) - 10} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
+          {Math.abs(x - Math.cos(goalTheta)) > 0.005 && <g>
+            <line x1={px} y1={cy + 7} x2={cx + r * Math.cos(goalTheta)} y2={cy + 7} {...discrepancy} />
+            <Tag x={cx + r * Math.cos(goalTheta)} y={cy + 76} color={red}>{`Δx ${signed(x - Math.cos(goalTheta))}`}</Tag>
+          </g>}
+          {Math.abs(Math.sin(theta) - Math.sin(goalTheta)) > 0.005 && <g>
+            <line x1={cx + 7} y1={cy - r * Math.sin(theta)} x2={cx + 7} y2={cy - r * Math.sin(goalTheta)} {...discrepancy} />
+            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) - 10} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
+          </g>}
         </g> : <g>
-          <line x1={cx + r * target.answer} y1={cy + 40} x2={cx + r * (choice ?? 0)} y2={cy + 40} {...discrepancy} />
-          <Tag x={cx + r * (choice ?? 0) / 2} y={cy + 61} color={red}>{`Δx ${signed(verdict.delta)}`}</Tag>
+          <line x1={cx + r * target.answer} y1={cy + 66} x2={cx + r * (choice ?? 0)} y2={cy + 66} {...discrepancy} />
+          <Tag x={cx + r * (choice ?? 0) / 2} y={cy + 86} color={red}>{`Δx ${signed(verdict.delta)}`}</Tag>
         </g>}
       </g>}
 
@@ -261,7 +268,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {!lengthQuestion && <circle data-circle="bead" cx={cx + r * Math.cos(theta)} cy={cy - r * Math.sin(theta)} r={6} fill={amber} />}
       {lengthQuestion && !hidden && <circle data-circle="independent-leg" cx={px} cy={py} r={6} fill={rose} />}
-      {labels && mode > 0 && !lengthQuestion && !hidden && <Tag x={cx + 30} y={cy + (mode === 3 ? 120 : 52)} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>}
+      {labels && mode > 0 && !lengthQuestion && !hidden && <Tag x={cx + 30} y={cy + (mode === 3 ? 120 : mode === 1 && actualY < -0.2 ? -40 : 52)} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>}
       {board.can("theta") && !lengthQuestion && <g data-circle="angular-input">
         <DragArea cursor="grab" onDrag={(pt) => {
           const a = Math.atan2(cy - pt.y, pt.x - cx);
