@@ -42,6 +42,9 @@ describe("growthRace", () => {
     }
     const triple = { growth_base_b: 3, answer: 2 };
     for (const answer of [1, 3]) expect(growthRace.evaluate({ growth_base_b: 3, answer }, triple, 0, spec).kind).toBe("offByOne");
+    // Autonomous practice sets the multiplier too: a different one is its own named miss.
+    expect(growthRace.evaluate({ growth_base_b: 3, answer: 4 }, { growth_base_b: 2, answer: 4 }, 0, spec).kind).toBe("wrongBase");
+    expect(spec.stage3Prediction.adaptiveFeedback.byKind?.wrongBase).toBeDefined();
     expect(growthRace.evaluate({ answer: 16 }, target, 0, spec).correct).toBe(false);
     for (const answer of [undefined, NaN, Infinity, 3.9]) expect(growthRace.evaluate({ answer: answer! }, target, 0, spec).correct).toBe(false);
     expect(growthRace.evaluate({ answer: 2, growth_base_b: 2 }, triple, 0, spec).correct).toBe(false);

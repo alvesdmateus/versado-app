@@ -18,7 +18,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Answer 5 wins; 4/6 -> offByOne, 13 -> linearThinking (continue +4 from step 3).
  * Practice reads growth_base_b and answer; additive gain and starts stay unchanged.
  * For b = 3 choices 1/2/3; 2 wins, 1/3 -> offByOne.
- * Misconception kinds: linearThinking, offByOne.
+ * Misconception kinds: linearThinking, offByOne; practice that also sets the
+ * multiplier names a different one wrongBase.
  *
  * exponent-ribbon: ribbon length 2^exponent_x above a horizontal step track;
  * explore/place/length-choice modes. Bind exponent_x -> horizontal rail + handle
@@ -69,7 +70,7 @@ export const growthChapter: LearningChapterInput = {
   subtitle: "When the speed of growth depends on how big you already are.",
   description:
     "Race adding against multiplying, fold growth backward, split gains into smaller steps, then count those steps and build a ruler that fits giants.",
-  status: "draft",
+  status: "published",
 };
 
 export const growthModules: LearningModuleInput[] = [
@@ -82,7 +83,7 @@ export const growthModules: LearningModuleInput[] = [
     interactive: "growth-race",
     estimatedMinutes: 4,
     prerequisites: ["math-slope-intercept-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Contrast equal additive gains with equal multiplicative factors, and predict when doubling overtakes adding.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -141,6 +142,7 @@ export const growthModules: LearningModuleInput[] = [
           byKind: {
             linearThinking: "Keeping the last gain fixed misses the growing copies; amber passes blue sooner.",
             offByOne: "Compare adjacent steps: before the crossing amber trails; after it, amber has already passed.",
+            wrongBase: "Amber's multiplier differs from the race asked for; set it first.",
           },
         },
       },

@@ -64,6 +64,8 @@ export interface Verdict {
     | "amplitude"
     | "frequency"
     | "linearThinking"
+    /** Practice race run with a different multiplier than the one asked for. */
+    | "wrongBase"
     | "offByOne"
     | "negativeValue"
     | "forward"
