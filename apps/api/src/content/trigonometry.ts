@@ -42,7 +42,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * theta = pi/6 and asks for the vertical square area: 0.25, 0.5, 0.75, 1.
  * Guided/autonomous practice use the same missing-length task as prediction.
  * evaluate reads answer, plus theta when supplied as locked practice context.
- * Kinds: areaAsLength, linearRemainder, sign. Reveal signed legs and area gaps.
+ * Kinds: areaAsLength, linearRemainder, sign; the area task adds swapped (the
+ * floor square's area) and total (the whole box). Reveal signed legs and area gaps.
  *
  * circle-wave: a spinning wheel linked to a trace on a time axis, fixed.mode = 0
  * (vertical/sine shadow); an optional narrated comparison uses mode = 1 (cosine).
@@ -453,7 +454,7 @@ export const trigModules: LearningModuleInput[] = [
     interactive: "circle-trig",
     estimatedMinutes: 4,
     prerequisites: ["math-trig-waves-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "The squared shadows of a unit-circle bead always add to one because its radius stays fixed.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -502,7 +503,9 @@ export const trigModules: LearningModuleInput[] = [
           byKind: {
             areaAsLength: "The leftover area is not a side length; compare the square your chosen side builds.",
             linearRemainder: "Subtracting side lengths leaves an area gap; the box collects squares, not loose sides.",
-            sign: "Squaring hides direction; the requested upper shadow needs a positive length.",
+            sign: "Squaring hides direction; check whether the requested shadow points up or down.",
+            swapped: "That is the floor square's area; the wall square fills what remains.",
+            total: "That fills the whole box; the floor square already takes part of it.",
           },
         },
       },
@@ -531,7 +534,7 @@ export const trigModules: LearningModuleInput[] = [
             target: { theta: Math.PI / 6, answer: 0.25 },
             presetControls: ["theta"],
           },
-          { prompt: "Horizontal square area: 0.36. Choose the upper vertical length.", fade: "autonomous", target: { answer: 0.8 } },
+          { prompt: "Same horizontal square. Choose the lower vertical length.", fade: "autonomous", target: { answer: -0.8 } },
         ],
       },
     },

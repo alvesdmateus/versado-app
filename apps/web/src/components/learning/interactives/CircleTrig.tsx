@@ -76,9 +76,15 @@ function evaluate(values: Values, target: Values, tolerance: number, spec?: Modu
     if (actual !== null && expected !== null && actual * expected < -EPS) kind = "sign";
     else if (answering ? near(Math.SQRT1_2) : actual !== null && Math.abs(actual - Math.sin(truth)) <= 0.025) kind = "sineOnly";
     else kind = "height";
-  } else if (picked * truth < 0) kind = "sign";
-  else if (target.theta !== undefined ? near(Math.sqrt(truth)) : near(truth * truth)) kind = "areaAsLength";
-  else kind = "linearRemainder";
+  } else if (target.theta !== undefined) {
+    // Wall-square area with the turn locked: the floor square's own area and the whole box are named picks.
+    const floor = Math.cos(target.theta) ** 2;
+    kind = near(floor) ? "swapped" : near(1) ? "total" : near(Math.sqrt(truth)) ? "areaAsLength" : "linearRemainder";
+  } else {
+    // Missing length: a magnitude slip outranks direction, so 0.64 against -0.8 is still the area read as a side.
+    kind = near(Math.sign(picked) * truth * truth) ? "areaAsLength"
+      : picked * truth < 0 && near(-truth) ? "sign" : "linearRemainder";
+  }
   return kind ? { correct: false, delta, kind } : { correct: false, delta };
 }
 
