@@ -17,7 +17,7 @@ export const slugSchema = z
   .max(80)
   .regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/, "Must be a lowercase slug");
 
-export const learningDomainSchema = z.enum(["mathematics", "software", "science"]);
+export const learningDomainSchema = z.enum(["mathematics", "software", "science", "engineering"]);
 
 export const contentStatusSchema = z.enum(["draft", "published"]);
 
