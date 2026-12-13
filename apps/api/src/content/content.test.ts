@@ -25,6 +25,7 @@ describe("learning content", () => {
   });
 
   it("keeps Algebra, Vectors & matrices, then Trig, Growth and Calculus in Mathematics", () => {
+    expect(content.map((c) => c.track.id)).toEqual(["mathematics", "programming", "electronics"]);
     expect(content[0]!.track).toMatchObject({ id: "mathematics", title: "Mathematics", domain: "mathematics" });
     expect(content[0]!.chapters.map((c) => c.id)).toEqual([
       "math-algebra",
@@ -71,6 +72,26 @@ describe("learning content", () => {
         expect(module.trackId).toBe(track.id);
         expect(chapters.some((c) => c.id === module.chapterId && c.trackId === module.trackId)).toBe(true);
       }
+    }
+  });
+
+  it("keeps the Electronics course, its 4 chapters and 17 lessons as hidden drafts on the breadboard board", () => {
+    const electronics = content.find((c) => c.track.id === "electronics")!;
+    expect(electronics.track).toMatchObject({ title: "Electronics", domain: "engineering", status: "draft" });
+    expect(electronics.chapters.map((c) => c.id)).toEqual(["el-loops", "el-resistance", "el-devboards", "el-builds"]);
+    expect(electronics.chapters.every((c) => c.status === "draft")).toBe(true);
+    const counts = electronics.chapters.map((ch) => electronics.modules.filter((m) => m.chapterId === ch.id).length);
+    expect(counts).toEqual([4, 5, 5, 3]);
+    expect(electronics.modules.filter((m) => m.chapterId === "el-loops").map((m) => m.id)).toEqual([
+      "el-loop-01",
+      "el-led-direction-01",
+      "el-strips-01",
+      "el-switch-01",
+    ]);
+    for (const m of electronics.modules) {
+      expect(m.status).toBe("draft");
+      expect(m.interactive).toBe("breadboard");
+      expect(m.spec.stage3Prediction.adaptiveFeedback.byKind).toBeDefined();
     }
   });
 

@@ -11,7 +11,7 @@ import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail as Progress, S
 import { lessonPath, trackPath } from "@/lib/learn-routes";
 
 /** Domains in the order the product introduces them; empty ones show as "on the way". */
-const DOMAINS: LearningDomain[] = ["mathematics", "software", "science"];
+const DOMAINS: LearningDomain[] = ["mathematics", "software", "science", "engineering"];
 
 type Loaded = { tracks: TrackSummary[]; modules: Map<string, WireModule[]>; activeId: string | null; due: number };
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: Loaded };

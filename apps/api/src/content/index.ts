@@ -12,6 +12,17 @@ import { trigChapter, trigModules } from "./trigonometry";
 import { growthChapter, growthModules } from "./growth";
 import { calculusChapter, calculusModules } from "./calculus";
 import { programmingTrack, valuesChapter, valuesModules } from "./programming";
+import {
+  buildsChapter,
+  buildsModules,
+  devBoardsChapter,
+  devBoardsModules,
+  electronicsTrack,
+  loopsChapter,
+  loopsModules,
+  resistanceChapter,
+  resistanceModules,
+} from "./electronics";
 
 /**
  * Versioned Course (track) → Chapter → Module content, validated against the
@@ -31,6 +42,15 @@ const SOURCES = [
   {
     track: programmingTrack,
     chapters: [{ chapter: valuesChapter, modules: valuesModules }],
+  },
+  {
+    track: electronicsTrack,
+    chapters: [
+      { chapter: loopsChapter, modules: loopsModules },
+      { chapter: resistanceChapter, modules: resistanceModules },
+      { chapter: devBoardsChapter, modules: devBoardsModules },
+      { chapter: buildsChapter, modules: buildsModules },
+    ],
   },
 ];
 
