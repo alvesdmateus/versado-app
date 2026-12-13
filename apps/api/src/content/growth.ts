@@ -61,7 +61,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Review asks for the halfway location between 10 and 1000 (marker_log = 2).
  * Practice reads ruler_warp_factor and marker_log; warp stays 1 for placement.
  * Reveal blue log10(10) and amber log10(50) segments joining to emerald log10(500).
- * Misconception kinds: midpoint, linearSpacing.
+ * unwarped: a practice placement checked before the warp reaches 1.
+ * Misconception kinds: midpoint, linearSpacing, unwarped.
  */
 export const growthChapter: LearningChapterInput = {
   id: "math-growth",
@@ -456,7 +457,7 @@ export const growthModules: LearningModuleInput[] = [
     interactive: "log-ruler",
     estimatedMinutes: 4,
     prerequisites: ["math-logarithm-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Read logarithmic ruler distances as multiplicative factors, making widely separated sizes comparable.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
@@ -503,6 +504,7 @@ export const growthModules: LearningModuleInput[] = [
           byKind: {
             midpoint: "Halfway between 100 and 1,000 marks about 316; 500 belongs farther right.",
             linearSpacing: "Your marker keeps the old ruler's fraction; compare the equal tenfold gaps instead.",
+            unwarped: "The ruler is only partly warped; finish the warp, then place the marker.",
           },
         },
       },

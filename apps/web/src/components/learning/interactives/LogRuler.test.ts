@@ -75,6 +75,7 @@ describe("logRuler", () => {
   it("requires the logarithmic warp in practice, but fixes it in the main and review gates", () => {
     const practice = { ruler_warp_factor: 1, marker_log: 1.301 };
     expect(logRuler.evaluate({ marker_log: 1.301, ruler_warp_factor: 0.99 }, practice, 0.01, spec).correct).toBe(false);
+    expect(logRuler.evaluate({ marker_log: 0, ruler_warp_factor: 0.5 }, practice, 0.01, spec).kind).toBe("unwarped");
     expect(logRuler.evaluate(logRuler.solve(practice), practice, 0.01, spec).correct).toBe(true);
     expect(logRuler.evaluate({ marker_log: 2 }, review, 0.01, spec).correct).toBe(true);
   });
