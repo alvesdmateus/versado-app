@@ -37,7 +37,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Practice reads split_count_n plus height_y; assisted locks the count, not the marker.
  * Review uses start = 2 at the same nominal rate and n = 1,000,000.
  * Rounded marker targets use .005 absolute tolerance in every numeric mode.
- * Misconception kinds: unbounded (height >= 3 * start), singleJump (height near 2 * start).
+ * Misconception kinds: unbounded (height >= 3 * start), singleJump (height near 2 * start);
+ * practice with a different split count than asked is wrongCount.
  * The ceiling is specific to this fixed starting height, time interval and rate.
  *
  * doubling-machine: target-height bar linked to a horizontal step counter;
@@ -276,7 +277,7 @@ export const growthModules: LearningModuleInput[] = [
     interactive: "compound-growth",
     estimatedMinutes: 5,
     prerequisites: ["math-exponent-folding-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Discover e as the limiting multiplier when a fixed 100% growth rate is split into increasingly many compounding steps.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 24 },
@@ -323,6 +324,7 @@ export const growthModules: LearningModuleInput[] = [
           byKind: {
             unbounded: "More slices add smaller bonuses; the top does not keep climbing past your marker.",
             singleJump: "Later slices grow from earlier gains; the top rises above the single-jump height.",
+            wrongCount: "The split count differs from the one asked for; set it first.",
           },
         },
       },
