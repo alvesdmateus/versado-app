@@ -687,7 +687,7 @@ export const vectorsModules: LearningModuleInput[] = [
     interactive: "matrix-order",
     estimatedMinutes: 4,
     prerequisites: ["math-matrix-rotation-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Stretching then turning can land a point differently from turning then stretching.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
