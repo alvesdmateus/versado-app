@@ -182,6 +182,20 @@ describe("calculusSlope", () => {
     }
   });
 
+  it("keeps the lens slope trail unfinished before commit and the lens off the probe", () => {
+    // Stages 1-2 show the moving slope dot; the completed trail is the prediction's answer.
+    for (const stage of [1, 2] as const) {
+      const html = render(derivative, { stage, values: { probe_x: 1, zoom_magnification: 1 } });
+      expect(html).toContain('data-slope="slope-dot"');
+      expect(html).not.toContain('data-slope="trace"');
+    }
+    // The lens sits on the side away from the probe, for the bowl and the review line alike.
+    expect(render(derivative, { stage: 2, values: { probe_x: 1.8, zoom_magnification: 1 } })).toContain('cx="72" cy="78" r="51"');
+    expect(render(derivative, { stage: 2, values: { probe_x: -1.8, zoom_magnification: 1 } })).toContain('cx="268" cy="78" r="51"');
+    const t = review(derivative);
+    expect(render(derivative, { target: t, values: calculusSlope.initialValues(derivative, 3, t) })).toContain('cx="72" cy="78" r="51"');
+  });
+
   it("draws the bridge as one tall panel, without the linked trace below", () => {
     for (const stage of [1, 2, 3, 4] as const) {
       const html = render(secant, { stage });

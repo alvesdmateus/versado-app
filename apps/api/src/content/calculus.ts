@@ -185,7 +185,7 @@ export const calculusModules: LearningModuleInput[] = [
     interactive: "calculus-slope",
     estimatedMinutes: 4,
     prerequisites: ["math-secant-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A smooth curve looks straight up close; tracing its local slopes produces a new graph.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
