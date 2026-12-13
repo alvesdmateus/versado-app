@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.34](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.33...versado-v0.1.34) (2026-12-13)
+
+
+### Features
+
+* **web:** programming course with name-box and value-kinds boards ([#134](https://github.com/alvesdmateus/versado-app/issues/134)) ([86cf2d8](https://github.com/alvesdmateus/versado-app/commit/86cf2d8e1eb9eb33a6f47cea3941e6fab3f0d3db))
+* **web:** sound cues and confirmation particles for lessons ([#133](https://github.com/alvesdmateus/versado-app/issues/133)) ([97a5267](https://github.com/alvesdmateus/versado-app/commit/97a52677f60de1f8fd7e80406e4903998b50c55b))
+
+
+### Documentation
+
+* **api:** curriculum specification for the programming course ([#127](https://github.com/alvesdmateus/versado-app/issues/127)) ([94b635c](https://github.com/alvesdmateus/versado-app/commit/94b635c26566c67b44295a149751d5e3baf6254f))
+
 ## [0.1.33](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.32...versado-v0.1.33) (2026-12-13)
 
 
