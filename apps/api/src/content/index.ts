@@ -11,6 +11,7 @@ import { vectorsChapter, vectorsModules } from "./vectors";
 import { trigChapter, trigModules } from "./trigonometry";
 import { growthChapter, growthModules } from "./growth";
 import { calculusChapter, calculusModules } from "./calculus";
+import { programmingTrack, valuesChapter, valuesModules } from "./programming";
 
 /**
  * Versioned Course (track) → Chapter → Module content, validated against the
@@ -26,6 +27,10 @@ const SOURCES = [
       { chapter: growthChapter, modules: growthModules },
       { chapter: calculusChapter, modules: calculusModules },
     ],
+  },
+  {
+    track: programmingTrack,
+    chapters: [{ chapter: valuesChapter, modules: valuesModules }],
   },
 ];
 

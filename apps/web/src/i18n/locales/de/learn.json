@@ -145,7 +145,10 @@
         "c": "C"
       }
     },
-    "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen."
+    "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
+    "sound": "Soundeffekte",
+    "soundOn": "Soundeffekte an",
+    "soundOff": "Soundeffekte aus"
   },
   "review": {
     "title": "Wiederholen",
@@ -172,7 +175,7 @@
     "modules_one": "{{count}} Modul",
     "modules_other": "{{count}} Module",
     "error": "Die Lernpfade konnten nicht geladen werden. Deine Karteikarten sind weiter verfügbar.",
-    "more": "Lernpfade zu Softwareentwicklung und Naturwissenschaft sind in Arbeit.",
+    "more": "Weitere Lernpfade, zuerst Naturwissenschaft, sind in Arbeit.",
     "flashcards": {
       "title": "Karteikarten",
       "body": "Erstelle und lerne deine eigenen Stapel."
@@ -223,6 +226,32 @@
       "part": "{{part}} von {{from}} nach {{to}}",
       "wire": "Kabel von {{from}} nach {{to}}",
       "terminal": "Batterie {{sign}}"
+    }
+  },
+  "code": {
+    "output": "Ausgabe",
+    "error": "Fehler",
+    "goal": "soll {{value}} ausgeben",
+    "goalError": "soll mit einem Fehler abbrechen",
+    "youPicked": "du hast {{value}} gewählt",
+    "printed": "Ausgegeben",
+    "line1Value": "Wert in Zeile 1",
+    "line2Value": "Wert in Zeile 2",
+    "line3Value": "Wert in Zeile 3",
+    "amount": "Betrag",
+    "lineOrder": "Zeilenfolge",
+    "leftValue": "Linker Wert",
+    "rightValue": "Rechter Wert",
+    "number": "Zahl",
+    "text": "Text",
+    "aria": {
+      "predict": "Ein Programm mit {{lines}} Zeilen; die Kästen bleiben verdeckt, bis es läuft",
+      "printed": "Das Programm hat {{value}} ausgegeben",
+      "step": "Der Zeiger hat {{step}} von {{lines}} Zeilen ausgeführt",
+      "anchor": "Werte fallen in benannte Kästen",
+      "kinds": "Die beiden Werte treffen sich: das Ergebnis ist {{result}}",
+      "kindsPredict": "Zwei Werte kurz vor dem Treffen; das Ergebnis ist verdeckt",
+      "kindsAnchor": "Zahlen verschmelzen, Textplättchen fügen sich an, eine Zahl und ein Plättchen prallen ab"
     }
   }
 }

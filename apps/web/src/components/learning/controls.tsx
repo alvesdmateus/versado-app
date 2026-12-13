@@ -192,6 +192,7 @@ export function ChoiceGrid({
   const { t } = useTranslation("learn");
   const color = bandColor(control.colorToken);
   const options = control.choices ?? [];
+  const cols = columns ?? control.columns;
   const text = (opt: number) =>
     control.optionLabels?.[options.indexOf(opt)] ?? (control.choiceLabels?.[opt] ? t(control.choiceLabels[opt]!) : fmt(opt));
   const worded = (opt: number) => control.optionLabels !== undefined || control.choiceLabels?.[opt] !== undefined;
@@ -205,7 +206,7 @@ export function ChoiceGrid({
       role="radiogroup"
       aria-label={control.label}
       className={`${options.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}${className ? ` ${className}` : ""}`}
-      style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
+      style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
       onKeyDown={(e) => {
         if (disabled) return;
         if (e.key === "ArrowRight" || e.key === "ArrowDown") (e.preventDefault(), move(1));

@@ -145,7 +145,10 @@
         "c": "C"
       }
     },
-    "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar."
+    "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
+    "sound": "Efectos de sonido",
+    "soundOn": "Efectos de sonido activados",
+    "soundOff": "Efectos de sonido desactivados"
   },
   "review": {
     "title": "Repasar",
@@ -172,7 +175,7 @@
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
     "error": "No pudimos cargar las rutas. Tus tarjetas siguen disponibles.",
-    "more": "Las rutas de desarrollo de software y de ciencia están en preparación.",
+    "more": "Más rutas, empezando por ciencias, están en preparación.",
     "flashcards": {
       "title": "Tarjetas",
       "body": "Crea y estudia tus propios mazos."
@@ -223,6 +226,32 @@
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "cable de {{from}} a {{to}}",
       "terminal": "batería {{sign}}"
+    }
+  },
+  "code": {
+    "output": "salida",
+    "error": "Error",
+    "goal": "debe imprimir {{value}}",
+    "goalError": "debe detenerse con un error",
+    "youPicked": "elegiste {{value}}",
+    "printed": "Impreso",
+    "line1Value": "Valor de la línea 1",
+    "line2Value": "Valor de la línea 2",
+    "line3Value": "Valor de la línea 3",
+    "amount": "Cantidad",
+    "lineOrder": "Orden de las líneas",
+    "leftValue": "Valor izquierdo",
+    "rightValue": "Valor derecho",
+    "number": "Número",
+    "text": "Texto",
+    "aria": {
+      "predict": "Un programa de {{lines}} líneas; las cajas están ocultas hasta que se ejecute",
+      "printed": "El programa imprimió {{value}}",
+      "step": "El puntero ejecutó {{step}} de {{lines}} líneas",
+      "anchor": "Los valores caen en cajas con nombre",
+      "kinds": "Los dos valores se encuentran: el resultado es {{result}}",
+      "kindsPredict": "Dos valores a punto de encontrarse; el resultado está oculto",
+      "kindsAnchor": "Los números se fusionan, las fichas de texto se unen, un número y una ficha rebotan"
     }
   }
 }

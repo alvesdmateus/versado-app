@@ -202,7 +202,7 @@ export const exponentRibbon: InteractiveDefinition = {
       variableName, label, min, max, step, colorToken,
     }));
     if ("answer" in target) controls.push({
-      variableName: "answer", label: "?", min: -2, max: 2, step: 0.5, colorToken: "slate", choices: [-2, 0, 0.5, 2],
+      variableName: "answer", label: "Length", min: -2, max: 2, step: 0.5, colorToken: "slate", choices: [-2, 0, 0.5, 2],
     });
     return controls;
   },

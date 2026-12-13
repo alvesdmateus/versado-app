@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { RotateCcw, X } from "lucide-react";
+import { RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleStage } from "@versado/core";
 import { learningApi, type WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
@@ -11,6 +11,7 @@ import { getInteractive, type Values, type Verdict } from "@/components/learning
 import { ControlStack, Formula, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
+import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 type LoadState =
   | { kind: "loading" }
@@ -76,11 +77,14 @@ function Shell({
   onClose,
   rail,
   title,
+  sound,
 }: {
   children: React.ReactNode;
   onClose: () => void;
   rail?: React.ReactNode;
   title?: string;
+  /** Sound-effects switch (the learner's `soundFeedback` preference), right of the rail. */
+  sound?: { on: boolean; toggle: () => void };
 }) {
   const { t } = useTranslation("learn");
   return (
@@ -100,6 +104,18 @@ function Shell({
               {title && <span className="truncate text-xs font-semibold text-gb-mute">{title}</span>}
               {rail}
             </div>
+          )}
+          {sound && (
+            <button
+              type="button"
+              onClick={sound.toggle}
+              aria-pressed={sound.on}
+              aria-label={t("lesson.sound")}
+              title={t(sound.on ? "lesson.soundOn" : "lesson.soundOff")}
+              className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] text-gb-mute hover:bg-gb-seam/50 hover:text-gb-ink"
+            >
+              {sound.on ? <Volume2 className="h-5 w-5" strokeWidth={2} /> : <VolumeX className="h-5 w-5" strokeWidth={2} />}
+            </button>
           )}
         </header>
         {children}
@@ -196,6 +212,18 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   /** Index of the current practice item, or null while still in the 4-stage lesson. */
   const [practice, setPractice] = useState<number | null>(null);
   const pending = useRef<Promise<unknown>>(Promise.resolve());
+  const { soundOn, toggleSound } = useLessonFeedback();
+  const sound = { on: soundOn, toggle: toggleSound };
+  const boardRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<SVGSVGElement>(null);
+  const revealTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(revealTimer.current), []);
+  useEffect(() => {
+    if (!done) return;
+    cue("complete");
+    burstFrom(doneRef.current, { colors: ["red", "amber", "emerald", "blue"], count: 18 });
+  }, [done]);
 
   const item = practice !== null ? practiceItems[practice] : undefined;
   const anchorT = useAnchor(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, replay);
@@ -220,6 +248,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   );
 
   const resetInteraction = () => {
+    clearTimeout(revealTimer.current);
     setVerdict(null);
     setTouched(false);
     setChanged(null);
@@ -248,6 +277,9 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   };
 
   const onControl = (name: string, v: number) => {
+    const sound = def?.cue?.(name, v, values, spec, practice !== null ? 3 : stage);
+    if (sound) cue(sound);
+    clearTimeout(revealTimer.current);
     setValues((prev) => ({ ...prev, [name]: v }));
     setTouched(true);
     setVerdict(null);
@@ -259,6 +291,19 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     const goal = item ? item.target : target;
     const result = def.evaluate(values, goal, spec.stage3Prediction.tolerance, spec);
     setVerdict(result);
+    // The run cue answers the commit; the verdict cue and the particles land when the board's reveal ends.
+    const reveal = def.revealMs?.(goal, spec) ?? 0;
+    if (reveal > 0) cue("run");
+    clearTimeout(revealTimer.current);
+    revealTimer.current = setTimeout(() => {
+      cue(result.correct ? "correct" : "miss");
+      if (result.correct) {
+        // A board may mark where its confirmation happens (the box that took the value) with data-burst.
+        const origin = boardRef.current?.querySelector("[data-burst]");
+        const picked = controlsRef.current?.querySelector('[role="radio"][aria-checked="true"]');
+        burstFrom(origin ?? picked ?? boardRef.current);
+      }
+    }, reveal);
     setTouched(false);
     setPredictionLost(false);
     if (!item) {
@@ -311,8 +356,9 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   if (done) {
     return (
       <Shell onClose={onExit}>
+        <ParticleLayer />
         <div className="flex flex-1 flex-col justify-center gap-6">
-          <svg viewBox="0 0 120 40" className="h-10 w-32" aria-hidden>
+          <svg ref={doneRef} viewBox="0 0 120 40" className="h-10 w-32" aria-hidden>
             <polyline points="8,32 44,8 80,32 112,8" fill="none" stroke={bandColor("red")} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
             {[8, 44, 80, 112].map((x, i) => (
               <circle key={x} cx={x} cy={i % 2 ? 8 : 32} r={5} fill="var(--color-gb-ink)" />
@@ -352,6 +398,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       <Shell
         onClose={onExit}
         title={module.title}
+        sound={sound}
         rail={
           <StageRail
             stage={5}
@@ -365,7 +412,9 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
           miss={missed}
         />
 
+        <ParticleLayer />
         <BoardPanel className="mt-3">
+          <div ref={boardRef}>
           <Board
             spec={spec}
             stage={3}
@@ -377,10 +426,11 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
             guide={guided ? guideT : null}
             input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: item.presetControls } : undefined}
           />
+          </div>
         </BoardPanel>
 
         {practiceActive && practiceSplit.free.length > 0 && (
-          <div className="mt-4">
+          <div className="mt-4" ref={controlsRef}>
             <ControlStack
               controls={practiceSplit.free}
               values={values}
@@ -469,7 +519,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
               };
 
   return (
-    <Shell onClose={onExit} title={module.title} rail={<StageRail stage={stage} labels={stageLabels} />}>
+    <Shell onClose={onExit} title={module.title} sound={sound} rail={<StageRail stage={stage} labels={stageLabels} />}>
+      <ParticleLayer />
       <ScenePrompt
         text={prompt}
         reserve={stage === 3 ? [s3.challengePrompt, s3.adaptiveFeedback.onSuccess, ...allDiagnoses(s3.adaptiveFeedback)] : []}
@@ -477,6 +528,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       />
 
       <BoardPanel className="mt-3">
+        <div ref={boardRef}>
         <Board
           spec={spec}
           stage={stage}
@@ -487,9 +539,10 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
           changed={changed}
           input={controlsActive ? { controls, onChange: onControl } : undefined}
         />
+        </div>
       </BoardPanel>
 
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-4" ref={controlsRef}>
         {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
         {stage === 4 && (
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />

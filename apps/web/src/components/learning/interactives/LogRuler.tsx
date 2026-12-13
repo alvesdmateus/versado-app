@@ -196,6 +196,7 @@ export const logRuler: InteractiveDefinition = {
     const warped = !("ruler_warp_factor" in target) || Math.abs((values.ruler_warp_factor ?? 0) - 1) < 1e-9;
     const correct = picked >= 0 && picked <= 3 && warped && Math.abs(delta) <= Math.max(0, tolerance) + 1e-9;
     if (correct) return { correct, delta };
+    if (!warped) return { correct: false, delta, kind: "unwarped" };
     // The named misses belong to placing 500 between 100 and 1000, not the review midpoint.
     if (Math.abs(goal - Math.log10(500)) < 0.01) {
       if (Math.abs(picked - 2.5) <= 0.02 + 1e-9) return { correct: false, delta, kind: "midpoint" };

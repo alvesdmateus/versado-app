@@ -72,11 +72,11 @@ Principles for the refactor:
   `vector-move` (dx, dy from a start; names "position" = gave the destination's address),
   `vector-path` (two moves tip to tail + shortcut; "partial"), `matrix-transform` (stretch: a+d on an F flag |
   columns: lean the up arrow, predict a point's image with a marker; "swap", "unmoved", "transpose").
-  Chapter 2 extension boards (lessons still draft; contracts in the `vectors.ts` header): `matrix-turn` (quarter turns;
+  Chapter 2 extension boards (published; contracts in the `vectors.ts` header): `matrix-turn` (quarter turns;
   "clockwise", "swap"), `matrix-order` (stretch/turn order; "reversed"), `matrix-area` (diagonal a·d signed area | collapse angle;
   "unsigned", "thin", "perpendicular"), `matrix-inverse` (rewind + undo stretches; "negate", "same", "subtract"),
   `matrix-system` (input x so Ax hits the pin; "destination"), `matrix-eigenvector` (probe angle; "sideways").
-  Chapters 3–5 boards (lessons still draft; contracts in each content file's header): `circle-trig` (radians | sin/cos
+  Chapters 3–5 boards (published; contracts in each content file's header): `circle-trig` (radians | sin/cos
   shadows | tangent wall | identity squares), `circle-wave` (amplitude rail + spin speed), `growth-race`, `exponent-ribbon`,
   `compound-growth` (e as a ceiling), `doubling-machine` (log as step count), `log-ruler`, `calculus-slope` (secant →
   tangent | derivative trail | extrema), `calculus-area` (Riemann strips | accumulation rate).

@@ -145,7 +145,10 @@
         "c": "C"
       }
     },
-    "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar."
+    "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
+    "sound": "Efeitos sonoros",
+    "soundOn": "Efeitos sonoros ligados",
+    "soundOff": "Efeitos sonoros desligados"
   },
   "review": {
     "title": "Revisar",
@@ -172,7 +175,7 @@
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
     "error": "Não conseguimos carregar as trilhas. Seus flashcards continuam disponíveis.",
-    "more": "Trilhas de desenvolvimento de software e de ciência estão a caminho.",
+    "more": "Mais trilhas, a começar por ciências, estão a caminho.",
     "flashcards": {
       "title": "Flashcards",
       "body": "Crie e estude seus próprios baralhos."
@@ -223,6 +226,32 @@
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "fio de {{from}} a {{to}}",
       "terminal": "bateria {{sign}}"
+    }
+  },
+  "code": {
+    "output": "saída",
+    "error": "Erro",
+    "goal": "deve imprimir {{value}}",
+    "goalError": "deve parar com um erro",
+    "youPicked": "você escolheu {{value}}",
+    "printed": "Impresso",
+    "line1Value": "Valor da linha 1",
+    "line2Value": "Valor da linha 2",
+    "line3Value": "Valor da linha 3",
+    "amount": "Quantia",
+    "lineOrder": "Ordem das linhas",
+    "leftValue": "Valor da esquerda",
+    "rightValue": "Valor da direita",
+    "number": "Número",
+    "text": "Texto",
+    "aria": {
+      "predict": "Um programa de {{lines}} linhas; as caixas ficam ocultas até ele rodar",
+      "printed": "O programa imprimiu {{value}}",
+      "step": "O ponteiro executou {{step}} de {{lines}} linhas",
+      "anchor": "Valores caem em caixas com nome",
+      "kinds": "Os dois valores se encontram: o resultado é {{result}}",
+      "kindsPredict": "Dois valores prestes a se encontrar; o resultado está oculto",
+      "kindsAnchor": "Números se fundem, peças de texto se juntam, um número e uma peça se repelem"
     }
   }
 }

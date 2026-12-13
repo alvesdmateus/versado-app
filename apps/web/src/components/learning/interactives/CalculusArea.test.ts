@@ -105,11 +105,19 @@ describe("calculusArea stages and fading", () => {
       expect(markup).toContain('stroke-dasharray="6 4"');
       expect(markup).toContain("gb-march");
     }
+    // A wall miss labels its red region with the area gap, not the wall offset (area 9 vs 4; 1.96 vs 4).
+    expect(render(integral, { values: { right_bound_b: 3, slice_count_n: 200 }, verdict: { correct: false, delta: 1 } })).toContain(">+5</text>");
+    expect(render(integral, { values: { right_bound_b: 1.4, slice_count_n: 200 }, verdict: { correct: false, delta: -0.6 } })).toContain(">−2.04</text>");
     const integralFormal = render(integral, { stage: 4 });
     expect(integralFormal).toContain('data-calculus="signed"');
     expect(integralFormal).toContain("−1 + 1 = 0");
     expect(integralFormal).toContain("Δx → dx");
     expect(render(ftc, { stage: 4 })).toContain("A′(x) = ");
+    // Near the floor the rate readout replaces the tick number under it (no "31" at x = 1).
+    const low = render(ftc, { target: { sweep_x: 1, answer: 3 }, values: { sweep_x: 1, answer: 3 }, verdict: { correct: true, delta: 0 } });
+    const lowPanel = low.slice(low.indexOf('data-calculus="accumulated"'), low.indexOf('data-calculus="nudges"'));
+    expect(lowPanel).toContain(">3</text>");
+    expect(lowPanel.match(/>1<\/text>/g) ?? []).toHaveLength(0);
   });
 
   it("guides both demos without leaking intermediate tags", () => {

@@ -25,6 +25,8 @@ import { doublingMachine } from "./DoublingMachine";
 import { logRuler } from "./LogRuler";
 import { calculusSlope } from "./CalculusSlope";
 import { calculusArea } from "./CalculusArea";
+import { nameBox } from "./NameBox";
+import { valueKinds } from "./ValueKinds";
 import { breadboard } from "./breadboard";
 
 /** Client components keyed by `module.interactive` (the content's interactive slug). */
@@ -55,6 +57,8 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = {
   "log-ruler": logRuler,
   "calculus-slope": calculusSlope,
   "calculus-area": calculusArea,
+  "name-box": nameBox,
+  "value-kinds": valueKinds,
   breadboard,
 };
 

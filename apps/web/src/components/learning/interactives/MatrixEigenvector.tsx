@@ -138,7 +138,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
-    const anchor = ux > 0.35 ? "start" : ux < -0.35 ? "end" : "middle";
+    // Pulled inward (negative extra), the text must grow towards the centre, away from the tip's handle.
+    const out = extra < 0 ? -ux : ux;
+    const anchor = out > 0.35 ? "start" : out < -0.35 ? "end" : "middle";
     const x = Math.max(8, Math.min(W - 8, s.x(p.x) + ux * extra));
     const y = Math.max(18, Math.min(H - 8, s.y(p.y) + uy * extra + 4));
     return <Tag x={x} y={y} color={color} size={12} anchor={anchor}>{text}</Tag>;
