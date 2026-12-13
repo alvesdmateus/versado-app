@@ -187,6 +187,8 @@ export const compoundGrowth: InteractiveDefinition = {
     const delta = picked! - solve(target, spec).height_y!;
     const countCorrect = !task.practice || values.split_count_n === task.n;
     const correct = Math.abs(delta) <= Math.max(0, tolerance) + EPS && countCorrect;
+    // Practice sets the count too: a different one changes the whole race, so it is named first.
+    if (!countCorrect) return { correct, delta, kind: "wrongCount" };
     if (!correct && picked! >= 3 * task.start) return { correct, delta, kind: "unbounded" };
     if (!correct && Math.abs(picked! - 2 * task.start) <= 0.05 * task.start + EPS) return { correct, delta, kind: "singleJump" };
     return { correct, delta };

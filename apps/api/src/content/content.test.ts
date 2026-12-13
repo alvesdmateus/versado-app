@@ -24,7 +24,7 @@ describe("learning content", () => {
     }
   });
 
-  it("keeps Algebra, Vectors & matrices, then the draft Trig, Growth and Calculus chapters in Mathematics", () => {
+  it("keeps Algebra, Vectors & matrices, then Trig, Growth and Calculus in Mathematics", () => {
     expect(content).toHaveLength(1);
     expect(content[0]!.track).toMatchObject({ id: "mathematics", title: "Mathematics", domain: "mathematics" });
     expect(content[0]!.chapters.map((c) => c.id)).toEqual([
@@ -50,15 +50,22 @@ describe("learning content", () => {
       "math-linear-system-01",
       "math-eigenvector-01",
     ]);
-    for (const chapterId of ["math-trig", "math-growth", "math-calculus"]) {
+    // Chapters 3–5 publish one lesson per PR, in course order; a chapter goes live with its first lesson.
+    const laterChapters = ["math-trig", "math-growth", "math-calculus"];
+    const publishedLater = ["math-trig-radians-01", "math-trig-sincos-01", "math-trig-tangent-01", "math-trig-waves-01", "math-trig-identity-01", "math-growth-race-01", "math-exponent-folding-01", "math-compound-growth-01", "math-logarithm-01", "math-log-scale-01", "math-secant-01", "math-derivative-01", "math-extrema-01", "math-integral-01", "math-ftc-01"];
+    for (const chapterId of laterChapters) {
       const lessons = content[0]!.modules.filter((m) => m.chapterId === chapterId);
       expect(lessons).toHaveLength(5);
-      expect(lessons.every((m) => m.status === "draft")).toBe(true);
-      expect(content[0]!.chapters.find((c) => c.id === chapterId)!.status).toBe("draft");
+      const live = lessons.some((m) => publishedLater.includes(m.id));
+      expect({ chapterId, status: content[0]!.chapters.find((c) => c.id === chapterId)!.status }).toEqual({ chapterId, status: live ? "published" : "draft" });
     }
     expect(
-      content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20).every((m) => m.status === "draft"),
-    ).toBe(true);
+      content[0]!.modules.filter((m) => laterChapters.includes(m.chapterId) && m.status === "published").map((m) => m.id),
+    ).toEqual(publishedLater);
+    // Vectors lessons 20–26 were published one per PR, in order.
+    expect(
+      content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20 && m.status === "published").map((m) => m.id),
+    ).toEqual(["math-matrix-rotation-01", "math-transform-order-01", "math-determinant-01", "math-singular-01", "math-inverse-01", "math-linear-system-01", "math-eigenvector-01"]);
     for (const { track, chapters, modules } of content) {
       expect(chapters.every((c) => c.trackId === track.id)).toBe(true);
       for (const module of modules) {
@@ -120,6 +127,29 @@ describe("learning content", () => {
     for (const { modules } of content) {
       const ids = new Set(modules.map((m) => m.id));
       for (const m of modules) for (const p of m.prerequisites) expect(ids.has(p)).toBe(true);
+    }
+  });
+
+  it("writes formulas without combining marks, which Figtree draws as empty boxes", () => {
+    // e.g. "x⃗" (x + U+20D7) rendered as "x□" in the lesson player.
+    const combining = /[̀-ͯ᪰-᫿᷀-᷿⃐-⃿︠-︯]/u;
+    for (const { modules } of content) {
+      for (const m of modules) {
+        const { formalExpression, colorMapping } = m.spec.stage4Formalization;
+        for (const text of [formalExpression, ...colorMapping.map((c) => c.symbol)]) {
+          expect({ lesson: m.id, text, combining: combining.test(text) }).toEqual({ lesson: m.id, text, combining: false });
+        }
+      }
+    }
+  });
+
+  it("never publishes a lesson whose prerequisite is still a draft", () => {
+    // The API hides drafts, so such a lesson could never unlock.
+    for (const { modules } of content) {
+      const status = new Map(modules.map((m) => [m.id, m.status]));
+      for (const m of modules.filter((m) => m.status === "published")) {
+        for (const p of m.prerequisites) expect({ lesson: m.id, prerequisite: p, status: status.get(p) }).toEqual({ lesson: m.id, prerequisite: p, status: "published" });
+      }
     }
   });
 });

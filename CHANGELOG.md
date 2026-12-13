@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.1.33](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.32...versado-v0.1.33) (2026-12-13)
+
+
+### Features
+
+* **api:** publish asking how many steps lesson ([#140](https://github.com/alvesdmateus/versado-app/issues/140)) ([b257765](https://github.com/alvesdmateus/versado-app/commit/b2577657f97eea245b4765d2c0a21345fc309de0))
+* **api:** publish collapsing into a line lesson ([#123](https://github.com/alvesdmateus/versado-app/issues/123)) ([f1b2b89](https://github.com/alvesdmateus/versado-app/commit/f1b2b8950cccb5f3e48116cefe20be5faafde8b6))
+* **web,api:** publish adding up thin slices lesson ([#147](https://github.com/alvesdmateus/versado-app/issues/147)) ([67530de](https://github.com/alvesdmateus/versado-app/commit/67530def4fe7ef985f408d2ddb8d89b56b6c9a93))
+* **web,api:** publish adding vs. multiplying lesson ([#135](https://github.com/alvesdmateus/versado-app/issues/135)) ([d857554](https://github.com/alvesdmateus/versado-app/commit/d85755407296e5ddb8431e2d1309cd345462026a))
+* **web,api:** publish average vs. instant speed lesson ([#144](https://github.com/alvesdmateus/versado-app/issues/144)) ([d4b1a93](https://github.com/alvesdmateus/versado-app/commit/d4b1a934d0e3c38e6e8b8a9061c88ba1e600f62e))
+* **web,api:** publish folding and shrinking lesson ([#137](https://github.com/alvesdmateus/versado-app/issues/137)) ([e139634](https://github.com/alvesdmateus/versado-app/commit/e139634473ad61e25053fbc180eedb2cc14e210e))
+* **web,api:** publish log scales lesson ([#141](https://github.com/alvesdmateus/versado-app/issues/141)) ([d6d867f](https://github.com/alvesdmateus/versado-app/commit/d6d867f85771adc9528c1a407d0952a62a069bc6))
+* **web,api:** publish measuring turns lesson ([#128](https://github.com/alvesdmateus/versado-app/issues/128)) ([4f72ed6](https://github.com/alvesdmateus/versado-app/commit/4f72ed64980b064bfb1bf1e11c133e34419169b6))
+* **web,api:** publish order matters lesson ([#121](https://github.com/alvesdmateus/versado-app/issues/121)) ([58e990e](https://github.com/alvesdmateus/versado-app/commit/58e990e7dc1a5a1452823109d84760643088d14c))
+* **web,api:** publish peaks, valleys, and flat spots lesson ([#146](https://github.com/alvesdmateus/versado-app/issues/146)) ([51209c4](https://github.com/alvesdmateus/versado-app/commit/51209c45f3debd865ee1b8ab05d032620ef0bfa6))
+* **web,api:** publish shadows on the axes lesson ([#129](https://github.com/alvesdmateus/versado-app/issues/129)) ([e7c8120](https://github.com/alvesdmateus/versado-app/commit/e7c812003087b88ba8e9b9323b580fe5f914aac7))
+* **web,api:** publish stretching space lesson ([#122](https://github.com/alvesdmateus/versado-app/issues/122)) ([7d2b2db](https://github.com/alvesdmateus/versado-app/commit/7d2b2db1233c48a283225bd453497e6217de5542))
+* **web,api:** publish systems are intersections lesson ([#125](https://github.com/alvesdmateus/versado-app/issues/125)) ([151ac4d](https://github.com/alvesdmateus/versado-app/commit/151ac4dbd4bcb713b20f3871bd02dcc9103136cc))
+* **web,api:** publish the axes that stay on track lesson ([#126](https://github.com/alvesdmateus/versado-app/issues/126)) ([b543130](https://github.com/alvesdmateus/versado-app/commit/b5431305d1b3160db7e7594fcaf37d25abcb577d))
+* **web,api:** publish the slope of a spin lesson ([#130](https://github.com/alvesdmateus/versado-app/issues/130)) ([badafeb](https://github.com/alvesdmateus/versado-app/commit/badafebec688ddadea240abf8f204686c521c725))
+* **web,api:** publish the speed limit of growth lesson ([#139](https://github.com/alvesdmateus/versado-app/issues/139)) ([fc4dedc](https://github.com/alvesdmateus/versado-app/commit/fc4dedc027f81e30668f5eb933fd4414488ef7e1))
+* **web,api:** publish triangles inside circles lesson ([#132](https://github.com/alvesdmateus/versado-app/issues/132)) ([f8394de](https://github.com/alvesdmateus/versado-app/commit/f8394deee7166c23474d0cb744ff46bbce3222e3))
+* **web,api:** publish turning the plane lesson ([#120](https://github.com/alvesdmateus/versado-app/issues/120)) ([eac16e7](https://github.com/alvesdmateus/versado-app/commit/eac16e7d288d7145dfcc3de6f79b1da6f04eb403))
+* **web,api:** publish two sides of the same coin lesson ([#148](https://github.com/alvesdmateus/versado-app/issues/148)) ([b521be6](https://github.com/alvesdmateus/versado-app/commit/b521be634ee3e6745aac414b1ac6f159599a446e))
+* **web,api:** publish undoing a move lesson ([#124](https://github.com/alvesdmateus/versado-app/issues/124)) ([7d9dd18](https://github.com/alvesdmateus/versado-app/commit/7d9dd18d19b13f138a38eeac3817804d232a76b5))
+* **web,api:** publish unrolling the circle lesson ([#131](https://github.com/alvesdmateus/versado-app/issues/131)) ([d513cd2](https://github.com/alvesdmateus/versado-app/commit/d513cd24a9fff4ffa729a16845cca0028741159f))
+* **web,api:** publish zooming in lesson ([#145](https://github.com/alvesdmateus/versado-app/issues/145)) ([532e2f8](https://github.com/alvesdmateus/versado-app/commit/532e2f80c8a07be07be6767a05753326116a2be0))
+
 ## [0.1.32](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.31...versado-v0.1.32) (2026-11-24)
 
 

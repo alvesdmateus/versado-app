@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec } from "@versado/core";
 import type { LearningModuleInput } from "@versado/validation";
-import { matrixTurn, rotatePoint, turnCase } from "./MatrixTurn";
+import type { PlaneScale } from "./board-kit";
+import { deltaPlace, matrixTurn, pointTagPlace, rotatePoint, turnCase, turnTagPlace } from "./MatrixTurn";
 import type { BoardProps, Values } from "./types";
 
 // Load the real content at runtime: its source is outside the web tsconfig's rootDir.
@@ -96,6 +97,33 @@ describe("matrixTurn", () => {
     expect(shown).toContain("gb-march");
     expect(shown).toContain("Δ");
     expect(render({ verdict: { correct: true, delta: 0 } })).not.toContain("data-turn-miss");
+  });
+
+  it("keeps the miss distance off the turn tag and the revealed coordinate tags", () => {
+    // The same 340px, ±5 plane the board draws: 28px per unit, origin at (170, 170).
+    const s = { x: (v: number) => 30 + (v + 5) * 28, y: (v: number) => 310 - (v + 5) * 28 } as PlaneScale;
+    const landing = rotatePoint({ x: 2, y: 1 }, 1);
+    const taken: Array<[ReturnType<typeof pointTagPlace>, string]> = [
+      [pointTagPlace(s, landing), "(-1, 2)"],
+      [pointTagPlace(s, { x: 0, y: 1 }), "(0, 1)"],
+      [pointTagPlace(s, { x: -1, y: 0 }), "(-1, 0)"],
+      [turnTagPlace(s), "1 × 90°"],
+    ];
+    const span = ([p, text]: [ReturnType<typeof pointTagPlace>, string]) => {
+      const left = p.anchor === "start" ? p.x : p.x - text.length * 7.5;
+      return { left, right: left + text.length * 7.5, top: p.y - 12, bottom: p.y + 3 };
+    };
+    for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) {
+      if (x === landing.x && y === landing.y) continue;
+      const mine = span([deltaPlace(s, { x, y }, landing, "Δ 2.24", taken), "Δ 2.24"]);
+      for (const other of taken.map(span)) {
+        const clear = mine.right <= other.left || other.right <= mine.left || mine.bottom <= other.top || other.bottom <= mine.top;
+        expect({ x, y, clear }).toEqual({ x, y, clear: true });
+      }
+    }
+    // With room, it stays below the marker, on the side away from the landing.
+    expect(deltaPlace(s, { x: 1, y: -2 }, landing, "Δ 4.47", taken)).toEqual({ x: s.x(1) + 14, y: s.y(-2) + 26, anchor: "start" });
+    expect(deltaPlace(s, { x: -3, y: 3 }, landing, "Δ 2.24", taken)).toEqual({ x: s.x(-3) - 14, y: s.y(3) + 26, anchor: "end" });
   });
 
   it("animates guided practice from the source and suppresses solved marker and value tags in motion", () => {
