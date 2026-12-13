@@ -59,7 +59,7 @@ describe("learning content", () => {
     // Vectors lessons 20–26 are published one per PR, in order; the rest stay drafts.
     expect(
       content[0]!.modules.filter((m) => m.chapterId === "math-vectors" && m.position >= 20 && m.status === "published").map((m) => m.id),
-    ).toEqual(["math-matrix-rotation-01", "math-transform-order-01", "math-determinant-01"]);
+    ).toEqual(["math-matrix-rotation-01", "math-transform-order-01", "math-determinant-01", "math-singular-01"]);
     for (const { track, chapters, modules } of content) {
       expect(chapters.every((c) => c.trackId === track.id)).toBe(true);
       for (const module of modules) {
