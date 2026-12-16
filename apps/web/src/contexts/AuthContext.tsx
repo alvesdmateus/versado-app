@@ -11,6 +11,7 @@ import { ACCESS_TOKEN_EXPIRY } from "@versado/auth";
 import { authApi } from "@/lib/auth-api";
 import { ApiError, setAccessToken, setUnauthorizedHandler } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
+import { clearCachedUserData, isLogoutPending, setLogoutPending } from "@/lib/signed-out";
 
 export interface AuthContextValue {
   user: PublicProfile | null;
@@ -55,6 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const epochRef = useRef(0);
   const userRef = useRef<PublicProfile | null>(null);
   userRef.current = user;
+  /** The server could not be reached at start-up, so whether there is a session is unknown. */
+  const restoreFailedRef = useRef(false);
+  /** A logout being completed in the background; a new sign-in must wait for it. */
+  const logoutRef = useRef<Promise<void>>(Promise.resolve());
 
   const clearRefreshTimer = useCallback(() => {
     if (refreshTimerRef.current) {
@@ -67,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearRefreshTimer();
     setAccessToken(null);
     setUser(null);
+    clearCachedUserData();
   }, [clearRefreshTimer]);
 
   const acceptToken = useCallback((token: string) => {
@@ -80,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * retried on a timer.
    */
   const renewSession = useCallback(async (): Promise<string | null> => {
+    if (isLogoutPending()) return null;
     const epoch = epochRef.current;
     try {
       const { accessToken } = await withRetry(() => authApi.refresh());
@@ -107,21 +114,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const startSession = useCallback(
-    (accessToken: string, profile?: PublicProfile) => {
+    (accessToken: string, profile: PublicProfile) => {
       acceptToken(accessToken);
-      if (profile) setUser(profile);
+      setUser(profile);
+      setIsLoading(false);
+      setLogoutPending(false); // The new session's cookie replaced the old one.
+      restoreFailedRef.current = false;
       scheduleRefreshRef.current(ACCESS_TOKEN_EXPIRY * 1000 - REFRESH_LEAD_MS);
     },
     [acceptToken]
   );
 
-  // Try to restore the session on mount.
+  /** Tell the API to end the session, keeping a mark until it has. */
+  const sendLogout = useCallback((): Promise<void> => {
+    setLogoutPending(true);
+    logoutRef.current = authApi.logout().then(
+      () => setLogoutPending(false),
+      () => {} // Out of reach: finished on the next start.
+    );
+    return logoutRef.current;
+  }, []);
+
+  /** Before any sign-in: a logout still under way would delete the new session's cookie. */
+  const beginSignIn = useCallback(async (): Promise<number> => {
+    const epoch = ++epochRef.current;
+    await logoutRef.current;
+    return epoch;
+  }, []);
+
+  // Restore the session on mount, and again when the connection returns if it was down.
   useEffect(() => {
     let cancelled = false;
-    const epoch = epochRef.current;
-    const stale = () => cancelled || epoch !== epochRef.current;
 
     async function tryRestore() {
+      // The Google callback page signs in from its own effect, which runs before this one.
+      // Its token is the newest; a restore could only fail and undo it.
+      if (epochRef.current > 0) return;
+      const stale = () => cancelled || epochRef.current > 0;
+      restoreFailedRef.current = false;
+
+      if (isLogoutPending()) {
+        setIsLoading(false);
+        await sendLogout();
+        return;
+      }
+
       try {
         const { accessToken } = await withRetry(() => authApi.refresh());
         if (stale()) return;
@@ -129,24 +166,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const profile = await withRetry(() => authApi.getMe());
         if (stale()) return;
         startSession(accessToken, profile);
-      } catch {
-        // No session, or the server could not be reached after retries. Either way there is
-        // nobody signed in — unless the user signed in meanwhile, which must win.
-        if (!stale()) {
-          setAccessToken(null);
-          setUser(null);
-        }
+      } catch (err) {
+        if (stale()) return;
+        // Signed out for now either way, but only a rejection means there is no session.
+        setAccessToken(null);
+        setUser(null);
+        if (sessionRejected(err)) clearCachedUserData();
+        else restoreFailedRef.current = true;
       } finally {
         if (!cancelled) setIsLoading(false);
       }
     }
 
-    tryRestore();
+    function retryRestore() {
+      if (document.visibilityState === "visible" && restoreFailedRef.current) void tryRestore();
+    }
+
+    void tryRestore();
+    window.addEventListener("online", retryRestore);
+    document.addEventListener("visibilitychange", retryRestore);
     return () => {
       cancelled = true;
       clearRefreshTimer();
+      window.removeEventListener("online", retryRestore);
+      document.removeEventListener("visibilitychange", retryRestore);
     };
-  }, [acceptToken, startSession, clearRefreshTimer]);
+  }, [acceptToken, startSession, sendLogout, clearRefreshTimer]);
 
   // Any API call that comes back 401 (token expired while the app slept, timer throttled)
   // renews the session once and is retried by the client.
@@ -156,11 +201,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [renewSession]);
 
   // Phones pause timers in the background: renew on return if the token is about to lapse.
+  // The learner may also be back from verifying their email in another app.
   useEffect(() => {
-    function onVisible() {
+    async function onVisible() {
       if (document.visibilityState !== "visible" || !userRef.current) return;
+      const epoch = epochRef.current;
       const age = Date.now() - issuedAtRef.current;
-      if (age > ACCESS_TOKEN_EXPIRY * 1000 - REFRESH_LEAD_MS * 2) void renewSession();
+      if (age > ACCESS_TOKEN_EXPIRY * 1000 - REFRESH_LEAD_MS * 2) await renewSession();
+      if (!userRef.current || userRef.current.emailVerified || epoch !== epochRef.current) return;
+      const profile = await authApi.getMe().catch(() => null);
+      if (profile && epoch === epochRef.current) setUser(profile);
     }
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -168,28 +218,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const epoch = ++epochRef.current;
+      const epoch = await beginSignIn();
       const { accessToken, user: profile } = await authApi.login(email, password);
       if (epoch !== epochRef.current) return;
       startSession(accessToken, profile);
     },
-    [startSession]
+    [startSession, beginSignIn]
   );
 
   const loginWithToken = useCallback(
     async (accessToken: string) => {
-      const epoch = ++epochRef.current;
+      const epoch = await beginSignIn();
+      setLogoutPending(false); // Google's redirect already set the new session's cookie.
       acceptToken(accessToken);
-      const profile = await authApi.getMe();
-      if (epoch !== epochRef.current) return;
-      startSession(accessToken, profile);
+      try {
+        const profile = await withRetry(() => authApi.getMe());
+        if (epoch !== epochRef.current) return;
+        startSession(accessToken, profile);
+      } catch (err) {
+        if (epoch === epochRef.current) {
+          setAccessToken(null);
+          setIsLoading(false);
+        }
+        throw err;
+      }
     },
-    [acceptToken, startSession]
+    [acceptToken, startSession, beginSignIn]
   );
 
   const register = useCallback(
     async (email: string, password: string, displayName: string, acceptedTerms: true, turnstileToken?: string) => {
-      const epoch = ++epochRef.current;
+      const epoch = await beginSignIn();
       const { accessToken, user: profile } = await authApi.register(
         email,
         password,
@@ -200,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (epoch !== epochRef.current) return;
       startSession(accessToken, profile);
     },
-    [startSession]
+    [startSession, beginSignIn]
   );
 
   const refreshUser = useCallback(async () => {
@@ -219,13 +278,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     ++epochRef.current;
     clearRefreshTimer();
-    try {
-      await authApi.logout();
-    } catch {
-      // Logout may fail if already expired — that's okay
-    }
+    await sendLogout();
     endSession();
-  }, [clearRefreshTimer, endSession]);
+  }, [clearRefreshTimer, sendLogout, endSession]);
 
   return (
     <AuthContext.Provider

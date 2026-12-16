@@ -53,7 +53,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", dark ? "#0f172a" : "#3b82f6");
+      meta.setAttribute("content", dark ? "#14171c" : "#eef1f4");
     }
   }, []);
 

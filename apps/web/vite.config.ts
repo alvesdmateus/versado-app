@@ -24,7 +24,7 @@ export default defineConfig({
         name: "Versado",
         short_name: "Versado",
         description: "Study smarter with spaced repetition",
-        theme_color: "#3b82f6",
+        theme_color: "#eef1f4",
         background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait",
