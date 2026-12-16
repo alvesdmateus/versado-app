@@ -58,10 +58,14 @@ describe("isTwaSession", () => {
   beforeEach(endTwaSession);
   afterEach(endTwaSession);
 
-  test("remembers the launch in session storage only", () => {
+  test("remembers the launch for the session and nowhere else", () => {
+    // localStorage is shared with the browser, and other test files may have written to it.
+    const shared = JSON.stringify(localStorage);
     expect(isTwaSession()).toBe(false);
     startTwaSession();
     expect(isTwaSession()).toBe(true);
-    expect(localStorage.length).toBe(0);
+    expect(JSON.stringify(localStorage)).toBe(shared);
+    endTwaSession();
+    expect(isTwaSession()).toBe(false);
   });
 });
