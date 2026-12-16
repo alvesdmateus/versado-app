@@ -125,13 +125,16 @@ Set in `apps/api/src/middleware/rate-limit.ts` (`RATE_LIMITS`), per minute.
 | API, per account | 200 | One learner needs about 27 |
 | Session (`/auth/me`, `/refresh`, `/logout`), per IP | 240 | 2 per app open |
 | Other auth, per IP | 120 | Google sign-in takes 2 |
-| Login, password reset, email verification, per IP | 30 | An account also locks for 15 minutes after 5 failures |
+| Login, password reset, email verification, per IP | 30 | See the lockout below |
 | Sign-up, per IP | 20 | Everyone joining in the same minute |
 | Emails (forgotten password, resend verification), per IP | 10 | Protects the 100 a day |
 
 Measured in a browser on a production build, with two published courses: opening the app 7 API calls,
 a course 4, a chapter 4, a lesson 7 (plus 1 per missed prediction), back to the chapter 5. That is 27,
 plus 2 auth calls. Each new published course adds 1 to opening the app.
+
+**Lockout:** 5 wrong passwords stop that address from trying that account for 15 minutes. The owner can
+still sign in from elsewhere. 50 wrong passwords from all addresses together lock the account for everyone.
 
 Counters live in memory: they reset on a deploy and are not shared between instances.
 
@@ -141,6 +144,9 @@ go down each time; before this change it stayed at 29:
 ```
 curl -s -D - -o /dev/null https://api.versado.live/auth/google | grep -i ratelimit-remaining
 ```
+
+Then search the Render log for `CF-Connecting-IP is missing`. If it appears, Render is not passing on the
+trusted address and a caller can get around the IP limits with a forged header.
 
 ## When something is down
 

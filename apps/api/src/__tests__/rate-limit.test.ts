@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import { cleanDatabase, createTestUser } from "./setup";
 import { createApp } from "../app";
-import { clientIp, rateLimitMiddleware } from "../middleware/rate-limit";
+import {
+  clearFailedLogins,
+  clientIp,
+  isAccountLocked,
+  LOCKOUT,
+  rateLimitMiddleware,
+  recordFailedLogin,
+} from "../middleware/rate-limit";
 
 const ipApp = new Hono().get("/", (c) => c.text(clientIp(c)));
 const ipFor = async (headers: Record<string, string>) => (await ipApp.request("/", { headers })).text();
@@ -29,6 +36,52 @@ describe("rateLimitMiddleware", () => {
       statuses.push(res.status);
     }
     expect(statuses).toEqual([200, 200, 429]);
+  });
+});
+
+describe("a forged X-Forwarded-For", () => {
+  test("does not buy more requests", async () => {
+    const app = new Hono();
+    app.use("*", rateLimitMiddleware(2, 60_000));
+    app.get("/", (c) => c.text("ok"));
+    const statuses: number[] = [];
+    for (const forged of ["1.1.1.1", "2.2.2.2", "3.3.3.3"]) {
+      const headers = { "cf-connecting-ip": "203.0.113.60", "x-forwarded-for": `${forged}, 203.0.113.60` };
+      statuses.push((await app.request("/", { headers })).status);
+    }
+    expect(statuses).toEqual([200, 200, 429]);
+  });
+});
+
+describe("account lockout", () => {
+  const fail = (email: string, ip: string, times: number) => {
+    for (let i = 0; i < times; i++) recordFailedLogin(email, ip);
+  };
+
+  test("stops the guessing address and leaves the owner's address alone", () => {
+    fail("Owner@example.com", "stranger", LOCKOUT.perAddress);
+    expect(isAccountLocked("owner@example.com", "stranger").locked).toBe(true);
+    expect(isAccountLocked("owner@example.com", "stranger").retryAfterSeconds).toBeGreaterThan(0);
+    expect(isAccountLocked("owner@example.com", "home").locked).toBe(false);
+  });
+
+  test("stops guessing spread over many addresses", () => {
+    const addresses = LOCKOUT.perAccount / LOCKOUT.perAddress;
+    for (let i = 0; i < addresses; i++) {
+      expect(isAccountLocked("spread@example.com", "fresh").locked).toBe(false);
+      fail("spread@example.com", `bot-${i}`, LOCKOUT.perAddress);
+    }
+    expect(isAccountLocked("spread@example.com", "fresh").locked).toBe(true);
+  });
+
+  test("a sign-in clears its own address; a password reset clears them all", () => {
+    fail("reset@example.com", "stranger", LOCKOUT.perAddress);
+    fail("reset@example.com", "home", LOCKOUT.perAddress);
+    clearFailedLogins("reset@example.com", "home");
+    expect(isAccountLocked("reset@example.com", "home").locked).toBe(false);
+    expect(isAccountLocked("reset@example.com", "stranger").locked).toBe(true);
+    clearFailedLogins("reset@example.com");
+    expect(isAccountLocked("reset@example.com", "stranger").locked).toBe(false);
   });
 });
 
@@ -62,7 +115,7 @@ describe("20 testers on one Wi-Fi", () => {
     expect(me.status).toBe(200);
   });
 
-  test("password guessing on one account still stops after 5 failures", async () => {
+  test("password guessing on one account stops after 5 failures, and the owner can still sign in", async () => {
     await cleanDatabase();
     const app = createApp();
     const { user } = await createTestUser();
@@ -76,5 +129,12 @@ describe("20 testers on one Wi-Fi", () => {
     const blocked = await guess();
     expect(blocked.status).toBe(429);
     expect((await blocked.json()).code).toBe("ACCOUNT_LOCKED");
+
+    const owner = await app.request("/auth/login", {
+      method: "POST",
+      headers: { ...wifi, "x-forwarded-for": "198.51.100.20" },
+      body: JSON.stringify({ email: user.email, password: "Password1" }),
+    });
+    expect(owner.status).toBe(200);
   });
 });

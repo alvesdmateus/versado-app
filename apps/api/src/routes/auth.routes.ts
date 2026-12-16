@@ -113,7 +113,8 @@ authRoutes.post("/login", async (c) => {
   const { email, password } = validate(loginSchema, body);
 
   // Check account lockout
-  const lockout = isAccountLocked(email);
+  const ip = clientIp(c);
+  const lockout = isAccountLocked(email, ip);
   if (lockout.locked) {
     c.header("Retry-After", String(lockout.retryAfterSeconds));
     return c.json(
@@ -128,12 +129,12 @@ authRoutes.post("/login", async (c) => {
 
   try {
     const { auth, refreshToken } = await authService.login(email, password);
-    clearFailedLogins(email);
+    clearFailedLogins(email, ip);
     setRefreshCookie(c, refreshToken);
     return c.json(auth);
   } catch (error) {
     if (error instanceof AppError && error.code === "INVALID_CREDENTIALS") {
-      recordFailedLogin(email);
+      recordFailedLogin(email, ip);
     }
     throw error;
   }
