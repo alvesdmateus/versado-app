@@ -100,14 +100,6 @@
     "simulate": "Exam Simulation",
     "noCards": "No exam cards available yet"
   },
-  "limitReached": {
-    "imageAlt": "Daily limit reached",
-    "heading": "You've reached your daily limit",
-    "message": "But hey, don't be upset! Continue working on your goals and",
-    "goFluent": "Go Fluent",
-    "maybeLater": "Maybe Later",
-    "socialProof": "Join other fluent learners"
-  },
   "saving": {
     "offlineHeading": "You are offline",
     "offlineMessage": "This deck is not saved on this device. Reconnect to study it.",

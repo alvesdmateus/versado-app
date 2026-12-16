@@ -104,14 +104,6 @@
     "simulate": "Simulación de Examen",
     "noCards": "Sin tarjetas de examen disponibles"
   },
-  "limitReached": {
-    "imageAlt": "Límite diario alcanzado",
-    "heading": "Has alcanzado tu límite diario",
-    "message": "¡Pero hey, no te desanimes! Continúa trabajando en tus objetivos y",
-    "goFluent": "Go Fluent",
-    "maybeLater": "Quizás Más Tarde",
-    "socialProof": "Únete a otros aprendices fluidos"
-  },
   "saving": {
     "offlineHeading": "Estás sin conexión",
     "offlineMessage": "Este mazo no está guardado en este dispositivo. Conéctate para estudiarlo.",

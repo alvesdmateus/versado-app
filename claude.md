@@ -184,7 +184,9 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
 - **Auth:** JWT access (15min) + refresh (7d, rotation), bcrypt, Google OAuth.
   Middleware chain: CORS → rate limit → secure headers → auth → routes.
 - **Validation:** shared Zod schemas in `@versado/validation`; API uses `validate(schema, body)`.
-- Payments: Stripe (subscriptions + purchases). Email: Resend.
+- Payments: Stripe (subscriptions + purchases). Email: Resend. `syncSubscription` re-reads the subscription from
+  Stripe on every webhook, because payloads use the dashboard endpoint's API version, not the SDK's. Access is granted
+  by the webhook and by `POST /api/billing/confirm` on return. `STRIPE_PRODUCT_ID_FLUENT` lists every Fluent product.
 
 ## Legacy: Flashcard System (preserved)
 

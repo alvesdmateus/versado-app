@@ -47,7 +47,10 @@ beforeEach(async () => {
     return json(deck);
   }) as typeof fetch;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+});
 afterAll(() => {
   globalThis.fetch = realFetch;
 });
@@ -81,6 +84,13 @@ const typed = () => fields().map((f) => f.value);
 const asks = () => screen.queryByText(text("draft.title"));
 const escape = () => fireEvent.keyDown(document.activeElement ?? document, { key: "Escape" });
 const submit = () => userEvent.click(document.querySelector('form button[type="submit"]')!);
+
+/** Whether the browser would ask before leaving the app (a reload, or Stripe's payment page). */
+const reload = () => {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
 
 describe("add cards", () => {
   async function openWith(...sides: string[]) {
@@ -154,22 +164,22 @@ describe("add cards", () => {
     await waitFor(() => expect(typed()).toEqual(["dos", ""]));
   });
 
-  test("a reached limit keeps every row for after the offer, and leaving for the plans asks first", async () => {
+  test("a reached limit keeps every row for after the offer, and leaving to pay asks first", async () => {
     answer = "CARD_LIMIT_REACHED";
     const router = await openWith("uno", "one", "dos", "");
     await submit();
     await waitFor(() => expect(screen.getByText("Maybe Later")).toBeTruthy());
-    expect(screen.queryByRole("dialog")).toBeNull(); // one dialog at a time
+    expect(screen.getAllByRole("dialog")).toHaveLength(1); // one dialog at a time
     await userEvent.click(screen.getByText("Maybe Later"));
+    await userEvent.click(screen.getByText("Continue without Fluent")); // asked once, then straight back
     expect(typed()).toEqual(["uno", "one", "dos", ""]);
     expect(screen.getByText(text("addCardModal.limitReached"))).toBeTruthy();
 
     await submit();
     await waitFor(() => expect(screen.getByText("Maybe Later")).toBeTruthy());
-    await userEvent.click(screen.getByRole("button", { name: "Go Fluent" }));
-    await waitFor(() => expect(asks()).toBeTruthy());
+    expect(reload()).toBe(true);
     expect(router.state.location.pathname).toBe("/decks/d1");
-    await click("draft.keep");
+    await userEvent.click(screen.getByText("Maybe Later"));
     expect(typed()).toEqual(["uno", "one", "dos", ""]);
   });
 
@@ -206,11 +216,6 @@ describe("add cards", () => {
   });
 
   test("reloading with text triggers the browser's own question", async () => {
-    const reload = () => {
-      const event = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
     await openWith("", "");
     expect(reload()).toBe(false);
     write(fields()[0]!, "uno");

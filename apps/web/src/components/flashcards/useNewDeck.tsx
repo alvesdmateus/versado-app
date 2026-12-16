@@ -48,7 +48,7 @@ export function useNewDeck(): { newDeck: () => void; importDeck: () => void; dia
         onViewDeck={() => navigate(`/decks/${created!.id}`)}
       />
       {/* Closing the notice goes back to the deck it turned away, with what was typed */}
-      <GoFluentModal isOpen={step === "limit"} onClose={() => setStep("create")} trigger="feature" limit="deck" />
+      <GoFluentModal isOpen={step === "limit"} onClose={() => setStep("create")} limit="deck" />
     </>
   );
 

@@ -159,7 +159,7 @@ export function AIGenerateModal({
           <GoFluentModal
             isOpen={true}
             onClose={() => handleClose()}
-            trigger="limit"
+            limit="ai"
           />
         ) : !hasCards ? (
           /* Step 1: Prompt Input */

@@ -10,6 +10,7 @@ import { profileApi } from "@/lib/profile-api";
 import { ApiError } from "@/lib/api-client";
 import { getCardTheme, type CardTheme } from "@/lib/card-themes";
 import { haptic, playSound, setHapticEnabled, setSoundEnabled } from "@/lib/feedback";
+import { UpgradeBanner } from "@/components/profile/UpgradeBanner";
 import { GoFluentModal } from "@/components/shared/GoFluentModal";
 import { StudyOnboardOverlay, useStudyOnboard } from "@/components/shared/StudyOnboardOverlay";
 import { NothingToStudy } from "@/components/study/NothingToStudy";
@@ -82,7 +83,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const [answers, setAnswers] = useState<SessionAnswer[]>([]);
   const [emptyDeck, setEmptyDeck] = useState<DeckSchedule | null>(null);
   const [isLimitReached, setIsLimitReached] = useState(false);
-  const [isGoFluentOpen, setIsGoFluentOpen] = useState(false);
+  const [showOffer, setShowOffer] = useState(false);
   const [cardTheme, setCardTheme] = useState<CardTheme>(getCardTheme());
   /** One rating at a time: taps, keys, and swipes during a pending save are ignored. */
   const submittingRef = useRef(false);
@@ -201,7 +202,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   }, [navigate, sessionId]);
 
   // Space or Enter turns the card, 1 to 4 press the rating buttons, M marks the card as mastered
-  const dialogOpen = showOnboard || isLimitReached || isGoFluentOpen;
+  const dialogOpen = showOnboard || isLimitReached;
   useEffect(() => {
     if (sessionState !== "studying" || dialogOpen) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -232,7 +233,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     return () => window.removeEventListener("online", handleOnline);
   }, [sessionState, unsaved, rate, onStudy, mode]);
 
-  // Celebrate session completion + prompt upgrade every 3rd session
+  // Celebrate session completion. Every 3rd one, the summary ends with the Fluent offer.
   useEffect(() => {
     if (sessionState === "complete") {
       haptic("success");
@@ -242,9 +243,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         const key = "versado:study-session-count";
         const count = Number(localStorage.getItem(key) || "0") + 1;
         localStorage.setItem(key, String(count));
-        if (count % 3 === 0) {
-          setIsGoFluentOpen(true);
-        }
+        setShowOffer(count % 3 === 0);
       }
     }
   }, [sessionState, user?.tier]);
@@ -282,7 +281,14 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
 
   if (sessionState === "complete") {
     return (
-      <SessionSummary deckId={deckId} mode={mode} answers={answers} onStudy={onStudy} onNavigate={navigate} />
+      <SessionSummary
+        deckId={deckId}
+        mode={mode}
+        answers={answers}
+        onStudy={onStudy}
+        onNavigate={navigate}
+        offer={showOffer && <UpgradeBanner className="mt-6" />}
+      />
     );
   }
 
@@ -397,14 +403,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
           void syncAwareApi.endSession(sessionId);
           navigate("/flashcards");
         }}
-        trigger="limit"
         limit="review"
-      />
-
-      <GoFluentModal
-        isOpen={isGoFluentOpen}
-        onClose={() => setIsGoFluentOpen(false)}
-        trigger="session"
       />
     </main>
   );

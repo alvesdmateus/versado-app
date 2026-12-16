@@ -26,10 +26,17 @@ export const billingApi = {
     return apiClient<{ prices: Price[] }>("/api/billing/prices");
   },
 
-  createCheckout(priceId: string, couponId?: string) {
+  createCheckout(priceId: string, resume = false) {
     return apiClient<{ url: string }>("/api/billing/checkout", {
       method: "POST",
-      body: JSON.stringify({ priceId, ...(couponId ? { couponId } : {}) }),
+      body: JSON.stringify({ priceId, resume }),
+    });
+  },
+
+  confirmCheckout(sessionId: string) {
+    return apiClient<{ success: boolean }>("/api/billing/confirm", {
+      method: "POST",
+      body: JSON.stringify({ sessionId }),
     });
   },
 

@@ -19,8 +19,13 @@ export function getCurrencyFromLocale(): string {
 }
 
 export function formatPrice(unitAmount: number, currency: string): string {
-  return new Intl.NumberFormat(navigator.language, {
+  const formatter = new Intl.NumberFormat(navigator.language, {
     style: "currency",
     currency: currency.toUpperCase(),
-  }).format(unitAmount / 100);
+  });
+  // Stripe charges ISK and UGX in hundredths even though Intl displays whole units.
+  const decimals = ["isk", "ugx"].includes(currency.toLowerCase())
+    ? 2
+    : formatter.resolvedOptions().maximumFractionDigits ?? 2;
+  return formatter.format(unitAmount / 10 ** decimals);
 }
