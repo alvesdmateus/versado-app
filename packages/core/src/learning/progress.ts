@@ -67,10 +67,17 @@ export function advanceStage(progress: ModuleProgress, stage: ModuleStage): Modu
   return { ...progress, stage: Math.max(progress.stage, stage) as ModuleStage };
 }
 
-export function recordPrediction(progress: ModuleProgress, correct: boolean): ModuleProgress {
+/**
+ * Count one committed prediction. `number` is the attempt's place in the learner's own count for this
+ * module (1 = first): a resend carries the same number, so an answer that already arrived counts once.
+ * A right answer still counts when no right one is on record, even if another tab used its number.
+ */
+export function recordPrediction(progress: ModuleProgress, correct: boolean, number?: number): ModuleProgress {
+  const resent = number !== undefined && number <= progress.predictionAttempts;
+  if (resent && (!correct || progress.predictionCorrect > 0)) return progress;
   return {
     ...progress,
-    predictionAttempts: progress.predictionAttempts + 1,
+    predictionAttempts: Math.max(progress.predictionAttempts + 1, number ?? 0),
     predictionCorrect: progress.predictionCorrect + (correct ? 1 : 0),
   };
 }

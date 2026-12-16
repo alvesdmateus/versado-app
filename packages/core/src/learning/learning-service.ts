@@ -108,7 +108,7 @@ export class LearningService {
   async updateProgress(
     userId: string,
     moduleId: string,
-    input: { stage: ModuleStage; predictionAttempt?: { correct: boolean }; completed?: boolean },
+    input: { stage: ModuleStage; predictionAttempt?: { correct: boolean; number?: number }; completed?: boolean },
     now = new Date()
   ): Promise<ModuleProgress> {
     await this.getModule(userId, moduleId); // 404 / 403 for missing or locked modules
@@ -118,7 +118,7 @@ export class LearningService {
     return this.repos.progress.update(userId, moduleId, (current) => {
       let progress = current;
       if (input.predictionAttempt) {
-        progress = recordPrediction(progress, input.predictionAttempt.correct);
+        progress = recordPrediction(progress, input.predictionAttempt.correct, input.predictionAttempt.number);
       }
       // The prediction gate is mandatory: without a correct prediction the stage pointer stops
       // at 3, so a lost prediction request can never strand the learner past the gate.

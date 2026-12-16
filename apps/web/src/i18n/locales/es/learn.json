@@ -90,7 +90,7 @@
     "checkAgain": "Comprobar de nuevo",
     "finish": "Terminar módulo",
     "retryFinish": "Reintentar",
-    "finishError": "No pudimos guardar este módulo. Tu progreso se conserva; inténtalo de nuevo.",
+    "finishError": "No pudimos guardar este módulo. Tu respuesta sigue en esta pantalla; inténtalo de nuevo.",
     "formulaLegend": "Clave de colores",
     "backToTrack": "Volver a la ruta",
     "done": {

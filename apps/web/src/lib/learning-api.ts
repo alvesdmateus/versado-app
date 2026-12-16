@@ -31,8 +31,14 @@ export interface ReviewQueue {
   nextReviewAt: string | null;
 }
 
-/** A saved check must be acknowledged within this time; after it the learner can retry. */
-const REVIEW_TIMEOUT_MS = 8000;
+/** A save must be acknowledged within this time; after it the app or the learner retries. */
+const SAVE_TIMEOUT_MS = 8000;
+
+/** One committed prediction. `number` counts the learner's attempts, so a resend is recorded once. */
+export interface PredictionAttempt {
+  correct: boolean;
+  number: number;
+}
 
 export const learningApi = {
   listTracks() {
@@ -57,11 +63,11 @@ export const learningApi = {
 
   updateProgress(
     moduleId: string,
-    input: { stage: ModuleStage; predictionAttempt?: { correct: boolean }; completed?: boolean }
+    input: { stage: ModuleStage; predictionAttempt?: PredictionAttempt; completed?: boolean }
   ) {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/progress`,
-      { method: "POST", body: JSON.stringify(input) }
+      { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }
     ).then((r) => {
       const attempt = input.predictionAttempt;
       if (attempt) trackEvent({ name: "prediction_committed", moduleId, correct: attempt.correct });
@@ -84,7 +90,7 @@ export const learningApi = {
   submitReview(moduleId: string, input: { correct: boolean; attempts: number }) {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/review`,
-      { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS) }
+      { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }
     ).then((r) => {
       trackEvent({ name: "review_done", moduleId, correct: input.correct });
       return r.progress;
