@@ -1,5 +1,6 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
+import { PRIVACY_EMAIL } from "@/lib/legal";
 
 export function TermsOfServicePage() {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ export function TermsOfServicePage() {
       {/* Content */}
       <div className="mx-auto max-w-2xl px-5 py-8">
         <p className="mb-8 text-sm text-neutral-400">
-          Last updated: February 25, 2026
+          Last updated: December 16, 2026
         </p>
 
         <div className="space-y-8 text-sm leading-relaxed text-neutral-700">
@@ -165,9 +166,18 @@ export function TermsOfServicePage() {
             </h2>
             <p className="mb-3">
               You may delete your account at any time through the profile
-              settings. Upon deletion, all your personal data, flashcard decks,
-              study history, and subscription information will be permanently
-              removed.
+              settings. When you do, your account and its data leave our live
+              database at once. Database backups last up to 30 days, and Stripe keeps its
+              own payment records for as long as the law requires. Copies of
+              decks you published that other people added stay, without your
+              name. The{" "}
+              <Link
+                to="/privacy#retention"
+                className="text-primary-500 hover:text-primary-600 underline"
+              >
+                Privacy Policy
+              </Link>{" "}
+              has the details.
             </p>
             <p>
               We reserve the right to suspend or terminate accounts that
@@ -222,10 +232,10 @@ export function TermsOfServicePage() {
             <p>
               If you have questions about these Terms, please contact us at{" "}
               <a
-                href="mailto:support@versado.app"
+                href={`mailto:${PRIVACY_EMAIL}`}
                 className="text-primary-500 hover:text-primary-600 underline"
               >
-                support@versado.app
+                {PRIVACY_EMAIL}
               </a>
               .
             </p>

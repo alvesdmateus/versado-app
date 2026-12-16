@@ -24,6 +24,7 @@ import { StudyHistoryPage } from "./pages/StudyHistoryPage";
 import { StudyStatsPage } from "./pages/StudyStatsPage";
 import { DiscoverPage } from "./pages/DiscoverPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
+import { DeleteAccountPage } from "./pages/DeleteAccountPage";
 import { TermsOfServicePage } from "./pages/TermsOfServicePage";
 import { ExamPage } from "./pages/ExamPage";
 import { TrackPage } from "./pages/TrackPage";
@@ -77,6 +78,10 @@ export const router = createBrowserRouter([
   {
     path: "/privacy",
     element: <PrivacyPolicyPage />,
+  },
+  {
+    path: "/delete-account",
+    element: <DeleteAccountPage />,
   },
   {
     path: "/terms",

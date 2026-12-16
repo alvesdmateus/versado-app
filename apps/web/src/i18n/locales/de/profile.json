@@ -107,14 +107,18 @@
   },
   "deleteAccountModal": {
     "title": "Konto löschen",
-    "warning": "Diese Aktion ist endgültig und kann nicht rückgängig gemacht werden.",
-    "details": "Alle deine Stapel, Karteikarten, Lernfortschritte und Kontodaten werden dauerhaft gelöscht.",
+    "warning": "Das lässt sich nicht rückgängig machen.",
+    "details": "Dein Lernfortschritt, deine Stapel, Karteikarten und Kontodaten werden endgültig gelöscht.",
+    "subscription": "Dein Fluent-Abo wird sofort gekündigt.",
+    "keptLink": "Was bleibt, und wie lange",
     "confirmLabel": "Gib \"DELETE\" zur Bestätigung ein",
     "placeholder": "DELETE",
     "cancel": "Abbrechen",
     "deleting": "Wird gelöscht...",
     "delete": "Konto löschen",
-    "failed": "Konto konnte nicht gelöscht werden"
+    "deleted": "Dein Konto wurde gelöscht.",
+    "billingFailed": "Dein Abo konnte nicht gekündigt werden, deshalb wurde dein Konto nicht gelöscht. Versuche es in ein paar Minuten erneut.",
+    "failed": "Dein Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
   },
   "subscription": {
     "title": "Abonnement",

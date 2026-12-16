@@ -1,0 +1,172 @@
+{
+  "back": "Zurück",
+  "privacy": {
+    "title": "Datenschutzerklärung von Versado",
+    "updated": "Zuletzt aktualisiert: {{date}}",
+    "contents": "Auf dieser Seite",
+    "intro": "Diese Erklärung beschreibt, was Versado über dich speichert, wer die Daten außerdem verarbeitet und wie du sie löschen lässt. Sie gilt für die Website versado.live und die Versado-App für Android. Für Entwicklung, Betrieb und deine Daten ist {{developer}} verantwortlich. Bei Fragen zum Datenschutz schreib an {{email}}.",
+    "deletionLink": "Konto ohne die App löschen",
+    "sections": [
+      {
+        "id": "data",
+        "title": "Was wir speichern",
+        "items": [
+          { "id": "account", "term": "Dein Konto", "text": "E-Mail-Adresse, Anzeigename, optionales Profilbild und dein Passwort als Einweg-Hash, den wir nicht lesen können. Außerdem das Datum deiner Registrierung und deiner Zustimmung zu den Bedingungen sowie ob deine E-Mail bestätigt ist." },
+          { "id": "google", "term": "Google-Profil", "text": "Wenn du dich mit Google anmeldest, erhalten wir deine Google-Konto-ID, deinen Namen, deine E-Mail-Adresse und dein Profilbild. Wenn ein Versado-Konto diese Adresse schon nutzt, verknüpfen wir beide. Dein Google-Passwort sehen wir nie, und wir behalten keinen Zugriff auf dein Google-Konto." },
+          { "id": "learning", "term": "Lernfortschritt", "text": "Die Lektionen, die du öffnest und abschließt, wann du zuletzt an jeder gearbeitet hast, wie viele Vorhersagen du gemacht hast und wie viele stimmten, und wann eine Wiederholung ansteht. Dazu deine Einstellungen wie Sprache, Design, Tagesziel, Erinnerungszeiten und aktueller Kurs." },
+          { "id": "flashcards", "term": "Karteikarten und Community", "text": "Die Stapel und Karten, die du erstellst, deine Lern- und Prüfungsergebnisse, hinzugefügte Stapel sowie deine Bewertungen, gefolgte Personen, Blockierungen und Meldungen. Veröffentlichst du einen Stapel oder eine Bewertung, können andere angemeldete Personen sie mit deinem Anzeigenamen und Bild sehen." },
+          { "id": "payments", "term": "Zahlungen", "text": "Wenn du ein Abo abschließt, wickelt Stripe die Zahlung ab. Wir speichern die Kunden- und Abonummer von Stripe, den Tarif, seinen Status und seine Laufzeit. Deine Kartennummer erreicht uns nie." },
+          { "id": "notifications", "term": "Benachrichtigungen", "text": "Wenn du Erinnerungen einschaltest, speichern wir die Zustelladresse, die dein Browser oder Telefon dafür erzeugt." },
+          { "id": "ai", "term": "Karteikarten von der KI", "text": "Wenn du Karten zu einem Thema oder Text anforderst, wird deine Eingabe an OpenAI gesendet. Wir speichern die Karten und wie oft du die Funktion genutzt hast. Gib dort bitte keine persönlichen Angaben ein." },
+          { "id": "technical", "term": "Technische Daten", "text": "Unsere Server und Hosting-Anbieter sehen deine IP-Adresse und grundlegende Angaben zu jeder Anfrage. Sie dienen dazu, die App auszuliefern, zu schützen und Missbrauch zu begrenzen. Wir fügen sie deinem Konto nicht hinzu." },
+          { "id": "usage", "term": "Lektionsschritte, wenn du zustimmst", "text": "Aus, es sei denn, die App hat dich gefragt und du hast zugestimmt. Wenn du dich registrierst, einen Kurs wählst, eine Lektion beginnst oder abschließt, eine Vorhersage abgibst oder eine Wiederholung machst: der Schritt, ob die Antwort richtig war, die Uhrzeit und die App-Version. Wir speichern das in unserer eigenen Datenbank bei deinem Konto. Wenn du zustimmst, gehören auch frühere Schritte desselben Besuchs dazu. Du kannst das Teilen im Profil beenden; bereits gespeicherte Schritte bleiben, bis du dein Konto löschst." },
+          { "id": "crash", "term": "Absturzberichte, wenn du zustimmst", "text": "Aus, es sei denn, die App hat dich gefragt und du hast zugestimmt. Der Fehler, die Stelle im Code, der Bildschirm, die Uhrzeit und die App-Version. Die Berichte sind nicht mit deinem Konto verknüpft. Vor dem Senden entfernt die App E-Mail-Adressen, Kennungen und Text in Anführungszeichen aus dem Fehler. Du kannst das Teilen im Profil beenden." }
+        ]
+      },
+      {
+        "id": "use",
+        "title": "Wofür wir sie verwenden",
+        "list": [
+          "Um dein Konto zu führen, deinen Fortschritt zu speichern und Wiederholungen zu planen.",
+          "Um E-Mails zu deinem Konto zu senden, etwa zum Zurücksetzen des Passworts oder zur Löschung.",
+          "Um die Erinnerungen zu senden, die du einschaltest.",
+          "Um dein Abo zu verwalten, falls du eines hast.",
+          "Um Versado zu schützen und Missbrauch zu verhindern.",
+          "Um Abstürze zu beheben und Lektionen zu verbessern, wenn du zustimmst, Absturzberichte und Lektionsschritte zu teilen."
+        ],
+        "after": [
+          "Wir verkaufen deine Daten nicht, zeigen keine Werbung und nutzen sie nicht für Werbezwecke.",
+          "Wo das Gesetz eine Rechtsgrundlage verlangt, stützen wir uns auf den Vertrag mit dir für den Betrieb des Dienstes, auf unser berechtigtes Interesse an seiner Sicherheit und Funktion und auf deine Einwilligung für Benachrichtigungen, Absturzberichte und Lektionsschritte, die du in deinem Profil widerrufen kannst."
+        ]
+      },
+      {
+        "id": "providers",
+        "title": "Wer sie außerdem verarbeitet",
+        "paragraphs": ["Diese Unternehmen verarbeiten Daten, damit Versado funktioniert. Jeder Name öffnet die Datenschutzerklärung des Unternehmens."],
+        "items": [
+          { "id": "neon", "term": "Neon (Databricks)", "text": "Betreibt die Datenbank, in der dein Konto und dein Fortschritt liegen." },
+          { "id": "render", "term": "Render", "text": "Betreibt den Server, mit dem die App kommuniziert." },
+          { "id": "vercel", "term": "Vercel", "text": "Liefert die Website und die Dateien der App aus." },
+          { "id": "google", "term": "Google", "text": "Übernimmt die Google-Anmeldung, falls du sie wählst, stellt die Schriften der App bereit, stellt Benachrichtigungen in Chrome und auf Android zu und betreibt das Postfach der oben genannten Datenschutzadresse." },
+          { "id": "stripe", "term": "Stripe", "text": "Nimmt Zahlungen entgegen und verwaltet Abos. Das Skript von Stripe wird mit der App geladen und kann Cookies zur Betrugsvorbeugung verwenden." },
+          { "id": "resend", "term": "Resend", "text": "Stellt unsere Konto-E-Mails zu und erhält dafür deine E-Mail-Adresse." },
+          { "id": "openai", "term": "OpenAI", "text": "Schreibt Karteikarten aus dem Text, den du eingibst, falls du diese Funktion nutzt." },
+          { "id": "cloudflare", "term": "Cloudflare", "text": "Kann prüfen, ob eine Registrierung oder Passwortzurücksetzung von einem Menschen und nicht von einem Bot kommt." },
+          { "id": "sentry", "term": "Sentry", "text": "Erhält, wenn die Fehlererfassung eingeschaltet ist, Absturzberichte der App, nur wenn du zustimmst, und Fehlerberichte unseres eigenen Servers, die kein Konto nennen. Speichert sie 30 Tage in der Europäischen Union. Sentry kann die IP-Adresse sehen, von der ein Absturzbericht kommt, und die App weist Sentry an, sie nicht zu speichern." }
+        ],
+        "after": ["Einige dieser Unternehmen verarbeiten Daten außerhalb deines Landes, auch in den USA. Wir können Daten außerdem weitergeben, wenn ein Gesetz oder Gerichtsbeschluss das verlangt."]
+      },
+      {
+        "id": "security",
+        "title": "Wie wir sie schützen",
+        "paragraphs": [
+          "Daten werden verschlüsselt übertragen. Passwörter werden mit bcrypt gehasht, und Sitzungen laufen ab und werden mit einmalig gültigen Tokens erneuert.",
+          "Kein System ist vollkommen sicher. Wenn eine Datenpanne deine Daten gefährdet, informieren wir dich, wie es das Gesetz verlangt."
+        ]
+      },
+      {
+        "id": "retention",
+        "title": "Wie lange wir sie aufbewahren",
+        "paragraphs": ["Wir bewahren deine Daten auf, solange du ein Konto hast. Wenn du es löschst, verschwinden die Daten sofort aus unserer aktiven Datenbank. Danach bleiben einige Kopien und Aufzeichnungen noch eine Zeit lang bestehen:"],
+        "list": [
+          "Datenbank-Backups: bis zu 30 Tage, danach werden sie überschrieben.",
+          "Frühere Zahlungen: Stripe bewahrt eigene Transaktionsdaten so lange auf, wie es Steuer-, Buchhaltungs- und Betrugsvorschriften verlangen. Versado behält keine.",
+          "E-Mails und Anfragen: Resend und unsere Hosting-Anbieter bewahren Zustell- und Serverprotokolle für begrenzte Zeit nach ihren eigenen Richtlinien auf.",
+          "Absturzberichte, falls du welche geteilt hast: Sentry löscht sie nach 30 Tagen. Sie sind nicht mit deinem Konto verknüpft, daher können wir deine nicht finden, um sie früher zu löschen."
+        ]
+      },
+      {
+        "id": "deletion",
+        "title": "Dein Konto löschen",
+        "paragraphs": [
+          "Öffne in der App Profil und wähle Konto löschen. Ohne die App nutzt du die unten verlinkte Seite: Wir senden dir einen Bestätigungslink per E-Mail, damit niemand anderes dein Konto löschen kann.",
+          "Die Löschung ist endgültig. Sie entfernt dein Konto, deinen Lernfortschritt, geteilte Lektionsschritte, deine Einstellungen, Stapel, Karten, Ergebnisse, Bewertungen, gefolgte Personen, Meldungen und Zustelladressen. Ein Abo wird sofort gekündigt und dein Kundenprofil bei Stripe gelöscht.",
+          "Wer einen von dir veröffentlichten Stapel hinzugefügt hat, behält die eigene Kopie der Karten, ohne deinen Namen."
+        ]
+      },
+      {
+        "id": "rights",
+        "title": "Deine Rechte",
+        "paragraphs": [
+          "In deinem Profil kannst du Einstellungen ändern und deine Stapel exportieren. Je nach Wohnort kannst du auch eine Kopie aller deiner Daten verlangen oder uns bitten, sie zu berichtigen, zu löschen oder nicht weiter zu verwenden.",
+          "Schreib an {{email}}, wir antworten innerhalb von 30 Tagen. Du kannst dich auch bei deiner Datenschutzbehörde beschweren."
+        ]
+      },
+      {
+        "id": "device",
+        "title": "Auf deinem Gerät",
+        "paragraphs": ["Versado verwendet ein Cookie, damit du angemeldet bleibst, und ein kurzlebiges während der Google-Anmeldung. Dein Browser speichert außerdem Sprache, Design, wo du in der Übung einer Lektion stehst, kleine Einträge wie bereits gesehene Tipps und deine letzten Lernzahlen, ob du dem Teilen von Absturzberichten und Lektionsschritten zugestimmt hast, und für die Offline-Nutzung Kopien deiner Stapel. Einige dieser Einträge enthalten deine Konto-ID, und beim Abmelden wird nur ein Teil davon entfernt. Wenn du dein Konto in der App löschst, werden alle von diesem Gerät entfernt, außer Sprache und Design."]
+      },
+      {
+        "id": "children",
+        "title": "Kinder",
+        "paragraphs": ["Versado richtet sich nicht an Kinder unter 13 Jahren, und wir speichern ihre Daten nicht wissentlich. Wenn du glaubst, dass ein Kind ein Konto hat, schreib an {{email}}, dann löschen wir es."]
+      },
+      {
+        "id": "changes",
+        "title": "Änderungen dieser Erklärung",
+        "paragraphs": ["Wenn sich diese Erklärung ändert, aktualisieren wir das Datum oben. Betrifft eine Änderung die Verwendung deiner Daten, informieren wir dich in der App oder per E-Mail, bevor sie gilt."]
+      }
+    ]
+  },
+  "delete": {
+    "title": "Dein Versado-Konto löschen",
+    "intro": "Gib die E-Mail-Adresse deines Versado-Kontos ein. Wir senden dir einen Bestätigungslink, und nichts wird gelöscht, bis du ihn verwendest. Versado wird von {{developer}} entwickelt.",
+    "emailLabel": "E-Mail des Kontos",
+    "send": "Löschlink senden",
+    "sending": "Wird gesendet…",
+    "sent": {
+      "title": "Sieh in deinen E-Mails nach",
+      "body": "Wenn zu {{email}} ein Versado-Konto gehört, ist ein Löschlink unterwegs. Er gilt 1 Stunde. Schau im Spam-Ordner nach, falls du ihn nicht siehst.",
+      "again": "Andere Adresse verwenden"
+    },
+    "confirm": {
+      "title": "Konto endgültig löschen?",
+      "body": "Das lässt sich nicht rückgängig machen. Dein Fortschritt, deine Stapel und deine Kontodaten werden entfernt, sobald du auf die Schaltfläche tippst.",
+      "button": "Mein Konto löschen",
+      "deleting": "Wird gelöscht…",
+      "newLink": "Neuen Link anfordern"
+    },
+    "done": {
+      "title": "Dein Konto ist gelöscht",
+      "body": "Dein Versado-Konto und seine Daten sind aus unserer Datenbank entfernt. Ein Abo wurde gekündigt, falls du eines hattest."
+    },
+    "removed": {
+      "title": "Was gelöscht wird",
+      "items": [
+        "Dein Konto: E-Mail, Name, Bild, Passwort und Google-Verknüpfung.",
+        "Lernfortschritt, Wiederholungsplan, Einstellungen und die Lektionsschritte, die du geteilt hast.",
+        "Stapel, Karten sowie Lern- und Prüfungsergebnisse.",
+        "Bewertungen, gefolgte Personen, Blockierungen, Meldungen und Zustelladressen.",
+        "Dein Abo, sofort gekündigt, und dein Kundenprofil bei Stripe."
+      ]
+    },
+    "kept": {
+      "title": "Was bleibt, und wie lange",
+      "items": [
+        "Datenbank-Backups, bis zu 30 Tage.",
+        "Aufzeichnungen von Stripe über frühere Zahlungen, so lange das Gesetz es verlangt.",
+        "E-Mail- und Serverprotokolle bei unseren Anbietern, für begrenzte Zeit.",
+        "Kopien von dir veröffentlichter Stapel, die andere hinzugefügt haben, ohne deinen Namen.",
+        "Absturzberichte, die du geteilt hast, bis zu 30 Tage. Sie sind nicht mit deinem Konto verknüpft."
+      ]
+    },
+    "inApp": {
+      "title": "In der App angemeldet?",
+      "body": "Öffne Profil und wähle Konto löschen. Das wirkt sofort, ohne E-Mail."
+    },
+    "help": {
+      "title": "Kein Zugriff mehr auf diese E-Mail-Adresse?",
+      "body": "Schreib an {{email}}. Wir prüfen, ob das Konto dir gehört, bevor wir etwas löschen."
+    },
+    "privacyLink": "Datenschutzerklärung lesen",
+    "errors": {
+      "email": "Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.",
+      "request": "Deine Anfrage konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut.",
+      "tooMany": "Zu viele Versuche. Warte eine Weile und versuche es dann erneut.",
+      "expired": "Dieser Link ist abgelaufen oder unvollständig. Dein Konto wurde nicht gelöscht.",
+      "billing": "Dein Abo konnte nicht gekündigt werden, deshalb wurde dein Konto nicht gelöscht. Versuche es in ein paar Minuten erneut.",
+      "failed": "Die Löschung konnte nicht bestätigt werden. Prüfe deine Verbindung und versuche es erneut."
+    }
+  }
+}

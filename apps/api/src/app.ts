@@ -9,6 +9,7 @@ import { RATE_LIMITS, rateLimitMiddleware } from "./middleware/rate-limit";
 import { createReadinessCheck } from "./lib/readiness";
 import { authMiddleware } from "./middleware/auth";
 import { authRoutes } from "./routes/auth.routes";
+import { accountDeletionRoutes } from "./routes/account-deletion.routes";
 import { deckRoutes } from "./routes/decks.routes";
 import { flashcardRoutes } from "./routes/flashcards.routes";
 import { studyRoutes } from "./routes/study.routes";
@@ -58,6 +59,7 @@ export function createApp() {
 
   // Public routes
   app.route("/auth", authRoutes);
+  app.route("/account-deletion", accountDeletionRoutes);
   app.route("/webhooks", webhookRoutes);
 
   // Protected routes

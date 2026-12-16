@@ -1,0 +1,172 @@
+{
+  "back": "Voltar",
+  "privacy": {
+    "title": "Política de privacidade do Versado",
+    "updated": "Última atualização: {{date}}",
+    "contents": "Nesta página",
+    "intro": "Esta política explica o que o Versado guarda sobre você, quem mais trata esses dados e como pedir a exclusão deles. Ela vale para o site versado.live e para o aplicativo Versado para Android. O Versado é desenvolvido e mantido por {{developer}}, responsável pelos seus dados. Para qualquer assunto de privacidade, escreva para {{email}}.",
+    "deletionLink": "Excluir sua conta sem o aplicativo",
+    "sections": [
+      {
+        "id": "data",
+        "title": "O que guardamos",
+        "items": [
+          { "id": "account", "term": "Sua conta", "text": "E-mail, nome de exibição, foto de perfil opcional e sua senha em forma de hash irreversível, que não conseguimos ler. Também guardamos a data em que você criou a conta e aceitou os termos, e se o e-mail foi verificado." },
+          { "id": "google", "term": "Perfil do Google", "text": "Se você entra com o Google, recebemos o ID da sua conta Google, nome, e-mail e foto de perfil. Se uma conta Versado já usa esse e-mail, vinculamos as duas. Nunca vemos sua senha do Google nem mantemos acesso à sua conta Google." },
+          { "id": "learning", "term": "Progresso de aprendizagem", "text": "As lições que você abre e conclui, quando trabalhou em cada uma pela última vez, quantas previsões fez e acertou, e quando cada revisão deve acontecer. Também suas preferências, como idioma, tema, meta diária, horários de lembrete e curso atual." },
+          { "id": "flashcards", "term": "Flashcards e comunidade", "text": "Os baralhos e cartões que você cria, seus resultados de estudo e de simulados, os baralhos que adiciona e suas avaliações, pessoas seguidas, bloqueios e denúncias. Se você publica um baralho ou uma avaliação, outras pessoas com conta podem vê-los com seu nome de exibição e sua foto." },
+          { "id": "payments", "term": "Pagamentos", "text": "Se você assina, a Stripe processa o pagamento. Guardamos os números de cliente e de assinatura da Stripe, o plano, a situação e as datas. O número do seu cartão nunca chega até nós." },
+          { "id": "notifications", "term": "Notificações", "text": "Se você ativa os lembretes, guardamos o endereço de entrega que seu navegador ou celular cria para eles." },
+          { "id": "ai", "term": "Flashcards feitos por IA", "text": "Se você pede cartões a partir de um tema ou texto, o que você digita é enviado à OpenAI para criá-los. Guardamos os cartões e quantas vezes você usou o recurso. Evite incluir dados pessoais nesse texto." },
+          { "id": "technical", "term": "Dados técnicos", "text": "Nossos servidores e provedores de hospedagem veem seu endereço IP e detalhes básicos de cada acesso. Eles servem para entregar o aplicativo, mantê-lo seguro e limitar abusos. Não os associamos à sua conta." },
+          { "id": "usage", "term": "Etapas das lições, se você concordar", "text": "Desligado, a menos que o aplicativo tenha perguntado e você tenha concordado. Quando você se cadastra, escolhe um curso, começa ou conclui uma lição, responde a uma previsão ou faz uma revisão: a etapa, se a resposta estava certa, o horário e a versão do aplicativo. Salvamos isso no nosso próprio banco de dados, na sua conta. Se você concordar, as etapas anteriores da mesma visita são incluídas. Você pode parar no Perfil; as etapas já salvas ficam até você excluir sua conta." },
+          { "id": "crash", "term": "Relatórios de falhas, se você concordar", "text": "Desligado, a menos que o aplicativo tenha perguntado e você tenha concordado. O erro, o ponto do código, a tela, o horário e a versão do aplicativo. Os relatórios não são associados à sua conta. Antes de enviar um, o aplicativo remove do erro endereços de e-mail, identificadores e textos entre aspas. Você pode parar no Perfil." }
+        ]
+      },
+      {
+        "id": "use",
+        "title": "Para que usamos",
+        "list": [
+          "Para manter sua conta, salvar seu progresso e agendar suas revisões.",
+          "Para enviar e-mails sobre sua conta, como redefinição de senha e links de exclusão.",
+          "Para enviar os lembretes que você ativa.",
+          "Para administrar sua assinatura, se houver.",
+          "Para manter o Versado seguro e impedir abusos.",
+          "Para corrigir falhas e melhorar as lições, se você concordar em compartilhar relatórios de falhas e etapas das lições."
+        ],
+        "after": [
+          "Não vendemos seus dados, não exibimos anúncios e não os usamos para publicidade.",
+          "Quando a lei exige uma base legal, nos apoiamos no contrato com você para prestar o serviço, no legítimo interesse de mantê-lo seguro e funcionando e no seu consentimento para as notificações, os relatórios de falhas e as etapas das lições, que você pode retirar no seu perfil."
+        ]
+      },
+      {
+        "id": "providers",
+        "title": "Quem mais trata os dados",
+        "paragraphs": ["Estas empresas tratam dados para que o Versado funcione. Cada nome abre a política de privacidade da própria empresa."],
+        "items": [
+          { "id": "neon", "term": "Neon (Databricks)", "text": "Hospeda o banco de dados onde ficam sua conta e seu progresso." },
+          { "id": "render", "term": "Render", "text": "Executa o servidor com o qual o aplicativo se comunica." },
+          { "id": "vercel", "term": "Vercel", "text": "Entrega o site e os arquivos do aplicativo." },
+          { "id": "google", "term": "Google", "text": "Cuida do login com o Google, se você o escolher, fornece as fontes do aplicativo, entrega as notificações no Chrome e no Android e hospeda a caixa de entrada do endereço de privacidade acima." },
+          { "id": "stripe", "term": "Stripe", "text": "Recebe pagamentos e administra assinaturas. O script dela é carregado com o aplicativo e pode usar cookies para evitar fraudes." },
+          { "id": "resend", "term": "Resend", "text": "Entrega nossos e-mails de conta e, por isso, recebe seu endereço de e-mail." },
+          { "id": "openai", "term": "OpenAI", "text": "Cria flashcards a partir do texto que você digita, se você usar esse recurso." },
+          { "id": "cloudflare", "term": "Cloudflare", "text": "Pode verificar se um cadastro ou uma redefinição de senha vem de uma pessoa e não de um robô." },
+          { "id": "sentry", "term": "Sentry", "text": "Se o envio de erros estiver ligado, recebe relatórios de falhas do aplicativo, somente se você concordar, e relatórios de erros do nosso próprio servidor, que não identificam nenhuma conta. Armazena tudo na União Europeia por 30 dias. Pode ver o endereço IP de onde vem um relatório de falha, e o aplicativo pede que não o registre." }
+        ],
+        "after": ["Algumas dessas empresas tratam dados fora do seu país, inclusive nos Estados Unidos. Também podemos compartilhar dados se uma lei ou ordem judicial exigir."]
+      },
+      {
+        "id": "security",
+        "title": "Como protegemos",
+        "paragraphs": [
+          "Os dados trafegam por conexões criptografadas. As senhas são protegidas com hash bcrypt, e as sessões expiram e são renovadas com tokens de uso único.",
+          "Nenhum sistema é totalmente seguro. Se uma violação puser seus dados em risco, avisaremos você conforme a lei exige."
+        ]
+      },
+      {
+        "id": "retention",
+        "title": "Por quanto tempo guardamos",
+        "paragraphs": ["Guardamos seus dados enquanto você tiver uma conta. Quando você a exclui, os dados saem imediatamente do nosso banco de dados ativo. Depois disso, algumas cópias e registros permanecem por um período:"],
+        "list": [
+          "Backups do banco de dados: até 30 dias, depois são sobrescritos.",
+          "Pagamentos anteriores: a Stripe mantém os próprios registros de transações pelo tempo exigido por leis fiscais, contábeis e de prevenção a fraudes. O Versado não mantém nenhum.",
+          "E-mails e acessos: a Resend e nossos provedores de hospedagem mantêm registros de entrega e de servidor por tempo limitado, conforme as próprias políticas.",
+          "Relatórios de falhas, se você compartilhou algum: a Sentry os exclui após 30 dias. Eles não são associados à sua conta, por isso não conseguimos localizar os seus para excluí-los antes."
+        ]
+      },
+      {
+        "id": "deletion",
+        "title": "Exclusão da sua conta",
+        "paragraphs": [
+          "No aplicativo, abra Perfil e escolha Excluir Conta. Sem o aplicativo, use a página do link abaixo: enviamos um link de confirmação por e-mail, para que ninguém mais possa excluir sua conta.",
+          "A exclusão é permanente. Ela remove sua conta, progresso, etapas das lições compartilhadas, preferências, baralhos, cartões, resultados, avaliações, pessoas seguidas, denúncias e endereços de notificação. Se você tem uma assinatura, ela é cancelada na hora e seu perfil de cliente na Stripe é excluído.",
+          "Quem adicionou um baralho que você publicou mantém a própria cópia dos cartões, sem o seu nome."
+        ]
+      },
+      {
+        "id": "rights",
+        "title": "Seus direitos",
+        "paragraphs": [
+          "No seu perfil, você pode mudar suas preferências e exportar seus baralhos. Dependendo de onde você mora, também pode pedir uma cópia de todos os seus dados, ou pedir que sejam corrigidos, excluídos ou deixem de ser usados.",
+          "Escreva para {{email}} e responderemos em até 30 dias. Você também pode reclamar à autoridade de proteção de dados do seu país."
+        ]
+      },
+      {
+        "id": "device",
+        "title": "No seu aparelho",
+        "paragraphs": ["O Versado usa um cookie para manter você conectado e outro, de curta duração, durante o login com o Google. Seu navegador também guarda o idioma, o tema, o ponto em que você parou na prática de uma lição, pequenos registros como as dicas que você já viu e seus últimos números de estudo, se você concordou em compartilhar relatórios de falhas e etapas das lições e, para uso offline, cópias dos seus baralhos. Alguns desses registros incluem o ID da sua conta, e sair da conta remove só uma parte deles. Excluir a conta no aplicativo remove todos eles daquele aparelho, exceto o idioma e o tema."]
+      },
+      {
+        "id": "children",
+        "title": "Crianças",
+        "paragraphs": ["O Versado não é destinado a menores de 13 anos, e não guardamos dados deles de forma intencional. Se você acha que uma criança tem uma conta, escreva para {{email}} e nós a excluiremos."]
+      },
+      {
+        "id": "changes",
+        "title": "Mudanças nesta política",
+        "paragraphs": ["Quando esta política muda, atualizamos a data no topo. Se uma mudança afetar o uso dos seus dados, avisaremos você no aplicativo ou por e-mail antes que ela entre em vigor."]
+      }
+    ]
+  },
+  "delete": {
+    "title": "Excluir sua conta Versado",
+    "intro": "Digite o e-mail da sua conta Versado. Enviaremos um link de confirmação, e nada é excluído até você usá-lo. O Versado é desenvolvido por {{developer}}.",
+    "emailLabel": "E-mail da conta",
+    "send": "Enviar link de exclusão",
+    "sending": "Enviando…",
+    "sent": {
+      "title": "Confira seu e-mail",
+      "body": "Se {{email}} tiver uma conta Versado, um link de exclusão está a caminho. Ele vale por 1 hora. Procure na pasta de spam se não o encontrar.",
+      "again": "Usar outro endereço"
+    },
+    "confirm": {
+      "title": "Excluir sua conta de vez?",
+      "body": "Não dá para desfazer. Seu progresso, seus baralhos e os dados da conta são removidos assim que você tocar no botão.",
+      "button": "Excluir minha conta",
+      "deleting": "Excluindo…",
+      "newLink": "Pedir um novo link"
+    },
+    "done": {
+      "title": "Sua conta foi excluída",
+      "body": "Sua conta Versado e os dados dela saíram do nosso banco de dados. Se havia uma assinatura, ela foi cancelada."
+    },
+    "removed": {
+      "title": "O que é excluído",
+      "items": [
+        "Sua conta: e-mail, nome, foto, senha e vínculo com o Google.",
+        "Progresso de aprendizagem, agenda de revisões, preferências e as etapas das lições que você compartilhou.",
+        "Baralhos, cartões e resultados de estudo e de simulados.",
+        "Avaliações, pessoas seguidas, bloqueios, denúncias e endereços de notificação.",
+        "Sua assinatura, cancelada na hora, e seu perfil de cliente na Stripe."
+      ]
+    },
+    "kept": {
+      "title": "O que fica guardado, e por quanto tempo",
+      "items": [
+        "Backups do banco de dados, por até 30 dias.",
+        "Registros da Stripe sobre pagamentos anteriores, pelo tempo que a lei exige.",
+        "Registros de e-mail e de servidor nos nossos provedores, por tempo limitado.",
+        "Cópias de baralhos que você publicou e outras pessoas adicionaram, sem o seu nome.",
+        "Relatórios de falhas que você compartilhou, por até 30 dias. Eles não são associados à sua conta."
+      ]
+    },
+    "inApp": {
+      "title": "Está conectado no aplicativo?",
+      "body": "Abra Perfil e escolha Excluir Conta. O efeito é imediato, sem e-mail."
+    },
+    "help": {
+      "title": "Não tem mais acesso a esse e-mail?",
+      "body": "Escreva para {{email}}. Vamos confirmar que a conta é sua antes de excluir qualquer coisa."
+    },
+    "privacyLink": "Ler a política de privacidade",
+    "errors": {
+      "email": "Digite um e-mail válido, como nome@exemplo.com.",
+      "request": "Não foi possível enviar o pedido. Verifique sua conexão e tente de novo.",
+      "tooMany": "Muitas tentativas. Espere um pouco e tente de novo.",
+      "expired": "Este link expirou ou está incompleto. Sua conta não foi excluída.",
+      "billing": "Não foi possível cancelar sua assinatura, então sua conta não foi excluída. Tente de novo em alguns minutos.",
+      "failed": "Não foi possível confirmar a exclusão. Verifique sua conexão e tente de novo."
+    }
+  }
+}
