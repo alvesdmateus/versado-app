@@ -222,6 +222,15 @@
       "edgeOut": "a reta fica de fora, com traço tracejado"
     }
   },
+  "differenceOfSquares": {
+    "long": "Lado longo",
+    "short": "Lado curto",
+    "aria": {
+      "anchor": "Um quadrado pequeno é recortado do canto de um grande; a tira que sobra ao lado gira e se junta ao resto em um só retângulo",
+      "predict": "Um quadrado de lado {{a}} com um quadrado de lado {{b}} recortado do canto. Seu retângulo tem {{long}} de comprimento e {{short}} de altura",
+      "rebuilt": "Um quadrado de lado {{a}} sem um quadrado de lado {{b}} no canto, remontado em um retângulo de {{long}} de comprimento e {{short}} de altura"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de peças",

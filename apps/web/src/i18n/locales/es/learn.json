@@ -222,6 +222,15 @@
       "edgeOut": "la recta queda fuera, con trazo discontinuo"
     }
   },
+  "differenceOfSquares": {
+    "long": "Lado largo",
+    "short": "Lado corto",
+    "aria": {
+      "anchor": "Se recorta un cuadrado pequeño de la esquina de uno grande; la tira que queda al lado gira y se une al resto en un solo rectángulo",
+      "predict": "Un cuadrado de lado {{a}} con un cuadrado de lado {{b}} recortado de la esquina. Tu rectángulo mide {{long}} de largo y {{short}} de alto",
+      "rebuilt": "Un cuadrado de lado {{a}} sin un cuadrado de lado {{b}} en la esquina, rearmado como un rectángulo de {{long}} de largo y {{short}} de alto"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de piezas",
