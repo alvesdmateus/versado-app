@@ -10,7 +10,7 @@ import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
-import { ControlStack, Formula, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
+import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
@@ -210,7 +210,6 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
-  const [replay, setReplay] = useState(0);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState(false);
   /** The server had no correct prediction on record when finishing: predict again. */
@@ -222,6 +221,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   /** Predictions committed on this module, and the last one the server has not confirmed yet. */
   const attempts = useRef(module.progress?.predictionAttempts ?? 0);
   const unsaved = useRef<PredictionAttempt | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
   const { soundOn, toggleSound } = useLessonFeedback();
   const sound = { on: soundOn, toggle: toggleSound };
   const boardRef = useRef<HTMLDivElement>(null);
@@ -238,8 +238,11 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
 
   const item = practice !== null ? practiceItems[practice] : undefined;
   useBoardFit(boardRef, footerRef, `${practice ?? ""}:${stage}:${done}`);
-  const anchorT = useAnchor(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, replay);
-  const guideT = useAnchor(item?.fade === "guided", GUIDE_SECONDS, (practice ?? 0) * 100 + replay);
+  // A lesson worked on before has shown its opening already: it still plays, but holds nobody back.
+  const seen = module.progress !== null;
+  const opening = useDemo(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, "opening", { view: boardRef, seen, still: seen });
+  const repeated = module.progress?.completedAt != null;
+  const guide = useDemo(item?.fade === "guided", GUIDE_SECONDS, practice ?? -1, { view: boardRef, seen: repeated, still: repeated });
 
   const stageLabels = useMemo(() => {
     const base = [t("stage.anchor"), t("stage.explore"), t("stage.predict"), t("stage.formalize")];
@@ -280,13 +283,32 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     if (next > stage) track({ stage: next }); // The server keeps the highest stage reached.
   };
 
+  /** For a button that its own press takes away: hand the keyboard to the primary action. */
+  const focusPrimary = () =>
+    requestAnimationFrame(() => footerRef.current?.querySelector<HTMLButtonElement>("button:last-of-type")?.focus());
+
   /** Back from the gate to the controls. Attempts already made stay counted. */
   const exploreAgain = () => {
     goTo(2);
     setPredictionLost(false);
-    // The button pressed is gone on this stage: hand the keyboard to the one that leads back.
-    requestAnimationFrame(() => footerRef.current?.querySelector<HTMLButtonElement>("button:last-of-type")?.focus());
+    focusPrimary();
   };
+
+  /** Replay, once there is something to show again: not on the first still frame. */
+  const replayButton = (demo: Demo) =>
+    !(demo.stepping && demo.t === 0) && (
+      <SecondaryButton
+        onClick={() => {
+          demo.replay();
+          if (reducedMotion) focusPrimary();
+        }}
+        aria-label={t("lesson.replay")}
+        title={t("lesson.replay")}
+        className="w-[48px] shrink-0 px-0"
+      >
+        <RotateCcw className="h-5 w-5" />
+      </SecondaryButton>
+    );
 
   const rememberPractice = (done: number | null) => {
     if (userId && !module.progress?.completedAt) savePracticeDone(userId, module.id, done);
@@ -419,7 +441,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   // ── Practice phase (faded worked examples) ──────────────────────────────
   if (item && practice !== null) {
     const guided = item.fade === "guided";
-    const shown = guided ? lerpValues(practiceStart(practice), def.solve(item.target, spec), guideT) : values;
+    const shown = guided ? lerpValues(practiceStart(practice), def.solve(item.target, spec), guide.t) : values;
     const last = practice + 1 === practiceItems.length;
     const prompt = guided
       ? item.prompt
@@ -461,7 +483,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
             verdict={verdict}
             anchorT={1}
             changed={changed}
-            guide={guided ? guideT : null}
+            guide={guided ? guide.t : null}
             input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: item.presetControls } : undefined}
           />
           </div>
@@ -480,14 +502,10 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
 
         {/* One primary button in one slot across states, so it keeps keyboard focus as its label changes */}
         <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
-          {guided && (
-            <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-[48px] shrink-0 px-0">
-              <RotateCcw className="h-5 w-5" />
-            </SecondaryButton>
-          )}
+          {guided && replayButton(guide)}
           {guided ? (
-            <PrimaryButton disabled={guideT < 1} onClick={nextPractice}>
-              {t("lesson.continue")}
+            <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={guide.stepping ? guide.next : nextPractice}>
+              {t(guide.stepping ? "lesson.nextStep" : "lesson.continue")}
             </PrimaryButton>
           ) : verdict?.correct ? (
             <PrimaryButton onClick={nextPractice} disabled={finishing}>
@@ -537,7 +555,9 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
 
   const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean } =
     stage === 1
-      ? { label: t("lesson.continue"), onClick: () => goTo(2), disabled: anchorT < 1 }
+      ? opening.stepping
+        ? { label: t("lesson.nextStep"), onClick: opening.next }
+        : { label: t("lesson.continue"), onClick: () => goTo(2), disabled: !opening.watched }
       : stage === 2
         ? {
             label: touched || explored ? t("lesson.continue") : t("lesson.tryControls"),
@@ -577,7 +597,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
           values={values}
           target={target}
           verdict={stage === 3 ? verdict : null}
-          anchorT={anchorT}
+          anchorT={opening.t}
           changed={changed}
           input={controlsActive ? { controls, onChange: onControl } : undefined}
         />
@@ -597,11 +617,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         ref={footerRef}
         error={predictionLost ? t("lesson.predictionLost") : finishError ? t("lesson.finishError") : undefined}
       >
-        {stage === 1 && (
-          <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-[48px] shrink-0 px-0">
-            <RotateCcw className="h-5 w-5" />
-          </SecondaryButton>
-        )}
+        {stage === 1 && replayButton(opening)}
         {stage === 3 && !verdict?.correct && (
           <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-[48px] shrink-0 px-0">
             <ArrowLeft className="h-5 w-5" />

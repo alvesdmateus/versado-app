@@ -8,7 +8,7 @@ import { withRetry } from "@/lib/retry";
 import { useOnResume } from "@/hooks/useOnResume";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
-import { ControlStack, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
+import { ControlStack, splitControls, unanswered, useDemo } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
@@ -194,7 +194,7 @@ function ReviewCheck({
   const finished = solved || attempts >= MAX_ATTEMPTS;
 
   // The worked correction: the learner's last answer travels to the right one on their own board.
-  const correctionT = useAnchor(correcting, CORRECTION_SECONDS, 0);
+  const correctionT = useDemo(correcting, CORRECTION_SECONDS, module.id, { still: true }).t;
   const corrected = correcting && correctionT >= 1;
   const answer = def.solve(target, spec);
   const shown = correcting ? correctionValues(values, answer, correctionT, reviewControls) : values;
