@@ -129,6 +129,13 @@
     "resumed": "Abonnement repris !",
     "canceled": "L'abonnement sera annulé à la fin de la période de facturation"
   },
+  "telemetry": {
+    "title": "Nous aider à corriger les bugs ?",
+    "body": "Partagez les rapports de plantage et les étapes de leçon atteintes. Les rapports n'incluent jamais votre nom ni votre e-mail. Les étapes sont enregistrées dans votre compte.",
+    "accept": "Partager",
+    "decline": "Ne pas partager",
+    "setting": "Partager plantages et utilisation"
+  },
   "footer": {
     "terms": "Conditions",
     "privacy": "Confidentialité",

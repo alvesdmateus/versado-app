@@ -103,6 +103,7 @@ Set on Render > Environment. The server refuses to start in production without t
 | `OPENAI_API_KEY` | No | AI card generation |
 | `TURNSTILE_SECRET_KEY` | No | If set here, Vercel needs `VITE_TURNSTILE_SITE_KEY` too, or sign-up fails |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Push reminders; read step 2 first |
+| `SENTRY_DSN` | No | API crash reports. Set it only once the privacy policy names Sentry |
 
 Render ignores `sync: false` entries for a service that already exists, so a variable added to
 `render.yaml` must also be typed in the dashboard.
@@ -136,6 +137,7 @@ Set in `apps/api/src/middleware/rate-limit.ts` (`RATE_LIMITS`), per minute.
 Measured in a browser on a production build, with two published courses: opening the app 7 API calls,
 a course 4, a chapter 4, a lesson 7 (plus 1 per missed prediction), back to the chapter 5. That is 27,
 plus 2 auth calls. Each new published course adds 1 to opening the app.
+A learner who shares usage sends up to 5 more calls (`/api/events`) in a first lesson.
 
 **Lockout:** 5 wrong passwords stop that address from trying that account for 15 minutes. The owner can
 still sign in from elsewhere. 50 wrong passwords from all addresses together lock the account for everyone.

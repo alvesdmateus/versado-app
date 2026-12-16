@@ -19,6 +19,7 @@
     "db:seed-learning": "bun run src/db/seed-learning.ts"
   },
   "dependencies": {
+    "@sentry/bun": "11.27.0",
     "@versado/algorithms": "workspace:*",
     "@versado/auth": "workspace:*",
     "@versado/core": "workspace:*",

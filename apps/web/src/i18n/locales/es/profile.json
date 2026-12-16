@@ -129,6 +129,13 @@
     "resumed": "¡Suscripción reanudada!",
     "canceled": "La suscripción se cancelará al final del período de facturación"
   },
+  "telemetry": {
+    "title": "¿Nos ayudas a corregir fallos?",
+    "body": "Comparte informes de fallos y los pasos de las lecciones a los que llegas. Los informes nunca incluyen tu nombre ni tu correo. Los pasos se guardan en tu cuenta.",
+    "accept": "Compartir",
+    "decline": "No compartir",
+    "setting": "Compartir fallos y uso"
+  },
   "footer": {
     "terms": "Términos",
     "privacy": "Privacidad",

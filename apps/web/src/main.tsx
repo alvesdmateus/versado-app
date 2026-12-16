@@ -11,7 +11,10 @@ import { ErrorNotificationProvider } from "./contexts/ErrorNotificationContext";
 import { TrackProvider } from "./contexts/TrackContext";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { router } from "./router";
+import { reportError, startTelemetry } from "./lib/telemetry";
 import "./index.css";
+
+startTelemetry();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element not found");
@@ -25,7 +28,8 @@ createRoot(root).render(
         <SyncProvider>
           <ToastProvider>
             <ErrorNotificationProvider>
-              <RouterProvider router={router} />
+              {/* The router catches page crashes before ErrorBoundary can, so it reports them itself. */}
+              <RouterProvider router={router} onError={reportError} />
             </ErrorNotificationProvider>
           </ToastProvider>
         </SyncProvider>

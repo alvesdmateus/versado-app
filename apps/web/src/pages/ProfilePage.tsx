@@ -36,6 +36,7 @@ import { CardThemeModal } from "@/components/profile/CardThemeModal";
 import { DeleteAccountModal } from "@/components/profile/DeleteAccountModal";
 import { LanguageModal } from "@/components/profile/LanguageModal";
 import { SubscriptionSection } from "@/components/profile/SubscriptionSection";
+import { TelemetrySettingRow } from "@/components/telemetry/TelemetryConsent";
 import { getCardTheme } from "@/lib/card-themes";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -271,6 +272,7 @@ export function ProfilePage() {
           label={t("settings.changePassword")}
           onClick={() => setIsPasswordOpen(true)}
         />
+        <TelemetrySettingRow />
         <SettingRow
           icon={<Download className="h-5 w-5" />}
           label={t("settings.exportData")}

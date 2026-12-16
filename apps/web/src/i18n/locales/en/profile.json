@@ -129,6 +129,13 @@
     "resumed": "Subscription resumed!",
     "canceled": "Subscription will be canceled at end of billing period"
   },
+  "telemetry": {
+    "title": "Help us fix what breaks?",
+    "body": "Share crash reports and the lesson steps you reach. Crash reports never include your name or email. Steps are saved with your account.",
+    "accept": "Share",
+    "decline": "Don't share",
+    "setting": "Share crash reports and usage"
+  },
   "footer": {
     "terms": "Terms",
     "privacy": "Privacy",

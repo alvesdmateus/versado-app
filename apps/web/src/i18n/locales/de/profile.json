@@ -129,6 +129,13 @@
     "resumed": "Abonnement fortgesetzt!",
     "canceled": "Abonnement wird zum Ende des Abrechnungszeitraums gekündigt"
   },
+  "telemetry": {
+    "title": "Hilfst du uns, Fehler zu beheben?",
+    "body": "Teile Absturzberichte und deine erreichten Lektionsschritte. Absturzberichte enthalten nie deinen Namen oder deine E-Mail. Die Schritte werden in deinem Konto gespeichert.",
+    "accept": "Teilen",
+    "decline": "Nicht teilen",
+    "setting": "Abstürze und Nutzung teilen"
+  },
   "footer": {
     "terms": "AGB",
     "privacy": "Datenschutz",

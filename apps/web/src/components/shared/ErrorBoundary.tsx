@@ -2,6 +2,7 @@ import { Component, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@versado/ui";
 import i18n from "@/i18n";
+import { reportError } from "@/lib/telemetry";
 
 interface Props {
   children: ReactNode;
@@ -19,6 +20,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
+  }
+
+  componentDidCatch(error: unknown): void {
+    reportError(error);
   }
 
   render() {

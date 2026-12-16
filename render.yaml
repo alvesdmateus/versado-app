@@ -46,3 +46,5 @@ services:
         sync: false
       - key: VAPID_SUBJECT
         sync: false
+      - key: SENTRY_DSN
+        sync: false
