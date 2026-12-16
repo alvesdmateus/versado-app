@@ -1,6 +1,7 @@
 import type { InteractiveDefinition } from "./types";
 import { areaProduct } from "./AreaProduct";
 import { binomialSquare } from "./BinomialSquare";
+import { algebraTiles } from "./AlgebraTiles";
 import { completeSquare } from "./CompleteSquare";
 import { slopeIntercept } from "./SlopeIntercept";
 import { lineIntersection } from "./LineIntersection";
@@ -33,6 +34,7 @@ import { breadboard } from "./breadboard";
 export const INTERACTIVES: Record<string, InteractiveDefinition> = {
   "area-product": areaProduct,
   "binomial-square": binomialSquare,
+  "algebra-tiles": algebraTiles,
   "complete-square": completeSquare,
   "slope-intercept": slopeIntercept,
   "line-intersection": lineIntersection,

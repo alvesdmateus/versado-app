@@ -87,6 +87,10 @@ export interface Verdict {
     | "coarse"
     | "total"
     | "curve_flat"
+    /** Algebra tiles: the extras add to the right number of strips but multiply to the wrong tiles. */
+    | "stripsOnly"
+    /** Algebra tiles: the extras multiply to the right number of tiles but add to the wrong strips. */
+    | "tilesOnly"
     /** Breadboard gate: picked a board whose loop never closes (a gap, or a switch left open). */
     | "open"
     /** Breadboard gate: picked a board whose supply is joined + to − with nothing in between. */

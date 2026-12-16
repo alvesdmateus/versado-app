@@ -193,6 +193,15 @@
       "autonomous": "Por tu cuenta"
     }
   },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Un cuadrado grande, tres tiras y dos fichas pequeñas se juntan en un solo rectángulo",
+      "explore": "Rectángulo con un extra de {{p}} en el lado derecho y de {{q}} en el lado superior, hecho de un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas",
+      "predict": "Marco vacío con un extra de {{p}} en el lado derecho y de {{q}} en el lado superior. El montón suelto tiene un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas",
+      "revealed": "El montón de {{strips}} tiras y {{tiles}} fichas pequeñas está colocado en un marco con extras {{p}} y {{q}}",
+      "formal": "Un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas forman un rectángulo de lados x más {{p}} y x más {{q}}"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de piezas",

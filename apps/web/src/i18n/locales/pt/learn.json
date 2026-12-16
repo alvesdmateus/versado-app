@@ -193,6 +193,15 @@
       "autonomous": "Sozinho"
     }
   },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Um quadrado grande, três tiras e duas peças pequenas se juntam em um só retângulo",
+      "explore": "Retângulo com extra de {{p}} no lado direito e de {{q}} no lado de cima, feito de um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas",
+      "predict": "Moldura vazia com extra de {{p}} no lado direito e de {{q}} no lado de cima. A pilha solta tem um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas",
+      "revealed": "A pilha de {{strips}} tiras e {{tiles}} peças pequenas está colocada em uma moldura com extras {{p}} e {{q}}",
+      "formal": "Um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas formam um retângulo de lados x mais {{p}} e x mais {{q}}"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de peças",
