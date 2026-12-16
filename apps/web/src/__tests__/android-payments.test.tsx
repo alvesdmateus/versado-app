@@ -4,31 +4,11 @@ import type { ReactElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { PublicProfile } from "@versado/auth";
-import common from "@/i18n/locales/en/common.json";
+import i18n from "@/i18n";
 import billing from "@/i18n/locales/en/billing.json";
 import decks from "@/i18n/locales/en/decks.json";
 import errors from "@/i18n/locales/en/errors.json";
 import profile from "@/i18n/locales/en/profile.json";
-import study from "@/i18n/locales/en/study.json";
-
-const english: Record<string, unknown> = { common, billing, decks, errors, profile, study };
-
-function translate(namespace: string, key: string): string {
-  const [ns, path] = key.includes(":") ? (key.split(":") as [string, string]) : [namespace, key];
-  const bundle = english[ns] as Record<string, unknown>;
-  const value =
-    bundle[path] ??
-    path.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], bundle);
-  return typeof value === "string" ? value : key;
-}
-
-mock.module("react-i18next", () => ({
-  useTranslation: (ns: string | string[] = "common") => ({
-    t: (key: string) => translate(Array.isArray(ns) ? ns[0]! : ns, key),
-    i18n: { language: "en", changeLanguage: () => Promise.resolve() },
-  }),
-}));
-
 import { AIGenerateModal } from "@/components/decks/AIGenerateModal";
 import { ImportDeckModal } from "@/components/decks/ImportDeckModal";
 import { TextExtractModal } from "@/components/decks/TextExtractModal";
@@ -60,7 +40,8 @@ const subscription = {
   cancelAtPeriodEnd: false,
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
   endTwaSession();
   requests = [];
   responses = {
