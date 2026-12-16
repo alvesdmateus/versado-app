@@ -1,11 +1,14 @@
-import { describe, expect, it } from "bun:test";
+import { afterAll, describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
+import i18n from "@/i18n";
 import { lineText, output, print, ref, runTo, set, lit } from "./program";
-import { COPY, divergeLine, nameBox, options, program, SWAP, SWAP_ORDERS, UPDATE, WORDS } from "./NameBox";
-import { diagnose, ERROR, JOIN, resultOf, SUM, valueKinds } from "./ValueKinds";
-import type { BoardProps, InteractiveDefinition, Values } from "./types";
+import { COPY, divergeLine, divergeWrite, modeOf, nameBox, options, program, SWAP, SWAP_ORDERS, UPDATE, WORDS } from "./NameBox";
+import { diagnose, ERROR, JOIN, resultLabel, resultOf, SUM, valueKinds } from "./ValueKinds";
+import type { BoardProps, ControlDef, InteractiveDefinition, Values } from "./types";
+import { ChoiceGrid, Formula } from "../controls";
+import { diagnosis } from "../diagnosis";
 
 // Runtime import keeps API source outside the web compiler's rootDir.
 const contentPath = "../../../../../api/src/content/programming";
@@ -26,6 +29,32 @@ const render = (def: InteractiveDefinition, spec: ModuleSpec, stage: ModuleStage
       ...props,
     })
   );
+
+/** Every prediction in a lesson: the gate, each practice item the learner answers, and the review. */
+const tasksOf = (spec: ModuleSpec): { name: string; target: Values; locked: string[] }[] => [
+  { name: "gate", target: spec.stage3Prediction.target, locked: [] },
+  ...(spec.practice?.items ?? [])
+    .map((item, i) => ({ name: `practice ${i + 1}`, target: item.target as Values, locked: item.presetControls ?? [], fade: item.fade }))
+    .filter((item) => item.fade !== "guided"),
+  { name: "review", target: spec.retentionHooks.reviewTarget, locked: [] },
+];
+
+const steps = (c: ControlDef) => c.choices ?? Array.from({ length: (c.max - c.min) / c.step + 1 }, (_, i) => c.min + i * c.step);
+
+/** Every wrong answer the learner can commit to a task, with the text it gets. */
+function missesOf(def: InteractiveDefinition, spec: ModuleSpec, { target, locked }: { target: Values; locked: string[] }) {
+  const answer = def.solve(target, spec);
+  const { tolerance, adaptiveFeedback } = spec.stage3Prediction;
+  return def
+    .predictionControls(spec, target)
+    .reduce<Values[]>(
+      (all, c) => all.flatMap((v) => (locked.includes(c.variableName) ? [answer[c.variableName]!] : steps(c)).map((x) => ({ ...v, [c.variableName]: x }))),
+      [{}]
+    )
+    .map((values) => ({ values, verdict: def.evaluate(values, target, tolerance, spec) }))
+    .filter(({ verdict }) => !verdict.correct)
+    .map(({ values, verdict }) => ({ values, text: diagnosis(adaptiveFeedback, verdict) }));
+}
 
 describe("program model", () => {
   it("runs assignments in order and reports the value an overwrite knocked out", () => {
@@ -60,6 +89,25 @@ describe("name-box", () => {
     expect(output(program(SWAP, { write: 1, a: 3, b: 6, order: 0 }))).toEqual([6, 3]);
   });
 
+  it("writes code one statement per line, in the formulas and in the line orders to pick from", () => {
+    for (const { id, spec } of valuesModules) {
+      const { formalExpression, colorMapping } = spec.stage4Formalization;
+      // The dot is the maths lessons' multiplication sign, never a separator between lines of code.
+      expect({ id, formalExpression }).toEqual({ id, formalExpression: expect.not.stringContaining("·") });
+      for (const line of formalExpression.split("\n")) expect(line.match(/ = | → /g)).toHaveLength(1);
+      const html = renderToStaticMarkup(createElement(Formula, { expression: formalExpression, mapping: colorMapping }));
+      expect(html.includes("whitespace-pre-line")).toBe(formalExpression.includes("\n"));
+      expect(html).not.toMatch(/aria-label="[^"]*\n/);
+    }
+    const { spec } = valuesModules.find((l) => l.id === "py-swap-01")!;
+    const [control] = nameBox.predictionControls(spec, { write: 1, a: 3, b: 6 });
+    expect(control!.optionLabels).toContain("t = a\na = b\nb = t");
+    for (const label of control!.optionLabels!) expect(label).toMatch(/^\w = \w\n\w = \w\n\w = \w$/);
+    const html = renderToStaticMarkup(createElement(ChoiceGrid, { control: control!, value: undefined, onChange: () => {} }));
+    expect(html.match(/whitespace-pre /g)).toHaveLength(3);
+    expect(html).toContain('aria-label="t = a, a = b, b = t"');
+  });
+
   it("builds every wrong option from a named misconception, with unique values", () => {
     for (const [mode, target] of [
       [0, { first: 3, second: 8 }],
@@ -80,6 +128,27 @@ describe("name-box", () => {
     expect(divergeLine(COPY, "linked")).toBe(2);
     expect(divergeLine(SWAP, "unchanged", 1)).toBe(3);
     expect(divergeLine(0, undefined)).toBeNull();
+    // Building the program instead of predicting it points at the same lines.
+    const outlined = (values: Values) => divergeWrite(UPDATE, program(UPDATE, values), { write: 1, goal: 12 }, values);
+    expect(outlined({ start: 9, add: 3 })).toBe(divergeLine(UPDATE, "once"));
+    expect(outlined({ start: 0, add: 1 })).toBe(1);
+  });
+
+  it("only quotes values that are on the board, in the lesson, practice and review", () => {
+    for (const { id, spec } of valuesModules.filter((l) => l.interactive === "name-box")) {
+      const mode = modeOf(spec);
+      for (const task of tasksOf(spec)) {
+        const picks = task.target.write === 1 ? [] : options(mode, task.target).map((o) => o.label);
+        for (const { values, text } of missesOf(nameBox, spec, task)) {
+          const prog = program(mode, { ...task.target, ...values });
+          const onBoard = [...prog.map((s, i) => `${lineText(s)} ${Object.values(runTo(prog, i + 1).env).join(" ")}`), ...output(prog), ...picks].join(" ").match(/\d+/g);
+          // "line 2" names a line of the program, not a value.
+          for (const n of text.replace(/lines? \d/gi, "").match(/\d+/g) ?? []) {
+            expect({ id, task: task.name, values, text, n, shown: onBoard!.includes(n) }).toMatchObject({ shown: true });
+          }
+        }
+      }
+    }
   });
 
   it("cues a snap when the pointer runs an assignment and a tick otherwise", () => {
@@ -106,6 +175,51 @@ describe("value-kinds", () => {
     expect(diagnose(SUM, ERROR)).toBe("converts");
     expect(diagnose(JOIN, SUM)).toBe("text");
     expect(diagnose(JOIN, JOIN)).toBeUndefined();
+  });
+
+  it("explains every miss with the pieces on the board, in the lesson, practice and review", () => {
+    const { spec } = valuesModules.find((l) => l.id === "py-types-01")!;
+    const pieces: [RegExp, (aText: number, bText: number) => boolean][] = [
+      [/two numbers/i, (a, b) => !a && !b],
+      [/text tiles/i, (a, b) => !!a && !!b],
+      [/a number and a text tile/i, (a, b) => a !== b],
+      [/error/i, (a, b) => a !== b],
+      [/never turns text into a number/i, (a, b) => a !== b],
+    ];
+    let seen = 0;
+    for (const task of tasksOf(spec)) {
+      for (const { values, text } of missesOf(valueKinds, spec, task)) {
+        const { aText = 0, bText = 0 } = { ...task.target, ...values };
+        const claims = pieces.filter(([words]) => words.test(text));
+        expect({ task: task.name, values, text, claims: claims.length > 0 }).toMatchObject({ claims: true });
+        for (const [, holds] of claims) expect({ task: task.name, values, text, fits: holds(aText, bText) }).toMatchObject({ fits: true });
+        seen++;
+      }
+    }
+    // Gate 2, practice 1 + 3 + 2, review 2.
+    expect(seen).toBe(10);
+  });
+});
+
+describe("value-kinds labels", () => {
+  afterAll(() => i18n.changeLanguage("en"));
+
+  it("keeps the goal on a row of its own, clear of TypeError", async () => {
+    const { spec } = valuesModules.find((l) => l.id === "py-types-01")!;
+    for (const language of ["en", "pt", "es", "fr", "de"]) {
+      await i18n.changeLanguage(language);
+      for (const { target, name } of tasksOf(spec).filter((t) => t.target.write === 1)) {
+        const html = render(valueKinds, spec, 3, { target, values: valueKinds.solve(target, spec), guide: 1 }).replace(/&#x27;/g, "'");
+        const texts = [...html.matchAll(/<text[^>]* y="([\d.]+)"[^>]*>(.*?)<\/text>/g)].map(([, y, text]) => ({ y: Number(y), text: text!.replace(/<[^>]+>/g, "") }));
+        const { a = 0, b = 0, goal } = target;
+        const words = goal === ERROR ? i18n.t("learn:code.goalError") : i18n.t("learn:code.goal", { value: resultLabel(goal as 0 | 1, a, b) });
+        const note = texts.find(({ text }) => text === words);
+        expect({ language, name, note: !!note }).toEqual({ language, name, note: true });
+        if (goal === ERROR) expect(texts.some(({ text }) => text === "TypeError")).toBe(true);
+        // 13-unit type: rows 20 apart never touch, however wide the words or the font.
+        for (const other of texts) if (other !== note) expect(Math.abs(other.y - note!.y)).toBeGreaterThanOrEqual(20);
+      }
+    }
   });
 });
 
@@ -150,6 +264,22 @@ describe("chapter 1 lessons against their boards", () => {
           else expect(v >= c.min && v <= c.max).toBe(true);
         }
         for (const name of item.presetControls ?? []) expect(name in answer).toBe(true);
+      }
+    });
+
+    it(`${lesson.id}: draws every moment of stage 1 with valid sizes`, () => {
+      for (let i = 0; i <= 200; i++) {
+        const t = i / 200;
+        const sizes = [...render(def, spec, 1, { anchorT: t }).matchAll(/ (width|height|r)="([^"]*)"/g)].filter(([, , size]) => !(parseFloat(size!) >= 0));
+        expect({ t, sizes: sizes.map(([all]) => all) }).toEqual({ t, sizes: [] });
+      }
+    });
+
+    it(`${lesson.id}: no practice item opens already solved`, () => {
+      for (const { name, target, locked } of tasksOf(spec)) {
+        const start = def.initialValues(spec, 3, target);
+        for (const control of locked) start[control] = def.solve(target, spec)[control]!;
+        expect({ name, correct: def.evaluate(start, target, s3.tolerance, spec).correct }).toEqual({ name, correct: false });
       }
     });
 

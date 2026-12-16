@@ -41,6 +41,9 @@ export function diagnose(picked: number, truth: Result): Kind | undefined {
   return picked === JOIN ? "text" : "error";
 }
 
+/** In a write task the board runs what the learner built, so a miss is named after what those two pieces did. */
+const BUILT: Record<Result, Kind> = { [SUM]: "merged", [JOIN]: "joined", [ERROR]: "bounced" };
+
 const W = 340;
 const H = 250;
 const ROW = 112;
@@ -48,6 +51,8 @@ const RES = 200;
 const LX = 112;
 const RX = 228;
 const MID = (LX + RX) / 2;
+/** Second row, under the line of code: what it should do, or what the learner said it would. */
+const NOTE = { x: 20, y: 68 };
 
 function code(a: number, b: number, at: boolean, bt: boolean) {
   const v = (n: number, text: boolean) => (text ? `"${n}"` : String(n));
@@ -178,12 +183,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, changed }
       )}
 
       {wrong && !write && values.result !== undefined && (
-        <Tag x={W - 12} y={H - 10} anchor="end" size={13} color={bandColor("red")}>
+        <Tag {...NOTE} anchor="start" size={13} color={bandColor("red")}>
           {tr("youPicked", { value: resultLabel(values.result as Result, a, b) })}
         </Tag>
       )}
       {write && target.goal !== undefined && (
-        <Tag x={W - 12} y={H - 10} anchor="end" size={13} color={wrong ? bandColor("red") : MUTE}>
+        <Tag {...NOTE} anchor="start" size={13} color={wrong ? bandColor("red") : MUTE}>
           {target.goal === ERROR ? tr("goalError") : tr("goal", { value: resultLabel(target.goal as Result, a, b) })}
         </Tag>
       )}
@@ -258,7 +263,12 @@ function solve(target: Values): Values {
 export const valueKinds: InteractiveDefinition = {
   Board,
   initialValues(spec, stage, target) {
-    if (stage === 3) return target.write === 1 ? { aText: 0, bText: 0 } : {};
+    if (stage === 3) {
+      if (target.write !== 1) return {};
+      // Two numbers to start from, unless they are the answer: the learner always has something to change.
+      const start = target.goal === SUM ? 1 : 0;
+      return { aText: start, bText: start };
+    }
     if (stage === 4) return solve(target);
     const v: Values = {};
     for (const c of spec.stage2Exploration.controls) v[c.variableName] = c.initial;
@@ -285,9 +295,7 @@ export const valueKinds: InteractiveDefinition = {
   evaluate(values, target): Verdict {
     if (target.write === 1) {
       const built = resultOf(values.aText ?? 0, values.bText ?? 0);
-      const goal = (target.goal ?? JOIN) as Result;
-      const kind = diagnose(built, goal);
-      return kind ? { correct: false, delta: 0, kind } : { correct: true, delta: 0 };
+      return built === (target.goal ?? JOIN) ? { correct: true, delta: 0 } : { correct: false, delta: 0, kind: BUILT[built] };
     }
     const truth = resultOf(target.aText ?? 0, target.bText ?? 0);
     const picked = values.result ?? -1;
