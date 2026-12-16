@@ -176,6 +176,8 @@ export interface BoardProps {
   changed: { name: string; tick: number } | null;
   /** 0 → 1 progress of a guided demonstration (practice), or null/undefined otherwise. */
   guide?: number | null;
+  /** A spaced-review check: no other stage shares this board's place, so it may leave out room it has no use for. */
+  alone?: boolean;
   /**
    * Every control the learner may move right now (absent otherwise). The board draws rails for the
    * ones bound in `axes` and in-plane handles (vertices, lines, curves) for any of them; see `rail.tsx`.

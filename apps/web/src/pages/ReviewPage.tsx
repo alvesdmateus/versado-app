@@ -330,6 +330,7 @@ function ReviewCheck({
             anchorT={1}
             changed={changed}
             guide={correcting ? correctionT : null}
+            alone
             input={{
               controls: reviewControls,
               onChange: onControl,

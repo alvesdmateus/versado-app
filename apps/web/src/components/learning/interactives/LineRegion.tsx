@@ -23,6 +23,8 @@ const PLANE = { width: W, height: H, pad: 22, xMin: -4, xMax: 4, yMin: -4, yMax:
 const BOX = { x: 0, y: -14, w: W, h: H + 14 };
 /** Room for both rails, kept when the prediction takes them away: the plane never moves. */
 const GUTTER = { left: RAIL_GUTTER, bottom: RAIL_GUTTER };
+/** A review never has rails: the plane keeps its size, centred, without the room under it (short phones need it). */
+const ALONE_BOX = { x: -RAIL_GUTTER / 2, y: 0, w: W + RAIL_GUTTER, h: H };
 
 type Side = 1 | -1;
 type Relation = "above" | "below" | "level";
@@ -111,7 +113,7 @@ function Boundary({ s, m, c, edge, miss }: { s: PlaneScale; m: number; c: number
   );
 }
 
-function Board({ spec, stage, values, target, verdict, anchorT, guide, input }: BoardProps) {
+function Board({ spec, stage, values, target, verdict, anchorT, guide, input, alone }: BoardProps) {
   const { t } = useTranslation("learn");
   const s = usePlane(PLANE);
   const board = useBoardInput(input, values);
@@ -250,7 +252,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input }: 
         });
 
   return (
-    <Svg width={W} height={H} box={BOX} label={label} gutter={GUTTER}>
+    <Svg width={W} height={H} label={label} {...(alone ? { box: ALONE_BOX } : { box: BOX, gutter: GUTTER })}>
       <PlaneGrid s={s} />
       {side !== undefined && shade > 0 && <Region s={s} m={m} c={c} side={side} miss={wrongSide} opacity={shade} />}
       <Boundary s={s} m={m} c={c} edge={edge} miss={wrongEdge} />
