@@ -4,7 +4,7 @@
  * workbench and the gate's mini boards both compose these.
  */
 import { memo, useEffect, useState } from "react";
-import { LED_COLORS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
+import { LED_COLORS, MAIN_ROWS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, MUTE, PANEL, PEG, SEAM } from "../../bands";
 import { formatOhms, P, resistorBands, suppliesOf, wirePath, wireRole, type CodeName, type Geometry, type Pt } from "./geometry";
 import { domeFrom, DOT_GAP, ledBody, pinPoints, type FaultMark, type Flow } from "./marks";
@@ -117,6 +117,45 @@ export const Plate = memo(function Plate({ geo }: { geo: Geometry }) {
     </g>
   );
 });
+
+/** Row letters and column numbers printed in the plate's margin, as on a real breadboard. */
+export const GridNames = memo(function GridNames({ geo }: { geo: Geometry }) {
+  const a = geo.at("a1")!;
+  const right = geo.plate.x + geo.plate.w - 0.36 * P;
+  const name = (key: string, x: number, y: number) => (
+    <text key={key} x={x} y={y + 3.5} fontSize={10} fontWeight={600} textAnchor="middle" fill={MUTE}>
+      {key}
+    </text>
+  );
+  return (
+    <g aria-hidden pointerEvents="none" data-grid-names>
+      {MAIN_ROWS.map((r) => name(r, right, geo.at(`${r}1`)!.y))}
+      {Array.from({ length: geo.layout.columns }, (_, i) => name(`${i + 1}`, geo.at(`a${i + 1}`)!.x, a.y - 0.69 * P))}
+    </g>
+  );
+});
+
+/**
+ * The metal under the plastic: one blue clip per strip, five grips long, broken by the centre gap.
+ * `t` (0 → 1) turns the plastic see-through column by column.
+ */
+export function Clips({ geo, t = 1 }: { geo: Geometry; t?: number }) {
+  const seen = new Set<string>();
+  return (
+    <g aria-hidden pointerEvents="none" data-clips>
+      {geo.holes.map((h) => {
+        const key = stripKey(h);
+        const hole = parseHole(h);
+        if (seen.has(key) || hole?.area !== "main") return null;
+        seen.add(key);
+        const r = geo.stripRect(h)!;
+        const late = (0.5 * (geo.at(h)!.x - geo.at("a1")!.x)) / (geo.at(`a${geo.layout.columns}`)!.x - geo.at("a1")!.x || 1);
+        const opacity = Math.min(1, Math.max(0, (t - late) / 0.5));
+        return opacity > 0 && <rect key={key} x={r.x + 2} y={r.y + 2} width={r.w - 4} height={r.h - 4} rx={3} fill={bandFill("blue", 10)} stroke={GLOW} strokeWidth={1.2} opacity={opacity * 0.75} />;
+      })}
+    </g>
+  );
+}
 
 /** Blue outline of the strips a dragged leg or wire end would join. */
 export function StripGlow({ geo, holes }: { geo: Geometry; holes: readonly string[] }) {

@@ -190,6 +190,30 @@ describe("LED direction", () => {
   });
 });
 
+describe("strips", () => {
+  const spec = lesson("el-strips-01");
+  it("Stage 1 shows the clips first, then the LED in them, then light", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.35)).toContain("data-clips");
+    expect(at(0.35)).not.toContain("data-glow");
+    expect(at(0.45)).toContain('data-bb-loose="led1"');
+    expect(at(1)).toContain("data-glow");
+    expect(at(1)).not.toContain("data-grid-names");
+  });
+
+  it("prints rows and columns on the bench, and names both strips and the gap in Stage 4", () => {
+    expect(render(spec, { stage: 2 })).toContain("data-grid-names");
+    const html = render(spec, { stage: 4, target: spec.stage3Prediction.target });
+    for (const [hole, text] of [["a5", "a–e"], ["j5", "f–j"], ["gap", "gap"]]) expect(html).toContain(`data-clip-tag="${hole}">${text}<`);
+  });
+
+  it("shows the clips on gate boards only after the check", () => {
+    const target = spec.stage3Prediction.target;
+    expect(render(spec, { stage: 3, target })).not.toContain("data-clips");
+    expect(render(spec, { stage: 3, target, verdict: { correct: false, delta: 0, kind: "gap" } }).match(/data-clips/g)).toHaveLength(4);
+  });
+});
+
 describe("builds", () => {
   it("only use holes that exist and footprints the workbench can snap to", () => {
     for (const s of allScenes()) {

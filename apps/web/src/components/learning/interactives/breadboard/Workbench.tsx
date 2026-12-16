@@ -36,7 +36,7 @@ import {
   type ViewBounds,
   type Geometry,
 } from "./geometry";
-import { BenchStyles, Faults, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
@@ -68,9 +68,9 @@ export interface WorkbenchProps {
   labels?: boolean;
   /**
    * Wires drawn with their second end lifted off the board, left out of the circuit until `t` reaches 1:
-   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0. An LED here turns round in place.
+   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0. An LED here turns round in place, or comes down into its holes (`drop`).
    */
-  loose?: readonly { wireId: string; t: number }[];
+  loose?: readonly { wireId: string; t: number; drop?: boolean }[];
   /** Holes whose strips glow, e.g. under a wire end the learner moves with a rail. */
   highlight?: readonly HoleId[];
   /** Room kept free of the board on the right and at the bottom (rails), read-only benches only. */
@@ -79,6 +79,12 @@ export interface WorkbenchProps {
   frame?: Frame;
   /** Draw fault marks (false while the system demonstrates: a wire on its way in is no fault). */
   faults?: boolean;
+  /** Show the clips under the plastic, 0 (hidden) → 1. */
+  xray?: number;
+  /** Print the row letters and column numbers on the plate. */
+  grid?: boolean;
+  /** Clips to name on the board (Stage 4): a hole on the strip and the formula's symbol; `null` names the gap. */
+  clipTags?: readonly { hole: HoleId | null; text: string; color: string }[];
   /** Names on the LED's legs ("+" / "−", then "anode" / "cathode"), with the long leg and flat rim in their colours. */
   legTags?: LegTags;
   /** Drawn over the board in viewBox units (rails, in-plane handles); `toScreen` maps world points. */
@@ -151,6 +157,9 @@ export function Workbench({
   frame,
   faults = true,
   legTags,
+  xray = 0,
+  grid = false,
+  clipTags = [],
   overlay,
   label,
 }: WorkbenchProps) {
@@ -177,7 +186,7 @@ export function Workbench({
   // Loose wires are drawn lifted and left out of the circuit until they land.
   const looseKey = loose.filter((l) => l.t < 1).map((l) => l.wireId).join();
   const looseWires = useMemo(
-    () => loose.flatMap((l) => (l.t < 1 ? build.parts.filter((p) => p.id === l.wireId).map((part) => ({ part, t: l.t })) : [])),
+    () => loose.flatMap((l) => (l.t < 1 ? build.parts.filter((p) => p.id === l.wireId).map((part) => ({ part, t: l.t, drop: l.drop })) : [])),
     [build, loose],
   );
   const shown = useMemo(
@@ -621,16 +630,28 @@ export function Workbench({
           <rect x={0} y={0} width={BENCH_W} height={vh} fill="transparent" />
           <g ref={viewRef} transform={`translate(${view.current.tx} ${view.current.ty}) scale(${view.current.z})`}>
             <Plate geo={geo} />
+            {grid && labels && <GridNames geo={geo} />}
+            {xray > 0 && <Clips geo={geo} t={xray} />}
             {live.length > 0 && <LiveStrips geo={geo} holes={live} />}
             <StripGlow geo={geo} holes={[...glow, ...keyGlow, ...highlight]} />
             <Supplies build={shown} labels={labels} />
             <Parts build={shown} geo={geo} sim={sim} hidden={hiddenIds} locked={locked} reduced={reduced} interactive={editable} tags={labels} legTags={legTags} />
             {looseWires.map((l) => (
-              <LooseWire key={l.part.id} part={l.part} t={l.t} geo={geo} />
+              <LooseWire key={l.part.id} part={l.part} t={l.t} drop={l.drop} geo={geo} />
             ))}
             <FlowDots flows={currents} reduced={reduced} />
             <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
+            {clipTags.map(({ hole, text, color }) => {
+              // Beside the strip it names, or in the centre gap.
+              const r = hole ? geo.stripRect(hole) : null;
+              const at = r ? { x: r.x - 6, y: r.y + r.h / 2 } : { x: geo.channel.x + 12, y: geo.channel.y + geo.channel.h / 2 };
+              return (
+                <text key={text} x={at.x} y={at.y + 5} fontSize={14} fontWeight={700} textAnchor={r ? "end" : "start"} fill={color} paintOrder="stroke" stroke="var(--color-gb-panel)" strokeWidth={5} strokeLinejoin="round" data-clip-tag={hole ?? "gap"}>
+                  {text}
+                </text>
+              );
+            })}
             {/* Rubber band of a wire being drawn, or of a wire end being moved. */}
             <path ref={bandRef} d={drag?.k === "wire" || drag?.k === "end" ? bandD.current : ""} fill="none" stroke={GLOW} strokeWidth={4} strokeLinecap="round" strokeDasharray="6 5" pointerEvents="none" />
             {draggingPart && (
@@ -702,7 +723,14 @@ function TurningLed({ part, t, geo }: { part: Part; t: number; geo: Geometry }) 
 }
 
 /** A wire whose second end is off the board: it swings in from its first end as `t` goes to 1. */
-function LooseWire({ part, t, geo }: { part: Part; t: number; geo: Geometry }) {
+function LooseWire({ part, t, drop = false, geo }: { part: Part; t: number; drop?: boolean; geo: Geometry }) {
+  if (part.kind === "led" && drop) {
+    return (
+      <g data-bb-loose={part.id} transform={`translate(0 ${-(1 - t) * 2 * P})`} opacity={Math.min(1, t * 4)}>
+        <PartGlyph part={part} pts={pinPoints(part, geo)} />
+      </g>
+    );
+  }
   if (part.kind === "led") return <TurningLed part={part} t={t} geo={geo} />;
   const a = geo.at(part.pins.a ?? "");
   const b = geo.at(part.pins.b ?? "");

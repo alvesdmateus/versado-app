@@ -271,10 +271,10 @@ stage_1_anchoring:
   pretraining_elements: ["Metal clip (blue)", "Centre gap (slate)"]
 stage_2_exploration:
   prompt: "Move the wire end. Watch which holes join."
-  preset: ["coin cell", "+ wire into a3", "red LED long leg c5, short leg c7", "wire from bat.- to e7"]
+  preset: ["coin cell", "+ wire into a2", "green LED long leg c5, short leg c6", "wire from bat.- to e6"]
   tray: []
   interactive_controls:
-    - { control_type: drag_handle, variable_name: column, label: "Column", range: 1..10, axis: x, color: blue,
+    - { control_type: drag_handle, variable_name: column, label: "Column", range: 1..8, axis: x, color: blue,
         visual_signaling: "The wire end slides along the board; the clip under it lights up blue" }
     - { control_type: drag_handle, variable_name: row, label: "Row", range: 0..9 (a..j), axis: y, color: blue,
         visual_signaling: "Crossing the centre gap switches to the other clip; the LED lights only in column 5, rows a–e" }
@@ -293,9 +293,9 @@ stage_3_prediction_loop:
     misconceptions:
       row: "Holes along a lettered row are not joined. Clips run up and down."
       gap: "The clip stops at the centre gap. The wire sits on the other clip."
-      bypass: "Both LED legs grip one clip. Current takes the clip and skips the LED."
+      bypass: "+ and − meet on one clip. Current takes the clip and skips the LED."
 stage_4_formalization:
-  formal_expression: "strip = a–e of one column · f–j of the same column is another"
+  formal_expression: "column: a–e | gap | f–j"
   caption: "Each column has two strips of five, split by the centre gap."
   color_mapping:
     - { symbol: "a–e", matches_visual: "Upper clip", color: blue }
@@ -304,16 +304,17 @@ stage_4_formalization:
 practice:
   - { fade: guided, prompt: "Watch the wire end find the LED's clip.", target: { column: 5, row: 0 } }
   - { fade: assisted, prompt: "Column is set. Pick the row that lights it.", target: { column: 5, row: 3 }, preset: [column] }
-  - { fade: autonomous, prompt: "Join the wire to the LED's lower leg.", target: { column: 7, row: 8, side: 1 } }
+  - { fade: autonomous, prompt: "LED below the gap. Join the wire to its clip.", target: { column: 5, row: 7, side: 1 } }
 retention_hooks:
   interleaved_variation: "LED moved below the gap: rows f–j now carry it."
   spaced_review_prompt: "LED below the gap. Which board lights?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, side: 1 }
   review_on_success: "Wire and leg share the lower clip, f to j."
 ```
 
 Note: 1.3's practice uses the Stage-2 controls (`column`, `row`) as the answer (a set gate,
-today's runner); `side: 1` in the autonomous item moves the LED below the gap.
+today's runner); `side: 1` in the autonomous item moves the LED below the gap. Every practice item starts with the
+wire across the gap from the LED, so none of them passes untouched.
 
 ### Lesson 1.4 · A switch opens the loop
 ```yaml

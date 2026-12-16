@@ -65,13 +65,20 @@ export interface Ctx {
 /** One frame of a demonstration (Stage 1, or a guided build): the scene and how far each wire is in. */
 export interface Moment {
   scene: Scene;
-  /** Wires on their way in or out: 0 hanging, 1 seated. An LED turning round in place: 0 edge on, 1 seated. */
-  loose?: { wireId: string; t: number }[];
+  /**
+   * Wires on their way in or out: 0 hanging, 1 seated. An LED turning round in place: 0 edge on, 1 seated;
+   * with `drop`, coming down from above instead.
+   */
+  loose?: { wireId: string; t: number; drop?: boolean }[];
+  /** How far the plastic has turned see-through, 0 → 1: the clips under the holes appear, left to right. */
+  xray?: number;
 }
 
 export interface ModeDef {
   /** What the camera frames on every stage of the lesson; absent: the whole board at full height. */
   frame?: Frame;
+  /** Print the row letters and column numbers, and show the clips once a gate powers up. */
+  grid?: boolean;
   /** Stage 1's silent film, 0 → 1: it has to show what the caption says. */
   anchor(t: number, ctx: Ctx): Moment;
   /** Guided build (practice), 0 → 1: the system does it, ending on the solved bench. */
@@ -221,13 +228,30 @@ export function endHole(column: number, row: number, columns = LOOP_COLUMNS): Ho
   return `${r}${c}`;
 }
 
+/** The lesson's first try when the column is given: across the gap, so the row is still to find. */
+export function stripStart(target: Values): number {
+  return ROWS.indexOf(stripRows(target.side === 1 ? 1 : 0).across as (typeof ROWS)[number]);
+}
+
 /** The LED long leg's hole on the strips board (the strip a correct end must share). */
 export function stripTarget(target: Values): HoleId {
   return `${stripRows(target.side === 1 ? 1 : 0).led}${STRIP_COLUMN}`;
 }
 
 const stripsMode: ModeDef = {
-  anchor: (t, ctx) => closing(stripScene(ctx, `a${STRIP_COLUMN}`))(t),
+  // The whole board and its rails, low enough for the gate's answers to fit a small phone.
+  frame: { height: 344 },
+  grid: true,
+  // The plastic turns see-through, the LED's legs grip two clips, then the wires grip the same ones.
+  anchor(t, ctx) {
+    const s = stripScene(ctx, `a${STRIP_COLUMN}`);
+    const seated = beat(t, 0.4, 0.52);
+    return {
+      scene: { ...s, glow: seated === 1 ? [`c${STRIP_COLUMN}`, `c${STRIP_COLUMN + 1}`] : [] },
+      xray: beat(t, 0.05, 0.35),
+      loose: [{ wireId: "led1", t: seated, drop: true }, { wireId: "w+", t: beat(t, 0.6, 0.72) }, { wireId: "w-", t: beat(t, 0.76, 0.88) }],
+    };
+  },
   gate: "board",
   options: [0, 6, 7, 8],
   bench: (v, ctx) => stripScene(ctx, endHole(v.column ?? 2, v.row ?? 0, ctx.fixed.columns), { glow: true }),
@@ -235,10 +259,11 @@ const stripsMode: ModeDef = {
   board(code, ctx) {
     const r = stripRows(ctx.target.side === 1 ? 1 : 0);
     const c = STRIP_COLUMN;
-    if (code === 0) return stripScene(ctx, `${r.top}${c}`);
-    if (code === 6) return stripScene(ctx, `${r.led}${c - 2}`); // the LED leg's row, two columns off
-    if (code === 7) return stripScene(ctx, `${r.across}${c}`); // the right column, across the gap
-    if (code === 8) return stripScene(ctx, `${r.top}${c}`, { bypass: true });
+    const glow = true; // the clip under the wire's end shows after the check
+    if (code === 0) return stripScene(ctx, `${r.top}${c}`, { glow });
+    if (code === 6) return stripScene(ctx, `${r.led}${c - 2}`, { glow }); // the LED leg's row, two columns off
+    if (code === 7) return stripScene(ctx, `${r.across}${c}`, { glow }); // the right column, across the gap
+    if (code === 8) return stripScene(ctx, `${r.top}${c}`, { bypass: true, glow });
     return undefined;
   },
 };
