@@ -1,7 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec } from "@versado/core";
+import i18n from "@/i18n";
 import { holeExists } from "@/lib/circuit";
 import { getInteractive } from "../index";
 import type { BoardProps, Values } from "../types";
@@ -10,12 +11,15 @@ import { describeBuild } from "./describe";
 import { FOOTPRINTS, geometry, isPlaceable } from "./geometry";
 import { BUILT_MODES, gateCodes, gateKind, MISS_KINDS, modeDef, shuffle, type Scene } from "./scenes";
 
-type Lesson = { id: string; interactive: string; spec: ModuleSpec };
+type Lesson = { id: string; interactive: string; status?: string; spec: ModuleSpec };
 // Runtime import keeps the API content outside the web TypeScript rootDir.
 const contentPath = "../../../../../../api/src/content/electronics";
 const content = (await import(contentPath)) as Record<"loopsModules" | "resistanceModules" | "devBoardsModules" | "buildsModules", Lesson[]>;
 const chapter1 = content.loopsModules;
 const lesson = (id: string) => chapter1.find((m) => m.id === id)!.spec;
+
+// Boards print translated text, whichever test file loaded i18n first.
+beforeAll(() => i18n.changeLanguage("en"));
 
 function render(spec: ModuleSpec, props: Partial<BoardProps>) {
   const stage = props.stage ?? 2;
@@ -129,6 +133,32 @@ describe("chapter-1 content resolves on the board", () => {
   });
 });
 
+describe("practice", () => {
+  // Faded worked examples: no item may pass before the learner does anything.
+  for (const m of chapter1.filter((l) => l.status === "published")) {
+    for (const item of m.spec.practice!.items.filter((i) => i.fade !== "guided")) {
+      it(`${m.id} (${item.fade}): the start does not already pass`, () => {
+        const solution = breadboard.solve(item.target, m.spec);
+        const start = { ...breadboard.initialValues(m.spec, 3, item.target) };
+        for (const name of item.presetControls ?? []) start[name] = solution[name] ?? start[name]!;
+        expect(breadboard.evaluate(start, item.target, 0, m.spec).correct).toBe(false);
+        expect(breadboard.evaluate({ ...start, ...solution }, item.target, 0, m.spec).correct).toBe(true);
+      });
+    }
+  }
+
+  it("guided wiring brings the wires in one by one and marks no faults on the way", () => {
+    const spec = lesson("el-loop-01");
+    const target = { build: 1, lit: 1, faults: 0 };
+    const at = (guide: number) => render(spec, { stage: 3, target, guide });
+    expect(at(0).match(/data-bb-loose=/g)).toHaveLength(2);
+    expect(at(0.4).match(/data-bb-loose=/g)).toHaveLength(1);
+    expect(at(0.4)).not.toContain("data-fault");
+    expect(at(1)).not.toContain("data-bb-loose=");
+    expect(at(1)).toContain("data-glow");
+  });
+});
+
 describe("builds", () => {
   it("only use holes that exist and footprints the workbench can snap to", () => {
     for (const s of allScenes()) {
@@ -226,6 +256,44 @@ describe("breadboard rendering", () => {
     expect(getInteractive("breadboard")).toBe(breadboard);
   });
 
+  it("loop: Stage 1 runs, breaks and runs again, with no numbers or fault marks", () => {
+    const spec = lesson("el-loop-01");
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.1)).toContain("data-glow");
+    expect(at(0.55)).not.toContain("data-glow");
+    expect(at(0.55)).toContain("data-stalled");
+    expect(at(0.55)).not.toContain("data-fault");
+    expect(at(0.55)).not.toContain("3 V");
+    expect(at(1)).toContain("data-glow");
+  });
+
+  it("says whether the LED lights, on the bench and on each powered gate board", () => {
+    const spec = lesson("el-loop-01");
+    const lit = i18n.t("breadboard.say.lit", { ns: "learn" });
+    const dark = i18n.t("breadboard.say.dark", { ns: "learn" });
+    expect([lit, dark]).toEqual(["LED lit", "LED dark"]);
+    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 0 } })).toContain(dark);
+    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 1 } })).toContain(lit);
+    const target = spec.stage3Prediction.target;
+    const unchecked = render(spec, { stage: 3, target });
+    expect(unchecked).not.toContain(lit);
+    expect(unchecked).not.toContain(dark);
+    const checked = render(spec, { stage: 3, target, values: { answer: 0 }, verdict: { correct: true, delta: 0 } });
+    expect(checked.split(lit)).toHaveLength(1 + 1);
+    expect(checked.split(dark)).toHaveLength(3 + 1);
+  });
+
+  it("read-only boards let a finger scroll the page; only their grips hold it", () => {
+    expect(render(lesson("el-loop-01"), { stage: 2 })).not.toContain("touch-none");
+  });
+
+  it("loop bench: marks the break at the loose wire's own tip, dots waiting behind it", () => {
+    const html = render(lesson("el-loop-01"), { stage: 2, values: { outWire: 1, backWire: 0 } });
+    expect(html.match(/data-fault="gap"/g)).toHaveLength(1);
+    expect(html).toContain('data-stalled="w+"');
+    expect(html).not.toContain("data-flow=");
+  });
+
   it("is silent in Stage 1", () => {
     const html = render(lesson("el-loop-01"), { stage: 1, anchorT: 0.3 });
     expect(html).toContain("gb-anchoring");
@@ -254,8 +322,8 @@ describe("breadboard rendering", () => {
     const t = (key: string, vars: Record<string, string> = {}) => `${key.split(".").pop()}(${Object.values(vars).join(",")})`;
     const board = modeDef(1)!.board!(4, { fixed: {}, target: {} })!;
     const text = describeBuild(board.build, t);
-    expect(text).toContain("led(a6,a5)");
-    expect(text).toContain("wire(terminal(+),c5)");
+    expect(text).toContain("led(a4,a3)");
+    expect(text).toContain("wire(terminal(+),c3)");
     expect(text).not.toContain("supply");
   });
 });

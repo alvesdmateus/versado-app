@@ -30,13 +30,14 @@ import {
   zoomAt,
   type PlaceableKind,
   type Pt,
+  type Rect,
   type Rotation,
   type View,
   type ViewBounds,
   type Geometry,
 } from "./geometry";
 import { BenchStyles, Faults, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion } from "./layers";
-import { faultMarks, flows, liveHoles } from "./marks";
+import { faultMarks, flows, litLeds, liveHoles, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
 export const BENCH_W = 360;
@@ -74,10 +75,19 @@ export interface WorkbenchProps {
   highlight?: readonly HoleId[];
   /** Room kept free of the board on the right and at the bottom (rails), read-only benches only. */
   inset?: { right?: number; bottom?: number };
+  /** Read-only benches: the board's outer height and the part of the world the camera frames (default: all of it). */
+  frame?: Frame;
+  /** Draw fault marks (false while the system demonstrates: a wire on its way in is no fault). */
+  faults?: boolean;
   /** Drawn over the board in viewBox units (rails, in-plane handles); `toScreen` maps world points. */
   overlay?: (toScreen: (p: Pt) => Pt, geo: Geometry) => ReactNode;
   /** Accessible name of the board. */
   label: string;
+}
+
+export interface Frame {
+  height: number;
+  focus?: Rect;
 }
 
 const DEFAULT_PROPS: Partial<Record<PartKind, Record<string, number>>> = {
@@ -134,20 +144,30 @@ export function Workbench({
   loose = [],
   highlight = [],
   inset,
+  frame,
+  faults = true,
   overlay,
   label,
 }: WorkbenchProps) {
   const { t } = useTranslation("learn");
   const reduced = useReducedMotion();
   const editable = !!onBuildChange;
-  const vh = editable ? BENCH_H - TRAY_H : BENCH_H;
+  const outerH = editable ? BENCH_H : (frame?.height ?? BENCH_H);
+  const vh = editable ? BENCH_H - TRAY_H : outerH;
+  const focus = editable ? undefined : frame?.focus;
   const geo = useMemo(() => geometry(layout, build), [layout, build]);
   const insetR = editable ? 0 : (inset?.right ?? 0);
   const insetB = editable ? 0 : (inset?.bottom ?? 0);
   const bounds: ViewBounds = useMemo(() => {
-    const fit = Math.min((BENCH_W - insetR) / geo.width, (vh - insetB) / geo.height);
-    return { vw: BENCH_W - insetR, vh: vh - insetB, ww: geo.width, wh: geo.height, maxZ: Math.max(fit * 3.2, 2.2) };
-  }, [geo.width, geo.height, vh, insetR, insetB]);
+    const [ww, wh] = [focus?.w ?? geo.width, focus?.h ?? geo.height];
+    const fit = Math.min((BENCH_W - insetR) / ww, (vh - insetB) / wh);
+    return { vw: BENCH_W - insetR, vh: vh - insetB, ww, wh, maxZ: Math.max(fit * 3.2, 2.2) };
+  }, [geo.width, geo.height, focus?.w, focus?.h, vh, insetR, insetB]);
+  /** The whole-frame view: everything in focus, centred. */
+  const home = (): View => {
+    const v = fitView(bounds);
+    return focus ? { z: v.z, tx: v.tx - focus.x * v.z, ty: v.ty - focus.y * v.z } : v;
+  };
 
   // Loose wires are drawn lifted and left out of the circuit until they land.
   const looseKey = loose.filter((l) => l.t < 1).map((l) => l.wireId).join();
@@ -160,20 +180,41 @@ export function Workbench({
     [build, looseKey],
   );
   const sim = useMemo(() => (simOverride !== undefined ? simOverride : powered ? simulate(shown, layout) : null), [simOverride, powered, shown, layout]);
-  const marks = useMemo(() => (sim ? faultMarks(sim, shown, geo) : []), [sim, shown, geo]);
+  const marks = useMemo(() => {
+    if (!sim || !faults || !labels) return [];
+    const found = faultMarks(sim, shown, geo);
+    const hanging = looseWires.filter((l) => l.t === 0).flatMap(({ part }): FaultMark[] => {
+      const [a, b] = [geo.at(part.pins.a ?? ""), geo.at(part.pins.b ?? "")];
+      return a && b ? [{ type: "gap", a: looseEnd(a, b, 0), b, holes: [part.pins.a!, part.pins.b!] }] : [];
+    });
+    // A loose wire is the break: mark it from its own tip to its hole, not across the board.
+    return hanging.length ? [...found.filter((m) => m.type !== "gap"), ...hanging] : found;
+  }, [sim, faults, labels, shown, geo, looseWires]);
   const currents = useMemo(() => (sim ? flows(sim, shown, geo) : []), [sim, shown, geo]);
+  /** Dots standing still behind a break, in a loose + wire too: they stop at its tip. */
+  const waiting = useMemo(() => {
+    if (!sim) return [];
+    const tips = looseWires.flatMap(({ part, t }) => {
+      const [a, b] = [geo.at(part.pins.a ?? ""), geo.at(part.pins.b ?? "")];
+      const fromPlus = build.parts.some((p) => p.kind === "supply" && `${p.id}.+` === part.pins.a);
+      return a && b && fromPlus ? [{ partId: part.id, d: wirePath(a, looseEnd(a, b, t)), reverse: false, seconds: 0, length: 0 }] : [];
+    });
+    return [...stalledFlows(sim, shown, geo), ...tips];
+  }, [sim, shown, geo, looseWires, build]);
+  /** What a read-only board shows, for screen readers: a control change or a check turns the LED on or off. */
+  const status = !editable && sim && shown.parts.some((p) => p.kind === "led") ? t(litLeds(sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark") : "";
   const live = useMemo(() => (sim ? liveHoles(sim, shown) : []), [sim, shown]);
 
   // ── Viewport ──
   const svgRef = useRef<SVGSVGElement>(null);
   const viewRef = useRef<SVGGElement>(null);
-  const view = useRef<View>(fitView(bounds));
+  const view = useRef<View>(home());
   // A new board size starts from the whole-board view; the transform below is read from the ref, so
   // a re-render never undoes a pan or zoom written straight to the DOM.
   const lastBounds = useRef(bounds);
   if (lastBounds.current !== bounds) {
     lastBounds.current = bounds;
-    view.current = fitView(bounds);
+    view.current = home();
   }
   const [zoom, setZoom] = useState(view.current.z);
   useEffect(() => setZoom(view.current.z), [bounds]);
@@ -546,8 +587,8 @@ export function Workbench({
     <div className="relative" data-workbench>
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${BENCH_W} ${BENCH_H}`}
-        className={`block h-auto w-full touch-none select-none${labels ? "" : " gb-anchoring"}`}
+        viewBox={`0 0 ${BENCH_W} ${outerH}`}
+        className={`block h-auto w-full select-none${editable ? " touch-none" : ""}${labels ? "" : " gb-anchoring"}`}
         style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -562,7 +603,7 @@ export function Workbench({
         <g
           ref={boardRef}
           className="bb-board"
-          role="application"
+          role={editable ? "application" : "img"}
           aria-label={label}
           aria-roledescription={t("breadboard.board")}
           aria-describedby={editable ? "bb-help" : undefined}
@@ -583,6 +624,7 @@ export function Workbench({
               <LooseWire key={l.part.id} part={l.part} t={l.t} geo={geo} />
             ))}
             <FlowDots flows={currents} reduced={reduced} />
+            <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
             {/* Rubber band of a wire being drawn, or of a wire end being moved. */}
             <path ref={bandRef} d={drag?.k === "wire" || drag?.k === "end" ? bandD.current : ""} fill="none" stroke={GLOW} strokeWidth={4} strokeLinecap="round" strokeDasharray="6 5" pointerEvents="none" />
@@ -630,7 +672,7 @@ export function Workbench({
         </p>
       )}
       <p className="sr-only" aria-live="polite">
-        {announce}
+        {editable ? announce : status}
       </p>
     </div>
   );

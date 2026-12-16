@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { BoardLayout, Build, Part, PartResult, SimResult } from "@/lib/circuit";
 import { geometry, P } from "./geometry";
-import { faultMarks, flows, flowSpeed, ledDome, liveHoles } from "./marks";
+import { faultMarks, flows, flowSpeed, ledDome, liveHoles, stalledFlows } from "./marks";
 
 /** Fixture loops on a small 5 V board (the marks layer is lesson-independent): + → resistor → LED → −. */
 const battery: Part = { id: "bat", kind: "supply", pins: { "+": "bat.+", "-": "bat.-" }, props: { volts: 5 } };
@@ -121,8 +121,22 @@ describe("current flow", () => {
     expect(liveHoles(result, s.build).sort()).toEqual(["a2", "b2", "b5", "bat.+", "bat.-", "d5", "d6", "e6"]);
   });
 
-  it("keeps the dome a pitch off its legs", () => {
+  it("keeps the dome a pitch off its legs, over the short one", () => {
     const dome = ledDome(s.build.parts.find((p) => p.id === "led1")!, geo)!;
     expect(Math.round(geo.at("d5")!.y - dome.y)).toBe(Math.round(0.95 * P));
+    expect(Math.abs(dome.x - geo.at("d6")!.x)).toBeLessThan(0.1 * P);
+    // Turned round, the dome moves to the other side: the silhouette tells the direction.
+    const back = scene(2);
+    expect(Math.abs(ledDome(back.build.parts.find((p) => p.id === "led1")!, geo)!.x - geo.at("d5")!.x)).toBeLessThan(0.1 * P);
+  });
+
+  it("leaves dots standing from + up to the break, and none while current runs", () => {
+    const dead = (n: 1 | 2 | 3) => {
+      const b = scene(n);
+      return stalledFlows(sim(Object.fromEntries(b.build.parts.map((p) => [p.id, off]))), b.build, geometry(b.layout, b.build)).map((f) => f.partId);
+    };
+    expect(dead(2)).toEqual(["w1", "r1"]); // shut at the LED's door
+    expect(dead(3)).toEqual(["w1", "r1"]); // the LED sits a column away
+    expect(stalledFlows(result, s.build, geo)).toEqual([]);
   });
 });

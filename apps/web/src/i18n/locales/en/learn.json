@@ -261,7 +261,9 @@
       "removed": "{{part}} removed",
       "blocked": "No room there",
       "wireFrom": "Wire from {{hole}}",
-      "wirePlaced": "Wire from {{from}} to {{to}}"
+      "wirePlaced": "Wire from {{from}} to {{to}}",
+      "lit": "LED lit",
+      "dark": "LED dark"
     },
     "describe": {
       "board": "Board {{letter}}: {{parts}}",

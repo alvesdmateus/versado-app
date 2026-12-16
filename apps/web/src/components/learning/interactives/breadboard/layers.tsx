@@ -7,10 +7,12 @@ import { memo, useEffect, useState } from "react";
 import { LED_COLORS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, MUTE, PANEL, PEG, SEAM } from "../../bands";
 import { formatOhms, P, resistorBands, suppliesOf, wirePath, wireRole, type CodeName, type Geometry, type Pt } from "./geometry";
-import { domeFrom, DOT_GAP, pinPoints, type FaultMark, type Flow } from "./marks";
+import { domeFrom, DOT_GAP, ledBody, pinPoints, type FaultMark, type Flow } from "./marks";
 
 const RED = bandColor("red");
 const AMBER = bandColor("amber");
+/** Moving current. */
+const CURRENT = bandColor("violet");
 /**
  * Yellow of a physical part (a yellow LED, the colour-code yellow band): a material colour, not a UI
  * state, so it sits outside the band palette on purpose. Pulled towards amber so it belongs to the board.
@@ -210,27 +212,34 @@ export function PartGlyph({
 
   if (part.kind === "led") {
     const band = ledBand(part.props.color);
-    const dome = domeFrom(a, b);
+    const dome = ledBody(a, b);
     const burnt = result?.state === "burnt";
     const brightness = on ? Math.max(0.15, result?.brightness ?? 1) : 0;
-    const r = 0.56 * P;
-    // Legs leave the dome's rim; the anode (long leg) carries a knee bend so it reads longer.
-    const n = { x: dome.x - mid.x, y: dome.y - mid.y };
-    const nl = Math.hypot(n.x, n.y) || 1;
-    const base = { x: dome.x - (n.x / nl) * r * 0.85, y: dome.y - (n.y / nl) * r * 0.85 };
-    const footA = { x: base.x - ux * r * 0.45, y: base.y - uy * r * 0.45 };
-    const footK = { x: base.x + ux * r * 0.45, y: base.y + uy * r * 0.45 };
-    const knee = { x: (footA.x + a.x) / 2 - ux * 0.32 * P, y: (footA.y + a.y) / 2 - uy * 0.32 * P };
+    const r = 0.58 * P;
+    // The dome stands over the short leg; the long one (anode) leaves the far side of the rim, bends
+    // out and drops to its hole. `v` points from the legs to the dome.
+    const top = domeFrom(a, b, 1);
+    const v = { x: top.x - mid.x, y: top.y - mid.y };
+    const at = (along: number, up: number) => ({ x: dome.x + (ux * along + v.x * up) * r, y: dome.y + (uy * along + v.y * up) * r });
+    const footA = at(-0.8, -0.55);
+    const footK = at(0.15, -0.95);
+    const knee = { x: a.x + v.x * 0.62 * P, y: a.y + v.y * 0.62 * P };
+    // The rim is cut flat on the cathode side.
+    const cut = 0.72;
+    const rim = Math.sqrt(1 - cut * cut);
+    const [c1, c2] = [at(cut, rim), at(cut, -rim)];
+    const sweep = ux * v.y - uy * v.x < 0 ? 0 : 1;
+    const shape = `M${c1.x} ${c1.y} A${r} ${r} 0 1 ${sweep} ${c2.x} ${c2.y} Z`;
     return (
       <g data-part-kind="led">
-        <polyline points={`${a.x},${a.y} ${knee.x},${knee.y} ${footA.x},${footA.y}`} fill="none" stroke={MUTE} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" data-leg="anode" />
-        <Leg from={b} to={footK} />
+        <polyline points={`${a.x},${a.y} ${knee.x},${knee.y} ${footA.x},${footA.y}`} fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" data-leg="anode" />
+        <Leg from={b} to={footK} color={INK} width={2.2} />
         <LegFoot at={a} />
         <LegFoot at={b} />
         <circle className="bb-glow" cx={dome.x} cy={dome.y} r={r * 2.6} fill={`url(#bb-glow-${part.props.color ?? 0})`} opacity={brightness} data-glow={brightness > 0 || undefined} />
-        <circle cx={dome.x} cy={dome.y} r={r} fill={burnt ? `color-mix(in srgb, ${band} 30%, ${INK})` : on ? band : `color-mix(in srgb, ${band} 30%, ${PANEL})`} stroke={burnt ? INK : band} strokeWidth={2} />
+        <path d={shape} strokeLinejoin="round" fill={burnt ? `color-mix(in srgb, ${band} 30%, ${INK})` : on ? band : `color-mix(in srgb, ${band} 30%, ${PANEL})`} stroke={burnt ? INK : band} strokeWidth={2} />
         {/* Flat edge of the rim on the cathode side. */}
-        <line x1={dome.x + ux * r - uy * r * 0.55} y1={dome.y + uy * r + ux * r * 0.55} x2={dome.x + ux * r + uy * r * 0.55} y2={dome.y + uy * r - ux * r * 0.55} stroke={burnt ? INK : band} strokeWidth={3} strokeLinecap="round" />
+        <line x1={c1.x} y1={c1.y} x2={c2.x} y2={c2.y} stroke={burnt ? INK : band} strokeWidth={4} strokeLinecap="round" data-rim="cathode" />
         {on && <circle cx={dome.x - r * 0.3} cy={dome.y - r * 0.3} r={r * 0.25} fill={PANEL} opacity={0.75} />}
       </g>
     );
@@ -355,7 +364,7 @@ export function Supplies({ build, labels }: { build: Build; labels: boolean }) {
         const volts = part?.props.volts ?? 5;
         return (
           <g key={s.id} data-supply={s.id}>
-            <rect x={s.box.x + s.box.w * 0.3} y={s.box.y - 0.3 * P} width={s.box.w * 0.4} height={0.3 * P} rx={1.5} fill={INK} />
+            <rect x={s.box.x + s.box.w * 0.3} y={s.turned ? s.box.y + s.box.h : s.box.y - 0.3 * P} width={s.box.w * 0.4} height={0.3 * P} rx={1.5} fill={INK} />
             <rect x={s.box.x} y={s.box.y} width={s.box.w} height={s.box.h} rx={5} fill={INK} />
             {labels && (
               <text x={s.box.x + s.box.w / 2} y={s.box.y + s.box.h / 2 + 5} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>
@@ -368,8 +377,8 @@ export function Supplies({ build, labels }: { build: Build; labels: boolean }) {
             <circle cx={s.minus.x} cy={s.minus.y} r={0.3 * P} fill={PANEL} stroke={MINUS} strokeWidth={2.5} />
             {labels && (
               <>
-                <text x={s.box.x + s.box.w / 2} y={s.box.y + 0.55 * P + 4} fontSize={12} fontWeight={700} textAnchor="middle" fill={PLUS}>+</text>
-                <text x={s.box.x + s.box.w / 2} y={s.box.y + s.box.h - 0.45 * P + 4} fontSize={12} fontWeight={700} textAnchor="middle" fill={GROUND}>−</text>
+                <text x={s.box.x + s.box.w / 2} y={s.turned ? s.box.y + s.box.h - 0.45 * P + 4 : s.box.y + 0.55 * P + 4} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>+</text>
+                <text x={s.box.x + s.box.w / 2} y={s.turned ? s.box.y + 0.55 * P + 4 : s.box.y + s.box.h - 0.45 * P + 4} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>−</text>
               </>
             )}
           </g>
@@ -443,22 +452,30 @@ function GrabArea({ pts, kind }: { pts: Pt[]; kind: Part["kind"] }) {
 
 // ── Power ───────────────────────────────────────────────────────────────
 
-/** Current dots along conducting parts; static dots plus a direction chevron under reduced motion. */
-export function FlowDots({ flows, reduced }: { flows: Flow[]; reduced: boolean }) {
+/**
+ * Current dots along conducting parts: violet beads with a light casing, so they read on a rose, a
+ * graphite or a bare leg alike. Under reduced motion they stand still and a chevron gives the direction.
+ * `stalled`: the loop is broken and the dots wait where they are, with no chevron.
+ */
+export function FlowDots({ flows, reduced, stalled = false }: { flows: Flow[]; reduced: boolean; stalled?: boolean }) {
+  const still = reduced || stalled;
   return (
     <g aria-hidden pointerEvents="none">
       {flows.map((f) => (
-        <g key={f.partId} data-flow={f.partId}>
-          <path
-            d={f.d}
-            fill="none"
-            stroke={AMBER}
-            strokeWidth={4}
-            className={reduced ? undefined : "bb-flow"}
-            data-reverse={f.reverse || undefined}
-            style={reduced ? { strokeDasharray: `0.01 ${DOT_GAP}`, strokeLinecap: "round" } : ({ ["--bb-s" as string]: `${f.seconds}s` } as React.CSSProperties)}
-          />
-          {reduced && <Chevron d={f.d} reverse={f.reverse} />}
+        <g key={f.partId} data-flow={stalled ? undefined : f.partId} data-stalled={stalled ? f.partId : undefined}>
+          {([[PANEL, 8], [CURRENT, 5]] as const).map(([stroke, width]) => (
+            <path
+              key={width}
+              d={f.d}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={width}
+              className={still ? undefined : "bb-flow"}
+              data-reverse={f.reverse || undefined}
+              style={still ? { strokeDasharray: `0.01 ${DOT_GAP}`, strokeLinecap: "round" } : ({ ["--bb-s" as string]: `${f.seconds}s` } as React.CSSProperties)}
+            />
+          ))}
+          {reduced && !stalled && <Chevron d={f.d} reverse={f.reverse} />}
         </g>
       ))}
     </g>
@@ -474,7 +491,7 @@ function Chevron({ d, reverse }: { d: string; reverse: boolean }) {
   const mid = nums.length === 6 ? { x: 0.25 * a.x + 0.5 * nums[2]! + 0.25 * b.x, y: 0.25 * a.y + 0.5 * nums[3]! + 0.25 * b.y } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   const [from, to] = reverse ? [b, a] : [a, b];
   const ang = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
-  return <path d="M-4 -5 L3 0 L-4 5" transform={`translate(${mid.x} ${mid.y}) rotate(${ang})`} fill="none" stroke={AMBER} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />;
+  return <path d="M-4 -5 L3 0 L-4 5" transform={`translate(${mid.x} ${mid.y}) rotate(${ang})`} fill={PANEL} stroke={CURRENT} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
 /** Fault marks drawn on the parts themselves; red is the board's error band. */
@@ -526,7 +543,7 @@ export function Faults({ marks, reduced }: { marks: FaultMark[]; reduced: boolea
   );
 }
 
-/** Faint amber under the strips that carry current, so the metal reads as part of the loop. */
+/** Faint violet under the strips that carry current, so the metal reads as part of the loop. */
 export function LiveStrips({ geo, holes }: { geo: Geometry; holes: readonly string[] }) {
   const seen = new Set<string>();
   return (
@@ -537,7 +554,7 @@ export function LiveStrips({ geo, holes }: { geo: Geometry; holes: readonly stri
         if (seen.has(key)) return null;
         seen.add(key);
         const r = geo.stripRect(h);
-        return r ? <rect key={key} x={r.x} y={r.y} width={r.w} height={r.h} rx={0.42 * P} fill={bandFill("amber", 16)} /> : null;
+        return r ? <rect key={key} x={r.x} y={r.y} width={r.w} height={r.h} rx={0.42 * P} fill={bandFill("violet", 20)} /> : null;
       })}
     </g>
   );

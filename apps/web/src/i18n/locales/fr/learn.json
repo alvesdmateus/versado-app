@@ -261,7 +261,9 @@
       "removed": "{{part}} retiré",
       "blocked": "Pas de place ici",
       "wireFrom": "Fil depuis {{hole}}",
-      "wirePlaced": "Fil de {{from}} à {{to}}"
+      "wirePlaced": "Fil de {{from}} à {{to}}",
+      "lit": "LED allumée",
+      "dark": "LED éteinte"
     },
     "describe": {
       "board": "Plaque {{letter}} : {{parts}}",

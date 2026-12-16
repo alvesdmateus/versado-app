@@ -3,8 +3,8 @@
  * `apps/api/src/content/electronics.ts`; one board, the lesson picks its mode with `fixed.mode`.
  * Builds per mode live in `scenes.ts`.
  *
- * - Stage 1: the mode's working build; its return wire swings into place and the loop runs. No
- *   numbers or signs.
+ * - Stage 1: the mode's silent film (`ModeDef.anchor`), showing what its caption says. No numbers,
+ *   signs or fault marks.
  * - Stage 2: the mode's bench, built from the lesson's controls and always powered, so every
  *   control change re-simulates at once. Controls also exist on the board: tap a wire end to plug it
  *   in or pull it out (loop), tap the LED to turn it round (polarity), drag the + wire's end over
@@ -26,9 +26,9 @@ import { bandColor, INK, SEAM } from "../../bands";
 import { Tag } from "../board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
-import { geometry, P, suppliesOf, type Geometry, type Pt } from "./geometry";
+import { geometry, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
 import { BenchStyles, Faults, FlowDots, GlowDefs, LiveStrips, Parts, Plate, Supplies, useReducedMotion } from "./layers";
-import { faultMarks, flows, liveHoles } from "./marks";
+import { faultMarks, flows, litLeds, liveHoles, stalledFlows } from "./marks";
 import { describeBuild } from "./describe";
 import {
   endHole,
@@ -41,9 +41,10 @@ import {
   stripTarget,
   type Ctx,
   type ModeDef,
+  type Moment,
   type Scene,
 } from "./scenes";
-import { BENCH_H, BENCH_W, looseEnd, Workbench } from "./Workbench";
+import { BENCH_H, BENCH_W, looseEnd, Workbench, type Frame } from "./Workbench";
 
 const LETTERS = ["a", "b", "c", "d"] as const;
 
@@ -132,8 +133,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
 export function buildOutcome(s: Scene): { lit: number; faults: number; sim: SimResult } {
   const circuit = circuitOf(s);
   const sim = simulate(circuit, s.layout);
-  const lit = circuit.parts.filter((p) => p.kind === "led" && sim.parts[p.id]?.state === "ok").length;
-  return { lit, faults: sim.faults.length, sim };
+  return { lit: litLeds(sim, circuit), faults: sim.faults.length, sim };
 }
 
 function evaluate(values: Values, target: Values, _tolerance: number, spec?: ModuleSpec): Verdict {
@@ -182,10 +182,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
     return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
   }
   const lesson: Ctx = { fixed, target: {} };
-  if (stage === 1) {
-    const s = def.working(lesson);
-    return <Anchor scene={s} t={anchorT} label={label} />;
-  }
+  if (stage === 1) return <Film moment={def.anchor(anchorT, lesson)} frame={def.frame} label={label} silent />;
   if (stage === 2) {
     return <Bench def={def} mode={mode!} ctx={lesson} values={values} input={input} powered label={label} />;
   }
@@ -193,7 +190,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   const kind = gateKind(mode, target);
   if (stage === 4) {
     const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered label={label} />;
+    return <Workbench layout={s.layout} build={circuitOf(s)} powered frame={def.frame} label={label} />;
   }
   const guiding = guide !== null && guide !== undefined;
   if (kind === "board") {
@@ -204,6 +201,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
         boards={codes.map((code) => def.board?.(code, ctx) ?? def.working(ctx))}
         picked={values.answer === undefined ? undefined : codes.indexOf(values.answer)}
         powered={verdict !== null || (guiding && guide! >= 0.5)}
+        frame={def.frame}
         onPick={canPick ? (i) => input!.onChange("answer", codes[i]!) : undefined}
         label={label}
       />
@@ -212,10 +210,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   if (kind === "outcome" && def.outcome) {
     // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
     const s = def.outcome(ctx, verdict !== null || (guiding && guide! >= 0.5));
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered label={label} />;
+    return <Workbench layout={s.layout} build={circuitOf(s)} powered frame={def.frame} label={label} />;
   }
+  if (kind === "build" && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} label={label} />;
   if (kind === "strip" || kind === "build") {
-    return <Bench def={def} mode={mode!} ctx={ctx} values={values} input={input} powered={verdict !== null || guiding} label={label} />;
+    return <Bench def={def} mode={mode!} ctx={ctx} values={values} input={input} powered={verdict !== null || guiding} faults={!guiding} label={label} />;
   }
   return <Workbench layout={{ columns: fixed.columns ?? 10, rails: false }} build={{ parts: [] }} powered={false} label={label} />;
 }
@@ -231,6 +230,7 @@ function Bench({
   values,
   input,
   powered,
+  faults = true,
   label,
 }: {
   def: ModeDef;
@@ -239,6 +239,7 @@ function Bench({
   values: Values;
   input: BoardProps["input"];
   powered: boolean;
+  faults?: boolean;
   label: string;
 }) {
   const s = useMemo(() => def.bench(values, ctx), [def, values, ctx.fixed, ctx.target]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -320,6 +321,8 @@ function Bench({
       highlight={s.glow}
       inset={strips ? { right: RAIL_GUTTER, bottom: RAIL_GUTTER } : undefined}
       overlay={input ? overlay : undefined}
+      frame={def.frame}
+      faults={faults}
       label={label}
     />
   );
@@ -345,18 +348,11 @@ function Tap({ x, y, onTap }: { x: number; y: number; onTap: () => void }) {
   );
 }
 
-/** Stage 1: the loop closes and runs, silently. */
-function Anchor({ scene, t, label }: { scene: Scene; t: number; label: string }) {
-  const swing = Math.min(1, Math.max(0, (t - 0.1) / 0.5));
+/** One frame of a demonstration: always powered, never marked as faulty. `silent` (Stage 1): no numbers or signs. */
+function Film({ moment, frame, label, silent = false }: { moment: Moment; frame?: Frame; label: string; silent?: boolean }) {
+  const { scene, loose } = moment;
   return (
-    <Workbench
-      layout={scene.layout}
-      build={scene.build}
-      powered={t >= 0.65}
-      labels={false}
-      loose={scene.closing ? [{ wireId: scene.closing, t: swing }] : []}
-      label={label}
-    />
+    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} frame={frame} label={label} />
   );
 }
 
@@ -367,7 +363,7 @@ const CROP_TOP = 0.9 * P;
  * The part of the board any gate option uses (holes, legs, battery), plus a margin, so every cell
  * crops the same and the boards draw as large as the cell allows.
  */
-function cropOf(boards: readonly Scene[]): { right: number; bottom: number } {
+function cropOf(boards: readonly Scene[]): Rect {
   let bottom = 0;
   let right = 0;
   for (const s of boards) {
@@ -381,15 +377,15 @@ function cropOf(boards: readonly Scene[]): { right: number; bottom: number } {
       }
     for (const sup of suppliesOf(s.build)) bottom = Math.max(bottom, sup.box.y + sup.box.h);
   }
-  return { right: right + 2.2 * P, bottom: bottom + 1.2 * P };
+  // From above the LED domes (row a's legs stand a pitch below its dome) down to the lowest part.
+  return { x: 0, y: -CROP_TOP, w: right + 2.2 * P, h: bottom + 1.2 * P + CROP_TOP };
 }
 
-/** One gate board drawn into a cell, cropped to `bottom`. */
-function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: { right: number; bottom: number }; powered: boolean; reduced: boolean }) {
+/** One gate board drawn into a cell, cropped to `crop` (world units). */
+function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: Rect; powered: boolean; reduced: boolean }) {
   const geo = useMemo(() => geometry(scene.layout, scene.build), [scene]);
   const sim: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
-  // From above the LED domes (row a's legs stand a pitch below its dome) down to the lowest part.
-  const box = { x: 0, y: -CROP_TOP, w: Math.min(crop.right, geo.width), h: Math.min(crop.bottom, geo.height) + CROP_TOP };
+  const box = { ...crop, w: Math.min(crop.w, geo.width - crop.x), h: Math.min(crop.h, geo.height - crop.y) };
   const clip = useId();
   return (
     <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} preserveAspectRatio="xMidYMid meet">
@@ -402,6 +398,7 @@ function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: { right
         <Supplies build={scene.build} labels />
         <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} />
         {sim && <FlowDots flows={flows(sim, scene.build, geo)} reduced={reduced} />}
+        {sim && <FlowDots flows={stalledFlows(sim, scene.build, geo)} reduced={reduced} stalled />}
         {sim && <Faults marks={faultMarks(sim, scene.build, geo)} reduced={reduced} />}
       </g>
     </svg>
@@ -409,13 +406,13 @@ function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: { right
 }
 
 /** Cells per row for `n` boards of aspect w:h in the bench: the layout that draws them largest. */
-export function gateColumns(n: number, w: number, h: number, gap = 8): number {
+export function gateColumns(n: number, w: number, h: number, height = BENCH_H, gap = 8): number {
   let best = 1;
   let bestScale = 0;
   for (const cols of [1, 2]) {
     const rows = Math.ceil(n / cols);
     const cw = (BENCH_W - gap * (cols - 1)) / cols - 12;
-    const ch = (BENCH_H - gap * (rows - 1)) / rows - 8;
+    const ch = (height - gap * (rows - 1)) / rows - 8;
     const scale = Math.min(cw / w, ch / h);
     if (scale > bestScale + 1e-6) [best, bestScale] = [cols, scale];
   }
@@ -427,28 +424,31 @@ export function Gate({
   boards,
   picked,
   powered,
+  frame,
   onPick,
   label,
 }: {
   boards: Scene[];
   picked: number | undefined;
   powered: boolean;
+  frame?: Frame;
   onPick?: (i: number) => void;
   label: string;
 }) {
   const reduced = useReducedMotion();
   const { t } = useTranslation("learn");
-  const crop = useMemo(() => cropOf(boards), [boards]);
+  const height = frame?.height ?? BENCH_H;
+  const crop = useMemo(() => frame?.focus ?? cropOf(boards), [frame, boards]);
   const n = boards.length;
-  const cols = gateColumns(n, crop.right, crop.bottom + CROP_TOP);
+  const cols = gateColumns(n, crop.w, crop.h, height);
   const rows = Math.ceil(n / cols);
   const gap = 8;
   const cw = (BENCH_W - gap * (cols - 1)) / cols;
-  const ch = (BENCH_H - gap * (rows - 1)) / rows;
+  const ch = (height - gap * (rows - 1)) / rows;
   const [hover, setHover] = useState<number | null>(null);
   return (
     <svg
-      viewBox={`0 0 ${BENCH_W} ${BENCH_H}`}
+      viewBox={`0 0 ${BENCH_W} ${height}`}
       className="block h-auto w-full select-none"
       role="group"
       aria-label={label}
@@ -467,7 +467,7 @@ export function Gate({
             data-gate-board={LETTERS[i]}
             data-picked={chosen || undefined}
             role="img"
-            aria-label={t("breadboard.describe.board", { letter, parts: describeBuild(s.build, t) })}
+            aria-label={[t("breadboard.describe.board", { letter, parts: describeBuild(s.build, t) }), powered && t(buildOutcome(s).lit > 0 ? "breadboard.say.lit" : "breadboard.say.dark")].filter(Boolean).join(". ")}
             onClick={onPick ? () => onPick(i) : undefined}
             onPointerEnter={onPick ? () => setHover(i) : undefined}
             onPointerLeave={onPick ? () => setHover(null) : undefined}
