@@ -358,7 +358,6 @@ export function DeckDetailPage() {
           setIsGoFluentOpen(false);
           setIsAddCardOpen(true); // back to the cards the limit turned away
         }}
-        trigger="feature"
         limit="card"
       />
     </div>

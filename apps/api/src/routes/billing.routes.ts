@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { createCheckoutSchema } from "@versado/validation";
+import { confirmCheckoutSchema, createCheckoutSchema } from "@versado/validation";
 import * as billingService from "../services/billing-service";
 import { validate } from "../lib/validate";
 import { AppError } from "../middleware/error-handler";
@@ -18,19 +18,22 @@ billingRoutes.get("/prices", async (c) => {
 // Create Stripe Checkout session
 billingRoutes.post("/checkout", async (c) => {
   const user = c.get("user");
-  if (user.tier === "fluent") {
-    throw new AppError(400, "Already on Fluent plan", "ALREADY_FLUENT");
-  }
-
   const body = await c.req.json();
-  const { priceId, couponId } = validate(createCheckoutSchema, body);
+  const { priceId, resume } = validate(createCheckoutSchema, body);
   const url = await billingService.createCheckoutSession(
     user.id,
     user.email,
     priceId,
-    couponId
+    resume
   );
   return c.json({ url });
+});
+
+// Confirm a payment when the learner returns from Stripe
+billingRoutes.post("/confirm", async (c) => {
+  const { sessionId } = validate(confirmCheckoutSchema, await c.req.json());
+  await billingService.confirmCheckout(c.get("user").id, sessionId);
+  return c.json({ success: true });
 });
 
 // Get current subscription

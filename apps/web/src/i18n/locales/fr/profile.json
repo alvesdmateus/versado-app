@@ -8,10 +8,6 @@
     "freeMember": "Membre gratuit",
     "fluentMember": "Membre Fluent"
   },
-  "upgrade": {
-    "goFluent": "Passer à Fluent",
-    "description": "Maîtrise assistée par l'IA, paquets illimités et accès hors ligne — pour moins qu'un café par semaine."
-  },
   "sections": {
     "appearance": "Apparence",
     "studyPreferences": "Préférences d'étude",

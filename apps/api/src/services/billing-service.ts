@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
+import type Stripe from "stripe";
 import { stripe } from "../lib/stripe";
 import { db } from "../db";
 import { users, subscriptions } from "../db/schema";
 import { env } from "../env";
+import { AppError } from "../middleware/error-handler";
 
 // --- Dynamic pricing ---
 
@@ -13,7 +15,12 @@ export interface FormattedPrice {
   recurring: {
     interval: "month" | "year";
     intervalCount: number;
-  } | null;
+  };
+}
+
+/** Stripe holds one product per billing period, so the variable is a comma-separated list. */
+function fluentProductIds(): string[] {
+  return env.STRIPE_PRODUCT_ID_FLUENT.split(",").filter(Boolean);
 }
 
 let priceCache: { prices: FormattedPrice[]; fetchedAt: number } | null = null;
@@ -24,22 +31,29 @@ export async function getProductPrices(): Promise<FormattedPrice[]> {
     return priceCache.prices;
   }
 
-  const { data } = await stripe.prices.list({
-    product: env.STRIPE_PRODUCT_ID_FLUENT,
-    active: true,
-  });
+  const products = fluentProductIds();
+  if (products.length === 0) {
+    throw new AppError(503, "Fluent pricing is unavailable", "PRICING_UNAVAILABLE");
+  }
+  const lists = await Promise.all(
+    products.map((product) =>
+      stripe.prices.list({ product, active: true, type: "recurring", limit: 100 })
+    )
+  );
 
-  const prices: FormattedPrice[] = data.map((p) => ({
-    id: p.id,
-    currency: p.currency,
-    unitAmount: p.unit_amount ?? 0,
-    recurring: p.recurring
-      ? {
-          interval: p.recurring.interval as "month" | "year",
-          intervalCount: p.recurring.interval_count,
-        }
-      : null,
-  }));
+  // Only fixed prices per month(s) or year can be shown as "this much, this often".
+  const prices: FormattedPrice[] = [];
+  for (const price of lists.flatMap((list) => list.data)) {
+    const period = price.recurring;
+    if (!period || period.usage_type !== "licensed" || !price.unit_amount || price.transform_quantity) continue;
+    if (period.interval !== "month" && period.interval !== "year") continue;
+    prices.push({
+      id: price.id,
+      currency: price.currency,
+      unitAmount: price.unit_amount,
+      recurring: { interval: period.interval, intervalCount: period.interval_count },
+    });
+  }
 
   priceCache = { prices, fetchedAt: Date.now() };
   return prices;
@@ -47,22 +61,18 @@ export async function getProductPrices(): Promise<FormattedPrice[]> {
 
 // --- Customer & checkout ---
 
-export async function getOrCreateStripeCustomer(
+async function getOrCreateStripeCustomer(
   userId: string,
-  email: string
+  email: string,
+  existingId: string | null
 ): Promise<string> {
-  const [user] = await db
-    .select({ stripeCustomerId: users.stripeCustomerId })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  if (existingId) return existingId;
 
-  if (user?.stripeCustomerId) return user.stripeCustomerId;
-
-  const customer = await stripe.customers.create({
-    email,
-    metadata: { userId },
-  });
+  // Two quick taps must not leave two customers behind.
+  const customer = await stripe.customers.create(
+    { email, metadata: { userId } },
+    { idempotencyKey: `fluent-customer-${userId}` }
+  );
 
   await db
     .update(users)
@@ -72,25 +82,170 @@ export async function getOrCreateStripeCustomer(
   return customer.id;
 }
 
+/** A subscription Stripe is still trying to collect. Starting another would charge twice. */
+const COLLECTING = ["past_due", "unpaid"];
+
+/** Returns the Stripe page where this learner can pay. */
 export async function createCheckoutSession(
   userId: string,
   email: string,
   priceId: string,
-  couponId?: string
+  resume = false
 ): Promise<string> {
-  const customerId = await getOrCreateStripeCustomer(userId, email);
+  // Without the signing secret the payment could never be confirmed: do not take it.
+  if (!env.STRIPE_WEBHOOK_SECRET) {
+    throw new AppError(503, "Checkout is unavailable", "CHECKOUT_UNAVAILABLE");
+  }
+  const prices = await getProductPrices();
+  if (!prices.some((price) => price.id === priceId)) {
+    throw new AppError(400, "Unknown Fluent price", "INVALID_PRICE");
+  }
+
+  const [user] = await db
+    .select({ stripeCustomerId: users.stripeCustomerId, tier: users.tier })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!user) throw new AppError(404, "Account not found", "NOT_FOUND");
+  // The token can be older than the purchase, so the database decides.
+  if (user.tier === "fluent") {
+    throw new AppError(409, "Already on Fluent plan", "ALREADY_FLUENT");
+  }
+
+  const customerId = await getOrCreateStripeCustomer(userId, email, user.stripeCustomerId);
+
+  const current = await getSubscription(userId);
+  if (current && COLLECTING.includes(current.status)) {
+    return createBillingPortalSession(customerId);
+  }
+
+  // On a return visit, reopen the learner's own session for this exact plan.
+  if (resume) {
+    const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open" });
+    const previous = open.data.find(
+      (session) => session.metadata?.userId === userId && session.metadata.priceId === priceId
+    );
+    if (previous?.url) return previous.url;
+  }
 
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: "subscription",
     line_items: [{ price: priceId, quantity: 1 }],
-    ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
-    success_url: `${env.WEB_URL}/billing?success=true`,
-    cancel_url: `${env.WEB_URL}/billing?canceled=true`,
-    metadata: { userId },
+    allow_promotion_codes: true,
+    success_url: `${env.WEB_URL}/billing?success=true&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${env.WEB_URL}/billing?canceled=true&price=${encodeURIComponent(priceId)}`,
+    client_reference_id: userId,
+    metadata: { userId, priceId },
+    subscription_data: { metadata: { userId } },
   });
 
-  return session.url!;
+  if (!session.url) throw new AppError(502, "Checkout is unavailable", "CHECKOUT_UNAVAILABLE");
+  return session.url;
+}
+
+// --- Access ---
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Who paid. Stripe's hosted pricing table only carries `client_reference_id`. */
+function sessionOwner(session: Stripe.Checkout.Session): string | null {
+  const id = session.metadata?.userId ?? session.client_reference_id;
+  return id && UUID.test(id) ? id : null;
+}
+
+/** Grants Fluent for a paid Checkout session. Safe to repeat: webhook and return page both call it. */
+export async function fulfillCheckout(session: Stripe.Checkout.Session): Promise<void> {
+  if (session.mode !== "subscription" || !session.subscription || session.payment_status === "unpaid") return;
+  const subscriptionId =
+    typeof session.subscription === "string" ? session.subscription : session.subscription.id;
+  const userId = sessionOwner(session);
+  if (!userId) {
+    console.error(`Paid checkout ${session.id} names no Versado account`);
+    return;
+  }
+  await syncSubscription(subscriptionId, userId);
+}
+
+/** The learner is back from Stripe: grant access now instead of waiting for the webhook. */
+export async function confirmCheckout(userId: string, sessionId: string): Promise<void> {
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  if (sessionOwner(session) !== userId) {
+    throw new AppError(404, "Checkout not found", "NOT_FOUND");
+  }
+  await fulfillCheckout(session);
+}
+
+/**
+ * Copies a subscription's current state from Stripe into the database.
+ *
+ * Webhook payloads use the API version of the endpoint in the Stripe dashboard, not the one this
+ * SDK is typed for (newer versions moved the billing period), and can arrive out of order. Reading
+ * the subscription back through the SDK avoids both.
+ */
+export async function syncSubscription(subscriptionId: string, buyerId?: string): Promise<void> {
+  const sub = await stripe.subscriptions.retrieve(subscriptionId, { expand: ["latest_invoice"] });
+  const item = sub.items.data[0];
+  if (!item) return;
+
+  const metadataOwner = sub.metadata?.userId;
+  const owner = buyerId ?? (metadataOwner && UUID.test(metadataOwner) ? metadataOwner : undefined);
+  const hasAccess = sub.status === "active" || sub.status === "trialing";
+
+  await db.transaction(async (tx) => {
+    const byStripeId = eq(subscriptions.stripeSubscriptionId, sub.id);
+    const [known] = await tx.select().from(subscriptions).where(byStripeId).limit(1);
+    const userId = known?.userId ?? owner;
+    if (!userId) return;
+
+    // The lock keeps the webhook and the return page from both inserting the first record.
+    const [user] = await tx
+      .select({ stripeCustomerId: users.stripeCustomerId })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    if (!user) return; // The account was deleted.
+
+    const [record] = await tx
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .limit(1);
+
+    if (record?.stripeSubscriptionId !== sub.id) {
+      // A new subscription replaces the stored one only when it is Fluent and paid for.
+      const invoice = sub.latest_invoice as Stripe.Invoice | null;
+      if (!hasAccess || invoice?.status !== "paid") return;
+      if (!fluentProductIds().includes(String(item.price.product))) {
+        console.error(`Subscription ${sub.id} is for product ${item.price.product}, not in STRIPE_PRODUCT_ID_FLUENT`);
+        return;
+      }
+    }
+
+    const data = {
+      userId,
+      stripeSubscriptionId: sub.id,
+      stripePriceId: item.price.id,
+      status: sub.status,
+      currentPeriodStart: new Date(sub.current_period_start * 1000),
+      currentPeriodEnd: new Date(sub.current_period_end * 1000),
+      cancelAtPeriodEnd: sub.cancel_at_period_end,
+      updatedAt: new Date(),
+    };
+    if (record) await tx.update(subscriptions).set(data).where(eq(subscriptions.id, record.id));
+    else await tx.insert(subscriptions).values(data);
+
+    await tx
+      .update(users)
+      .set({
+        tier: hasAccess ? "fluent" : "free",
+        // Needed to open the billing portal and to stop billing when the account is deleted.
+        stripeCustomerId:
+          user.stripeCustomerId ?? (typeof sub.customer === "string" ? sub.customer : sub.customer.id),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  });
 }
 
 export async function createBillingPortalSession(

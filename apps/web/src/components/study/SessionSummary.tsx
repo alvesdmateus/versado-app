@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewRating } from "@versado/algorithms";
 import type { DeckSchedule } from "@/lib/study-api";
@@ -20,9 +20,11 @@ interface SessionSummaryProps {
   answers: SessionAnswer[];
   onStudy: (mode: StudyMode) => void;
   onNavigate: (path: string) => void;
+  /** Shown last, below everything the learner may want to do next. */
+  offer?: ReactNode;
 }
 
-export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate }: SessionSummaryProps) {
+export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate, offer }: SessionSummaryProps) {
   const { t } = useTranslation("study");
   const [deck, setDeck] = useState<DeckSchedule | null>(null);
   /** Another deck with cards due, offered once this one has none left. */
@@ -123,6 +125,7 @@ export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate }: S
             <TextLink onClick={() => onNavigate("/flashcards")}>{t("complete.backHome")}</TextLink>
           </div>
         </div>
+        {offer}
       </div>
     </main>
   );

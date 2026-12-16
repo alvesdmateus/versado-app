@@ -1,153 +1,75 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X, Sparkles, Infinity, Zap, WifiOff } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@versado/ui";
-import { billingApi, type Price } from "@/lib/billing-api";
-import { getCurrencyFromLocale, formatPrice } from "@/lib/currency";
+import { FluentDialog } from "@/components/billing/FluentDialog";
+import { OriArt, type OriPose } from "@/components/billing/FluentStage";
+import { LeaveDialog } from "@/components/billing/LeaveDialog";
+import { PlanPicker } from "@/components/billing/PlanPicker";
+import { useAuth } from "@/hooks/useAuth";
 import type { LimitKind } from "@/lib/error-messages";
+import { wasAskedToStay } from "@/lib/fluent-leave";
 import { isTwaSession } from "@/lib/twa";
 import { LimitNoticeModal } from "./LimitNotice";
 
 interface GoFluentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  trigger?: "limit" | "session" | "feature";
-  /** The limit that opened the modal, named in the Android app instead of the upgrade offer. */
+  /** The limit that opened the dialog: named in the text, and picks Ori's scene. */
   limit?: LimitKind;
 }
 
-const BENEFITS = [
-  { icon: Infinity, key: "unlimitedReviews" },
-  { icon: Zap, key: "unlimitedAI" },
-  { icon: WifiOff, key: "offlineMode" },
-] as const;
+const OFFERS: Record<LimitKind, { pose: OriPose; reason: string }> = {
+  ai: { pose: "spark", reason: "aiLimitReached" },
+  review: { pose: "endless", reason: "reviewLimitReached" },
+  deck: { pose: "endless", reason: "deckLimitReached" },
+  card: { pose: "endless", reason: "cardLimitReached" },
+  exam: { pose: "crown", reason: "tierLimit" },
+  generic: { pose: "crown", reason: "tierLimit" },
+};
 
-export function GoFluentModal({ limit = "generic", ...props }: GoFluentModalProps) {
-  if (!isTwaSession()) return <UpgradeModal {...props} />;
-  // The "session" trigger is a pure upsell; the others must still explain why the action stopped.
-  if (!props.trigger || props.trigger === "session") return null;
-  return <LimitNoticeModal limit={limit} isOpen={props.isOpen} onClose={props.onClose} />;
+/** Opens when the free plan stops something the learner asked for, never on its own. */
+export function GoFluentModal({ limit = "generic", isOpen, onClose }: GoFluentModalProps) {
+  if (isTwaSession()) return <LimitNoticeModal limit={limit} isOpen={isOpen} onClose={onClose} />;
+  return isOpen ? <UpgradeDialog {...OFFERS[limit]} onClose={onClose} /> : null;
 }
 
-function UpgradeModal({ isOpen, onClose, trigger = "session" }: Omit<GoFluentModalProps, "limit">) {
-  const navigate = useNavigate();
-  const { t } = useTranslation("billing");
-  const [prices, setPrices] = useState<Price[]>([]);
+function UpgradeDialog({ pose, reason, onClose }: { pose: OriPose; reason: string; onClose: () => void }) {
+  const { t } = useTranslation(["billing", "common", "errors"]);
+  const { user } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const titleId = useId();
+  const reasonId = useId();
 
-  const userCurrency = useMemo(() => getCurrencyFromLocale(), []);
-
-  const monthlyPrice = useMemo(() => {
-    const byUserCurrency = prices.filter((p) => p.currency === userCurrency);
-    const pool = byUserCurrency.length > 0 ? byUserCurrency : prices.filter((p) => p.currency === "usd");
-    return pool.find((p) => p.recurring?.interval === "month") ?? pool[0] ?? null;
-  }, [prices, userCurrency]);
-
-  useEffect(() => {
-    if (isOpen && prices.length === 0) {
-      billingApi.getPrices().then(({ prices }) => setPrices(prices)).catch(() => {});
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const originalDisplay = monthlyPrice ? formatPrice(monthlyPrice.unitAmount, monthlyPrice.currency) : null;
-  const saleDisplay = monthlyPrice ? formatPrice(Math.round(monthlyPrice.unitAmount * 0.7), monthlyPrice.currency) : null;
-
-  const subtitleKey = `goFluent.subtitle.${trigger}`;
-
-  function handleGoFluent() {
-    onClose();
-    navigate("/billing?coupon=FIRST30");
+  function close() {
+    if (user?.tier === "fluent" || wasAskedToStay()) onClose();
+    else setLeaving(true);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5">
-      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-neutral-0 shadow-xl">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30"
-        >
-          <X className="h-4 w-4" />
-        </button>
-
-        {/* Gradient hero */}
-        <div className="bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700 px-6 pb-6 pt-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
-            <Sparkles className="h-7 w-7 text-white" />
+    <>
+      <FluentDialog titleId={titleId} describedBy={reasonId} onClose={close}>
+        <div className="fluent-stage relative flex items-center gap-1 pl-5">
+          <div className="min-w-0 flex-1 py-5">
+            <h2 id={titleId} className="text-[22px] font-extrabold leading-tight tracking-tight">{t("fluentPlanName")}</h2>
+            <p id={reasonId} className="mt-1.5 text-sm text-blue-100">{t(`errors:codes.${reason}.description`)}</p>
           </div>
-          <h2 className="text-xl font-bold text-white">
-            {t("goFluent.headline")}
-          </h2>
-          <p className="mt-1 text-sm text-primary-100">
-            {t(subtitleKey)}
-          </p>
-        </div>
-
-        {/* Content */}
-        <div className="px-6 pb-6 pt-5">
-          {/* Sale pricing */}
-          {monthlyPrice && (
-            <div className="mb-5 rounded-xl bg-gradient-to-r from-primary-50 to-primary-100/50 p-4 text-center">
-              <span className="inline-block rounded-full bg-error-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                {t("goFluent.saleTag")}
-              </span>
-              <div className="mt-2 flex items-center justify-center gap-3">
-                <span className="text-lg text-neutral-400 line-through">
-                  {originalDisplay}
-                </span>
-                <span className="text-3xl font-bold text-neutral-900">
-                  {saleDisplay}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-neutral-500">
-                {t("goFluent.firstMonth")}
-              </p>
-            </div>
-          )}
-
-          {/* Benefits */}
-          <div className="mb-5 space-y-3">
-            {BENEFITS.map((b) => (
-              <div key={b.key} className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50">
-                  <b.icon className="h-4 w-4 text-primary-500" />
-                </div>
-                <span className="text-sm font-medium text-neutral-700">
-                  {t(`goFluent.benefits.${b.key}`)}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA */}
-          <Button fullWidth onClick={handleGoFluent}>
-            {saleDisplay
-              ? t("goFluent.cta", { price: saleDisplay })
-              : t("goFluent")}
-          </Button>
-
+          <OriArt pose={pose} className="mr-9 mt-2 w-32 shrink-0 self-end" />
           <button
-            onClick={onClose}
-            className="mt-2 w-full py-2 text-sm font-medium text-primary-500 transition-colors hover:text-primary-600"
+            type="button"
+            onClick={close}
+            aria-label={t("common:actions.close")}
+            className="absolute right-0 top-0 grid size-11 cursor-pointer place-items-center hover:bg-white/10 focus-visible:-outline-offset-2! focus-visible:outline-white!"
           >
-            {t("goFluent.maybeLater")}
+            <X className="size-5" aria-hidden />
           </button>
-
-          {/* Social proof */}
-          <div className="mt-3 flex items-center justify-center gap-2">
-            <div className="flex -space-x-2">
-              <div className="h-5 w-5 rounded-full bg-primary-200 ring-2 ring-neutral-0" />
-              <div className="h-5 w-5 rounded-full bg-primary-300 ring-2 ring-neutral-0" />
-              <div className="h-5 w-5 rounded-full bg-primary-400 ring-2 ring-neutral-0" />
-            </div>
-            <span className="text-xs text-neutral-500">
-              {t("goFluent.socialProof")}
-            </span>
-          </div>
         </div>
-      </div>
-    </div>
+        <div className="px-5 pb-3 pt-4">
+          <PlanPicker paused={leaving} />
+          <Button variant="ghost" fullWidth className="mt-1" onClick={close}>{t("goFluent.maybeLater")}</Button>
+        </div>
+      </FluentDialog>
+      {leaving && <LeaveDialog onStay={() => setLeaving(false)} onLeave={onClose} />}
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FileText, Check, RotateCcw, Loader2, Sparkles } from "lucide-react";
 import { Modal } from "@/components/shared/Modal";
@@ -30,6 +31,7 @@ export function TextExtractModal({
   onGenerated,
 }: TextExtractModalProps) {
   const { t } = useTranslation("decks");
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const { user } = useAuth();
 
@@ -167,7 +169,7 @@ export function TextExtractModal({
               size="sm"
               onClick={() => {
                 handleClose();
-                window.location.href = "/fluent";
+                navigate("/billing");
               }}
             >
               {t("textExtract.goFluent")}

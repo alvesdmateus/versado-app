@@ -8,10 +8,6 @@
     "freeMember": "Miembro gratuito",
     "fluentMember": "Miembro Fluent"
   },
-  "upgrade": {
-    "goFluent": "Hazte Fluent",
-    "description": "Dominio con IA, mazos ilimitados y acceso sin conexión — por menos de lo que cuesta un café a la semana."
-  },
   "sections": {
     "appearance": "Apariencia",
     "studyPreferences": "Preferencias de estudio",

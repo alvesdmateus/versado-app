@@ -8,10 +8,6 @@
     "freeMember": "Free Member",
     "fluentMember": "Fluent Member"
   },
-  "upgrade": {
-    "goFluent": "Go Fluent",
-    "description": "AI-powered mastery, unlimited decks, and offline access — for less than a coffee a week."
-  },
   "sections": {
     "appearance": "Appearance",
     "studyPreferences": "Study Preferences",

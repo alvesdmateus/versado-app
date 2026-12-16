@@ -1,0 +1,26 @@
+/* The Fluent board: Versado's peg lattice at night, so the paper Ori glows on it. Same in both themes. */
+.fluent-stage {
+  color: #fff;
+  background:
+    radial-gradient(circle, #b4ccff38 1px, transparent 1.5px) center / 28px 28px,
+    radial-gradient(ellipse at 80% 0%, #2d57b1, transparent 70%),
+    #142854;
+}
+.fluent-slides {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.fluent-slides::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fluent-slides { scroll-behavior: smooth; }
+  .fluent-ori { animation: fluent-land 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+  .fluent-waiting { animation: fluent-float 1.6s ease-in-out infinite alternate; }
+  .fluent-settle { animation: fluent-settle 240ms ease-out both; }
+}
+@keyframes fluent-land {
+  from { opacity: 0; transform: translateY(-14px) rotate(4deg); }
+  70% { opacity: 1; transform: translateY(2px) rotate(-1.5deg); }
+}
+@keyframes fluent-float { to { transform: translateY(-8px); } }
+@keyframes fluent-settle { from { opacity: 0; transform: translateY(6px); } }

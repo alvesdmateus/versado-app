@@ -1,8 +1,8 @@
 /** Every payment surface, in a browser visit (unchanged) and in the Android app (no trace of payment). */
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ReactElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import i18n from "@/i18n";
 import billing from "@/i18n/locales/en/billing.json";
@@ -79,16 +79,15 @@ function show(ui: ReactElement, { tier = "free", path = "/here" }: { tier?: "fre
     isLoading: false,
     refreshUser: () => Promise.resolve(),
   } as AuthContextValue;
+  const router = createMemoryRouter(
+    [{ path: "/", element: <p>Learn hub</p> }, { path: "*", element: ui }],
+    { initialEntries: [path] }
+  );
   return render(
     <AuthContext.Provider value={auth}>
       <ToastProvider>
         <ErrorNotificationProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route path="/" element={<p>Learn hub</p>} />
-              <Route path="*" element={ui} />
-            </Routes>
-          </MemoryRouter>
+          <RouterProvider router={router} />
         </ErrorNotificationProvider>
       </ToastProvider>
     </AuthContext.Provider>
@@ -130,17 +129,11 @@ describe("in the Android app", () => {
     expectNoPayment();
   });
 
-  test("the after-session upsell never opens", () => {
-    const { container } = show(<GoFluentModal isOpen onClose={noop} trigger="session" />);
-    expect(container.textContent).toBe("");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
   test.each(["ai", "review", "deck", "card", "exam", "generic"] as const)(
     "the %s limit is explained without an offer, and closes",
     (limit) => {
       const onClose = mock(noop);
-      show(<GoFluentModal isOpen onClose={onClose} trigger="limit" limit={limit} />);
+      show(<GoFluentModal isOpen onClose={onClose} limit={limit} />);
       expect(screen.getByRole("dialog").textContent).toContain(errors.limits[limit].description);
       expectNoPayment();
       fireEvent.click(screen.getByText("Close"));
@@ -149,7 +142,7 @@ describe("in the Android app", () => {
   );
 
   test("a closed limit notice renders nothing", () => {
-    show(<GoFluentModal isOpen={false} onClose={noop} trigger="limit" />);
+    show(<GoFluentModal isOpen={false} onClose={noop} />);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -202,29 +195,46 @@ describe("in a browser", () => {
       </>,
       { tier: "fluent" }
     );
-    expect(screen.getAllByText("Go Fluent").length).toBe(2);
+    expect(screen.getByRole("link", { name: /See plans/ }).getAttribute("href")).toBe("/billing");
     expect(await screen.findByText(profile.subscription.manageBilling)).toBeTruthy();
   });
 
   test.each([
     ["/billing", BillingPage],
     ["/fluent", FluentPage],
-  ])("%s shows the pricing table", (path, Page) => {
+  ])("%s shows the plans", async (path, Page) => {
     show(<Page />, { path });
-    expect(document.querySelector("stripe-pricing-table")).not.toBeNull();
+    expect(await screen.findByRole("radio", { name: /Monthly/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: billing.checkout.continue })).toBeTruthy();
     expect(screen.queryByText("Learn hub")).toBeNull();
   });
 
-  test.each(["limit", "session", "feature"] as const)("the %s trigger opens the offer", async (trigger) => {
-    show(<GoFluentModal isOpen onClose={noop} trigger={trigger} limit="deck" />);
-    expect(screen.getByText(billing["goFluent.headline"])).toBeTruthy();
-    expect(screen.getByText(billing[`goFluent.subtitle.${trigger}`])).toBeTruthy();
-    await waitFor(() => expect(requests).toContain("/api/billing/prices"));
+  test.each([
+    ["ai", "aiLimitReached"],
+    ["review", "reviewLimitReached"],
+    ["deck", "deckLimitReached"],
+    ["card", "cardLimitReached"],
+    ["exam", "tierLimit"],
+  ] as const)("the %s limit is named in the offer, which can be paid for right there", async (limit, reason) => {
+    const onClose = mock(noop);
+    show(<GoFluentModal isOpen onClose={onClose} limit={limit} />);
+    expect(screen.getByRole("dialog", { name: billing.fluentPlanName })).toBeTruthy();
+    expect(screen.getByText(errors.codes[reason].description)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: billing.checkout.continue })).toBeTruthy();
+    fireEvent.click(screen.getByText(billing["goFluent.maybeLater"]));
+    fireEvent.click(screen.getByText(billing.leave.confirm));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("a closed offer asks for no prices", () => {
+    show(<GoFluentModal isOpen={false} onClose={noop} limit="deck" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(requests).toEqual([]);
   });
 
   test("the AI limits keep their upgrade offers", async () => {
     show(<AIGenerateModal isOpen onClose={noop} deckId="d1" onGenerated={noop} />);
-    expect(await screen.findByText(billing["goFluent.subtitle.limit"])).toBeTruthy();
+    expect(await screen.findByText(errors.codes.aiLimitReached.description)).toBeTruthy();
     cleanup();
     show(<TextExtractModal isOpen onClose={noop} deckId="d1" onGenerated={noop} />);
     expect(await screen.findByText(decks.textExtract.limitMessage)).toBeTruthy();

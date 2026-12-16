@@ -176,7 +176,7 @@ export function ProfilePage() {
         tier={user?.tier ?? "free"}
       />
 
-      {user?.tier === "free" && <UpgradeBanner />}
+      {user?.tier === "free" && <UpgradeBanner className="mx-5 mt-4" />}
       {user?.tier === "fluent" && <SubscriptionSection />}
 
       {/* Appearance */}

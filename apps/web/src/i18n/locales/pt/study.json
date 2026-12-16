@@ -104,14 +104,6 @@
     "simulate": "Simulado do Exame",
     "noCards": "Sem cards de exame disponíveis"
   },
-  "limitReached": {
-    "imageAlt": "Limite diário atingido",
-    "heading": "Você atingiu seu limite diário",
-    "message": "Mas ei, não desanime! Continue trabalhando nos seus objetivos e",
-    "goFluent": "Go Fluent",
-    "maybeLater": "Talvez Depois",
-    "socialProof": "Junte-se a outros aprendizes fluentes"
-  },
   "saving": {
     "offlineHeading": "Você está sem conexão",
     "offlineMessage": "Este baralho não está salvo neste aparelho. Conecte-se para estudar.",

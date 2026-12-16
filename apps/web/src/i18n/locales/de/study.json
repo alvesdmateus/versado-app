@@ -100,14 +100,6 @@
     "simulate": "Prüfungssimulation",
     "noCards": "Keine Prüfungskarten verfügbar"
   },
-  "limitReached": {
-    "imageAlt": "Tägliches Limit erreicht",
-    "heading": "Du hast dein tägliches Limit erreicht",
-    "message": "Aber verzweifle nicht! Arbeite weiter an deinen Zielen und",
-    "goFluent": "Go Fluent",
-    "maybeLater": "Vielleicht später",
-    "socialProof": "Tritt anderen fließend sprechenden Lernenden bei"
-  },
   "saving": {
     "offlineHeading": "Du bist offline",
     "offlineMessage": "Dieses Kartenset ist nicht auf diesem Gerät gespeichert. Verbinde dich, um es zu lernen.",

@@ -7,8 +7,9 @@ import {
   CreditCard,
   Calendar,
   ExternalLink,
-  Crown,
 } from "lucide-react";
+import { CheckoutPending, FluentCheckout, FluentWelcome } from "@/components/billing/FluentCheckout";
+import { OriArt } from "@/components/billing/FluentStage";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/contexts/ToastContext";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
@@ -17,44 +18,31 @@ import { ConfirmDialog } from "@/components/shared";
 import { isTwaSession } from "@/lib/twa";
 
 export function BillingPage() {
-  return isTwaSession() ? <Navigate to="/" replace /> : <BillingContent />;
+  const { user } = useAuth();
+  const [params] = useSearchParams();
+  const returned = params.get("success") === "true";
+
+  if (isTwaSession()) return <Navigate to="/" replace />;
+  if (user?.tier === "fluent") return returned ? <FluentWelcome /> : <FluentPlan />;
+  return returned ? <CheckoutPending /> : <FluentCheckout />;
 }
 
-function BillingContent() {
-  const { t } = useTranslation("billing");
-  const { user, refreshUser } = useAuth();
+function FluentPlan() {
+  const { t } = useTranslation(["billing", "common"]);
   const { showToast } = useToast();
   const { showErrorNotification } = useErrorNotification();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [subLoading, setSubLoading] = useState(true);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
 
-  // Handle post-checkout redirect
   useEffect(() => {
-    if (searchParams.get("success") === "true") {
-      refreshUser();
-      showToast(t("successWelcome"));
-      setSearchParams({}, { replace: true });
-    } else if (searchParams.get("canceled") === "true") {
-      showToast(t("checkoutCanceled"), "info");
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams, setSearchParams, refreshUser, showToast]);
-
-  // Fetch subscription for fluent users
-  useEffect(() => {
-    if (user?.tier === "fluent") {
-      billingApi
-        .getSubscription()
-        .then(({ subscription }) => setSubscription(subscription))
-        .catch((err) => showErrorNotification(err))
-        .finally(() => setSubLoading(false));
-    } else {
-      setSubLoading(false);
-    }
-  }, [user?.tier]);
+    billingApi
+      .getSubscription()
+      .then(({ subscription }) => setSubscription(subscription))
+      .catch((err) => showErrorNotification(err))
+      .finally(() => setSubLoading(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleCancel() {
     setIsCanceling(true);
@@ -93,45 +81,32 @@ function BillingContent() {
     }
   }
 
-  const isFluent = user?.tier === "fluent";
-
   return (
-    <div className="pb-4">
-      {/* Header */}
+    <div className="mx-auto max-w-xl pb-4">
       <div className="px-5 pt-6 pb-4">
-        <h1 className="text-2xl font-bold text-neutral-900">
-          {isFluent ? t("yourPlan") : t("heroTitle")}
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          {isFluent
-            ? t("manageSubtitle")
-            : t("heroSubtitle")}
-        </p>
+        <h1 className="text-2xl font-bold text-neutral-900">{t("yourPlan")}</h1>
+        <p className="mt-1 text-sm text-neutral-500">{t("manageSubtitle")}</p>
       </div>
 
-      {isFluent && subscription && !subLoading ? (
-        /* Fluent user — subscription management */
+      {subscription ? (
         <div className="px-5 space-y-4">
-          {/* Current plan card */}
-          <div className="rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-5">
-            <div className="flex items-center gap-2">
-              <Crown className="h-5 w-5 text-white" />
-              <h3 className="text-lg font-bold text-white">{t("fluentPlanName")}</h3>
+          <div className="fluent-stage flex items-center overflow-hidden rounded-2xl pl-5">
+            <div className="min-w-0 flex-1 py-5">
+              <h3 className="text-lg font-bold">{t("fluentPlanName")}</h3>
+              <p className="mt-1 text-sm text-blue-100">
+                {t(subscription.cancelAtPeriodEnd ? "accessUntil" : "nextBilling", {
+                  date: new Date(subscription.currentPeriodEnd).toLocaleDateString(),
+                })}
+              </p>
               <span
-                className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  subscription.cancelAtPeriodEnd
-                    ? "bg-amber-100 text-amber-700"
-                    : "bg-white/20 text-white"
+                className={`mt-3 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  subscription.cancelAtPeriodEnd ? "bg-amber-100 text-amber-800" : "bg-white/20"
                 }`}
               >
-                {subscription.cancelAtPeriodEnd ? t("canceling") : t("active")}
+                {t(subscription.cancelAtPeriodEnd ? "canceling" : "active")}
               </span>
             </div>
-            <p className="mt-1 text-sm text-primary-100">
-              {subscription.cancelAtPeriodEnd
-                ? t("accessUntil", { date: new Date(subscription.currentPeriodEnd).toLocaleDateString() })
-                : t("nextBilling", { date: new Date(subscription.currentPeriodEnd).toLocaleDateString() })}
-            </p>
+            <OriArt pose="crown" className="mr-2 mt-2 w-32 shrink-0 self-end" />
           </div>
 
           {/* Management actions */}
@@ -180,18 +155,11 @@ function BillingContent() {
             )}
           </div>
         </div>
-      ) : !isFluent ? (
-        /* Free user — Stripe Pricing Table */
-        <div className="px-5">
-          {/* @ts-expect-error Stripe Pricing Table web component */}
-          <stripe-pricing-table
-            pricing-table-id="prctbl_1T6x2Z4ZISSLoYxJtj9R7Vmo"
-            publishable-key="pk_live_51T1o8y4ZISSLoYxJfKtqR2AYZVuuXHMcfCagGbRT4ylFfYg8g9j85Z9ASdoyxIr7gsVdYk1IlEaO9c1ooC99ztO2005mgVKGdv"
-            client-reference-id={user?.id}
-            customer-email={user?.email}
-          />
-        </div>
-      ) : null}
+      ) : (
+        <p role="status" className="px-5 pt-4 text-sm text-neutral-500">
+          {subLoading ? t("common:loading") : t("checkout.subscriptionUnavailable")}
+        </p>
+      )}
 
       {/* Cancel confirmation */}
       <ConfirmDialog

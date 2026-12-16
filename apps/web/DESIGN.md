@@ -345,6 +345,13 @@ A band on a track with a peg for a thumb, built on a native range input. The 4px
 
 - **Back links and text links** ("All tracks", "See the whole path", "See the chapter's path") keep a 44px target; the due link in a meta line never breaks across lines.
 
+### Fluent (upgrade and payment)
+- **Stage (`.fluent-stage`, `components/billing/`):** a board at night, navy with the 28px peg lattice, identical in both themes. It is the only place Ori, the paper swallow, and colour appear in this flow; plans, buttons and text around it stay graphite.
+- **Ori's scenes (`public/images/fluent/ori-*.webp`, 640px, transparent):** crown (banner, plan card), endless (decks, cards, reviews), spark (AI), offline (offline study, waiting), celebrate (payment confirmed), sad (leaving the checkout). Decorative, so `alt=""`; the text beside it says the same.
+- **Plan picker:** radio rows with the real price, the saving against monthly and the monthly equivalent. Monthly is preselected. Renewal terms sit under the button.
+- **Rules:** the offer opens only when a limit stops the learner, or where they went looking for it. It claims nothing that is not true today (no invented discounts, numbers or testimonials). The carousel moves only by hand. Nothing here shows in the Android app.
+- **Leaving (`LeaveDialog`):** a learner who turns away from the plans, the limit dialog or Stripe's page is asked "Are you sure?" by a sad Ori, above a list of what the free plan lacks. Asked **once per tab**, never again after an answer; leaving is always a full-width button with a neutral label ("Continue without Fluent"), never a guilt line.
+
 ### Navigation
 Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px red peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular).
 
