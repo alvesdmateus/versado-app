@@ -135,11 +135,16 @@ test("touch, reduced motion, sound and language", async ({ browser, baseURL }) =
   await context.close();
 });
 
+const settled = (page: Page) => page.locator(".ori-rider").evaluate(el =>
+  Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))));
+
 test("Ori is still while the learner is choosing", async ({ page }) => {
   await mockLearner(page);
   await page.goto("/onboarding");
   await page.getByText("Try a quick lesson").click();
   await page.getByRole("slider").fill("3");
+  // The jump the learner just made finishes first; what matters is that nothing new starts.
+  await settled(page);
   await page.getByText("Make a prediction").click();
   const moving = () => page.locator(".ori-rider").evaluate(el =>
     el.getAnimations({ subtree: true }).map(a => (a as CSSAnimation).animationName));
