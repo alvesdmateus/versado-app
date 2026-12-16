@@ -31,6 +31,7 @@ const contentPath = "../../../api/src/content";
 const { loadLearningContent } = (await import(contentPath)) as { loadLearningContent: () => Course[] };
 const [math] = loadLearningContent();
 const AREA = math!.modules.find((m) => m.id === "math-area-product-01")!; // gate: height 4
+const POINT = math!.modules.find((m) => m.id === "math-point-01")!; // guided, across preset, on your own
 const DAY = 86_400_000;
 
 type Body = { stage: number; predictionAttempt?: { correct: boolean; number: number }; completed?: boolean };
@@ -108,6 +109,7 @@ const answerArea = async () => {
 const AT_GATE: Partial<ModuleProgress> = { moduleId: AREA.id, stage: 3 };
 
 beforeEach(async () => {
+  localStorage.clear();
   await i18n.changeLanguage("en");
   fault = () => undefined;
   posts = [];
@@ -199,7 +201,7 @@ describe("LessonPage: finishing over a bad connection", () => {
     await screen.findByText("Module complete");
     expect(posts.filter((b) => b.completed)).toHaveLength(2); // the lost one and its quiet retry
     // One completion, one scheduled check, one counted answer.
-    expect(await stored()).toEqual(accepted);
+    expect(await stored()).toEqual({ ...accepted, updatedAt: expect.any(Date) });
     expect(accepted).toMatchObject({ predictionAttempts: 1, predictionCorrect: 1, repetitions: 0 });
     const later = await service.getReviewQueue("u", new Date(Date.now() + 2 * DAY));
     expect(later.reviews.map((r) => r.module.id)).toEqual([AREA.id]);
@@ -267,5 +269,95 @@ describe("LessonPage: reload after each write", () => {
     const before = await stored();
     await act(() => service.updateProgress("u", AREA.id, { stage: 4, completed: true, predictionAttempt: { correct: true, number: 2 } }));
     expect(await stored()).toMatchObject({ completedAt: before.completedAt, nextReviewAt: before.nextReviewAt });
+  });
+});
+
+describe("LessonPage: coming back to unfinished work", () => {
+  const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const items = POINT.spec.practice!.items;
+  const openPoint = async () => {
+    const page = open(POINT);
+    await screen.findByRole("heading", { level: 1 });
+    return page;
+  };
+  const AFTER_GATE = [
+    { moduleId: AREA.id, stage: 4 as const, predictionCorrect: 1, completedAt: new Date() },
+    { moduleId: POINT.id, stage: 4 as const, predictionAttempts: 1, predictionCorrect: 1 },
+  ];
+  const steps = (label: string, key: "ArrowUp" | "ArrowDown", times: number) => {
+    for (let i = 0; i < times; i++) fireEvent.keyDown(rail(label), { key });
+  };
+  const label = (name: string) => POINT.spec.stage2Exploration.controls.find((c) => c.variableName === name)!.label;
+
+  it("restores the practice item the learner left, and forgets it once the module is finished", async () => {
+    setup(AFTER_GATE);
+    let page = await openPoint();
+    expect(heading()).toBe(POINT.spec.stage4Formalization.caption);
+    fireEvent.click(button("Practice"));
+    expect(heading()).toBe(items[0]!.prompt);
+    page.unmount();
+
+    page = await openPoint();
+    expect(heading()).toBe(items[0]!.prompt);
+    while (screen.queryByRole("button", { name: "Continue" }) === null || button("Continue").disabled) await act(async () => {});
+    fireEvent.click(button("Continue"));
+    expect(heading()).toBe(items[1]!.prompt);
+    page.unmount();
+
+    // Assisted item: its preset is in place again, and solving it is remembered before Next is pressed.
+    page = await openPoint();
+    expect(heading()).toBe(items[1]!.prompt);
+    expect(rail(label("x")).getAttribute("aria-valuenow")).toBe("4");
+    steps(label("y"), "ArrowDown", 3);
+    fireEvent.click(button("Check my prediction"));
+    expect(screen.queryByRole("button", { name: /^Check/ })).toBeNull();
+    page.unmount();
+
+    page = await openPoint();
+    expect(heading()).toBe(items[2]!.prompt);
+    steps(label("x"), "ArrowDown", 4);
+    steps(label("y"), "ArrowDown", 1);
+    fault = () => "500";
+    fireEvent.click(button("Check my prediction"));
+    await press("Finish module");
+    await screen.findByRole("button", { name: "Try again" });
+    page.unmount();
+
+    // All solved but never saved: only Finish is left, not the practice again.
+    fault = () => undefined;
+    await openPoint();
+    await press("Finish module");
+    await screen.findByText("Module complete");
+    expect(localStorage.getItem("versado:practice:u")).toBeNull();
+  });
+
+  it("ignores a damaged or foreign practice position", async () => {
+    setup(AFTER_GATE);
+    for (const bad of ["{", "null", '{"math-point-01":"2"}', '{"math-point-01":-1}']) {
+      localStorage.setItem("versado:practice:u", bad);
+      const page = await openPoint();
+      expect(button("Practice")).toBeTruthy();
+      page.unmount();
+    }
+    localStorage.setItem("versado:practice:someone-else", '{"math-point-01":2}');
+    localStorage.removeItem("versado:practice:u");
+    await openPoint();
+    expect(button("Practice")).toBeTruthy();
+  });
+
+  it("goes back to Explore from the gate and keeps the attempts made", async () => {
+    setup([AT_GATE]);
+    open();
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    fireEvent.click(button("Check my prediction"));
+    fireEvent.click(button("Explore again"));
+    expect(heading()).toBe(AREA.spec.stage2Exploration.prompt);
+    // Explored before: the way back to the gate is open at once, and holds the keyboard focus.
+    expect(button("Continue").disabled).toBe(false);
+    await waitFor(() => expect(document.activeElement === button("Continue")).toBe(true));
+    fireEvent.click(button("Continue"));
+    await answerArea();
+    expect(screen.queryByRole("button", { name: "Explore again" })).toBeNull();
+    await waitFor(async () => expect(await stored()).toMatchObject({ stage: 3, predictionAttempts: 2, predictionCorrect: 1 }));
   });
 });

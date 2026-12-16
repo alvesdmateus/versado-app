@@ -11,7 +11,7 @@ import { trackEvent } from "./telemetry";
 
 /** JSON dates arrive as ISO strings. */
 type Wire<T> = {
-  [K in keyof T]: T[K] extends Date | null ? string | null : T[K] extends Date ? string : T[K];
+  [K in keyof T]: Date extends T[K] ? Exclude<T[K], Date> | string : T[K];
 };
 
 export type WireProgress = Wire<ModuleProgress>;
