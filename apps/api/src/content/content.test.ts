@@ -77,7 +77,7 @@ describe("learning content", () => {
 
   it("publishes the Electronics course lesson by lesson, the rest of its 17 breadboard lessons hidden as drafts", () => {
     // One PR per lesson, in course order; a chapter goes live with its first lesson.
-    const published = ["el-loop-01", "el-led-direction-01"];
+    const published = ["el-loop-01", "el-led-direction-01", "el-strips-01"];
     const electronics = content.find((c) => c.track.id === "electronics")!;
     expect(electronics.track).toMatchObject({ title: "Electronics", domain: "engineering", status: "published" });
     expect(electronics.chapters.map((c) => [c.id, c.status])).toEqual([

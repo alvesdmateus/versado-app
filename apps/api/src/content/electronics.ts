@@ -49,11 +49,13 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   toward +, 1 toward −). Pick a board: options 0, 4, 3. Kinds: reversed, sameEnd. The legs carry
  *   + / − tags in Stage 2 and the formula's names in Stage 4; practice turns the LED (build: 1,
  *   choices named by side) and drops the tags unless target.legs = 1.
- * mode 2 strips: preset coin cell, wire bat.- → e7, LED anode c5 / cathode c7, + wire from
- *   bat.+ with a free end. Controls column (x rail, 1..10) and row (y rail, 0..9 = a..j) move
+ * mode 2 strips (8 columns): preset coin cell, wire bat.- → e6, LED anode c5 / cathode c6, + wire
+ *   from bat.+ with a free end. Controls column (x rail, 1..8) and row (y rail, 0..9 = a..j) move
  *   the free end; the strip under it glows. Pick a board: options 0, 6, 7, 8. Kinds: row, gap,
  *   bypass. Practice answers with column/row: pass when the end shares the LED leg's strip
- *   (stripKey); target.side = 1 moves the LED below the gap (rows f–j).
+ *   (stripKey) and starts across the gap from it; target.side = 1 moves the LED below the gap
+ *   (rows f–j). Row letters and column numbers are printed on the board; the clips show in
+ *   Stage 1 and on every gate board after the check.
  * mode 3 switch: preset coin cell, LED, wires. Tray: switch, wire. Controls closed (0 open,
  *   1 closed), side (0 before the LED, 1 after). Pick an outcome: answer key `brightness` after
  *   the switch state (target.closed defaults to 0 = opened); options 0 "Goes out", 1 "Stays
@@ -372,7 +374,7 @@ export const loopsModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-led-direction-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Holes a–e of one column are joined underneath, f–j are another strip; the centre gap splits them.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -394,7 +396,7 @@ export const loopsModules: LearningModuleInput[] = [
             variableName: "column",
             label: "Column",
             min: 1,
-            max: 10,
+            max: 8,
             step: 1,
             initial: 2,
             colorToken: "blue",
@@ -412,7 +414,7 @@ export const loopsModules: LearningModuleInput[] = [
             visualSignaling: "Rows a–j on a y rail; crossing the centre gap switches clips. The LED lights only on its own leg's clip.",
           },
         ],
-        fixed: { mode: 2, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 2, columns: 8, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: [
           "The joined clip glows under its own holes.",
           "Row letters and column numbers sit on the board edge.",
@@ -429,12 +431,12 @@ export const loopsModules: LearningModuleInput[] = [
           byKind: {
             row: "Holes along a lettered row are not joined. Clips run up and down.",
             gap: "The clip stops at the centre gap. The wire sits on the other clip.",
-            bypass: "Both LED legs grip one clip. Current takes the clip and skips the LED.",
+            bypass: "+ and − meet on one clip. Current takes the clip and skips the LED.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "strip = a–e of one column · f–j of the same column is another",
+        formalExpression: "column: a–e | gap | f–j",
         caption: "Each column has two strips of five, split by the centre gap.",
         colorMapping: [
           { symbol: "a–e", matchesVisual: "Upper clip", colorToken: "blue" },

@@ -24,11 +24,10 @@ import type { ModuleSpec } from "@versado/core";
 import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
 import { bandColor, INK, SEAM } from "../../bands";
 import { Tag } from "../board-kit";
-import type { LegTags } from "./layers";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
 import { geometry, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
-import { BenchStyles, Faults, FlowDots, GlowDefs, LiveStrips, Parts, Plate, Supplies, useReducedMotion } from "./layers";
+import { BenchStyles, Clips, Faults, FlowDots, GlowDefs, LiveStrips, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, stalledFlows } from "./marks";
 import { describeBuild } from "./describe";
 import {
@@ -39,6 +38,8 @@ import {
   modeDef,
   ROWS,
   sameStrip,
+  STRIP_COLUMN,
+  stripStart,
   stripTarget,
   type Ctx,
   type ModeDef,
@@ -104,6 +105,12 @@ function legNames(spec: ModuleSpec): LegTags | undefined {
   return anode && cathode ? { anode, cathode } : undefined;
 }
 
+/** The formula's symbols on the board in Stage 4 of the strips lesson: the two strips of one column, then the gap. */
+function clipNames(spec: ModuleSpec) {
+  const holes = [`a${STRIP_COLUMN}`, `j${STRIP_COLUMN}`, null];
+  return spec.stage4Formalization.colorMapping.slice(0, 3).map((m, i) => ({ hole: holes[i]!, text: m.symbol, color: bandColor(m.colorToken) }));
+}
+
 function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
   const mode = modeOf(spec);
   const def = modeDef(mode);
@@ -121,6 +128,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
         step: 1,
         colorToken: "amber",
         choices: codes,
+        ...(def.grid ? { columns: codes.length } : {}),
         choiceLabels: Object.fromEntries(codes.map((code, i) => [code, `lesson.choice.breadboard.${LETTERS[i]}`])),
       },
     ];
@@ -206,7 +214,19 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   const kind = gateKind(mode, target);
   if (stage === 4) {
     const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered frame={def.frame} legTags={mode === 1 ? legNames(spec) : undefined} label={label} />;
+    return (
+      <Workbench
+        layout={s.layout}
+        build={circuitOf(s)}
+        powered
+        frame={def.frame}
+        legTags={mode === 1 ? legNames(spec) : undefined}
+        grid={def.grid}
+        highlight={def.grid ? [`a${STRIP_COLUMN}`, `j${STRIP_COLUMN}`] : undefined}
+        clipTags={def.grid ? clipNames(spec) : undefined}
+        label={label}
+      />
+    );
   }
   const guiding = guide !== null && guide !== undefined;
   if (kind === "board") {
@@ -218,6 +238,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
         picked={values.answer === undefined ? undefined : codes.indexOf(values.answer)}
         powered={verdict !== null || (guiding && guide! >= 0.5)}
         frame={def.frame}
+        clips={def.grid}
         onPick={canPick ? (i) => input!.onChange("answer", codes[i]!) : undefined}
         label={label}
       />
@@ -278,7 +299,7 @@ function Bench({
       };
       const z = toScreen({ x: 1, y: 0 }).x - toScreen({ x: 0, y: 0 }).x;
       const bind: Partial<Record<string, RailBinding>> = {
-        column: { axis: "x", at: (v) => col1.x + (v - 1) * P * z, cross: BENCH_H - RAIL_CROSS, reach: end.y },
+        column: { axis: "x", at: (v) => col1.x + (v - 1) * P * z, cross: (def.frame?.height ?? BENCH_H) - RAIL_CROSS, reach: end.y },
         row: { axis: "y", at: rowY, cross: BENCH_W - RAIL_CROSS, reach: end.x },
       };
       const grip = can("column") || can("row");
@@ -338,6 +359,7 @@ function Bench({
       powered={powered}
       loose={s.loose.map((wireId) => ({ wireId, t: 0 }))}
       highlight={s.glow}
+      grid={def.grid}
       inset={strips ? { right: RAIL_GUTTER, bottom: RAIL_GUTTER } : undefined}
       overlay={input ? overlay : undefined}
       frame={def.frame}
@@ -371,7 +393,7 @@ function Tap({ x, y, onTap }: { x: number; y: number; onTap: () => void }) {
 function Film({ moment, frame, label, silent = false }: { moment: Moment; frame?: Frame; label: string; silent?: boolean }) {
   const { scene, loose } = moment;
   return (
-    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} frame={frame} label={label} />
+    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} frame={frame} label={label} />
   );
 }
 
@@ -401,7 +423,7 @@ function cropOf(boards: readonly Scene[]): Rect {
 }
 
 /** One gate board drawn into a cell, cropped to `crop` (world units). */
-function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: Rect; powered: boolean; reduced: boolean }) {
+function Figure({ scene, crop, powered, clips, reduced }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; reduced: boolean }) {
   const geo = useMemo(() => geometry(scene.layout, scene.build), [scene]);
   const sim: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
   const box = { ...crop, w: Math.min(crop.w, geo.width - crop.x), h: Math.min(crop.h, geo.height - crop.y) };
@@ -413,7 +435,9 @@ function Figure({ scene, crop, powered, reduced }: { scene: Scene; crop: Rect; p
       </clipPath>
       <g clipPath={`url(#${clip})`}>
         <Plate geo={geo} />
+        {sim && clips && <Clips geo={geo} />}
         {sim && <LiveStrips geo={geo} holes={liveHoles(sim, scene.build)} />}
+        {sim && clips && <StripGlow geo={geo} holes={scene.glow} />}
         <Supplies build={scene.build} labels />
         <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} />
         {sim && <FlowDots flows={flows(sim, scene.build, geo)} reduced={reduced} />}
@@ -444,6 +468,7 @@ export function Gate({
   picked,
   powered,
   frame,
+  clips = false,
   onPick,
   label,
 }: {
@@ -451,6 +476,8 @@ export function Gate({
   picked: number | undefined;
   powered: boolean;
   frame?: Frame;
+  /** Once powered, the plastic turns see-through: every clip shows, the one under the moved wire glows. */
+  clips?: boolean;
   onPick?: (i: number) => void;
   label: string;
 }) {
@@ -503,7 +530,7 @@ export function Gate({
               strokeWidth={chosen ? 2 : 1}
             />
             <svg x={x + 6} y={y + 4} width={cw - 12} height={ch - 8}>
-              <Figure scene={s} crop={crop} powered={powered} reduced={reduced} />
+              <Figure scene={s} crop={crop} powered={powered} clips={clips} reduced={reduced} />
             </svg>
             {/* The letter sits above the battery, the one corner that is empty in every crop. */}
             <Tag x={x + 12} y={y + 12} anchor="start" color={chosen ? INK : "var(--color-gb-mute)"}>
@@ -527,7 +554,7 @@ export const breadboard: InteractiveDefinition = {
     if (kind === "build") return buildStart(spec);
     if (kind === "strip") {
       const v = stageInitials(spec);
-      return { column: v.column ?? 1, row: v.row ?? 0 };
+      return { column: v.column ?? 1, row: stripStart(target) };
     }
     return {};
   },
