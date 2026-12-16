@@ -414,7 +414,8 @@ const matrixSystem: Spoken = {
   },
   gap: (c) => {
     const m = systemOf(c.target, c.spec);
-    return gapPoint(c, transform(m, marked(c)), { x: m.bx, y: m.by });
+    const land = transform(m, marked(c));
+    return c.say("pinGap", { at: at(c, land.x, land.y), dx: c.signed(land.x - m.bx), dy: c.signed(land.y - m.by) });
   },
 };
 

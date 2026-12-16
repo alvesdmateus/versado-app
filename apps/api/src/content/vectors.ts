@@ -52,7 +52,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * review/task firstAngle can replace fixed firstAngle. Reveal coincident source
  * dots to show lost information. Assisted collapse locks angle and asks a result
  * choice: answer 0 = overlapping landings, 1 = separate landings (separate).
- * Named kinds: unsigned (diagonal); thin, perpendicular, separate (collapse).
+ * Named kinds: unsigned (diagonal); thin (open by 30 degrees or less), perpendicular, separate (collapse).
  *
  * matrix-inverse: a fixed diagonal forward warp, its trails and an undo frame.
  * Modes: rewind exploration; singular demonstration; undo prediction/review.
@@ -60,7 +60,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * using positive diagonal powers between them. singular -> toggle (0/1) sets
  * forward d=0 and shows merged dots; block inverse playback in this state.
  * Prediction removes both exploration controls and singular mode; bind undo
- * a -> x rail, d -> y rail (-4..4, step 1/12, initial 1). Fixed a/d describe
+ * a -> x rail, d -> y rail (-4..4, initial 1; steps of a third or a quarter
+ * where the answer is one, else halves: each mark is wide enough for a finger). Fixed a/d describe
  * the forward map; target a/d describe the learner's undo, not a new forward map.
  * forwardA/forwardD in review/practice override the forward map, never undo input.
  * evaluate reads target a/d with tolerance in undo units; the reveal shows their
@@ -565,7 +566,7 @@ export const vectorsModules: LearningModuleInput[] = [
           onSuccess: "Two new across arrows, one new up arrow: the dot lands at (1, 4).",
           byKind: {
             unmoved: "The dot moves with the arrows. Rebuild its recipe on the new ones.",
-            transpose: "You mixed the arrows' steps. Use each arrow whole: across arrow twice.",
+            transpose: "You mixed the arrows' parts. Follow each arrow whole, across and up together.",
           },
         },
       },
@@ -640,7 +641,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { turn: 1, x: -1, y: 2 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The dotted arc ends at the landing; the rose gap shows your miss.",
+          onCommonMisconception: "The dotted arc ends at the landing; the red gap shows your miss.",
           onSuccess: "The dot followed both arrows around the centre, landing at (−1, 2).",
           byKind: {
             clockwise: "Your dot followed the opposite arc. Follow the shown turn direction.",
@@ -731,7 +732,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { order: 0, x: -1, y: 4 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The two-step trail ends away from your marker; the rose gap joins them.",
+          onCommonMisconception: "The two-step trail ends away from your marker; the red gap joins them.",
           onSuccess: "The widened flag turns; its marked dot lands at (−1, 4).",
           byKind: {
             reversed: "Your marker matches the other order. Follow the badges from the first step.",
@@ -924,7 +925,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { angle: 45 },
         tolerance: 1,
         adaptiveFeedback: {
-          onCommonMisconception: "The highlighted sliver still separates the arrows; the floor has not flattened completely.",
+          onCommonMisconception: "The red tile still has area. Turn the moving arrow onto the first arrow's line.",
           onSuccess: "Both arrows share a line. Separate source dots now overlap on it.",
           byKind: {
             thin: "A narrow tile still has area. Close the remaining gap between the arrows' tracks.",
@@ -1059,10 +1060,10 @@ export const vectorsModules: LearningModuleInput[] = [
           {
             prompt: "Across undo is set. Fit the up edge to its frame.",
             fade: "assisted",
-            target: { forwardA: 2, forwardD: 4, a: 0.5, d: 0.25 },
+            target: { forwardA: 2, forwardD: 3, a: 0.5, d: 1 / 3 },
             presetControls: ["a"],
           },
-          { prompt: "Set both undo stretches before revealing the restored tile.", fade: "autonomous", target: { forwardA: 0.5, forwardD: 3, a: 2, d: 1 / 3 } },
+          { prompt: "Set both undo stretches before revealing the restored tile.", fade: "autonomous", target: { forwardA: 0.25, forwardD: 2, a: 4, d: 0.5 } },
         ],
       },
     },
@@ -1130,7 +1131,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { x: 1, y: 1 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The dashed rose gap joins your shadow's landing to the waiting target pin.",
+          onCommonMisconception: "The dashed red gap joins your shadow's landing to the waiting target pin.",
           onSuccess: "Input (1, 1) sends its shadow to the pin at (3, 1).",
           byKind: {
             destination: "You put the input at the pin. Its shadow moves again and overshoots.",
@@ -1220,7 +1221,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { probeAngle: 45 },
         tolerance: 1,
         adaptiveFeedback: {
-          onCommonMisconception: "The rose gap shows the output leaving your probe's original line.",
+          onCommonMisconception: "The red gap shows the output leaving your probe's original line.",
           onSuccess: "The output stays on the probe's original line; only its length changes.",
           byKind: {
             sideways: "A matching length is not enough. The output must stay on the original line.",

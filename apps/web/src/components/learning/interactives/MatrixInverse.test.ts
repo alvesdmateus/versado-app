@@ -52,10 +52,20 @@ describe("matrixInverse", () => {
     for (const control of controls) {
       expect(control.min).toBe(-4);
       expect(control.max).toBe(4);
-      expect(control.step).toBe(1 / 12);
+      expect(control.step).toBe(0.5);
       expect(control.colorToken).toBe("emerald");
       expect(control.choices).toBeUndefined();
     }
+  });
+
+  it("counts an undo in the pieces its stretch splits into, and names misses that fall between two marks", () => {
+    const steps = (task: Values) => matrixInverse.predictionControls(spec, task).map((c) => c.step);
+    expect(steps({ forwardA: 3, forwardD: 0.25 })).toEqual([1 / 3, 0.5]);
+    expect(steps({ forwardA: 4, forwardD: 2 })).toEqual([0.25, 0.5]);
+    const task = { forwardA: 3, forwardD: 0.25 };
+    for (const d of [0, 0.5]) expect(matrixInverse.evaluate({ a: 3, d }, task, 0.02, spec).kind).toBe("same");
+    for (const a of [0, 2 / 3]) expect(matrixInverse.evaluate({ a, d: 4 }, task, 0.02, spec).correct).toBe(false);
+    for (const d of [3.5, 1]) expect(matrixInverse.evaluate({ a: 1 / 3, d }, task, 0.02, spec).correct).toBe(false);
   });
 
   it("starts exploration from content and prediction from neutral undo factors", () => {
@@ -122,26 +132,44 @@ describe("matrixInverse", () => {
     const edited = render({ values: { a: -2, d: 4, singular: 1, rewind: -1 } });
     expect(movingFrame(before)).toBeDefined();
     expect(movingFrame(before)).toBe(movingFrame(edited));
-    expect(edited).not.toContain("data-products");
+    expect(edited).not.toContain(" = ");
     expect(edited).not.toContain("data-merged-dot");
     expect(edited).not.toContain("data-discrepancy");
     const checked = render({ values: { a: 0.5, d: 2 }, verdict: { correct: true, delta: 0 } });
     expect(movingFrame(checked)).not.toBe(movingFrame(before));
-    expect(checked).toContain("data-products");
+    expect(checked).toContain(">2 × 0.5 = 1<");
+    expect(checked).toContain(">0.5 × 2 = 1<");
     const wrong = render({ verdict: { correct: false, delta: 1 } });
     expect(wrong).toContain("data-discrepancy");
     expect(wrong).toContain('stroke-dasharray="6 4"');
     expect(wrong).toContain("gb-march");
-    expect(wrong).toContain("Δa");
+    expect(wrong).toContain("Δ ");
+  });
+
+  it("measures each red line it draws, and names no gap on a side that fits", () => {
+    // Doing nothing leaves the tile 2 across (one too many) and 0.5 up (a half too few).
+    const untouched = render({ values: { a: 1, d: 1 }, verdict: { correct: false, delta: 1 } });
+    expect(untouched).toContain(">Δ +1<");
+    expect(untouched).toContain(">Δ −0.5<");
+    const across = render({ values: { a: 0.5, d: 1 }, verdict: { correct: false, delta: 1 } });
+    expect(across.match(/Δ/g)).toHaveLength(1);
+  });
+
+  it("keeps the up product on its arrow's side, however long it is", () => {
+    for (const d of [0.5, 1, 1.5, 2, 3, 4]) {
+      const html = render({ values: { a: 2, d }, verdict: { correct: false, delta: 1 } });
+      // Left of the arrow, so the text ends there: on the far side of the tile it read as the red line's number.
+      expect(html).toMatch(new RegExp(`text-anchor="end"[^>]*>0\\.5 × ${String(d).replace(".", "\\.")} = `));
+    }
   });
 
   it("animates guided practice without a verdict and hides intermediate value labels", () => {
     const guided = render({ values: { a: 0.75, d: 1.5 }, guide: 0.5 });
     expect(movingFrame(guided)).not.toBe(movingFrame(render()));
-    expect(guided).not.toContain("data-products");
+    expect(guided).not.toContain(" = ");
     // Coordinate ticks may remain; live value tags wait until the demonstration settles.
     expect(guided.match(/<text[^>]*>.*?<\/text>/g)?.every((text) => text.includes('font-size="11"'))).toBe(true);
-    expect(render({ values: { a: 0.5, d: 2 }, guide: 1 })).toContain("data-products");
+    expect(render({ values: { a: 0.5, d: 2 }, guide: 1 })).toContain(">2 × 0.5 = 1<");
   });
 
   it("has silent anchoring, informative merged-dot ghosts and a fixed viewport", () => {
