@@ -129,6 +129,13 @@
     "resumed": "Assinatura retomada!",
     "canceled": "Assinatura será cancelada no final do período de cobrança"
   },
+  "telemetry": {
+    "title": "Quer nos ajudar a corrigir falhas?",
+    "body": "Compartilhe relatórios de falhas e as etapas das lições que você alcança. Os relatórios nunca incluem seu nome ou email. As etapas ficam salvas na sua conta.",
+    "accept": "Compartilhar",
+    "decline": "Não compartilhar",
+    "setting": "Compartilhar falhas e uso"
+  },
   "footer": {
     "terms": "Termos",
     "privacy": "Privacidade",

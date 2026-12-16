@@ -18,6 +18,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   API_URL: z.string().url().optional().default("http://localhost:3000"),
+  /** Sentry project address for crash reports. Empty means no reporting. */
+  SENTRY_DSN: z.union([z.string().url(), z.literal("")]).default(""),
   VAPID_PUBLIC_KEY: z.string().optional().default(""),
   VAPID_PRIVATE_KEY: z.string().optional().default(""),
   VAPID_SUBJECT: z.string().optional().default(""),

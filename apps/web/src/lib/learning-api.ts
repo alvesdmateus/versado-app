@@ -7,6 +7,7 @@ import type {
   TrackSummary,
 } from "@versado/core";
 import { apiClient } from "./api-client";
+import { trackEvent } from "./telemetry";
 
 /** JSON dates arrive as ISO strings. */
 type Wire<T> = {
@@ -47,7 +48,11 @@ export const learningApi = {
   getModule(moduleId: string) {
     return apiClient<{ module: WireModule }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}`
-    ).then((r) => r.module);
+    ).then(({ module }) => {
+      // Progress is first saved on leaving stage 1, so none yet means a fresh start.
+      if (!module.progress) trackEvent({ name: "lesson_started", moduleId });
+      return module;
+    });
   },
 
   updateProgress(
@@ -57,7 +62,12 @@ export const learningApi = {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/progress`,
       { method: "POST", body: JSON.stringify(input) }
-    ).then((r) => r.progress);
+    ).then((r) => {
+      const attempt = input.predictionAttempt;
+      if (attempt) trackEvent({ name: "prediction_committed", moduleId, correct: attempt.correct });
+      if (input.completed) trackEvent({ name: "lesson_completed", moduleId });
+      return r.progress;
+    });
   },
 
   getReviewQueue() {
@@ -75,6 +85,9 @@ export const learningApi = {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/review`,
       { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS) }
-    ).then((r) => r.progress);
+    ).then((r) => {
+      trackEvent({ name: "review_done", moduleId, correct: input.correct });
+      return r.progress;
+    });
   },
 };

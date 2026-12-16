@@ -4,6 +4,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { logger } from "hono/logger";
 import { env } from "./env";
 import { errorHandler } from "./middleware/error-handler";
+import { withErrorReporting } from "./lib/error-reporting";
 import { rateLimitMiddleware } from "./middleware/rate-limit";
 import { authMiddleware } from "./middleware/auth";
 import { authRoutes } from "./routes/auth.routes";
@@ -24,6 +25,7 @@ import { blocksRoutes } from "./routes/blocks.routes";
 import { moderationRoutes } from "./routes/moderation.routes";
 import { examRoutes } from "./routes/exam.routes";
 import { learningRoutes } from "./routes/learning.routes";
+import { eventRoutes } from "./routes/events.routes";
 
 export function createApp() {
   const app = new Hono();
@@ -41,7 +43,7 @@ export function createApp() {
     })
   );
   app.use("*", secureHeaders());
-  app.onError(errorHandler);
+  app.onError(withErrorReporting(errorHandler));
 
   // Health check
   app.get("/health", (c) => c.json({ status: "ok" }));
@@ -78,6 +80,7 @@ export function createApp() {
   api.route("/moderation", moderationRoutes);
   api.route("/exam", examRoutes);
   api.route("/learn", learningRoutes);
+  api.route("/events", eventRoutes);
 
   app.route("/api", api);
 

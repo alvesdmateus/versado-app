@@ -1,6 +1,10 @@
 import { createApp } from "./app";
 import { env } from "./env";
+import { reportFatalErrors, startErrorReporting } from "./lib/error-reporting";
 import { startReminderJob } from "./jobs/reminder.job";
+
+startErrorReporting();
+reportFatalErrors();
 
 const app = createApp();
 
