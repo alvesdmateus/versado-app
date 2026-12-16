@@ -23,6 +23,16 @@ export interface DueReview {
   progress: WireProgress;
 }
 
+export interface ReviewQueue {
+  /** Checks due now, in session order. */
+  reviews: DueReview[];
+  /** When the next check that is not due yet comes back. */
+  nextReviewAt: string | null;
+}
+
+/** A saved check must be acknowledged within this time; after it the learner can retry. */
+const REVIEW_TIMEOUT_MS = 8000;
+
 export const learningApi = {
   listTracks() {
     return apiClient<{ tracks: TrackSummary[] }>("/api/learn/tracks").then((r) => r.tracks);
@@ -50,14 +60,21 @@ export const learningApi = {
     ).then((r) => r.progress);
   },
 
+  getReviewQueue() {
+    return apiClient<ReviewQueue>("/api/learn/reviews/due").then((r) => ({
+      reviews: r.reviews,
+      nextReviewAt: r.nextReviewAt ?? null,
+    }));
+  },
+
   listDueReviews() {
-    return apiClient<{ reviews: DueReview[] }>("/api/learn/reviews/due").then((r) => r.reviews);
+    return learningApi.getReviewQueue().then((r) => r.reviews);
   },
 
   submitReview(moduleId: string, input: { correct: boolean; attempts: number }) {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/review`,
-      { method: "POST", body: JSON.stringify(input) }
+      { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS) }
     ).then((r) => r.progress);
   },
 };

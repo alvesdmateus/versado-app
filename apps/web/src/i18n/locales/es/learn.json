@@ -160,13 +160,14 @@
     "toLearn": "Volver a Aprender",
     "empty": {
       "title": "Nada pendiente",
-      "body": "Los módulos terminados vuelven aquí como predicciones breves, al día siguiente y una semana después."
+      "body": "Termina un módulo y volverá aquí al día siguiente como una predicción breve."
     },
     "finished": {
-      "title": "Repasos terminados",
-      "body": "Los siguientes llegarán más espaciados."
+      "title": "Repasos terminados"
     },
-    "saveError": "No pudimos guardar esta revisión. Tu respuesta se conserva; inténtalo de nuevo."
+    "saveError": "No pudimos guardar esta revisión. Tu respuesta se conserva; inténtalo de nuevo.",
+    "nextDue": "Próximo repaso: {{when}}",
+    "showAnswer": "Mostrar la respuesta"
   },
   "select": {
     "title": "¿Qué quieres entender?",

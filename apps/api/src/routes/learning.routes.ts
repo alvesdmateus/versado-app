@@ -65,8 +65,8 @@ learningRoutes.post("/modules/:moduleId/progress", async (c) => {
 });
 
 learningRoutes.get("/reviews/due", async (c) => {
-  const reviews = await getLearningService().listDueReviews(c.get("user").id);
-  return c.json({ reviews });
+  const { reviews, nextReviewAt } = await getLearningService().getReviewQueue(c.get("user").id);
+  return c.json({ reviews, nextReviewAt });
 });
 
 learningRoutes.post("/modules/:moduleId/review", async (c) => {
