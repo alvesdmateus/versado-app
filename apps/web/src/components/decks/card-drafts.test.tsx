@@ -85,9 +85,9 @@ const submit = () => userEvent.click(document.querySelector('form button[type="s
 describe("add cards", () => {
   async function openWith(...sides: string[]) {
     const router = show(<DeckDetailPage />);
-    await waitFor(() => button("detail.addMenu"));
-    await click("detail.addMenu");
-    await click("detail.addCards");
+    await waitFor(() => button("flashcards:deck.add"));
+    await click("flashcards:deck.add");
+    await userEvent.click(screen.getByRole("menuitem", { name: text("flashcards:deck.write"), hidden: true }));
     for (let i = 2; i < sides.length; i += 2) await click("addCardModal.addAnother");
     for (const [i, side] of sides.entries()) if (side) write(fields()[i]!, side);
     return router;
@@ -137,8 +137,8 @@ describe("add cards", () => {
     await click("draft.discard");
     release();
     await waitFor(() => expect(saved).toHaveLength(1));
-    await click("detail.addMenu");
-    await click("detail.addCards");
+    await click("flashcards:deck.add");
+    await userEvent.click(screen.getByRole("menuitem", { name: text("flashcards:deck.write"), hidden: true }));
     expect(typed()).toEqual(["", ""]);
   });
 
@@ -182,10 +182,10 @@ describe("add cards", () => {
     escape();
     await click("draft.discard");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(button("detail.addMenu"));
+    expect(document.activeElement).toBe(button("flashcards:deck.add"));
 
-    await click("detail.addMenu");
-    await click("detail.addCards");
+    await click("flashcards:deck.add");
+    await userEvent.click(screen.getByRole("menuitem", { name: text("flashcards:deck.write"), hidden: true }));
     expect(typed()).toEqual(["", ""]);
     escape();
     expect(asks()).toBeNull();

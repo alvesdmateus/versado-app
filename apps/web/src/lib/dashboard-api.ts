@@ -13,8 +13,10 @@ export interface DashboardStats {
     coverImageUrl: string | null;
     tags: string[];
     progress: number;
-    /** Missing in stats cached before this field existed. */
+    /** The counts are missing in stats cached before these fields existed. */
     dueCount?: number;
+    masteredCount?: number;
+    newCount?: number;
   }>;
 }
 
@@ -33,7 +35,9 @@ export const dashboardApi = {
   getStats() {
     return apiClient<DashboardStats>("/api/dashboard");
   },
+  /** The last 90 days, oldest first and ending today, where the learner is. */
   getHistory() {
-    return apiClient<DashboardHistory>("/api/dashboard/history");
+    const timeZone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return apiClient<DashboardHistory>(`/api/dashboard/history?timeZone=${timeZone}`);
   },
 };

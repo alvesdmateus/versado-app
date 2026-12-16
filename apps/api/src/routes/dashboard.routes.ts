@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { eq, and, gte } from "drizzle-orm";
 import { db } from "../db";
 import { decks, cardProgress, studySessions } from "../db/schema";
-import { countDueCards } from "../lib/due-cards";
+import { countCards } from "../lib/due-cards";
+import { lastDays, localDay } from "../lib/local-day";
 
 export const dashboardRoutes = new Hono();
 
@@ -28,8 +29,8 @@ dashboardRoutes.get("/", async (c) => {
   const mastered = allProgress.filter((p) => p.status === "mastered").length;
 
   // The same cards the study queue serves
-  const dueByDeck = await countDueCards(user.id, userDecks.map((d) => d.id), now);
-  const dueToday = [...dueByDeck.values()].reduce((sum, count) => sum + count, 0);
+  const countsByDeck = await countCards(user.id, userDecks.map((d) => d.id), now);
+  const dueToday = [...countsByDeck.values()].reduce((sum, counts) => sum + counts.due, 0);
 
   // Get study sessions for streak and accuracy calculation (last 30 days)
   const thirtyDaysAgo = new Date();
@@ -76,18 +77,18 @@ dashboardRoutes.get("/", async (c) => {
 
   // Build deck summaries with progress
   const deckSummaries = userDecks.map((deck) => {
-    const total = deck.stats.totalCards;
-    const masteredInDeck = deck.stats.masteredCards;
-    const progress = total > 0 ? Math.round((masteredInDeck / total) * 100) : 0;
+    const counts = countsByDeck.get(deck.id) ?? { total: 0, new: 0, mastered: 0, due: 0 };
 
     return {
       id: deck.id,
       name: deck.name,
-      cardCount: total,
+      cardCount: counts.total,
       coverImageUrl: deck.coverImageUrl,
       tags: deck.tags,
-      progress,
-      dueCount: dueByDeck.get(deck.id) ?? 0,
+      progress: counts.total > 0 ? Math.round((counts.mastered / counts.total) * 100) : 0,
+      dueCount: counts.due,
+      masteredCount: counts.mastered,
+      newCount: counts.new,
     };
   });
 
@@ -101,46 +102,35 @@ dashboardRoutes.get("/", async (c) => {
   });
 });
 
-// Get per-day activity history for the last 90 days
+const HISTORY_DAYS = 90;
+
+// Activity per day for the last 90 days, in the learner's time zone (`?timeZone=Europe/Lisbon`)
 dashboardRoutes.get("/history", async (c) => {
   const user = c.get("user");
-
-  const ninetyDaysAgo = new Date();
-  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 89);
-  ninetyDaysAgo.setHours(0, 0, 0, 0);
+  const dayOf = localDay(c.req.query("timeZone"));
+  const days = lastDays(dayOf(new Date()), HISTORY_DAYS);
 
   const sessions = await db
-    .select()
+    .select({ startedAt: studySessions.startedAt, stats: studySessions.stats })
     .from(studySessions)
     .where(
       and(
         eq(studySessions.userId, user.id),
-        gte(studySessions.startedAt, ninetyDaysAgo)
+        // One day early: the first local day can begin before it does in UTC
+        gte(studySessions.startedAt, new Date(Date.parse(`${days[0]}T00:00:00Z`) - 86_400_000))
       )
     );
 
-  // Aggregate by date
-  const buckets = new Map<string, { sessions: number; cardsStudied: number; correctCount: number }>();
+  const buckets = new Map(
+    days.map((date) => [date, { date, sessions: 0, cardsStudied: 0, correctCount: 0 }])
+  );
   for (const session of sessions) {
-    const date = session.startedAt.toISOString().slice(0, 10);
-    const existing = buckets.get(date) ?? { sessions: 0, cardsStudied: 0, correctCount: 0 };
-    existing.sessions += 1;
-    existing.cardsStudied += session.stats.cardsStudied;
-    existing.correctCount += session.stats.correctCount;
-    buckets.set(date, existing);
+    const bucket = buckets.get(dayOf(session.startedAt));
+    if (!bucket) continue;
+    bucket.sessions += 1;
+    bucket.cardsStudied += session.stats.cardsStudied;
+    bucket.correctCount += session.stats.correctCount;
   }
 
-  // Build complete 90-day array (fill missing days with zeros)
-  const days: Array<{ date: string; sessions: number; cardsStudied: number; correctCount: number }> = [];
-  const cursor = new Date(ninetyDaysAgo);
-  const today = new Date();
-  today.setHours(23, 59, 59, 999);
-  while (cursor <= today) {
-    const dateStr = cursor.toISOString().slice(0, 10);
-    const bucket = buckets.get(dateStr) ?? { sessions: 0, cardsStudied: 0, correctCount: 0 };
-    days.push({ date: dateStr, ...bucket });
-    cursor.setDate(cursor.getDate() + 1);
-  }
-
-  return c.json({ days });
+  return c.json({ days: [...buckets.values()] });
 });

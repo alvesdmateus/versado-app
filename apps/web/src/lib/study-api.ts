@@ -29,12 +29,13 @@ export interface DeckStudyStats {
   mastered: number;
   /** Cards due now: the same cards the due queue serves. */
   dueToday: number;
+  dueCardIds: string[];
   /** When the next card that is not due yet comes back. */
   nextDueAt: string | null;
 }
 
 /** What the study screen needs to know about a deck besides its queue. */
-export type DeckSchedule = Pick<DeckStudyStats, "total" | "dueToday" | "nextDueAt">;
+export type DeckSchedule = Pick<DeckStudyStats, "total" | "mastered" | "dueToday" | "dueCardIds" | "nextDueAt">;
 
 export interface ReviewInput {
   progressId: string;
@@ -80,9 +81,10 @@ export interface SessionHistoryItem {
   id: string;
   deckId: string;
   deckName: string | null;
+  deckDeleted: boolean;
   startedAt: string;
   endedAt: string | null;
-  reviews: Array<{ rating: number }> | null;
+  reviews: Array<{ rating: number; reviewedAt?: string }> | null;
   stats: {
     cardsStudied: number;
     correctCount: number;
@@ -144,13 +146,10 @@ export const studyApi = {
     );
   },
 
-  getSessions(limit?: number, offset?: number) {
-    const params = new URLSearchParams();
-    if (limit) params.set("limit", String(limit));
-    if (offset) params.set("offset", String(offset));
-    const qs = params.toString();
+  /** Sessions with at least one rated card, newest first. */
+  getSessions(limit: number, offset = 0) {
     return apiClient<{ sessions: SessionHistoryItem[]; total: number }>(
-      `/api/study/sessions${qs ? `?${qs}` : ""}`
+      `/api/study/sessions?studied=true&limit=${limit}&offset=${offset}`
     );
   },
 

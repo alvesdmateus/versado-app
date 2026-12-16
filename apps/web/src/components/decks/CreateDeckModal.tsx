@@ -14,6 +14,8 @@ interface CreateDeckModalProps {
   onCreated: (deck: DeckResponse) => void;
   /** Runs after the dialog closes. What was typed is kept for the next time it opens. */
   onLimitReached?: () => void;
+  /** Offers a file as the other way to a deck, until the learner starts typing. */
+  onImport?: () => void;
 }
 
 export function CreateDeckModal({
@@ -21,8 +23,9 @@ export function CreateDeckModal({
   onClose,
   onCreated,
   onLimitReached,
+  onImport,
 }: CreateDeckModalProps) {
-  const { t } = useTranslation("decks");
+  const { t } = useTranslation(["decks", "flashcards"]);
   const { showToast } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -71,10 +74,12 @@ export function CreateDeckModal({
     onClose();
   }
 
+  const isDirty = Boolean(name.trim() || description.trim());
+
   return (
     <DraftModal
       isOpen={isOpen}
-      isDirty={Boolean(name.trim() || description.trim())}
+      isDirty={isDirty}
       onClose={handleClose}
       title={t("createModal.title")}
     >
@@ -99,6 +104,11 @@ export function CreateDeckModal({
         <Button type="submit" fullWidth disabled={isSubmitting}>
           {isSubmitting ? t("createModal.creating") : t("createModal.create")}
         </Button>
+        {onImport && !isDirty && (
+          <Button type="button" variant="ghost" fullWidth className="-mt-3" onClick={onImport}>
+            {t("flashcards:empty.import")}
+          </Button>
+        )}
       </form>
     </DraftModal>
   );

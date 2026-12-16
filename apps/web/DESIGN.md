@@ -348,6 +348,16 @@ A band on a track with a peg for a thumb, built on a native range input. The 4px
 ### Navigation
 Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px red peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular).
 
+### Flashcard Screens
+Flashcards, All decks, a deck, Study history and Statistics share one skeleton (`src/components/flashcards/`): a 56px header with a seam (back, title, at most one action), then one ink-bordered panel when there is something to do now, then seam-divided rows under peg dividers.
+
+- **One next step:** the panel's button names its amount ("Study 19 cards"). When nothing is due the panel loses its ink border, says when the next card comes, and "Practice anyway" is a secondary button.
+- **Deck row:** name, "3 of 14 mastered", a blue due pill only when cards are due, a 4px ink bar, a chevron. The whole row is the link. Covers are not drawn in lists; their data stays.
+- **Sort and filter** open in place from one bordered button (`ListTools`), and only once a list is long enough to need them (6 decks, 10 cards to search, 20 cards to filter). The button carries a dot and says so when a filter hides something.
+- **Last 7 days:** one peg per day, filled with its count when the learner studied. No streak, no flame, no target missed.
+- **Statistics** answer "am I remembering more?" in words first ("117 of 156 cards remembered"), and compare two weeks only once both hold 10 reviews. Charts are ink bars with a number on the fullest day and on today.
+- **Back** returns to the list the learner came from (`state.from`), never to a finished study session.
+
 ### Stage Rail
 Four equal 4px round segments with 4px gaps (five when the module has a practice phase): done segments ink, the current segment red, upcoming seam, followed by the stage name as a 12px mute caption. In practice the caption carries the count ("Practice 2/3"); nothing sits above the scene prompt. Screen readers get each stage's name and the current marker.
 

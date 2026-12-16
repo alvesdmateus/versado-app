@@ -64,7 +64,8 @@
     "practiced_other": "Du hast {{count}} Karten geübt. Deine Wiederholungstermine sind unverändert.",
     "continueDue_one": "Noch {{count}} fällige Karte wiederholen",
     "continueDue_other": "Noch {{count}} fällige Karten wiederholen",
-    "practiceAgain": "Noch einmal üben"
+    "practiceAgain": "Noch einmal üben",
+    "nextDeck": "Weiter mit {{name}}"
   },
   "onboard": {
     "tapToFlip": "Tippen zum Umdrehen",
