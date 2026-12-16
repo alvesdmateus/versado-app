@@ -1,6 +1,12 @@
-import { describe, test, expect } from "bun:test";
-import { getErrorInfo, getErrorInfoFromError } from "./error-messages";
+import { afterEach, beforeEach, describe, test, expect } from "bun:test";
+import { getErrorInfo, getErrorInfoFromError, getInlineErrorMessage } from "./error-messages";
 import { ApiError } from "./api-client";
+import { endTwaSession, startTwaSession } from "@/__tests__/twa-session";
+import de from "@/i18n/locales/de/errors.json";
+import en from "@/i18n/locales/en/errors.json";
+import es from "@/i18n/locales/es/errors.json";
+import fr from "@/i18n/locales/fr/errors.json";
+import pt from "@/i18n/locales/pt/errors.json";
 
 // Mock t function that returns the key path — simulates i18next returning the translation
 // For testing, we use the English strings directly via a simple lookup
@@ -141,4 +147,40 @@ describe("getErrorInfoFromError", () => {
     const info = getErrorInfoFromError(t, "string error");
     expect(info.title).toBe("Something Went Wrong");
   });
+});
+
+describe("plan limits in the Android app", () => {
+  beforeEach(startTwaSession);
+  afterEach(endTwaSession);
+
+  test.each([
+    ["AI_LIMIT_REACHED", "ai"],
+    ["REVIEW_LIMIT_REACHED", "review"],
+    ["DECK_LIMIT_REACHED", "deck"],
+    ["CARD_LIMIT_REACHED", "card"],
+    ["EXAM_LIMIT_REACHED", "exam"],
+    ["TRACK_CARD_LIMIT_REACHED", "generic"],
+    ["TIER_LIMIT", "generic"],
+    ["FLUENT_REQUIRED", "generic"],
+  ])("%s uses the neutral copy", (code, limit) => {
+    expect(getErrorInfo(t, 403, code).description).toBe(`limits.${limit}.description`);
+    expect(getInlineErrorMessage(t, new ApiError(403, "Go Fluent", code), "Failed")).toBe(
+      `errors:limits.${limit}.description`
+    );
+  });
+
+  test("other errors keep their own copy", () => {
+    expect(getErrorInfo(t, 403, "ACCOUNT_LOCKED").title).toBe("Account Locked");
+    expect(getInlineErrorMessage(t, new Error("Bad file"), "Failed")).toBe("Bad file");
+    expect(getInlineErrorMessage(t, "?", "Failed")).toBe("Failed");
+  });
+
+  test.each(Object.entries({ en, pt, es, de, fr }))("%s limit copy offers nothing to buy", (_lang, bundle) => {
+    expect(Object.keys(bundle.limits)).toEqual(Object.keys(en.limits));
+    expect(JSON.stringify(bundle.limits)).not.toMatch(/fluent|upgrade|premium|plan|abo\b|web/i);
+  });
+});
+
+test("in a browser, inline errors show the API message", () => {
+  expect(getInlineErrorMessage(t, new ApiError(403, "Go Fluent", "AI_LIMIT_REACHED"), "Failed")).toBe("Go Fluent");
 });

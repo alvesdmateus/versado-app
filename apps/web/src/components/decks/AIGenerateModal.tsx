@@ -8,6 +8,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { aiApi, type GeneratedCard } from "@/lib/ai-api";
 import { flashcardApi } from "@/lib/flashcard-api";
 import { TIER_LIMITS } from "@/lib/feature-limits";
+import { getInlineErrorMessage } from "@/lib/error-messages";
+import { isTwaSession } from "@/lib/twa";
+import { LimitNotice } from "@/components/shared/LimitNotice";
 import type { FlashcardResponse } from "@/lib/deck-api";
 import { Button } from "@versado/ui";
 import { GoFluentModal } from "@/components/shared/GoFluentModal";
@@ -80,8 +83,7 @@ export function AIGenerateModal({
       // Refresh usage count
       aiApi.getUsage().then(setUsage).catch(() => {});
     } catch (err) {
-      const message = err instanceof Error ? err.message : t("aiGenerate.generateFailed");
-      setError(message);
+      setError(getInlineErrorMessage(t, err, t("aiGenerate.generateFailed")));
     } finally {
       setIsGenerating(false);
     }
@@ -150,7 +152,9 @@ export function AIGenerateModal({
           </div>
         )}
 
-        {isLimitReached ? (
+        {isLimitReached && isTwaSession() ? (
+          <LimitNotice limit="ai" onClose={handleClose} />
+        ) : isLimitReached ? (
           /* Upgrade CTA when limit reached */
           <GoFluentModal
             isOpen={true}

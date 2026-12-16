@@ -33,6 +33,32 @@
       "description": "Le service d'IA est actuellement surchargé. Veuillez patienter et réessayer."
     }
   },
+  "limits": {
+    "ai": {
+      "title": "Plus de générations par IA",
+      "description": "Vous avez utilisé toutes vos générations par IA. Vous pouvez toujours écrire vos cartes."
+    },
+    "review": {
+      "title": "C'est tout pour les révisions de cartes aujourd'hui",
+      "description": "Revenez demain pour d'autres cartes. Les leçons restent ouvertes."
+    },
+    "deck": {
+      "title": "Limite de paquets atteinte",
+      "description": "Supprimez un paquet dont vous n'avez plus besoin pour en créer un nouveau."
+    },
+    "card": {
+      "title": "Ce paquet est plein",
+      "description": "Créez un autre paquet pour ajouter des cartes."
+    },
+    "exam": {
+      "title": "Plus de simulations d'examen",
+      "description": "Vous avez utilisé toutes vos simulations. Vous pouvez continuer à étudier les cartes."
+    },
+    "generic": {
+      "title": "Limite atteinte",
+      "description": "Ceci n'est pas disponible sur votre compte. Tout le reste continue de fonctionner."
+    }
+  },
   "statuses": {
     "network": {
       "title": "Connexion échouée",

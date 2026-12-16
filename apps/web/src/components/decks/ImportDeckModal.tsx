@@ -7,6 +7,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { deckApi, type DeckResponse } from "@/lib/deck-api";
 import { flashcardApi } from "@/lib/flashcard-api";
 import { parseJSONImport, parseCSVImport, type DeckExport } from "@/lib/deck-io";
+import { getInlineErrorMessage } from "@/lib/error-messages";
 import { Input, Button } from "@versado/ui";
 
 interface ImportDeckModalProps {
@@ -167,9 +168,7 @@ export function ImportDeckModal({
       resetForm();
       onImported(deck);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : t("importModal.importFailed");
-      setError(message);
+      setError(getInlineErrorMessage(t, err, t("importModal.importFailed")));
     } finally {
       setIsImporting(false);
     }

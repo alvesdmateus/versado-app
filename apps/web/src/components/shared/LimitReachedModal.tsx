@@ -2,13 +2,23 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { Button } from "@versado/ui";
+import { isTwaSession } from "@/lib/twa";
+import { LimitNoticeModal } from "./LimitNotice";
 
 interface LimitReachedModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export function LimitReachedModal({ isOpen, onClose }: LimitReachedModalProps) {
+export function LimitReachedModal(props: LimitReachedModalProps) {
+  return isTwaSession() ? (
+    <LimitNoticeModal limit="review" {...props} />
+  ) : (
+    <LimitUpgradeModal {...props} />
+  );
+}
+
+function LimitUpgradeModal({ isOpen, onClose }: LimitReachedModalProps) {
   const navigate = useNavigate();
   const { t } = useTranslation("study");
 
