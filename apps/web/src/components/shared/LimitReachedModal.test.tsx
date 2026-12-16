@@ -4,7 +4,9 @@ import { MemoryRouter } from "react-router";
 import i18n from "@/i18n";
 import { LimitReachedModal } from "./LimitReachedModal";
 
-beforeEach(() => i18n.changeLanguage("en"));
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
 afterEach(cleanup);
 
 function renderWithRouter(ui: React.ReactElement) {
