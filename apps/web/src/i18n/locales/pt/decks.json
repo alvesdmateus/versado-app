@@ -44,6 +44,7 @@
     "complete": "completo",
     "studyNow": "Estudar Agora",
     "addCards": "Adicionar Cartões",
+    "addMenu": "Adicionar ao baralho",
     "aiGenerate": "Gerar com AI",
     "textExtract": "Extrair do Texto",
     "cardsHeading": "Cartões",
@@ -70,6 +71,12 @@
     "confirm": "Excluir",
     "ariaLabel": "Excluir cartão"
   },
+  "draft": {
+    "title": "Descartar o que você digitou?",
+    "message": "O texto não foi salvo.",
+    "discard": "Descartar",
+    "keep": "Manter o texto"
+  },
   "createModal": {
     "title": "Criar Baralho",
     "nameLabel": "Nome",
@@ -80,7 +87,8 @@
     "creating": "Criando...",
     "create": "Criar Baralho",
     "created": "Baralho criado!",
-    "failed": "Falha ao criar baralho. Por favor, tente novamente."
+    "failed": "Falha ao criar baralho. Por favor, tente novamente.",
+    "limitReached": "Você atingiu o limite de baralhos, então este não foi criado."
   },
   "editModal": {
     "title": "Editar Baralho",
@@ -124,7 +132,13 @@
     "adding": "Adicionando...",
     "addCards": "Adicionar {{count}} Cartão(ões)",
     "added": "{{count}} cartão(ões) adicionado(s)!",
-    "failed": "Falha ao adicionar cartões. Por favor, tente novamente."
+    "failed": "Falha ao adicionar cartões. Por favor, tente novamente.",
+    "unfinished_one": "Os cartões completos foram salvos. Falta um lado em {{count}} cartão.",
+    "unfinished_other": "Os cartões completos foram salvos. Falta um lado em {{count}} cartões.",
+    "frontMissing": "Escreva a frente",
+    "backMissing": "Escreva o verso",
+    "removeCard": "Remover cartão {{number}}",
+    "limitReached": "Este baralho está cheio, então estes cartões não foram salvos."
   },
   "editCardModal": {
     "title": "Editar Cartão",
