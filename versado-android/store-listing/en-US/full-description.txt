@@ -1,18 +1,18 @@
-Versado teaches mathematics and programming through short interactive lessons. You move things on a board, see what changes, predict what happens next, and only then meet the formula.
+Versado teaches mathematics, programming and electronics through short interactive lessons. You move things on a board, see what changes, predict what happens next, and only then meet the formula.
 
 How a lesson works
 1. See: a short animation shows the idea with no notation.
 2. Explore: drag one or two controls and the board responds as you move.
 3. Predict: commit to an answer before you see the result. If you miss, the board shows where your answer and the goal differ.
-4. Write it: the formula or the code comes last, with each color matching a piece you already moved.
+4. Write it: the formula, the code or the circuit rule comes last, with each color matching a piece you already moved.
 
 Many lessons add practice that starts with a guided example and ends with you solving it alone. Each lesson takes about three to five minutes.
 
 What you can learn today
-More than 40 lessons in two courses.
+More than 50 lessons in three courses.
 
 Mathematics
-- Algebra: multiplying as area, the square of a sum, lines, parabolas, completing the square, and equations as crossings.
+- Algebra: multiplying as area, the square of a sum, factoring, lines, inequalities, parabolas, completing the square, and equations as crossings.
 - Vectors & matrices: points, moves, stretching and turning the plane, determinants, inverses and eigenvectors.
 - Circles, waves & trigonometry: radians, sine, cosine and tangent, and how a circle unrolls into a wave.
 - Growth, decay & logarithms: adding against multiplying, exponents, compound growth, logarithms and log scales.
@@ -21,8 +21,11 @@ Mathematics
 Programming
 - Values & names, the first chapter, in Python: naming a value, updating it, copying it, swapping two values, and the difference between numbers and text.
 
+Electronics
+- Closed loops, the first chapter, on a simulated breadboard: closing a loop to light an LED, finding which way round it goes, seeing which holes are joined, and opening the loop with a switch.
+
 Review that comes back on time
-The day after you finish a lesson, a quick prediction check on the same idea appears in Review. Answer well and the next one waits longer. Miss it and it returns sooner. Checks from different lessons are mixed, so you also practice choosing the right idea.
+The day after you finish a lesson, a quick prediction check on the same idea appears in Review. Keep answering well and the checks spread further apart. Miss one and it returns the next day. Checks from different lessons are mixed, so you also practice choosing the right idea.
 
 Also in the app
 - Flashcards: write your own decks and review them with spaced repetition.

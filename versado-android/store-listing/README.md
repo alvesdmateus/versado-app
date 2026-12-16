@@ -38,7 +38,7 @@ text, and the Portuguese description says so. Capture them again once lessons ar
 ## Rules for this copy
 
 - Describe only what the testing build contains. Chapters are listed by name, so update both descriptions and
-  `release-notes.txt` when a chapter is published. Electronics is a draft and is not mentioned.
+  `release-notes.txt` when a chapter is published. A draft chapter is not mentioned.
 - No prices, plans or upgrades in text or images: the Play build hides payments.
 - No "best", "new", "free", "top", "download now" or similar words; Google's metadata policy rejects them in graphics and titles.
 - No claim of offline lessons: lessons need a connection.
@@ -65,5 +65,5 @@ The app changed, so the screens need new captures:
 3. Run `node versado-android/store-listing/source/capture.mjs`, then `render.mjs`.
 
 `capture.mjs` signs in as a fictional demo learner (`demo-account.mjs`), sets how far that learner has got, and
-photographs the real screens at 390 × 688 CSS px, scale 3, light theme. Both scripts use Playwright's Chromium; set
+photographs the real screens at 390 × 702 CSS px (688 for the hub), scale 3, light theme. Both scripts use Playwright's Chromium; set
 `CHROME` to the path of another Chromium to use that instead.

@@ -46,8 +46,9 @@ try {
   for (const lang of ["en", "pt"]) {
     const { userId } = await seedDemo();
     await sql`update users set preferences = preferences || ${sql.json({ nativeLanguage: lang })} where id = ${userId}`;
+    // Taller than 700 px: below that the app switches to its short-phone layout.
     const ctx = await browser.newContext({
-      viewport: { width: 390, height: 688 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+      viewport: { width: 390, height: 702 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
       colorScheme: "light", locale: lang === "pt" ? "pt-BR" : "en-US",
     });
     await ctx.addInitScript((l) => localStorage.setItem("i18nextLng", l), lang);
@@ -64,8 +65,11 @@ try {
       console.log(`${lang}-${name}`);
     };
 
+    // A little shorter, so the next section heading is not cut in half above the navigation bar.
+    await page.setViewportSize({ width: 390, height: 688 });
     await open("/", "h3");
     await shot("1-hub");
+    await page.setViewportSize({ width: 390, height: 702 });
 
     await open("/review", '[role="slider"]');
     await drag(page, "y", 5);

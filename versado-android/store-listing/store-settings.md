@@ -6,10 +6,11 @@ Values to enter by hand. The listing text itself is in `en-US/` and `pt-BR/`.
 
 | Field | Value |
 |---|---|
+| Developer name (set on the developer account, shown under the app name) | Mateus Alves |
 | App or game | App |
 | Category | Education |
 | Tags (up to five; pick the closest names the Console offers) | Education, Mathematics, Programming, Study aid, Self-improvement |
-| Contact email (required, public) | **To be confirmed by the owner.** Proposed: `support@versado.app`, the address already in the privacy policy and terms |
+| Contact email (required, public) | contactmewsv@gmail.com |
 | Contact website | https://versado.live |
 | Contact phone | Leave empty (optional) |
 | Default language | English (United States), `en-US` |

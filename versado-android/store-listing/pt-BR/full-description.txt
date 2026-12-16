@@ -1,18 +1,18 @@
-O Versado ensina matemática e programação com lições curtas e interativas. Você move peças em um tabuleiro, vê o que muda, prevê o que vem depois e só então conhece a fórmula.
+O Versado ensina matemática, programação e eletrônica com lições curtas e interativas. Você move peças em um tabuleiro, vê o que muda, prevê o que vem depois e só então conhece a fórmula.
 
 Como funciona uma lição
 1. Veja: uma animação curta mostra a ideia, sem notação.
 2. Explore: arraste um ou dois controles e o tabuleiro responde enquanto você move.
 3. Preveja: dê sua resposta antes de ver o resultado. Se errar, o tabuleiro mostra onde a sua resposta e o objetivo diferem.
-4. Escreva: a fórmula ou o código vem por último, e cada cor corresponde a uma peça que você já moveu.
+4. Escreva: a fórmula, o código ou a regra do circuito vem por último, e cada cor corresponde a uma peça que você já moveu.
 
 Muitas lições trazem também uma prática que começa com um exemplo guiado e termina com você resolvendo por conta própria. Cada lição leva de três a cinco minutos.
 
 O que você pode aprender hoje
-Mais de 40 lições em dois cursos. Os menus estão em português; as lições, por enquanto, estão em inglês.
+Mais de 50 lições em três cursos. Os menus estão em português; as lições, por enquanto, estão em inglês.
 
 Matemática
-- Álgebra: multiplicação como área, quadrado da soma, retas, parábolas, completar quadrados e equações como cruzamentos.
+- Álgebra: multiplicação como área, quadrado da soma, fatoração, retas, inequações, parábolas, completar quadrados e equações como cruzamentos.
 - Vetores e matrizes: pontos, movimentos, esticar e girar o plano, determinantes, inversas e autovetores.
 - Círculos, ondas e trigonometria: radianos, seno, cosseno e tangente, e como um círculo se desenrola em uma onda.
 - Crescimento, decaimento e logaritmos: somar contra multiplicar, expoentes, crescimento composto, logaritmos e escalas logarítmicas.
@@ -21,8 +21,11 @@ Matemática
 Programação
 - Valores e nomes, o primeiro capítulo, em Python: dar nome a um valor, atualizar, copiar, trocar dois valores e a diferença entre números e texto.
 
+Eletrônica
+- Circuitos fechados, o primeiro capítulo, em uma protoboard simulada: fechar um circuito para acender um LED, descobrir o lado certo do LED, ver quais furos estão ligados e abrir o circuito com um interruptor.
+
 Revisão que volta na hora certa
-No dia seguinte ao fim de uma lição, uma checagem rápida de previsão sobre a mesma ideia aparece em Revisar. Se você acertar, a próxima demora mais. Se errar, ela volta antes. As checagens de lições diferentes aparecem misturadas, então você também pratica escolher a ideia certa.
+No dia seguinte ao fim de uma lição, uma checagem rápida de previsão sobre a mesma ideia aparece em Revisar. Se você continuar acertando, as checagens ficam mais espaçadas. Se errar uma, ela volta no dia seguinte. As checagens de lições diferentes aparecem misturadas, então você também pratica escolher a ideia certa.
 
 Também no app
 - Flashcards: escreva seus próprios baralhos e revise com repetição espaçada.
