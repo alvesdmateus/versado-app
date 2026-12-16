@@ -9,6 +9,7 @@ import { useOnResume } from "@/hooks/useOnResume";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
+import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
@@ -81,8 +82,8 @@ export function ReviewPage() {
   };
 
   return (
-    <div className="gb-surface min-h-full">
-      <header className="flex h-14 items-center justify-between gap-4 border-b border-gb-seam px-5">
+    <div className="gb-surface gb-scene min-h-full">
+      <header className="flex h-14 items-center justify-between gap-4 border-b border-gb-seam px-5 short:h-11">
         <h1 className="text-[19px] font-extrabold tracking-tight">{t("review.title")}</h1>
         {reviews && current && (
           <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-gb-mute">
@@ -94,7 +95,8 @@ export function ReviewPage() {
         )}
       </header>
 
-      <div className="mx-auto max-w-md px-5 pb-28 pt-5">
+      {/* short: ends exactly at the tab bar (the layout leaves 5rem for its 4rem), so a fitted check never scrolls */}
+      <div className="mx-auto max-w-md px-5 pb-28 pt-5 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
             <p className="text-lg font-bold">{t("review.error")}</p>
@@ -177,6 +179,8 @@ function ReviewCheck({
   const promptRef = useRef<HTMLHeadingElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const actionRef = useRef<HTMLDivElement>(null);
+  useBoardFit(boardRef, actionRef, module.id);
   const revealTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(revealTimer.current), []);
   useEffect(() => {
@@ -288,10 +292,10 @@ function ReviewCheck({
           };
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 short:gap-2">
       <ParticleLayer />
       {/* Every text this check can show shares one grid cell, so a verdict never moves the board */}
-      <div className="grid min-h-[3.5rem]">
+      <div className="grid min-h-[3.5rem] short:min-h-0">
         {[...new Set([spacedReviewPrompt, reviewOnSuccess, ...allDiagnoses(feedback)])].map((text) => (
           <p key={text} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
             {text}
@@ -307,8 +311,8 @@ function ReviewCheck({
           {prompt}
         </h2>
       </div>
-      <BoardPanel>
-        <div ref={boardRef}>
+      <BoardPanel className="short:p-1">
+        <div ref={boardRef} className="mx-auto">
           <Board
             spec={spec}
             stage={3}
@@ -334,7 +338,7 @@ function ReviewCheck({
         </div>
       )}
       {/* Pinned above the tab bar: on short phones the board is taller than the screen, the action never is */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-5 bg-gb-ground px-5 pb-1 pt-2">
+      <div ref={actionRef} className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-5 bg-gb-ground px-5 pb-1 pt-2 short:pb-0 short:pt-1">
         {saveFailed && (
           <p className="mb-2 text-sm font-semibold" role="alert" style={{ color: bandColor("red") }}>
             {t("review.saveError")}
@@ -343,7 +347,7 @@ function ReviewCheck({
         <PrimaryButton onClick={action.onClick} disabled={action.disabled}>
           {action.label}
         </PrimaryButton>
-        <p className="mt-1.5 min-h-5 text-center text-sm font-semibold text-gb-mute" role="status">
+        <p className="mt-1.5 min-h-5 text-center text-sm short:mt-0.5 font-semibold text-gb-mute" role="status">
           {!finished && attempts > 0
             ? t("review.attemptsLeft", { count: MAX_ATTEMPTS - attempts })
             : save.kind === "saved" && save.nextReviewAt
@@ -355,4 +359,4 @@ function ReviewCheck({
   );
 }
 
-const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug tracking-tight text-balance";
+const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";

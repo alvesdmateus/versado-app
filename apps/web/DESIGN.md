@@ -274,6 +274,8 @@ The lattice unit is 28px, offset 14px; it is both the CSS dot background (`.gb-l
 
 The Lesson player is full-screen (`min-h-dvh`, safe-area padding top and bottom): rail, prompt, board panel, controls, then the action footer. At the prediction gate the prompt reserves the height of its longest possible text (challenge, every diagnosis, success), so a verdict never pushes the board down while the learner reads the evidence; the footer keeps one primary button across stages (focus survives a stage change), with any finish error set above it. The footer is pinned to the bottom of the screen with `margin-top: auto`, so the primary action stays in the same thumb position on every stage. Vertical rhythm is 12px between prompt and board, 16px from board to controls, 24px above the footer.
 
+**Short phones (`short:` = viewport up to 700px tall).** Lesson and Review keep prompt, board, answers and action on one 360 × 640 screen. First the air and type go: prompt 19px, 4 to 8px gaps, four short numeric answers in one 48px row. Then `useBoardFit` draws the board narrower by exactly what is still missing, never under 75% of its width. The size is chosen once per scene, not on a verdict, so nothing moves under the learner's finger. The footer is sticky: a scene that cannot fit (enlarged text) keeps its full board and scrolls behind it. `e2e/tests/short-phone.spec.ts` holds every published lesson and check to this.
+
 ### Named Rules
 **The Same-Place Action Rule.** One primary action per scene, full width, pinned at the bottom of the lesson screen in the thumb zone.
 

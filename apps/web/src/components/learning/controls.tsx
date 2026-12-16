@@ -196,6 +196,8 @@ export function ChoiceGrid({
   const text = (opt: number) =>
     control.optionLabels?.[options.indexOf(opt)] ?? (control.choiceLabels?.[opt] ? t(control.choiceLabels[opt]!) : fmt(opt));
   const worded = (opt: number) => control.optionLabels !== undefined || control.choiceLabels?.[opt] !== undefined;
+  // Four short numbers fit one row on short phones, where a second row would push Check off the screen.
+  const oneRow = options.length === 4 && options.every((opt) => !worded(opt) && text(opt).length <= 4);
   const move = (dir: 1 | -1) => {
     const i = value === undefined ? -1 : options.indexOf(value);
     const next = options[(i + dir + options.length) % options.length];
@@ -205,7 +207,7 @@ export function ChoiceGrid({
     <div
       role="radiogroup"
       aria-label={control.label}
-      className={`${options.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}${className ? ` ${className}` : ""}`}
+      className={`${options.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}${oneRow ? " short:grid-cols-4" : ""}${className ? ` ${className}` : ""}`}
       style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
       onKeyDown={(e) => {
         if (disabled) return;
@@ -225,7 +227,7 @@ export function ChoiceGrid({
             disabled={disabled}
             onClick={() => onChange(opt)}
             className={`flex items-center justify-center rounded-[6px] border-2 px-1 text-center font-extrabold leading-tight tabular-nums transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
-              preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl"} ${control.optionLabels ? "min-h-12" : "min-h-16"}`
+              preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl short:text-xl"} ${control.optionLabels ? "min-h-12" : "min-h-16 short:min-h-12"}`
             }`}
             style={{
               borderColor: checked ? color : "var(--color-gb-seam)",

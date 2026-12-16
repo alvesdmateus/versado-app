@@ -1,0 +1,100 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loadLearningContent } from "../../apps/api/src/content";
+
+/**
+ * Every published lesson and review check keeps its whole scene (prompt, board, answers, Check) on a
+ * 360 x 640 phone. The API is stubbed with the real content, so each lesson opens straight at its gate.
+ */
+const PHONE = { width: 360, height: 640 };
+const lessons = loadLearningContent().flatMap((course) => {
+  const open = new Set(course.chapters.filter((c) => c.status === "published").map((c) => c.id));
+  return course.modules.filter((m) => m.status === "published" && open.has(m.chapterId));
+});
+type Lesson = (typeof lessons)[number];
+const url = (m: Lesson) => `/tracks/${m.trackId}/chapters/${m.chapterId}/lessons/${m.id}`;
+
+const progress = {
+  userId: "u", stage: 3, predictionAttempts: 0, predictionCorrect: 0, completedAt: null,
+  easeFactor: 2.5, interval: 0, repetitions: 0, nextReviewAt: null, lastReviewedAt: null,
+};
+
+/** Signed in, every lesson at its prediction gate; `due` picks the one check the review tab shows. */
+async function stub(page: Page, due: { current?: Lesson } = {}) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize(PHONE);
+  const reply = (path: string) => {
+    if (path === "/auth/refresh") return { accessToken: "stub" };
+    if (path === "/auth/me") return { id: "u", email: "u@example.com", displayName: "U", tier: "free", emailVerified: true, preferences: {} };
+    if (path === "/api/learn/reviews/due") return { reviews: due.current ? [{ module: due.current, progress }] : [], nextReviewAt: null };
+    const id = path.match(/^\/api\/learn\/modules\/([^/]+)$/)?.[1];
+    if (id) return { module: { ...lessons.find((m) => m.id === id), progressStatus: "in_progress", progress } };
+    return { onboardingCompleted: true, activeLearningTrackId: "mathematics", progress };
+  };
+  await page.route(/\/(api|auth)\/[^.]*$/, (route) => {
+    const request = route.request();
+    if (request.resourceType() === "document") return route.continue();
+    const headers = {
+      "access-control-allow-origin": request.headers().origin ?? "*",
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type,authorization",
+      "access-control-allow-methods": "*",
+    };
+    return route.fulfill({ status: 200, headers, json: reply(new URL(request.url()).pathname) });
+  });
+}
+
+/** Where the scene ends, against where its sticky action has to sit; and any answer behind the action. */
+const measure = (page: Page, action: string) =>
+  page.evaluate((selector) => {
+    const bar = document.querySelector(selector)!;
+    const limit = innerHeight - (parseFloat(getComputedStyle(bar).bottom) || 0);
+    const top = bar.getBoundingClientRect().top;
+    const answers = [...document.querySelectorAll("[role=radio], input[type=range], .gb-rail")];
+    return {
+      below: Math.max(0, Math.round(bar.parentElement!.getBoundingClientRect().bottom + scrollY - limit)),
+      sideways: document.documentElement.scrollWidth - innerWidth,
+      hidden: answers.filter((el) => el.getBoundingClientRect().bottom > top + 1).length,
+    };
+  }, action);
+
+const FITS = { below: 0, sideways: 0, hidden: 0 };
+
+test("every published prediction gate fits a short phone", async ({ page }) => {
+  test.setTimeout(300_000);
+  await stub(page);
+  for (const lesson of lessons) {
+    await page.goto(url(lesson));
+    await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
+    await expect.poll(() => measure(page, "footer"), { message: lesson.id }).toEqual(FITS);
+  }
+});
+
+test("every published review check fits a short phone", async ({ page }) => {
+  test.setTimeout(300_000);
+  const due: { current?: Lesson } = {};
+  await stub(page, due);
+  for (const lesson of lessons) {
+    due.current = lesson;
+    await page.goto("/review");
+    await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
+    await expect.poll(() => measure(page, "section > .sticky"), { message: lesson.id }).toEqual(FITS);
+  }
+});
+
+test("with enlarged text Check stays on screen and every answer scrolls clear of it", async ({ page }) => {
+  await stub(page);
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = "200%")));
+  await page.goto(url(lessons.find((m) => m.id === "math-binomial-square-01")!));
+  const check = page.getByRole("button", { name: "Check my prediction" });
+  await expect(check).toBeInViewport({ ratio: 1 });
+  await page.getByRole("radio").first().focus();
+  for (let i = 0; i < 4; i++) {
+    const clear = await page.evaluate(
+      () => document.activeElement!.getBoundingClientRect().bottom <= document.querySelector("footer")!.getBoundingClientRect().top + 1
+    );
+    expect(clear).toBe(true);
+    await page.keyboard.press("ArrowRight");
+    await page.locator('[role="radio"][aria-checked="true"]').focus();
+  }
+  await expect(check).toBeEnabled();
+});
