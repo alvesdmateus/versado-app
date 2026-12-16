@@ -11,6 +11,7 @@ import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
+import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
@@ -91,8 +92,8 @@ function Shell({
 }) {
   const { t } = useTranslation("learn");
   return (
-    <div className="gb-surface flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <div className="gb-surface gb-scene flex min-h-dvh flex-col">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
         <header className="flex h-12 items-center gap-3">
           <button
             type="button"
@@ -127,7 +128,7 @@ function Shell({
   );
 }
 
-const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug tracking-tight text-balance";
+const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";
 
 /**
  * The scene prompt above the board. `reserve` lists every text the scene can swap in (challenge,
@@ -136,7 +137,7 @@ const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug 
  */
 function ScenePrompt({ text, reserve = [], miss }: { text: string; reserve?: string[]; miss: boolean }) {
   return (
-    <div className="mt-3 grid min-h-[3.5rem]">
+    <div className="mt-3 grid min-h-[3.5rem] short:mt-1 short:min-h-[3.25rem]">
       {[...new Set(reserve)].map((r) => (
         <p key={r} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
           {r}
@@ -149,16 +150,22 @@ function ScenePrompt({ text, reserve = [], miss }: { text: string; reserve?: str
   );
 }
 
-/** Pinned action footer: one primary action in the same thumb spot, with any error set above it. */
+/**
+ * Pinned action footer: one primary action in the same thumb spot, with any error set above it. Sticky,
+ * so when zoomed text makes the scene taller than the screen the action stays and the scene scrolls.
+ */
 const ActionFooter = forwardRef<HTMLElement, { children: React.ReactNode; error?: string }>(function ActionFooter({ children, error }, ref) {
   return (
-    <footer ref={ref} className="mt-auto flex flex-col gap-2 pt-6">
+    <footer
+      ref={ref}
+      className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-gb-ground pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pt-2"
+    >
       {error && (
         <p className="text-sm font-semibold" role="alert" style={{ color: bandColor("red") }}>
           {error}
         </p>
       )}
-      <div className="flex gap-3">{children}</div>
+      <div className="flex gap-[12px]">{children}</div>
     </footer>
   );
 });
@@ -230,6 +237,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   }, [done]);
 
   const item = practice !== null ? practiceItems[practice] : undefined;
+  useBoardFit(boardRef, footerRef, `${practice ?? ""}:${stage}:${done}`);
   const anchorT = useAnchor(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, replay);
   const guideT = useAnchor(item?.fade === "guided", GUIDE_SECONDS, (practice ?? 0) * 100 + replay);
 
@@ -443,8 +451,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         />
 
         <ParticleLayer />
-        <BoardPanel className="mt-3">
-          <div ref={boardRef}>
+        <BoardPanel className="mt-3 short:mt-1 short:p-1">
+          <div ref={boardRef} className="mx-auto">
           <Board
             spec={spec}
             stage={3}
@@ -460,7 +468,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         </BoardPanel>
 
         {practiceActive && practiceSplit.free.length > 0 && (
-          <div className="mt-4" ref={controlsRef}>
+          <div className="mt-4 short:mt-2" ref={controlsRef}>
             <ControlStack
               controls={practiceSplit.free}
               values={values}
@@ -471,9 +479,9 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         )}
 
         {/* One primary button in one slot across states, so it keeps keyboard focus as its label changes */}
-        <ActionFooter error={finishError ? t("lesson.finishError") : undefined}>
+        <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
           {guided && (
-            <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-12 px-0">
+            <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-[48px] shrink-0 px-0">
               <RotateCcw className="h-5 w-5" />
             </SecondaryButton>
           )}
@@ -561,8 +569,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         miss={stage === 3 && missed}
       />
 
-      <BoardPanel className="mt-3">
-        <div ref={boardRef}>
+      <BoardPanel className="mt-3 short:mt-1 short:p-1">
+        <div ref={boardRef} className="mx-auto">
         <Board
           spec={spec}
           stage={stage}
@@ -576,7 +584,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         </div>
       </BoardPanel>
 
-      <div className="mt-4 flex flex-col gap-4" ref={controlsRef}>
+      <div className="mt-4 flex flex-col gap-4 short:mt-2" ref={controlsRef}>
         {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
         {stage === 4 && (
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
@@ -590,12 +598,12 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         error={predictionLost ? t("lesson.predictionLost") : finishError ? t("lesson.finishError") : undefined}
       >
         {stage === 1 && (
-          <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-12 px-0">
+          <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-[48px] shrink-0 px-0">
             <RotateCcw className="h-5 w-5" />
           </SecondaryButton>
         )}
         {stage === 3 && !verdict?.correct && (
-          <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-12 px-0">
+          <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-[48px] shrink-0 px-0">
             <ArrowLeft className="h-5 w-5" />
           </SecondaryButton>
         )}

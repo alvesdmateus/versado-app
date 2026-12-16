@@ -2,6 +2,9 @@
 @import "./legacy-bridge.css";
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 
+/* Short phones (360 x 640, or a taller one with browser bars): scenes spend less on air and type. */
+@custom-variant short (@media (max-height: 700px));
+
 @theme static {
   /* Geoboard world: frosted board, graphite ink, hairline seams. The whole app's chrome runs on these. */
   --color-gb-ground: #eef1f4;
@@ -195,6 +198,14 @@ body {
   background-image: radial-gradient(circle, var(--color-gb-peg) 1.6px, transparent 2.1px);
   background-size: 28px 28px;
   background-position: 14px 14px;
+}
+
+/* Scenes end in a sticky action: a control reached by keyboard scrolls clear of it, never behind it. */
+.gb-scene :is(button, input, [role="slider"]) {
+  scroll-margin-block: 1rem 10rem;
+}
+.gb-scene .sticky button {
+  scroll-margin-block: 0;
 }
 
 /* Stage-1 anchoring shows pure motion and shape: no numbers, labels or notation */
