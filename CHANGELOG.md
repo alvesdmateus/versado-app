@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.1.35](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.34...versado-v0.1.35) (2026-12-16)
+
+
+### Features
+
+* **api:** working rate limits, fairer lockout and readiness check for testers ([#163](https://github.com/alvesdmateus/versado-app/issues/163)) ([2a9c500](https://github.com/alvesdmateus/versado-app/commit/2a9c500be31e35d67160a9b41223fd78ac8d8470))
+* target android api 36 and match the app colours to the brand ([#154](https://github.com/alvesdmateus/versado-app/issues/154)) ([be640f3](https://github.com/alvesdmateus/versado-app/commit/be640f3aec73854c55ac8993856d6f6f795d32c0))
+* **web,api:** crash reports and funnel events, off until configured ([#169](https://github.com/alvesdmateus/versado-app/issues/169)) ([29af66d](https://github.com/alvesdmateus/versado-app/commit/29af66d011c1855e1725417676e3f20d9b05b0c0))
+* **web,api:** give the flashcard screens one clear action and live deck counts ([#185](https://github.com/alvesdmateus/versado-app/issues/185)) ([5d55dbb](https://github.com/alvesdmateus/versado-app/commit/5d55dbb5588670dba63b7ca93f98dca107ead6ae))
+* **web,api:** publish difference of squares lesson with cut-and-turn board ([#162](https://github.com/alvesdmateus/versado-app/issues/162)) ([e457940](https://github.com/alvesdmateus/versado-app/commit/e4579403c87db26399607a63a2cb161017c46f69))
+* **web,api:** publish factoring lesson with algebra-tiles board ([#158](https://github.com/alvesdmateus/versado-app/issues/158)) ([1e70361](https://github.com/alvesdmateus/versado-app/commit/1e7036187e29a34d8a2db80b65a55bd61902ea1b))
+* **web,api:** publish inequality lesson with line-region board ([#161](https://github.com/alvesdmateus/versado-app/issues/161)) ([c1fbcef](https://github.com/alvesdmateus/versado-app/commit/c1fbcef54f46f7b7e5a5291036e2dd5eaf52cd12))
+* **web,api:** publish the electronics course with its first lesson ([#165](https://github.com/alvesdmateus/versado-app/issues/165)) ([563a881](https://github.com/alvesdmateus/versado-app/commit/563a881bf1b7b08634fcdd09d5901250232cb991))
+* **web,api:** publish the hidden strips lesson ([#167](https://github.com/alvesdmateus/versado-app/issues/167)) ([c259080](https://github.com/alvesdmateus/versado-app/commit/c2590800e51be6a5f5ccedcaaafdf10a23b0e976))
+* **web,api:** publish the led direction lesson ([#166](https://github.com/alvesdmateus/versado-app/issues/166)) ([9dbb324](https://github.com/alvesdmateus/versado-app/commit/9dbb3242e22e78f616e23ca5e5bca2b10c8db4cc))
+* **web,api:** publish the switch lesson ([#168](https://github.com/alvesdmateus/versado-app/issues/168)) ([5eb69b6](https://github.com/alvesdmateus/versado-app/commit/5eb69b6f2b3d9a191f76dbd34340636395354253))
+* **web,api:** resume the lesson last worked on, at the practice item it was left ([#180](https://github.com/alvesdmateus/versado-app/issues/180)) ([5dc952c](https://github.com/alvesdmateus/versado-app/commit/5dc952c884ef5bc2ae6dd9dcd4e681840785916f))
+* **web,ui:** share one set of controls across the whole app ([#173](https://github.com/alvesdmateus/versado-app/issues/173)) ([300bd94](https://github.com/alvesdmateus/versado-app/commit/300bd94b65b2c07c1062599e1088c02333d1e2b3))
+* **web:** breadboard workbench and circuit simulator for the electronics course ([#143](https://github.com/alvesdmateus/versado-app/issues/143)) ([9f7a96b](https://github.com/alvesdmateus/versado-app/commit/9f7a96b722f151f64c5f98a935423b61ea06f8d6))
+* **web:** hide payments in the android app ([#155](https://github.com/alvesdmateus/versado-app/issues/155)) ([c4d46b2](https://github.com/alvesdmateus/versado-app/commit/c4d46b2c6affc73e11929144351f06d031b232a2))
+* **web:** mixed spaced review with confirmed saves and real due dates ([#157](https://github.com/alvesdmateus/versado-app/issues/157)) ([dddfc3a](https://github.com/alvesdmateus/versado-app/commit/dddfc3aeb0f33c64fbccd007af69a5af05f0a29d))
+* **web:** open the first lesson straight from track selection ([#156](https://github.com/alvesdmateus/versado-app/issues/156)) ([4fbc10f](https://github.com/alvesdmateus/versado-app/commit/4fbc10f2484f7f836e5bf47f213a350a4dd19376))
+* **web:** privacy policy and account deletion, in the app and from a public page ([#160](https://github.com/alvesdmateus/versado-app/issues/160)) ([3e92ee2](https://github.com/alvesdmateus/versado-app/commit/3e92ee2b0a4bcaf403e06a7eb338de5daec90f9e))
+* **web:** speak every board's prediction task ([#177](https://github.com/alvesdmateus/versado-app/issues/177)) ([6e88d04](https://github.com/alvesdmateus/versado-app/commit/6e88d04e84e14ff72c325c1a2f57bc3c1c7914ad))
+* **web:** step through demonstrations with reduced motion, and skip the ones already seen ([#182](https://github.com/alvesdmateus/versado-app/issues/182)) ([b48733e](https://github.com/alvesdmateus/versado-app/commit/b48733e8f8fbab6ee1cc764f747d2d82af8c2528))
+
+
+### Bug Fixes
+
+* **api:** shut out unverified owners when google links an account ([#184](https://github.com/alvesdmateus/versado-app/issues/184)) ([66cfc3f](https://github.com/alvesdmateus/versado-app/commit/66cfc3f366dc4b668c2620e1f4c81f844163ca42))
+* **web,api:** finish a lesson with its answer even when the connection drops ([#176](https://github.com/alvesdmateus/versado-app/issues/176)) ([e5182f3](https://github.com/alvesdmateus/versado-app/commit/e5182f342a2832c1705d2d345a6dacca7a44f500))
+* **web,api:** keep flashcard ratings across errors and reconnects ([#171](https://github.com/alvesdmateus/versado-app/issues/171)) ([864ece1](https://github.com/alvesdmateus/versado-app/commit/864ece1a2dce9bd3d1e1f6ece2e469091a7fb6a6))
+* **web,api:** study the cards that are due and show the real intervals ([#170](https://github.com/alvesdmateus/versado-app/issues/170)) ([5c6a2b8](https://github.com/alvesdmateus/versado-app/commit/5c6a2b81d96714905a0db9e8954ee33800ee1b1d))
+* **web:** breadboard board follows the electronics lesson contract ([#152](https://github.com/alvesdmateus/versado-app/issues/152)) ([9a73188](https://github.com/alvesdmateus/versado-app/commit/9a731885d6dbaf854a2bbea8132fd75e8b8c5fd8))
+* **web:** give every formula symbol a measured part on the algebra boards ([#179](https://github.com/alvesdmateus/versado-app/issues/179)) ([7748bef](https://github.com/alvesdmateus/versado-app/commit/7748befb5d09f63c67235c3e056e6619f928c52c))
+* **web:** keep check on screen on short phones in lessons and review ([#181](https://github.com/alvesdmateus/versado-app/issues/181)) ([c2041be](https://github.com/alvesdmateus/versado-app/commit/c2041bef4c78369e7a2e4430a70b62f2f7a945d0))
+* **web:** keep lesson and review cues to the learner's sound and haptic settings ([#183](https://github.com/alvesdmateus/versado-app/issues/183)) ([b23adf7](https://github.com/alvesdmateus/versado-app/commit/b23adf720d0c3a32dfa1948133d58a70fbdbce39))
+* **web:** keep unfinished cards and decks, and keep focus inside dialogs ([#174](https://github.com/alvesdmateus/versado-app/issues/174)) ([5b0f535](https://github.com/alvesdmateus/versado-app/commit/5b0f53556cedcdb7419b16e19f3d63b541f234e1))
+* **web:** make sign-in hold up in the android app ([#153](https://github.com/alvesdmateus/versado-app/issues/153)) ([5639e37](https://github.com/alvesdmateus/versado-app/commit/5639e3789e6758261cc52f76043b5ff99bc49e93))
+* **web:** one set of study controls for touch, keyboard and screen readers ([#172](https://github.com/alvesdmateus/versado-app/issues/172)) ([7a43494](https://github.com/alvesdmateus/versado-app/commit/7a43494892e1167f6d96449908157a067fb91572))
+* **web:** say when a profile setting was not saved and offer a retry ([#175](https://github.com/alvesdmateus/versado-app/issues/175)) ([34c69e4](https://github.com/alvesdmateus/versado-app/commit/34c69e425b270dae4266241e09e6436d81375acb))
+* **web:** separate addresses, moves and labels on the vector boards ([#178](https://github.com/alvesdmateus/versado-app/issues/178)) ([194e32c](https://github.com/alvesdmateus/versado-app/commit/194e32ce4d8d6a45b1fc0f325f0c9a3a742e75db))
+
+
+### Documentation
+
+* **api:** curriculum specification and draft content for the electronics course ([#136](https://github.com/alvesdmateus/versado-app/issues/136)) ([3dfc8c7](https://github.com/alvesdmateus/versado-app/commit/3dfc8c74a8b634354eeaa499ef5123d0ff2139cf))
+* **web:** phone qa report for the demo content ([#164](https://github.com/alvesdmateus/versado-app/issues/164)) ([77781b7](https://github.com/alvesdmateus/versado-app/commit/77781b704e6e96f74492b0b8125c3753e360cb19))
+
+
+### Miscellaneous
+
+* **web:** refresh play store listing for the closed test ([#159](https://github.com/alvesdmateus/versado-app/issues/159)) ([6f71d24](https://github.com/alvesdmateus/versado-app/commit/6f71d249f6cdcb9eb2bf8f955808c072ef98a680))
+
 ## [0.1.34](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.33...versado-v0.1.34) (2026-12-13)
 
 
