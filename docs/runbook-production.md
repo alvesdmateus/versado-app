@@ -97,7 +97,8 @@ Set on Render > Environment. The server refuses to start in production without t
 | `DATABASE_URL`, `JWT_SECRET` | Yes | `JWT_SECRET`: 32+ random characters. Changing it makes everyone's access token invalid |
 | `WEB_URL`, `API_URL` | Yes | `https://versado.live`, `https://api.versado.live` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Yes | Google Cloud must list `https://api.versado.live/auth/google/callback` |
-| `RESEND_API_KEY`, `STRIPE_SECRET_KEY` | Yes | Their clients crash the server without a key |
+| `RESEND_API_KEY`, `STRIPE_SECRET_KEY` | Yes | Account emails; the Stripe client crashes the server without a key |
+| `EMAIL_FROM` | No | Without it, emails reach only the Resend account owner; see step 5 |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRODUCT_ID_FLUENT` | No | Payments |
 | `OPENAI_API_KEY` | No | AI card generation |
 | `TURNSTILE_SECRET_KEY` | No | If set here, Vercel needs `VITE_TURNSTILE_SITE_KEY` too, or sign-up fails |
@@ -108,13 +109,12 @@ Render ignores `sync: false` entries for a service that already exists, so a var
 
 ### 5. Resend: emails do not reach testers yet
 
-Mail is sent from `onboarding@resend.dev`, which Resend only delivers to the address that owns the
-Resend account. Password resets and email verification therefore fail for everyone else.
+Until `EMAIL_FROM` is set, mail is sent from `onboarding@resend.dev`, which Resend only delivers to
+the address that owns the Resend account. Password resets and email verification therefore fail for everyone else.
 
 1. Resend > Domains: add `versado.live` and create the DNS records it shows.
 2. Render > Environment: set `EMAIL_FROM` to an address on that domain, such as
-   `Versado <noreply@versado.live>`. This needs the Android sign-in change deployed; before that the
-   sender is fixed in `apps/api/src/lib/email.ts`.
+   `Versado <noreply@versado.live>`.
 3. Ask for a password reset on an account with another address and check that it arrives.
 
 The free plan sends 100 emails a day.

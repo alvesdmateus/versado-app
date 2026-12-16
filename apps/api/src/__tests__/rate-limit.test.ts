@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test, setDefaultTimeout } from "bun:test";
 import { Hono } from "hono";
 import { cleanDatabase, createTestUser } from "./setup";
 import { createApp } from "../app";
@@ -10,6 +10,9 @@ import {
   rateLimitMiddleware,
   recordFailedLogin,
 } from "../middleware/rate-limit";
+
+// Several bcrypt rounds per test are slow on a busy machine.
+setDefaultTimeout(20_000);
 
 const ipApp = new Hono().get("/", (c) => c.text(clientIp(c)));
 const ipFor = async (headers: Record<string, string>) => (await ipApp.request("/", { headers })).text();

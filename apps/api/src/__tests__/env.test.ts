@@ -25,6 +25,9 @@ describe("parseEnv", () => {
     if (!result.ok) return;
     expect(result.env.WEB_URL).toBe("https://app.example.com");
     expect(result.warnings).toContain("CAPTCHA on sign-up is off: TURNSTILE_SECRET_KEY not set");
+    expect(result.warnings).toContain(
+      "Email to anyone but the Resend account owner is off: EMAIL_FROM not set"
+    );
   });
 
   test.each(Object.keys(production).filter((key) => key !== "NODE_ENV"))(
@@ -51,12 +54,11 @@ describe("parseEnv", () => {
     expect(errors.join()).not.toMatch(/too-short|wrong-key|hunter2/);
   });
 
-  test("development needs only the database, the JWT secret and placeholder keys", () => {
+  test("development needs only the database, the JWT secret and a Stripe placeholder", () => {
     const result = parseEnv({
       DATABASE_URL: production.DATABASE_URL,
       JWT_SECRET: production.JWT_SECRET,
       STRIPE_SECRET_KEY: "sk_placeholder",
-      RESEND_API_KEY: "re_placeholder",
     });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.warnings).toEqual([]);

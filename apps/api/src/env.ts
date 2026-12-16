@@ -10,6 +10,7 @@ const REQUIRED_IN_PRODUCTION = [
   "API_URL",
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
+  "RESEND_API_KEY",
 ] as const;
 
 /** Features that turn themselves off when their variables are missing. */
@@ -17,6 +18,7 @@ const OPTIONAL_FEATURES = [
   { feature: "AI card generation", keys: ["OPENAI_API_KEY"] },
   { feature: "Payments", keys: ["STRIPE_WEBHOOK_SECRET", "STRIPE_PRODUCT_ID_FLUENT"] },
   { feature: "CAPTCHA on sign-up", keys: ["TURNSTILE_SECRET_KEY"] },
+  { feature: "Email to anyone but the Resend account owner", keys: ["EMAIL_FROM"] },
   { feature: "Push reminders", keys: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] },
 ] as const;
 
@@ -26,13 +28,17 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, "must be at least 32 characters"),
   WEB_URL: z.string().url("must be a valid URL").default("http://localhost:5173"),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  // The Stripe and Resend clients throw on import without a key, so no environment starts
-  // without these two. Any "sk_" / "re_" placeholder works in development.
+  // The Stripe client throws on import without a key, so no environment starts without it.
+  // Any "sk_" placeholder works in development.
   STRIPE_SECRET_KEY: z.string().startsWith("sk_", 'must start with "sk_"'),
-  RESEND_API_KEY: z.string().startsWith("re_", 'must start with "re_"'),
   STRIPE_WEBHOOK_SECRET: z.union([z.string().startsWith("whsec_"), z.literal("")]).default(""),
   STRIPE_PRODUCT_ID_FLUENT: z.union([z.string().startsWith("prod_"), z.literal("")]).default(""),
   OPENAI_API_KEY: z.union([z.string().startsWith("sk-"), z.literal("")]).default(""),
+  // Required in production. Without it, development logs the email's link instead of sending.
+  RESEND_API_KEY: z.union([z.string().startsWith("re_"), z.literal("")]).default(""),
+  // Sender of account emails. The default is Resend's shared test sender, which only delivers
+  // to the Resend account owner; production needs an address on a domain verified in Resend.
+  EMAIL_FROM: z.string().min(1).default("Versado <onboarding@resend.dev>"),
   TURNSTILE_SECRET_KEY: z.string().optional().default(""),
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
