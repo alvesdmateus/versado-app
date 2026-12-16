@@ -61,7 +61,9 @@ function evaluate(values: Values, target: Values, tolerance: number, spec?: Modu
   const near = (n: number) => Math.abs(picked - n) <= Math.max(tolerance, 0.025);
   let kind: Verdict["kind"];
   if (mode === 0) {
-    kind = near(90) || near(180) ? "degrees" : near(TAU) ? "fullTurn" : near(2) ? "diameter" : near(3) ? "shortArc"
+    kind = near(90) || near(180) ? "degrees" : near(TAU) ? "fullTurn" : near(2) ? "diameter"
+      // Three stick lengths almost reach the opposite edge, so this names a miss only where that edge is the goal.
+      : near(3) && Math.abs(truth - PI) <= 0.025 ? "shortArc"
       : near(PI) && truth < PI ? "halfTurn" : undefined;
   } else if (mode === 1) {
     // A pick with the wall shadow's size (either sign) read the wrong beam, unless both shadows are the same size.
@@ -73,7 +75,8 @@ function evaluate(values: Values, target: Values, tolerance: number, spec?: Modu
   } else if (mode === 2) {
     const expected = answering ? truth : wallStrike(truth);
     const actual = answering ? picked : wallStrike(picked);
-    if (actual !== null && expected !== null && actual * expected < -EPS) kind = "sign";
+    if (!answering && actual === null) kind = "upright";
+    else if (actual !== null && expected !== null && actual * expected < -EPS) kind = "sign";
     else if (answering ? near(Math.SQRT1_2) : actual !== null && Math.abs(actual - Math.sin(truth)) <= 0.025) kind = "sineOnly";
     else kind = "height";
   } else if (target.theta !== undefined) {
@@ -242,7 +245,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <line x1={wallX - 8} x2={wallX + 8} y1={cy - r * (wallStrike(goalTheta) ?? 0)} y2={cy - r * (wallStrike(goalTheta) ?? 0)} stroke={slate} strokeWidth={2} />
           {tickLabel && <Tag x={wallX + (hidden || strike === null ? 15 : 46)} y={cy - r * goalHeight - 9} color={slate} anchor="start">{fmt(goalHeight)}</Tag>}
         </g>}
-        {missed && <g data-circle="discrepancy">
+        {/* An upright beam never meets the wall, so there is no height to compare: the ∥ and ∄ marks are the evidence. */}
+        {missed && (target.answer !== undefined || strike !== null) && <g data-circle="discrepancy">
           <line x1={wallX + 6} x2={wallX + 6} y1={target.answer !== undefined ? cy - r * clamp(choice ?? 0, -reach, reach) : wallY} y2={cy - r * (wallStrike(goalTheta) ?? 0)} {...discrepancy} />
           <Tag x={wallX + 15} y={cy + 105} color={red} anchor="start">{`Δ ${signed(target.answer !== undefined ? verdict.delta : (strike ?? 0) - (wallStrike(goalTheta) ?? 0))}`}</Tag>
         </g>}

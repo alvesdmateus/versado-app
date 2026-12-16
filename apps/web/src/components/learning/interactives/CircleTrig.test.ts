@@ -109,7 +109,18 @@ describe("circleTrig evaluation and diagnostic kinds", () => {
     expect(wallStrike(PI / 2)).toBeNull();
     expect(wallStrike(-PI / 2)).toBeNull();
     expect(wallStrike(PI / 2 + 0.001)!).toBeLessThan(-4);
-    expect(circleTrig.evaluate({ theta: PI / 2 }, { theta: PI / 4 }, 0.02, tangent).correct).toBe(false);
+    for (const theta of [PI / 2, -PI / 2]) {
+      expect(circleTrig.evaluate({ theta }, { theta: PI / 4 }, 0.02, tangent)).toMatchObject({ correct: false, kind: "upright" });
+    }
+  });
+
+  it("measures no gap for an upright beam, which has no height on the wall", () => {
+    const miss = (theta: number) => render(tangent, { values: { theta }, verdict: circleTrig.evaluate({ theta }, { theta: PI / 4 }, 0.02, tangent) });
+    expect(miss(PI / 6)).toContain("Δ −0.42");
+    const upright = miss(PI / 2);
+    expect(upright).toContain('data-circle="parallel"');
+    expect(upright).not.toContain("Δ");
+    expect(upright).not.toContain('data-circle="discrepancy"');
   });
 
   it("distinguishes a squared area from a signed side, without constraining guesses", () => {

@@ -131,7 +131,9 @@ describe("matrixSystem", () => {
     expect(revealed).toContain('data-system="gap"');
     expect(revealed).toContain('stroke-dasharray="6 4"');
     expect(revealed).toContain("gb-march");
-    expect(revealed).toContain("Δ (−4, 0)");
+    // The shadow lands at (7, 1), four steps past the pin: yours minus the target.
+    expect(revealed).toContain("Δ (+4, 0)");
+    expect(render({ verdict: { correct: false, delta: -3 } })).toContain("Δ (−3, −1)");
   });
 
   it("shows the guided shadow through the demo, delays tags, and renders locked assisted rails", () => {

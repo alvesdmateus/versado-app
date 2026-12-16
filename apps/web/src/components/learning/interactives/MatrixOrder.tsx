@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, fmt, INK, SEAM } from "../bands";
-import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale, type Spot } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -21,7 +21,7 @@ const FLAG: Point[] = [
   { x: 0.4, y: 1.65 }, { x: 2, y: 1.65 }, { x: 2, y: 2 }, { x: 0, y: 2 },
 ];
 
-function caseOf(target: Values, spec?: ModuleSpec): OrderCase {
+export function caseOf(target: Values, spec?: ModuleSpec): OrderCase {
   const fixed = spec?.stage2Exploration.fixed ?? {};
   const order = spec?.stage2Exploration.controls.find((c) => c.variableName === "order")?.initial ?? 0;
   return {
@@ -79,18 +79,43 @@ function trail(s: PlaneScale, c: OrderCase, order: number, step: number, progres
   }).join(" ");
 }
 
+const TAG = 12;
+type Address = { text: string } & Spot;
+const address = (p: Point) => `(${fmt(p.x)}, ${fmt(p.y)})`;
+
 /**
- * The marker and its address tag (13px right, baseline 18px down): tick labels under either step
- * aside. A marker on the x-axis row used to show a tick number through its "(0, 0)".
+ * Where the addresses on one floor sit: the dot's start, its landing once revealed, and the marker. Each
+ * steps clear of the flag, the trail, the red gap and the others, and the axis numbers step clear of it.
+ * While the answer is hidden the places depend only on what is drawn, so they give nothing away.
  */
-export function markerAvoid(s: PlaneScale, marker: Point): Point[] {
-  const row = s.fromY(s.y(marker.y) + 13);
-  return [marker, ...[18, 32, 46, 60].map((dx) => ({ x: s.fromX(s.x(marker.x) + dx), y: row }))];
+export function addressPlaces(s: PlaneScale, c: OrderCase, order: number, { revealed, marker, missed }: { revealed: boolean; marker?: Point; missed?: boolean }) {
+  const source = { x: c.px, y: c.py };
+  const result = matrixAt(c, order, 1);
+  const landing = apply(result, source);
+  const px = (p: Point) => [s.x(p.x), s.y(p.y)] as const;
+  const path = (step: number) => Array.from({ length: 17 }, (_, i) => markBox(...px(apply(matrixAt(c, order, (step + i / 16) / 2), source)), 3));
+  const flag = FLAG.map((p) => px(apply(result, p)));
+  const { place, labels } = labelPlacer({ x0: 2, x1: W - 2, y0: s.y(s.yMax) - 2, y1: s.y(s.yMin) + 14 }, [
+    tickRow(s),
+    markBox(...px(source), 6),
+    ...(revealed ? [markBox(...px(landing), 8), ...path(0), ...path(1), ...flag.flatMap((p, i) => strokeBoxes(...p, ...flag[(i + 1) % flag.length]!, 2))] : []),
+    ...(marker ? [markBox(...px(marker), 12)] : []),
+    ...(marker && missed ? strokeBoxes(...px(marker), ...px(landing), 3) : []),
+  ]);
+  const at = (p: Point, r: number, up: number): Address => {
+    const text = address(p);
+    return { text, ...place(text, [...spotsAround(...px(p), r, 1, up, TAG), ...spotsAround(...px(p), r + 16, 1, up, TAG)], TAG) };
+  };
+  const start = at(source, 12, 1);
+  // A marker already on the landing carries that address itself.
+  const met = marker && Math.hypot(marker.x - landing.x, marker.y - landing.y) < 1e-9;
+  const end = revealed && !met ? at(landing, 13, -1) : undefined;
+  return { start, end, mark: marker && at(marker, 15, 1), labels };
 }
 
-function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdict, pulse, clip }: {
+function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places, verdict, pulse, clip }: {
   s: PlaneScale; c: OrderCase; order: number; stage: BoardProps["stage"]; t: number;
-  hidden: boolean; selected: boolean; missed: boolean; marker: Point;
+  hidden: boolean; selected: boolean; missed: boolean; marker: Point; places: ReturnType<typeof addressPlaces>;
   verdict: BoardProps["verdict"]; pulse: string; clip: string;
 }) {
   const blue = bandColor("blue");
@@ -108,6 +133,10 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdic
   const top = s.y(s.yMax);
   const badgeY = top - 14;
   const colors = order === 0 ? [blue, amber] : [amber, blue];
+  const move = (i: number) => {
+    const stretch = (order === 0) === (i === 0);
+    return formal ? stretch ? "S" : "R" : `${i + 1}: ${stretch ? `${fmt(c.a)}× / ${fmt(c.d)}×` : `${fmt(c.turn * 90)}°`}`;
+  };
   return (
     <g data-order={order}>
       <defs><clipPath id={clip}><rect x={s.x(s.xMin)} y={top} width={s.x(s.xMax) - s.x(s.xMin)} height={s.y(s.yMin) - top} /></clipPath></defs>
@@ -115,7 +144,8 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdic
       {/* Move badges are attached to their floor; symbols arrive only at formalization. */}
       {stage !== 1 && (
         <g>
-          <line x1={s.x(-3)} x2={s.x(3)} y1={badgeY} y2={badgeY} stroke={selected ? slate : SEAM} strokeWidth={selected ? 3 : 1.5} />
+          {/* The line joins the moves from the first one's words on, so it never strikes them through. */}
+          <line x1={labelBox(move(0), { x: s.x(-3) + 18, y: badgeY, anchor: "start" }, 11).x1 + 4} x2={s.x(3) - 12} y1={badgeY} y2={badgeY} stroke={selected ? slate : SEAM} strokeWidth={selected ? 3 : 1.5} />
           {[0, 1].map((i) => {
             const stretch = (order === 0) === (i === 0);
             const x = s.x(i === 0 ? -3 : 3);
@@ -124,7 +154,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdic
               {stretch
                 ? <rect x={x - 7} y={badgeY - 3} width={14} height={6} fill="none" stroke={blue} strokeWidth={2} />
                 : <><path d={c.turn >= 0 ? `M${x + 5},${badgeY + 4} A7,7 0 1 0 ${x - 5},${badgeY + 4}` : `M${x - 5},${badgeY + 4} A7,7 0 1 1 ${x + 5},${badgeY + 4}`} fill="none" stroke={amber} strokeWidth={2} /><Arrow x1={x + (c.turn >= 0 ? -7 : 7)} y1={badgeY + 1} x2={x + (c.turn >= 0 ? -3 : 3)} y2={badgeY + 5} color={amber} width={1.5} head={5} /></>}
-              <Tag x={x + 18} y={badgeY + 4} color={colors[i]} anchor="start" size={11}>{formal ? stretch ? "S" : "R" : `${i + 1}: ${stretch ? `${fmt(c.a)}× / ${fmt(c.d)}×` : `${fmt(c.turn * 90)}°`}`}</Tag>
+              <Tag x={x + 18} y={badgeY + 4} color={colors[i]} anchor="start" size={11}>{move(i)}</Tag>
             </g>;
           })}
         </g>
@@ -169,14 +199,16 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, verdic
       </g>
       {stage !== 1 && (
         <>
-          <Tag x={s.x(source.x) + 10} y={s.y(source.y) + 18} color={rose} anchor="start" size={12}>{formal ? "v" : `(${fmt(c.px)}, ${fmt(c.py)})`}</Tag>
+          {formal ? <Tag x={s.x(source.x) + 10} y={s.y(source.y) + 18} color={rose} anchor="start" size={TAG}>v</Tag>
+            : <Tag x={places.start.x} y={places.start.y} color={rose} anchor={places.start.anchor} size={TAG}>{places.start.text}</Tag>}
           {/* A landing near the top edge takes its address below, clear of the move badges. */}
-          {!hidden && settled && <Tag x={s.x(final.x) + 10} y={s.y(final.y) - 10 - 12 < badgeY + 14 ? s.y(final.y) + 20 : s.y(final.y) - 10} color={rose} anchor="start" size={12}>{`(${fmt(final.x)}, ${fmt(final.y)})`}</Tag>}
+          {!formal && settled && places.end && <Tag x={places.end.x} y={places.end.y} color={rose} anchor={places.end.anchor} size={TAG}>{places.end.text}</Tag>}
+          {formal && <Tag x={s.x(final.x) + 10} y={s.y(final.y) - 10 - 12 < badgeY + 14 ? s.y(final.y) + 20 : s.y(final.y) - 10} color={rose} anchor="start" size={12}>{`(${fmt(final.x)}, ${fmt(final.y)})`}</Tag>}
           {!hidden && formal && <>
             <Tag x={s.x(midway.x) + 12} y={s.y(midway.y) + 20} color={colors[0]} anchor="start" size={12}>{order === 0 ? "S" : "R"}</Tag>
             <Tag x={s.x(final.x) - 12} y={s.y(final.y) + 20} color={colors[1]} anchor="end" size={12}>{order === 0 ? "R" : "S"}</Tag>
           </>}
-          <PlaneTicks s={s} yStep={2} avoid={[source, ...(hidden ? [] : [final, midway]), ...(selected && stage === 3 ? markerAvoid(s, marker) : [])]} />
+          <PlaneTicks s={s} yStep={2} avoid={[source, ...(hidden ? [] : [final, midway]), ...(selected && stage === 3 ? [marker] : [])]} clear={formal ? [] : places.labels} />
         </>
       )}
     </g>
@@ -203,17 +235,20 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const board = useBoardInput(input, values);
   const id = useId().replace(/:/g, "");
   const pulse = changed ? `${changed.name}-${changed.tick}` : "still";
+  const marking = stage === 3 && guide == null;
+  const places = [base, lower].map((plane, order) => addressPlaces(plane, c, order, { revealed: !hidden, missed, marker: marking && c.order === order ? marker : undefined }));
+  const mark = places[c.order]!.mark;
   const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage3Prediction.challengePrompt;
   return (
     <Svg width={W} height={H} label={label} anchoring={stage === 1} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
       <line x1={base.x(0)} x2={lower.x(0)} y1={FLOOR_H + 4} y2={FLOOR_H + FLOOR_GAP - 4} stroke={SEAM} strokeWidth={1.5} strokeDasharray="3 5" />
       {[base, lower].map((plane, order) => <g key={order}>
-        <Floor s={plane} c={c} order={order} stage={stage} t={stage === 2 && c.order !== order ? 1 : t} hidden={hidden} selected={c.order === order} missed={missed} marker={marker} verdict={verdict} pulse={pulse} clip={`${id}-${order}`} />
+        <Floor s={plane} c={c} order={order} stage={stage} t={stage === 2 && c.order !== order ? 1 : t} hidden={hidden} selected={c.order === order} missed={missed} marker={marker} places={places[order]!} verdict={verdict} pulse={pulse} clip={`${id}-${order}`} />
         {stage === 2 && board.can("order") && <rect x={0} y={order * (FLOOR_H + FLOOR_GAP)} width={W} height={FLOOR_H} fill="transparent" role="button" tabIndex={0} aria-label={`${spec.stage2Exploration.controls[0]?.label} ${spec.stage2Exploration.controls[0]?.stateLabels?.[order] ?? order}`} aria-pressed={c.order === order} className="gb-handle" onClick={() => board.set("order", order)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); board.set("order", order); } }} />}
       </g>)}
-      {stage === 3 && guide == null && <g data-marker>
+      {marking && <g data-marker>
         <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? bandColor("red") : INK} strokeWidth={2.5} />
-        <Tag x={s.x(marker.x) + 13} y={s.y(marker.y) + 18} color={missed ? bandColor("red") : bandColor("rose")} anchor="start" size={12}>{`(${fmt(marker.x)}, ${fmt(marker.y)})`}</Tag>
+        {mark && <Tag x={mark.x} y={mark.y} color={missed ? bandColor("red") : bandColor("rose")} anchor={mark.anchor} size={TAG}>{mark.text}</Tag>}
       </g>}
       <Rails input={stage === 1 ? undefined : input} values={values} bind={{
         x: { axis: "x", at: s.x, cross: c.order === 0 ? FLOOR_H + RAIL_CROSS : H + RAIL_CROSS, reach: s.y(marker.y) },

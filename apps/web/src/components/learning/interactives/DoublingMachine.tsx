@@ -29,6 +29,9 @@ export function machineCase(target: Values, spec?: ModuleSpec) {
   return { countChoice, review, base, start, height, steps };
 }
 
+/** Whole doublings land on whole numbers: halves are fine enough to place one, and wide enough for a finger. */
+const PLACE_STEP = 0.5;
+
 function heightControl(spec: ModuleSpec): ControlDef {
   const control = spec.stage2Exploration.controls.find((c) => c.variableName === HEIGHT);
   return {
@@ -55,12 +58,13 @@ function evaluate(values: Values, target: Values, tolerance: number, spec?: Modu
     if (Math.abs(Math.abs(delta) - 1) < EPS) return { correct: false, delta, kind: "offByOne" };
     if (picked === (c.review ? 100 : 8)) return { correct: false, delta, kind: "additive" };
   } else {
-    if (Math.abs(picked - c.height / c.base) < EPS || Math.abs(picked - c.height * c.base) < EPS) {
-      return { correct: false, delta, kind: "offByOne" };
-    }
+    const from = (...heights: number[]) => Math.min(...heights.map((height) => Math.abs(picked - height)));
+    const oneStepOff = from(c.height / c.base, c.height * c.base);
     // Common equal-addition readings: add one, or add the factor, on each jump.
-    if (Math.abs(picked - (c.start + c.steps)) < EPS || Math.abs(picked - (c.start + c.base * c.steps)) < EPS) {
-      return { correct: false, delta, kind: "additive" };
+    const added = from(c.start + c.steps, c.start + c.base * c.steps);
+    // A finger lands beside these heights as often as beside the answer: the nearest reading names the miss.
+    if (Math.min(oneStepOff, added) <= PLACE_STEP + EPS) {
+      return { correct: false, delta, kind: oneStepOff <= added ? "offByOne" : "additive" };
     }
   }
   return { correct: false, delta };
@@ -84,7 +88,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const red = bandColor("red");
   const rawHeight = anchoring
     ? c.start * c.base ** (maxSteps * span(anchorT, 0.08, 0.94))
-    : c.countChoice ? c.height : values[HEIGHT] ?? control.min;
+    // An accepted height closes the last half-step itself and settles on the reached one.
+    : c.countChoice || (stage === 3 && !guided && verdict?.correct) ? c.height : values[HEIGHT] ?? control.min;
   const [movingHeight = rawHeight] = useSettle([rawHeight], !anchoring && !guided);
   const height = clamp(movingHeight, control.min, maxHeight);
   const steps = stepCount(height, c.start, c.base);
@@ -173,7 +178,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       </g>}
 
       {formal && <Tag x={atX(1)} y={FLOOR + 18} color={amber} size={11}>{`×${fmt(c.base)}`}</Tag>}
-      {!anchoring && !guided && <Rails input={safeInput} values={values} bind={{
+      {!anchoring && !guided && <Rails input={safeInput} values={{ ...values, [HEIGHT]: rawHeight }} bind={{
         [HEIGHT]: { axis: "y", at: atY, cross: -RAIL_CROSS, reach: BAR - 23 },
       }} />}
       {board.can(HEIGHT) && <PlaneHandle x={BAR} y={atY(rawHeight)} color={amber} cursor="ns-resize"
@@ -192,9 +197,10 @@ export const doublingMachine: InteractiveDefinition = {
   },
   predictionControls(spec, target) {
     const c = machineCase(target, spec);
-    if (!c.countChoice) return [heightControl(spec)];
+    const height = { ...heightControl(spec), step: PLACE_STEP };
+    if (!c.countChoice) return [height];
     return [
-      ...(c.review ? [] : [heightControl(spec)]),
+      ...(c.review ? [] : [height]),
       {
         variableName: "answer",
         label: spec.stage1Anchoring.pretrainingElements.find((element) => element.colorToken === "blue")?.label ?? "x",

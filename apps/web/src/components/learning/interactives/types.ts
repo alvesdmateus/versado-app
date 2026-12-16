@@ -62,6 +62,8 @@ export interface Verdict {
     | "unequal"
     | "swapped"
     | "sineOnly"
+    /** Aimed the beam straight up or down, alongside the wall it had to hit. */
+    | "upright"
     | "areaAsLength"
     | "linearRemainder"
     | "amplitude"

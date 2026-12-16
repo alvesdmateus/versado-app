@@ -5,6 +5,7 @@ import { fireEvent, render as mount } from "@testing-library/react";
 import type { ModuleSpec } from "@versado/core";
 import type { LearningModuleInput } from "@versado/validation";
 import { logRuler, rulerCoordinate } from "./LogRuler";
+import { snapTo } from "./rail";
 import type { BoardProps, Values } from "./types";
 
 // Dynamic path keeps API content outside the web tsconfig's rootDir, as in MatrixSystem.test.ts.
@@ -57,15 +58,24 @@ describe("logRuler", () => {
     expect(logRuler.evaluate({ marker_log: 2 }, review, 0, spec)).toEqual({ correct: true, delta: 0 });
   });
 
+  it("takes 450 to 560 as 500, but neither 400 nor 600, and names 500 once accepted", () => {
+    const { tolerance } = spec.stage3Prediction;
+    for (const value of [450, 500, 560]) expect(logRuler.evaluate({ marker_log: Math.log10(value) }, target, tolerance, spec).correct).toBe(true);
+    for (const value of [400, 600]) expect(logRuler.evaluate({ marker_log: Math.log10(value) }, target, tolerance, spec).correct).toBe(false);
+    const accepted = render({ values: { marker_log: 2.66 }, verdict: { correct: true, delta: -0.039 } });
+    expect(accepted).toContain("≈500");
+    expect(accepted).not.toContain("≈457");
+  });
+
   it("diagnoses exactly the midpoint between 100 and 1000 and the old linear fraction", () => {
-    for (const picked of [2.48, 2.5, 2.52]) {
+    for (const picked of [2.48, 2.5, 2.54]) {
       expect(logRuler.evaluate({ marker_log: picked }, target, 0.01, spec).kind).toBe("midpoint");
     }
     const linear = 2 + (500 - 100) / (1000 - 100);
-    for (const picked of [linear - 0.02, linear, linear + 0.02]) {
+    for (const picked of [linear - 0.04, linear, linear + 0.02]) {
       expect(logRuler.evaluate({ marker_log: picked }, target, 0.01, spec).kind).toBe("linearSpacing");
     }
-    for (const picked of [1.5, 2.55, linear - 0.021]) {
+    for (const picked of [1.5, 2.55, linear - 0.041]) {
       expect(logRuler.evaluate({ marker_log: picked }, target, 0.01, spec).kind).toBeUndefined();
     }
     expect(logRuler.evaluate({ marker_log: 2.5 }, review, 0.01, spec).kind).toBeUndefined();
@@ -83,7 +93,7 @@ describe("logRuler", () => {
   it("uses one horizontal placement rail and adds only the practice warp control", () => {
     expect(logRuler.axes).toEqual({ marker_log: "x" });
     const [marker] = logRuler.predictionControls(spec, target);
-    expect(marker).toEqual({ variableName: "marker_log", label: "Marker", min: 0, max: 3, step: 0.001, colorToken: "slate" });
+    expect(marker).toEqual({ variableName: "marker_log", label: "Marker", min: 0, max: 3, step: 0.01, colorToken: "slate" });
     expect(logRuler.predictionControls(spec, target)).toHaveLength(1);
     expect(logRuler.predictionControls(spec, review)).toHaveLength(1);
     const practiceControls = logRuler.predictionControls(spec, spec.practice!.items[1]!.target);
@@ -113,7 +123,9 @@ describe("logRuler", () => {
           const value = solved[c.variableName]!;
           expect(value).toBeGreaterThanOrEqual(c.min);
           expect(value).toBeLessThanOrEqual(c.max);
-          expect((value - c.min) / c.step).toBeCloseTo(Math.round((value - c.min) / c.step));
+          // 500 falls between two steps; the nearest one a rail can hold is accepted.
+          const held = { ...solved, [c.variableName]: snapTo(c, value) };
+          expect(logRuler.evaluate(held, t, s.stage3Prediction.tolerance, s).correct).toBe(true);
         }
       }
       for (const item of s.practice!.items) {
@@ -155,7 +167,9 @@ describe("logRuler", () => {
     expect(revealed).toContain('data-log-ruler="segments"');
     expect(revealed).toContain('data-log-ruler="gap"');
     expect(revealed).toContain("≈316.23");
-    expect(revealed).toContain("Δ +0.2");
+    // Yours minus the target, as on every board: a marker too low reads as a minus.
+    expect(revealed).toContain("Δ −0.2");
+    expect(render({ values: { marker_log: 2.9 }, verdict: { correct: false, delta: 0.201 } })).toContain("Δ +0.2");
     expect(revealed).toContain('stroke-dasharray="6 4"');
     expect(revealed).toContain("gb-march");
     expect(render({ verdict: { correct: true, delta: 0 } })).not.toContain('data-log-ruler="gap"');
@@ -182,7 +196,7 @@ describe("logRuler", () => {
     expect(render({ target: item.target, values: { ruler_warp_factor: 0, marker_log: 0 }, input: { controls, onChange() {} } })).toContain('data-locked="true"');
     const unwarpedMiss = render({ target: item.target, values: { ruler_warp_factor: 0, marker_log: 0 }, verdict: { correct: false, delta: -1.301 } });
     expect(unwarpedMiss).toContain('data-log-ruler="warp-gap"');
-    expect(unwarpedMiss).toContain("Δw +1");
+    expect(unwarpedMiss).toContain("Δw −1");
     expect(unwarpedMiss).toContain('stroke-dasharray="6 4"');
     const assisted = render({ target: item.target, values: { ruler_warp_factor: 1, marker_log: 0 }, input: { controls, locked: ["ruler_warp_factor"], onChange() {} } });
     expect(assisted).toContain('cursor:ew-resize');
@@ -198,7 +212,7 @@ describe("logRuler", () => {
     const view = mount(createElement(logRuler.Board, props));
     try {
       fireEvent.keyDown(view.getByRole("slider"), { key: "ArrowRight" });
-      expect(calls).toEqual([["marker_log", 2.501]]);
+      expect(calls).toEqual([["marker_log", 2.51]]);
       calls.length = 0;
       const svg = view.container.querySelector("svg")!;
       const handle = view.container.querySelector(".gb-handle")!;

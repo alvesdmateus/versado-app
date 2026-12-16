@@ -377,6 +377,7 @@
     "undoGap": "Après ton annulation, le carreau mesure {{a}} à l'horizontale et {{d}} à la verticale : {{da}} et {{dd}} par rapport à l'original.",
     "map": "Le mouvement amène la flèche horizontale à {{across}} et la flèche verticale à {{up}}.",
     "pin": "L'épingle est à {{at}}.",
+    "pinGap": "Ton ombre arrive à {{at}} : {{dx}} à l'horizontale et {{dy}} à la verticale par rapport à l'épingle.",
     "usedTrack": "La voie à {{deg}} degrés est déjà utilisée.",
     "twoLandings": "La sonde pointe à {{deg}} degrés. L'arrivée A est à {{a}}. L'arrivée B est à {{b}}.",
     "sameTrack": "C'est encore la voie à {{deg}} degrés.",

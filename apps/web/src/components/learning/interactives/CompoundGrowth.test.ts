@@ -5,6 +5,7 @@ import { fireEvent, render as mount } from "@testing-library/react";
 import type { ModuleSpec } from "@versado/core";
 import type { LearningModuleInput } from "@versado/validation";
 import { compoundCase, compoundGrowth, compoundHeight } from "./CompoundGrowth";
+import { snapTo } from "./rail";
 import type { BoardProps, ControlDef, Values } from "./types";
 
 // Load the actual authored targets without pulling API content into the web tsconfig's rootDir.
@@ -56,26 +57,31 @@ describe("compoundGrowth", () => {
     expect(compoundGrowth.initialValues(spec, 4, target)).toEqual(compoundGrowth.solve(target, spec));
   });
 
-  it("uses a three-decimal vertical marker and adds the count slider only in practice", () => {
+  it("places the marker in hundredths of the starting bar and adds the count slider only in practice", () => {
     expect(compoundGrowth.axes).toEqual({ height_y: "y" });
-    const marker: ControlDef = { variableName: "height_y", label: "y", min: 1, max: 6, step: 0.001, colorToken: "amber" };
+    const marker: ControlDef = { variableName: "height_y", label: "y", min: 1, max: 3.3, step: 0.01, colorToken: "amber" };
     expect(compoundGrowth.predictionControls(spec, target)).toEqual([marker]);
-    expect(compoundGrowth.predictionControls(spec, review)).toEqual([marker]);
+    expect(compoundGrowth.predictionControls(spec, review)).toEqual([{ ...marker, min: 2, max: 6.6, step: 0.02 }]);
     expect(compoundGrowth.predictionControls(spec, { split_count_n: 10 })).toEqual([
       { variableName: "split_count_n", label: "Growth splits", min: 1, max: 1000, step: 1, colorToken: "blue" }, marker,
     ]);
   });
 
-  it("accepts rounded targets with absolute .005 tolerance in every numeric mode", () => {
+  it("accepts .06 of the starting bar in every numeric mode, less than the gap between ten splits and endless ones", () => {
+    const { tolerance } = spec.stage3Prediction;
     for (const task of [target, review, ...spec.practice!.items.map((item) => item.target)]) {
       const solved = compoundGrowth.solve(task, spec);
-      expect(compoundGrowth.evaluate(solved, task, 0.005, spec).correct).toBe(true);
+      const { start } = compoundCase(task, spec);
+      expect(compoundGrowth.evaluate(solved, task, tolerance, spec).correct).toBe(true);
       for (const direction of [-1, 1]) {
-        expect(compoundGrowth.evaluate({ ...solved, height_y: solved.height_y! + direction * 0.005 }, task, 0.005, spec).correct).toBe(true);
-        expect(compoundGrowth.evaluate({ ...solved, height_y: solved.height_y! + direction * 0.006 }, task, 0.005, spec).correct).toBe(false);
+        expect(compoundGrowth.evaluate({ ...solved, height_y: solved.height_y! + direction * 0.06 * start }, task, tolerance, spec).correct).toBe(true);
+        expect(compoundGrowth.evaluate({ ...solved, height_y: solved.height_y! + direction * 0.07 * start }, task, tolerance, spec).correct).toBe(false);
       }
-      expect(compoundGrowth.evaluate({ ...solved, height_y: task.height_y! }, task, 0.005, spec).correct).toBe(true);
+      expect(compoundGrowth.evaluate({ ...solved, height_y: task.height_y! }, task, tolerance, spec).correct).toBe(true);
     }
+    const tenSplits = compoundHeight(10);
+    expect(compoundGrowth.evaluate({ height_y: tenSplits }, target, tolerance, spec).correct).toBe(false);
+    expect(compoundGrowth.evaluate({ split_count_n: 10, height_y: 2.718 }, { split_count_n: 10, height_y: 2.594 }, tolerance, spec).correct).toBe(false);
     expect(compoundGrowth.evaluate({ height_y: 2.73 }, target, 0.005, spec).delta).toBeCloseTo(0.012, 12);
   });
 
@@ -153,6 +159,18 @@ describe("compoundGrowth", () => {
     expect(render({ verdict: { correct: true, delta: 0 } })).not.toContain("data-compound-miss");
   });
 
+  it("settles an accepted marker on the top and keeps the bar's height clear of the shelf", () => {
+    const accepted = render({ values: { height_y: 2.67 }, verdict: { correct: true, delta: -0.048 } });
+    expect(accepted).not.toContain("2.67<");
+    expect(accepted).toContain("2.718");
+    // Ten splits end just under the shelf: the number then sits inside the bar, not across the dashed line.
+    const tenSplits = { split_count_n: 10, height_y: 2.594 };
+    const html = render({ target: tenSplits, values: tenSplits, verdict: { correct: true, delta: 0 } });
+    const top = Number(html.match(/y="([\d.]+)"[^>]*>2\.594</)![1]);
+    const shelf = Number(html.match(/y="([\d.]+)"[^>]*>2\.718</)![1]) + 12;
+    expect(top - shelf).toBeGreaterThan(20);
+  });
+
   it("shows the doubled review bar and its own ceiling only after commitment", () => {
     const values = { height_y: 6 };
     const verdict = compoundGrowth.evaluate(values, review, 0.005, spec);
@@ -204,7 +222,7 @@ describe("compoundGrowth", () => {
     expect(shown).toContain("var(--color-band-amber)");
   });
 
-  it("moves the marker by exact thousandths from the keyboard and respects marker locks", () => {
+  it("moves the marker by hundredths from the keyboard and respects marker locks", () => {
     const calls: [string, number][] = [];
     const props: BoardProps = {
       spec, stage: 3, target, values: { height_y: 2.718 }, verdict: null, anchorT: 1, changed: null,
@@ -214,7 +232,7 @@ describe("compoundGrowth", () => {
     try {
       fireEvent.keyDown(view.getByRole("slider", { name: "y" }), { key: "ArrowUp" });
       fireEvent.keyDown(view.getByRole("slider", { name: "y" }), { key: "ArrowDown" });
-      expect(calls).toEqual([["height_y", 2.719], ["height_y", 2.717]]);
+      expect(calls).toEqual([["height_y", 2.73], ["height_y", 2.71]]);
       calls.length = 0;
       view.rerender(createElement(compoundGrowth.Board, { ...props, input: { ...props.input!, locked: ["height_y"] } }));
       fireEvent.keyDown(view.getByRole("slider", { name: "y" }), { key: "ArrowUp" });
@@ -239,8 +257,9 @@ describe("compoundGrowth", () => {
           const answer = solved[control.variableName]!;
           expect(answer).toBeGreaterThanOrEqual(control.min);
           expect(answer).toBeLessThanOrEqual(control.max);
-          const ticks = (answer - control.min) / control.step;
-          expect(ticks).toBeCloseTo(Math.round(ticks), 8);
+          // The exact height falls between two steps; the nearest one a rail can hold is accepted.
+          const held = { ...solved, [control.variableName]: snapTo(control, answer) };
+          expect(compoundGrowth.evaluate(held, task, realSpec.stage3Prediction.tolerance, realSpec).correct).toBe(true);
         }
         for (const key of Object.keys(realSpec.stage3Prediction.adaptiveFeedback.byKind!)) {
           expect(["unbounded", "singleJump", "wrongCount"]).toContain(key);

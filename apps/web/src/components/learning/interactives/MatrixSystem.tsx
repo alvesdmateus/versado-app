@@ -1,12 +1,13 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, signed } from "../bands";
-import { Arrow, clearOfXTicks, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { bandColor, bandFill, fmt, signed } from "../bands";
+import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
 /** Choose an input, not a destination: its image under A must reach the fixed rose pin. */
 const SIZE = 340;
+const TAG = 12;
 const EPS = 1e-9;
 type Point = { x: number; y: number };
 type System = { a: number; b: number; c: number; d: number; bx: number; by: number };
@@ -134,26 +135,49 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const tip = edge(s, image);
   const end = edge(s, pin);
   const outside = Math.abs(image.x - tip.x) + Math.abs(image.y - tip.y) > EPS;
-  const delta = { x: pin.x - exact.x, y: pin.y - exact.y };
+  // Where the shadow landed minus where it should: a gap's sign says how the learner's answer is off.
+  const delta = { x: exact.x - pin.x, y: exact.y - pin.y };
   const gap = Math.hypot(delta.x, delta.y);
   const discrepancy = clipDiscrepancy(s, image, pin);
   const showTags = !anchoring && (!guided || guide >= 1);
   const pulse = changed?.name === "x" || changed?.name === "y" ? changed.tick : 0;
-  type Side = "middle" | "start" | "end";
-  /** Where a tag lands, with its rough box, so two tags can be checked against each other. */
-  const place = (at: Point, text: string, below = false, side: Side = "middle", lift = 0) => {
-    const width = text.length * 6.5;
-    const offset = side === "start" ? 12 : side === "end" ? -12 : 0;
-    const left = side === "end" ? width : side === "middle" ? width / 2 : 0;
-    const right = side === "start" ? width : side === "middle" ? width / 2 : 0;
-    const x = clamp(s.x(at.x) + offset, left + 8, SIZE - right - 8);
-    const y = clamp(clearOfXTicks(s, s.y(at.y) + (below ? 25 : -15) + lift, below), 16, formal ? 225 : SIZE - 4);
-    return { x, y, side, text, x0: x - left, x1: x + right };
-  };
-  const overlaps = (a: ReturnType<typeof place>, b: ReturnType<typeof place>) =>
-    a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && Math.abs(a.y - b.y) < 14;
-  const draw = (p: ReturnType<typeof place>, color: string) => <Tag x={p.x} y={p.y} color={color} size={12} anchor={p.side}>{p.text}</Tag>;
   const pair = (q: Point) => `(${fmt(q.x)}, ${fmt(q.y)})`;
+
+  // Every address finds room beside its own point, clear of the arrows, the gap and the other addresses.
+  const px = (q: Point) => [s.x(q.x), s.y(q.y)] as const;
+  const origin = px({ x: 0, y: 0 });
+  const here = edge(s, exact);
+  const missing = clipDiscrepancy(s, exact, pin);
+  const taken: Box[] = [
+    tickRow(s),
+    ...strokeBoxes(...origin, ...px(raw)),
+    markBox(...px(raw), 11),
+    markBox(...px(end), 12),
+    ...(hidden ? [] : [...strokeBoxes(...origin, ...px(here)), markBox(...px(here), 7), ...(gap > EPS && missing ? strokeBoxes(...px(missing.from), ...px(missing.to), 3) : [])]),
+  ];
+  const { place, labels } = labelPlacer({ x0: 4, x1: SIZE - 4, y0: 4, y1: formal ? 228 : SIZE - 2 }, taken);
+  const tags: ({ text: string; color: string } & Spot)[] = [];
+  const put = (text: string, color: string, spots: Spot[]) => {
+    tags.push({ text, color, ...place(text, spots, TAG) });
+    // Crossing a line is bearable, printing over another address is not: a placed one counts four times.
+    const box = labels.at(-1)!;
+    taken.push(box, box, box);
+  };
+  const beside = (q: Point, r: number) => {
+    const out = [q.x < 0 ? -1 : 1, q.y < 0 ? 1 : -1] as const;
+    return [0, 16, 32, 48].flatMap((more) => spotsAround(...px(q), r + more, ...out, TAG));
+  };
+  if (showTags) {
+    put(`${formal ? "x = " : ""}${pair(raw)}`, blue, beside(raw, 14));
+    put(`${formal ? "b = " : ""}${pair(pin)}`, rose, beside(end, 15));
+    // A shadow on the pin, or under the input it came from, sits on an address already written.
+    const named = !formal && (gap <= EPS || Math.hypot(raw.x - exact.x, raw.y - exact.y) <= EPS);
+    if (!hidden && !named) put(`${formal ? "Ax = " : ""}${pair(exact)}`, amber, beside(here, 11));
+    if (missed && gap > EPS && missing) {
+      const ends = [...px(missing.from), ...px(missing.to)] as const;
+      put(`Δ (${signed(delta.x)}, ${signed(delta.y)})`, red, [9, 45, 81].flatMap((far) => spotsBeside(...ends, TAG, true, far)));
+    }
+  }
 
   return (
     <Svg anchoring={anchoring} width={SIZE} height={SIZE} label={spec.targetSkill} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
@@ -182,30 +206,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <line x1={s.x(end.x) - 5} x2={s.x(end.x) + 5} y1={s.y(end.y)} y2={s.y(end.y)} stroke={rose} strokeWidth={2} />
         <line x1={s.x(end.x)} x2={s.x(end.x)} y1={s.y(end.y) - 5} y2={s.y(end.y) + 5} stroke={rose} strokeWidth={2} />
       </g>
-      {showTags && (() => {
-        const close = Math.hypot(raw.x - tip.x, raw.y - tip.y) < 2.5;
-        const input = place(raw, `${formal ? "x = " : ""}${pair(raw)}`, true, close && !hidden ? "end" : "middle");
-        const pinText = `${formal ? "b = " : ""}${pair(pin)}`;
-        // The pin's address goes below it when, above, it would print into the input's address.
-        const above = place(end, pinText);
-        const target = overlaps(above, input) ? place(end, pinText, true) : above;
-        // Once the shadow sits on the pin, the pin already names that address.
-        const onPin = gap <= EPS && !formal;
-        return <>
-          {draw(input, blue)}
-          {draw(target, rose)}
-          {!hidden && !onPin && draw(place(tip, `${formal ? "Ax = " : ""}${pair(exact)}`, true, close ? "start" : "middle"), amber)}
-        </>;
-      })()}
+      {tags.map((tag, i) => <Tag key={i} x={tag.x} y={tag.y} color={tag.color} anchor={tag.anchor} size={TAG}>{tag.text}</Tag>)}
       {showTags && formal && <Tag x={s.x(-4)} y={s.y(2.6)} color={slate} size={11} anchor="start">{`A = [${fmt(m.a)} ${fmt(m.b)}; ${fmt(m.c)} ${fmt(m.d)}]`}</Tag>}
       {!hidden && outside && <line x1={s.x(tip.x) - 5} x2={s.x(tip.x) + 5} y1={s.y(tip.y) - 5} y2={s.y(tip.y) + 5} stroke={missed ? red : amber} strokeWidth={3} />}
       {!hidden && outside && gap > EPS && discrepancy && <line x1={s.x(discrepancy.from.x) - 5} x2={s.x(discrepancy.from.x) + 5} y1={s.y(discrepancy.from.y) - 5} y2={s.y(discrepancy.from.y) + 5} stroke={missed ? red : rose} strokeWidth={3} />}
-      {missed && gap > EPS && discrepancy && (() => {
-        const mid = { x: (discrepancy.from.x + discrepancy.to.x) / 2, y: (discrepancy.from.y + discrepancy.to.y) / 2 };
-        const below = mid.y < pin.y - EPS;
-        return draw(place(mid, `Δ (${signed(delta.x)}, ${signed(delta.y)})`, below, "middle", below ? 0 : -21), red);
-      })()}
-      {!anchoring && <PlaneTicks s={s} avoid={[raw, pin, ...(!hidden ? [tip] : [])]} />}
+      {!anchoring && <PlaneTicks s={s} avoid={[raw, pin, ...(!hidden ? [tip] : [])]} clear={labels} />}
       {formal && <SingularComparison />}
       {!anchoring && !guided && <Rails input={input} values={values} bind={{
         x: { axis: "x", at: s.x, cross: SIZE + RAIL_CROSS, reach: s.y(raw.y) },

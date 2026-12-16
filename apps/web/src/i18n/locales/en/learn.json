@@ -377,6 +377,7 @@
     "undoGap": "After your undo the tile is {{a}} across and {{d}} up: {{da}} and {{dd}} from the original.",
     "map": "The move carries the across arrow to {{across}}, and the up arrow to {{up}}.",
     "pin": "The pin is at {{at}}.",
+    "pinGap": "Your shadow landed at {{at}}: {{dx}} across and {{dy}} up from the pin.",
     "usedTrack": "The track at {{deg}} degrees is already used.",
     "twoLandings": "The probe points at {{deg}} degrees. Landing A is at {{a}}. Landing B is at {{b}}.",
     "sameTrack": "That is the track at {{deg}} degrees again.",

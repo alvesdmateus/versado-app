@@ -377,6 +377,7 @@
     "undoGap": "Depois de desfazer, o ladrilho tem {{a}} na horizontal e {{d}} na vertical: {{da}} e {{dd}} em relação ao original.",
     "map": "O movimento leva a seta horizontal a {{across}} e a seta vertical a {{up}}.",
     "pin": "O alfinete está em {{at}}.",
+    "pinGap": "Sua sombra chegou a {{at}}: {{dx}} na horizontal e {{dy}} na vertical em relação ao alfinete.",
     "usedTrack": "O trilho de {{deg}} graus já foi usado.",
     "twoLandings": "A sonda aponta para {{deg}} graus. A chegada A está em {{a}}. A chegada B está em {{b}}.",
     "sameTrack": "Esse é o trilho de {{deg}} graus de novo.",

@@ -5,7 +5,8 @@ import type { ModuleSpec } from "@versado/core";
 // @ts-ignore TS6059: this real-content test fixture intentionally lives outside web's rootDir.
 import { vectorsModules } from "../../../../../api/src/content/vectors";
 import type { PlaneScale } from "./board-kit";
-import { markerAvoid, matrixOrder, orderLanding } from "./MatrixOrder";
+import { labelBox, type Box } from "./board-kit";
+import { addressPlaces, caseOf, matrixOrder, orderLanding } from "./MatrixOrder";
 import type { BoardProps, Values } from "./types";
 
 const lesson = vectorsModules.find((module) => module.id === "math-transform-order-01")!;
@@ -102,14 +103,40 @@ describe("matrixOrder", () => {
     expect(revealed).toContain("(-1, 4)");
   });
 
-  it("steps the x-axis numbers aside from the marker's address tag", () => {
+  it("keeps the addresses of a miss apart, wherever the marker was put", () => {
     // The order board's floor: 340px wide, −7..7 across, 20px per unit.
-    const s = { x: (v: number) => 30 + (v + 7) * 20, y: (v: number) => 120 - v * 20, fromX: (px: number) => (px - 30) / 20 - 7, fromY: (py: number) => (120 - py) / 20 } as PlaneScale;
-    const avoid = markerAvoid(s, { x: 0, y: 0 });
-    // PlaneTicks drops a number when an avoided point lies within 16px of the number's centre.
-    const hides = (v: number) => avoid.some((p) => Math.hypot(s.x(p.x) - (s.x(v) + 9), s.y(p.y) - (s.y(0) + 11)) < 16);
-    expect([1, 2].map(hides)).toEqual([true, true]);
-    expect(hides(4)).toBe(false);
+    const s = { x: (v: number) => 30 + (v + 7) * 20, y: (v: number) => 120 - v * 20, xMin: -7, xMax: 7, yMin: -4.5, yMax: 4.5 } as PlaneScale;
+    const hit = (a: Box, b: Box) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
+    for (const task of [target, review, ...spec.practice!.items.map((item) => item.target)]) {
+      const c = caseOf(task, spec);
+      const landing = orderLanding(task, spec);
+      for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) {
+        const missed = x !== landing.x || y !== landing.y;
+        const open = addressPlaces(s, c, c.order, { revealed: false, marker: { x, y } });
+        const done = addressPlaces(s, c, c.order, { revealed: true, missed, marker: { x, y } });
+        expect(open.end).toBeUndefined();
+        // A marker on the landing says its address once.
+        expect(done.end === undefined).toBe(!missed);
+        for (const { start, end, mark } of [open, done]) {
+          const boxes = [start, end, mark].filter((p) => p !== undefined).map((p) => labelBox(p.text, p, 12));
+          const clashes = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => hit(a, b)));
+          expect({ x, y, clashes }).toEqual({ x, y, clashes: [] });
+          expect(boxes.every((box) => box.x0 >= 0 && box.x1 <= 340)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("prints no axis number through the marker's address", () => {
+    for (let x = -4; x <= 4; x++) {
+      const svg = render({ values: { x, y: 0 } });
+      const tags = [...svg.matchAll(/<text([^>]*)>([^<]*)</g)].map((m) => {
+        const at = (k: string) => m[1]!.match(new RegExp(`\\s${k}="([^"]*)"`))![1]!;
+        return { text: m[2]!, box: labelBox(m[2]!, { x: Number(at("x")), y: Number(at("y")), anchor: at("text-anchor") as "start" }, Number(at("font-size"))) };
+      });
+      const mark = tags.findLast((t) => t.text === `(${x}, 0)`)!.box;
+      expect(tags.filter(({ text, box }) => /^-?\d+$/.test(text) && Math.min(box.x1, mark.x1) > Math.max(box.x0, mark.x0) && Math.min(box.y1, mark.y1) > Math.max(box.y0, mark.y0)).map((t) => t.text)).toEqual([]);
+    }
   });
 
   it("anchors silently with a fixed frame and an informative final motion frame", () => {

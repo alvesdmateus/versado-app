@@ -32,18 +32,19 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * compound-growth: stacked gain bar and an initially hidden limiting-height line;
  * explore/height/practice/review modes. Bind split_count_n -> count slider (1..1000).
  * Each sub-step multiplies by 1 + 1/n: height = start * (1 + 1/n)^n.
- * Prediction binds height_y -> vertical rail + marker (1..6, step .001); evaluate
+ * Prediction binds height_y -> vertical rail + marker (1..3.3 starts, step .01 start); evaluate
  * reads height_y, with n = 1,000,000, start = 1 and total nominal rate = 1 fixed.
  * Practice reads split_count_n plus height_y; assisted locks the count, not the marker.
  * Review uses start = 2 at the same nominal rate and n = 1,000,000.
- * Rounded marker targets use .005 absolute tolerance in every numeric mode.
+ * The marker tolerance is .06 of the starting bar (4.5 px of finger on a 360 px
+ * phone), half the distance between ten splits and endless ones.
  * Misconception kinds: unbounded (height >= 3 * start), singleJump (height near 2 * start);
  * practice with a different split count than asked is wrongCount.
  * The ceiling is specific to this fixed starting height, time interval and rate.
  *
  * doubling-machine: target-height bar linked to a horizontal step counter;
  * explore-height/predict-height/count-choice modes. Bind target_value_y -> vertical
- * rail + handle (1..32, step .25); start = 1, base = 2. Predict evaluate reads
+ * rail + handle (1..32, step .25; .5 when placing a prediction); start = 1, base = 2. Predict evaluate reads
  * target_value_y; freeze the counter until commitment. Assisted practice locks
  * target_value_y = 8 and reads answer (step choices 2/3/4/8); 3 wins.
  * Review fixes base = 10 and target height = 1000, reads answer (choices 2/3/4/100);
@@ -52,12 +53,12 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  *
  * log-ruler: moving tick marks and colored ruler segments; explore/place/review modes.
  * Bind ruler_warp_factor -> warp slider (0 = linear, 1 = base-ten logarithmic).
- * Prediction binds marker_log -> horizontal rail + handle (0..3, step .001), with
+ * Prediction binds marker_log -> horizontal rail + handle (0..3, step .01), with
  * warp = 1 locked; evaluate reads marker_log, a log coordinate, not a raw value.
- * Place 500 at log10(500), accepted within .01; midpoint specifically means placing
+ * Place 500 at log10(500), accepted within .05; midpoint specifically means placing
  * 500 halfway BETWEEN 100 AND 1000 (marker_log = 2.5, actually about 316).
  * linearSpacing means retaining the linear fraction (500-100)/(1000-100),
- * giving marker_log about 2.444; use a .02 neighborhood to classify either miss.
+ * giving marker_log about 2.444; the nearest of the two within .04 names the miss.
  * Review asks for the halfway location between 10 and 1000 (marker_log = 2).
  * Practice reads ruler_warp_factor and marker_log; warp stays 1 for placement.
  * Reveal blue log10(10) and amber log10(50) segments joining to emerald log10(500).
@@ -318,9 +319,9 @@ export const growthModules: LearningModuleInput[] = [
         challengePrompt: "Predict the bar's height after a million tiny growth steps.",
         userAction: "Place a height marker using its vertical rail, then run the million-step sweep with the same total nominal rate.",
         target: { height_y: 2.718 },
-        tolerance: 0.005,
+        tolerance: 0.06,
         adaptiveFeedback: {
-          onCommonMisconception: "Zoom beside your marker: extra gains shrink as the bar approaches the shelf.",
+          onCommonMisconception: "Compare your marker with the bar's top: extra gains shrink as it nears the shelf.",
           onSuccess: "The top settles near 2.718; the shelf now carries the name e.",
           byKind: {
             unbounded: "More slices add smaller bonuses; the top does not keep climbing past your marker.",
@@ -408,12 +409,13 @@ export const growthModules: LearningModuleInput[] = [
         challengePrompt: "Set the height reached after four doubling steps from 1.",
         userAction: "Place the target-height handle; commit before the four doubling pulses and step counter are revealed.",
         target: { target_value_y: 16 },
-        tolerance: 0,
+        // 4 px of finger on a 360 px phone; one copy too few or too many (15, 17) is still a miss.
+        tolerance: 0.5,
         adaptiveFeedback: {
           onCommonMisconception: "The doubling trail ends above or below your chosen height; compare the gap.",
           onSuccess: "Four copies carry the height from 1 through 2, 4, 8, then 16.",
           byKind: {
-            additive: "Equal additions miss the growing copies; compare each doubled bar along the trail.",
+            additive: "Equal additions miss the growing copies; compare each bar with the one before.",
             offByOne: "The starting bar is step zero; count the jumps between bars.",
           },
         },
@@ -494,10 +496,11 @@ export const growthModules: LearningModuleInput[] = [
       },
       stage3Prediction: {
         icapTarget: "constructive",
-        challengePrompt: "Place 500 on the logarithmic ruler.",
+        challengePrompt: "Place 500 on the stretched ruler.",
         userAction: "With the ruler fully warped, drag the marker or its horizontal rail between 100 and 1000; commit before revealing the value.",
         target: { marker_log: 2.699 },
-        tolerance: 0.01,
+        // 4 px of finger on a 360 px phone: 450 and 560 pass as 500, 400 and 600 do not.
+        tolerance: 0.05,
         adaptiveFeedback: {
           onCommonMisconception: "Compare the multiplicative gaps on either side of your marker.",
           onSuccess: "500 lies beyond halfway; the joined ruler segments show its multiplicative distance.",
