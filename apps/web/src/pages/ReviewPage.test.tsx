@@ -1,24 +1,19 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import i18next from "i18next";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import type { PublicProfile } from "@versado/auth";
 import { createMemoryLearningRepositories, LearningError, LearningService, type LearningChapter, type LearningModule, type LearningTrack, type ModuleProgress } from "@versado/core";
-import en from "@/i18n/locales/en/learn.json";
+import i18n from "@/i18n";
+import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import { ToastProvider } from "@/contexts/ToastContext";
+import { TrackProvider } from "@/contexts/TrackContext";
+import { AppLayout } from "@/layouts/AppLayout";
+import { ReviewPage } from "./ReviewPage";
 
 configure({ asyncUtilTimeout: 4000 });
 
-const i18n = i18next.createInstance();
-await i18n.init({ lng: "en", fallbackLng: "en", resources: { en: { learn: en } }, interpolation: { escapeValue: false } });
-
-mock.module("react-i18next", () => ({ useTranslation: () => ({ t: i18n.getFixedT("en", "learn"), i18n }) }));
-mock.module("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u", tier: "free" } }) }));
-mock.module("@/hooks/useTrack", () => ({ useTrack: () => ({ initFromPreferences: () => {} }) }));
-mock.module("@/contexts/ThemeContext", () => ({ useTheme: () => ({ setDarkMode: () => {}, setThemePreference: () => {} }) }));
-for (const name of ["SyncStatusIndicator", "UpdatePrompt", "OfflineBanner", "EmailVerificationBanner"])
-  mock.module(`@/components/shared/${name}`, () => ({ [name]: () => null }));
-
-const { AppLayout } = await import("@/layouts/AppLayout");
-const { ReviewPage } = await import("./ReviewPage");
+const user = { id: "u", email: "u@example.test", displayName: "U", emailVerified: true, tier: "free" } as unknown as PublicProfile;
 
 /**
  * The real layout and page talking to the real LearningService through a fake `fetch`, so a test
@@ -34,6 +29,7 @@ const [math] = loadLearningContent();
 const DAY = 86_400_000;
 const realFetch = globalThis.fetch;
 const realTimeout = AbortSignal.timeout;
+const realMatchMedia = window.matchMedia;
 
 type Fault = "500" | "lost" | "hang";
 let service: LearningService;
@@ -82,7 +78,17 @@ function open() {
   const router = createMemoryRouter([{ path: "/", element: <AppLayout />, children: [{ path: "review", element: <ReviewPage /> }] }], {
     initialEntries: ["/review"],
   });
-  return render(<RouterProvider router={router} />);
+  return render(
+    <AuthContext.Provider value={{ user, isAuthenticated: true, isLoading: false } as AuthContextValue}>
+      <ThemeProvider>
+        <ToastProvider>
+          <TrackProvider>
+            <RouterProvider router={router} />
+          </TrackProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </AuthContext.Provider>
+  );
 }
 
 const button = (name: RegExp | string) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -96,7 +102,8 @@ const answerSlope = async () => {
   fireEvent.click(button("Check my prediction"));
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
   faults = [];
   submissions = 0;
   globalThis.fetch = server as typeof fetch;
@@ -112,6 +119,7 @@ afterEach(cleanup);
 afterAll(() => {
   globalThis.fetch = realFetch;
   AbortSignal.timeout = realTimeout;
+  window.matchMedia = realMatchMedia;
 });
 
 describe("ReviewPage", () => {
