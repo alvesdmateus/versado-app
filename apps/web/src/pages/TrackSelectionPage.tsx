@@ -1,96 +1,175 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react";
+import { cn } from "@versado/ui";
 import type { TrackSummary } from "@versado/core";
 import { learningApi } from "@/lib/learning-api";
 import { profileApi } from "@/lib/profile-api";
+import { lessonPath, trackPath } from "@/lib/learn-routes";
+import { beginFirstRun, endFirstRun } from "@/lib/first-run";
+import { withRetry } from "@/lib/retry";
+import { useAuth } from "@/hooks/useAuth";
 import { useTrack } from "@/hooks/useTrack";
 import { bandColor } from "@/components/learning/bands";
-import { Spinner, TrackGlyph } from "@/components/learning/ui";
+import { PrimaryButton, Spinner, TrackGlyph } from "@/components/learning/ui";
+
+type Choice = TrackSummary | "flashcards";
+
+/** Where a chosen track starts: its next lesson, opened directly. */
+async function firstLessonPath(track: TrackSummary): Promise<string> {
+  if (!track.nextModuleId) return trackPath(track.id);
+  const detail = await learningApi.getTrack(track.id).catch(() => null);
+  const lesson = detail?.modules.find((m) => m.id === track.nextModuleId);
+  // Without its chapter the lesson still opens through the short URL, which redirects.
+  return lesson ? lessonPath(lesson) : `/learn/${encodeURIComponent(track.nextModuleId)}`;
+}
 
 /**
- * Pick a skill track. Flashcards stay available as the "custom" legacy mode;
- * the former flashcard tracks (CKA, AWS, DevOps) are folded into it.
+ * The only stop between sign-up and the first lesson: one tap on a track saves it and opens its first
+ * lesson. Flashcards stay reachable as a quiet link (the "custom" legacy mode).
  */
 export function TrackSelectionPage() {
   const navigate = useNavigate();
   const { t } = useTranslation("learn");
-  const { setTrack } = useTrack();
+  const { user } = useAuth();
+  const { initFromPreferences } = useTrack();
   const [tracks, setTracks] = useState<TrackSummary[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  /** The learner's choice; it survives a failed save so they can retry it. */
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    learningApi.listTracks().then(setTracks).catch(() => setFailed(true));
-  }, []);
+    let alive = true;
+    setLoadFailed(false);
+    learningApi
+      .listTracks()
+      .then((list) => alive && setTracks(list))
+      .catch(() => alive && setLoadFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [reload]);
 
-  const choose = async (trackId: string | "flashcards") => {
-    setBusy(trackId);
+  const choose = async (next: Choice) => {
+    if (saving) return;
+    setChoice(next);
+    setSaving(true);
     try {
-      await setTrack("custom");
-      if (trackId === "flashcards") {
-        await profileApi.updatePreferences({ onboardingCompleted: true });
-        navigate("/flashcards", { replace: true });
-      } else {
-        await profileApi.updatePreferences({ activeLearningTrackId: trackId, onboardingCompleted: true });
-        navigate("/", { replace: true });
+      // One request: the track and the onboarding state are stored together or not at all.
+      const save = withRetry(
+        () =>
+          profileApi.updatePreferences({
+            activeTrackId: "custom",
+            onboardingCompleted: true,
+            ...(next === "flashcards" ? {} : { activeLearningTrackId: next.id }),
+          }),
+        [600]
+      );
+      const [, path] = await Promise.all([save, next === "flashcards" ? "/flashcards" : firstLessonPath(next)]);
+      initFromPreferences("custom");
+      if (next === "flashcards") {
+        endFirstRun();
+        navigate(path, { replace: true });
+        return;
       }
+      if (user) beginFirstRun(user.id);
+      // Back from the lesson should reach the Learn hub, not this page or the sign-up form behind it.
+      window.history.replaceState(window.history.state, "", "/");
+      navigate(path);
     } catch {
-      setBusy(null);
+      setSaving(false);
     }
   };
 
+  const failed = choice !== null && !saving;
+  const saveError = (name: string) => (
+    <div className="flex flex-col gap-3 pb-4">
+      <p role="alert" className="text-sm font-semibold text-band-red">
+        {t("select.saveError", { name })}
+      </p>
+      <PrimaryButton onClick={() => choice && choose(choice)}>{t("home.error.retry")}</PrimaryButton>
+    </div>
+  );
+
   return (
-    <div className="gb-surface min-h-dvh">
-      <div className="mx-auto flex max-w-md flex-col px-5 py-10">
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{t("select.title")}</h1>
+    <main className="gb-surface min-h-dvh">
+      <div className="mx-auto flex max-w-md flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
+        <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{t("select.title")}</h1>
         <p className="mt-2 text-gb-mute">{t("select.body")}</p>
 
-        <ul className="mt-8 flex flex-col divide-y divide-gb-seam border-y border-gb-seam">
-          {tracks === null && !failed && (
-            <li className="flex h-28 items-center justify-center">
-              <Spinner />
-            </li>
-          )}
-          {failed && <li className="py-6 text-gb-mute">{t("select.error")}</li>}
-          {tracks?.map((track) => (
-            <li key={track.id}>
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => choose(track.id)}
-                className="flex w-full items-center gap-4 py-5 text-left disabled:opacity-50"
-              >
-                <TrackGlyph color={bandColor(track.colorToken)} />
-                <span className="flex flex-1 flex-col gap-1">
-                  <span className="text-lg font-extrabold leading-tight">{track.title}</span>
-                  <span className="text-sm text-gb-mute">{track.subtitle}</span>
-                  <span className="text-xs font-semibold text-gb-mute">
-                    {t("select.chapters", { count: track.chapterCount })} · {t("select.modules", { count: track.moduleCount })}
-                  </span>
-                </span>
-                {busy === track.id && <Spinner />}
-              </button>
-            </li>
-          ))}
-          <li>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => choose("flashcards")}
-              className="flex w-full items-center gap-4 py-5 text-left disabled:opacity-50"
-            >
-              <TrackGlyph color="var(--color-gb-mute)" dashed />
-              <span className="flex flex-1 flex-col gap-1">
-                <span className="text-lg font-extrabold leading-tight">{t("select.flashcards.title")}</span>
-                <span className="text-sm text-gb-mute">{t("select.flashcards.body")}</span>
-              </span>
-              {busy === "flashcards" && <Spinner />}
-            </button>
-          </li>
-        </ul>
-        <p className="mt-6 text-sm text-gb-mute">{t("select.more")}</p>
+        {loadFailed ? (
+          <section className="mt-6 flex flex-col gap-4 border-y border-gb-seam py-6" role="alert">
+            <div>
+              <h2 className="text-lg font-extrabold leading-tight">{t("hub.error.title")}</h2>
+              <p className="mt-1 text-gb-mute">{t("home.error.body")}</p>
+            </div>
+            <PrimaryButton onClick={() => setReload((r) => r + 1)}>{t("home.error.retry")}</PrimaryButton>
+          </section>
+        ) : (
+          <ul className="mt-6 flex flex-col divide-y divide-gb-seam border-y border-gb-seam">
+            {tracks === null && (
+              <li className="flex h-28 items-center justify-center">
+                <Spinner />
+              </li>
+            )}
+            {tracks?.map((track) => {
+              const chosen = choice !== null && choice !== "flashcards" && choice.id === track.id;
+              const open = chosen && failed;
+              return (
+                <li key={track.id} className={cn(open && "py-3")}>
+                  <div className={cn(open && "rounded-[6px] border border-gb-ink bg-gb-panel px-4")}>
+                    <button
+                      type="button"
+                      aria-disabled={saving}
+                      aria-busy={chosen && saving}
+                      onClick={() => choose(track)}
+                      className={cn(
+                        "group flex w-full items-center gap-4 py-5 text-left transition-opacity",
+                        saving && !chosen && "opacity-50"
+                      )}
+                    >
+                      <TrackGlyph color={bandColor(track.colorToken)} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="text-lg font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">
+                          {track.title}
+                        </span>
+                        <span className="text-sm text-gb-mute">{track.subtitle}</span>
+                        <span className="text-xs font-semibold text-gb-mute">
+                          {t("select.chapters", { count: track.chapterCount })} · {t("select.modules", { count: track.moduleCount })}
+                        </span>
+                      </span>
+                      <span className="flex w-5 shrink-0 justify-center">
+                        {chosen && saving ? (
+                          <Spinner />
+                        ) : (
+                          <ChevronRight className="h-5 w-5 text-gb-mute transition-colors group-hover:text-gb-ink" aria-hidden />
+                        )}
+                      </span>
+                    </button>
+                    {open && saveError(track.title)}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="mt-4 text-sm text-gb-mute">{t("select.language")}</p>
+
+        <button
+          type="button"
+          aria-disabled={saving}
+          aria-busy={choice === "flashcards" && saving}
+          onClick={() => choose("flashcards")}
+          className="mt-2 flex min-h-11 items-center gap-2 self-start text-left text-sm font-semibold text-gb-mute underline-offset-4 hover:text-gb-ink hover:underline"
+        >
+          {t("select.flashcards")}
+          {choice === "flashcards" && saving && <Spinner />}
+        </button>
+        {choice === "flashcards" && failed && saveError(t("nav.flashcards"))}
       </div>
-    </div>
+    </main>
   );
 }
