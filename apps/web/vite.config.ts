@@ -2,14 +2,38 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
 import { fileURLToPath, URL } from "url";
 import { readFileSync } from "fs";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+// Same format as the API's release tag, so a crash on either side names one deploy.
+const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
+const release = `versado@${version}${commit ? `+${commit}` : ""}`;
+
+/**
+ * Uploads source maps to Sentry so crashes name the original lines. Needs all three build variables;
+ * without them no source map is made. The maps are never written to dist, so they are not public.
+ */
+function sourceMapUpload() {
+  const { SENTRY_AUTH_TOKEN: authToken, SENTRY_ORG: org, SENTRY_PROJECT: project } = process.env;
+  if (!authToken || !org || !project) return [];
+  return sentryVitePlugin({
+    authToken,
+    org,
+    project,
+    telemetry: false,
+    release: { name: release, inject: false, setCommits: false },
+    sourcemaps: { delete: true },
+    // A Sentry outage must not block a deploy.
+    errorHandler: (error) => console.warn(`Source maps were not uploaded: ${error.message}`),
+  });
+}
 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
+    __RELEASE__: JSON.stringify(release),
   },
   plugins: [
     tailwindcss(),
@@ -24,7 +48,7 @@ export default defineConfig({
         name: "Versado",
         short_name: "Versado",
         description: "Study smarter with spaced repetition",
-        theme_color: "#3b82f6",
+        theme_color: "#eef1f4",
         background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait",
@@ -38,8 +62,13 @@ export default defineConfig({
       },
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,mp3}"],
+        // Downloaded only by learners who agree to share crash reports.
+        globIgnores: ["**/node_modules/**/*", "assets/sentry-*.js"],
+        // The service worker is a separate build, which would publish the map made for Sentry.
+        sourcemap: false,
       },
     }),
+    sourceMapUpload(),
   ],
   resolve: {
     alias: {

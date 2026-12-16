@@ -1,33 +1,30 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { cn } from "@versado/ui";
+import { Button, ProgressBar, cn } from "@versado/ui";
 
-export function PrimaryButton({ className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+/** The scene's one action: the shared primary button at full width. */
+/**
+ * With enlarged text its longest word can be wider than the room beside an icon button. It then wraps
+ * inside the button instead of pushing it off the screen: side padding stays at 20px, words may break.
+ */
+export function PrimaryButton({ children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button
+    <Button
       type="button"
-      className={cn(
-        "flex h-12 w-full items-center justify-center gap-2 rounded-[5px] bg-gb-ink px-5 text-base font-bold text-gb-ground transition-[transform,opacity] duration-150 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-35",
-        className
-      )}
+      size="lg"
+      fullWidth
+      className={cn("min-w-0 px-[min(1.25rem,20px)] wrap-anywhere", className)}
       {...rest}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
-export function SecondaryButton({ className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function SecondaryButton({ children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button
-      type="button"
-      className={cn(
-        "flex h-12 items-center justify-center gap-2 rounded-[5px] border border-gb-seam px-5 text-base font-semibold text-gb-ink transition-colors hover:border-gb-mute disabled:opacity-40",
-        className
-      )}
-      {...rest}
-    >
+    <Button type="button" variant="secondary" size="lg" {...rest}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -59,7 +56,7 @@ export function StageRail({ stage, labels }: { stage: number; labels: string[] }
 /** The board sits on a hairline-seamed panel; no shadows anywhere in this world. */
 export function BoardPanel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("overflow-hidden rounded-[6px] border border-gb-seam bg-gb-ground p-2", className)}>
+    <div className={cn("overflow-hidden rounded-panel border border-gb-seam bg-gb-ground p-2", className)}>
       {children}
     </div>
   );
@@ -113,14 +110,9 @@ export function TrackGlyph({ color, dashed, className }: { color: string; dashed
   );
 }
 
-/** Modules done, as an ink band on a seam rail. */
+/** Modules done, as an ink band on a seam rail. The caption beside it carries the count for screen readers. */
 export function ProgressRail({ done, total, className }: { done: number; total: number; className?: string }) {
-  const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
-  return (
-    <span aria-hidden className={cn("relative block h-1 w-full overflow-hidden rounded-full bg-gb-seam", className)}>
-      <span className="absolute inset-y-0 left-0 rounded-full bg-gb-ink" style={{ width: `${pct}%` }} />
-    </span>
-  );
+  return <ProgressBar value={done} max={total} className={className} />;
 }
 
 /** "Due" as a pill: blue tinted from the band, matching the dashed ring on the peg and the due links. */
@@ -128,7 +120,9 @@ export function DuePill({ children, className }: { children: ReactNode; classNam
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums text-band-blue",
+        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+        // Pulled a little to ink: plain band blue on its own tint is 4.2:1 in light
+        "text-[color-mix(in_srgb,var(--color-band-blue)_80%,var(--color-gb-ink))]",
         "bg-[color-mix(in_srgb,var(--color-band-blue)_14%,transparent)]",
         className
       )}

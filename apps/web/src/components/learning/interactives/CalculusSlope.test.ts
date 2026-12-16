@@ -27,7 +27,7 @@ function render(spec: ModuleSpec, overrides: Partial<BoardProps> = {}) {
 
 describe("calculusSlope", () => {
   it("registers the board and solves every real lesson, review, and practice target", () => {
-    expect(getInteractive("calculus-slope")).toBe(calculusSlope);
+    expect(getInteractive("calculus-slope")?.evaluate).toBe(calculusSlope.evaluate);
     expect(lessons.map((l) => l.id)).toEqual(["math-secant-01", "math-derivative-01", "math-extrema-01"]);
     for (const s of specs) {
       for (const t of [goal(s), review(s), ...s.practice!.items.map((item) => item.target)]) {

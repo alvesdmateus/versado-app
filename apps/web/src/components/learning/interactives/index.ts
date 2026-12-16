@@ -1,10 +1,13 @@
 import type { InteractiveDefinition } from "./types";
 import { areaProduct } from "./AreaProduct";
 import { binomialSquare } from "./BinomialSquare";
+import { algebraTiles } from "./AlgebraTiles";
+import { differenceOfSquares } from "./DifferenceOfSquares";
 import { completeSquare } from "./CompleteSquare";
 import { slopeIntercept } from "./SlopeIntercept";
 import { lineIntersection } from "./LineIntersection";
 import { linePair } from "./LinePair";
+import { lineRegion } from "./LineRegion";
 import { parabola } from "./Parabola";
 import { planePoint } from "./PlanePoint";
 import { vectorMove } from "./VectorMove";
@@ -28,15 +31,19 @@ import { calculusArea } from "./CalculusArea";
 import { nameBox } from "./NameBox";
 import { valueKinds } from "./ValueKinds";
 import { breadboard } from "./breadboard";
+import { withAllSpeech } from "./spoken";
 
 /** Client components keyed by `module.interactive` (the content's interactive slug). */
-export const INTERACTIVES: Record<string, InteractiveDefinition> = {
+export const INTERACTIVES: Record<string, InteractiveDefinition> = withAllSpeech({
   "area-product": areaProduct,
   "binomial-square": binomialSquare,
+  "algebra-tiles": algebraTiles,
+  "difference-of-squares": differenceOfSquares,
   "complete-square": completeSquare,
   "slope-intercept": slopeIntercept,
   "line-intersection": lineIntersection,
   "line-pair": linePair,
+  "line-region": lineRegion,
   parabola,
   "plane-point": planePoint,
   "vector-move": vectorMove,
@@ -60,7 +67,7 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = {
   "name-box": nameBox,
   "value-kinds": valueKinds,
   breadboard,
-};
+});
 
 export function getInteractive(key: string): InteractiveDefinition | null {
   return INTERACTIVES[key] ?? null;

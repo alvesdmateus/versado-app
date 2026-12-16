@@ -22,7 +22,7 @@ const render = (props: Partial<BoardProps> = {}) => renderToStaticMarkup(createE
 
 describe("exponentRibbon answers", () => {
   it("registers its slug and binds only the exponent to the horizontal rail", () => {
-    expect(getInteractive("exponent-ribbon")).toBe(exponentRibbon);
+    expect(getInteractive("exponent-ribbon")?.evaluate).toBe(exponentRibbon.evaluate);
     expect(exponentRibbon.axes).toEqual({ exponent_x: "x" });
     expect(exponentRibbon.predictionControls(spec, target)).toEqual([{
       variableName: "exponent_x", label: "Step position", min: -3, max: 3, step: 0.5, colorToken: "rose",

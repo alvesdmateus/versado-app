@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { Logo, Button } from "@versado/ui";
+import { useDialogFocus } from "./use-dialog-focus";
 
 export interface ErrorNotificationProps {
   isOpen: boolean;
@@ -22,26 +23,7 @@ export function ErrorNotification({
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onDismiss();
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = original;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onDismiss]);
-
-  useEffect(() => {
-    if (isOpen) contentRef.current?.focus();
-  }, [isOpen]);
+  useDialogFocus(isOpen, contentRef, onDismiss);
 
   if (!isOpen) return null;
 

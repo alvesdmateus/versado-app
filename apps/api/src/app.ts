@@ -4,7 +4,9 @@ import { secureHeaders } from "hono/secure-headers";
 import { logger } from "hono/logger";
 import { env } from "./env";
 import { errorHandler } from "./middleware/error-handler";
-import { rateLimitMiddleware } from "./middleware/rate-limit";
+import { withErrorReporting } from "./lib/error-reporting";
+import { RATE_LIMITS, rateLimitMiddleware } from "./middleware/rate-limit";
+import { createReadinessCheck } from "./lib/readiness";
 import { authMiddleware } from "./middleware/auth";
 import { authRoutes } from "./routes/auth.routes";
 import { deckRoutes } from "./routes/decks.routes";
@@ -24,6 +26,7 @@ import { blocksRoutes } from "./routes/blocks.routes";
 import { moderationRoutes } from "./routes/moderation.routes";
 import { examRoutes } from "./routes/exam.routes";
 import { learningRoutes } from "./routes/learning.routes";
+import { eventRoutes } from "./routes/events.routes";
 
 export function createApp() {
   const app = new Hono();
@@ -41,10 +44,17 @@ export function createApp() {
     })
   );
   app.use("*", secureHeaders());
-  app.onError(errorHandler);
+  app.onError(withErrorReporting(errorHandler));
 
-  // Health check
+  // Liveness: Render probes this every few seconds and restarts the instance when it fails,
+  // so it must not touch the database (that would also keep Neon awake around the clock).
   app.get("/health", (c) => c.json({ status: "ok" }));
+  // Readiness: for the uptime monitor and for checking a deploy by hand.
+  const checkReadiness = createReadinessCheck();
+  app.get("/health/ready", async (c) => {
+    const readiness = await checkReadiness();
+    return c.json(readiness, readiness.status === "ok" ? 200 : 503);
+  });
 
   // Public routes
   app.route("/auth", authRoutes);
@@ -52,12 +62,12 @@ export function createApp() {
 
   // Protected routes
   const api = new Hono();
-  api.use("*", rateLimitMiddleware(100, 60_000));
+  api.use("*", rateLimitMiddleware(RATE_LIMITS.apiPerIp, 60_000));
   api.use("*", authMiddleware());
   api.use(
     "*",
     rateLimitMiddleware({
-      maxRequests: 200,
+      maxRequests: RATE_LIMITS.apiPerUser,
       windowMs: 60_000,
       keyExtractor: (c) => `user:${c.get("user").id}`,
     })
@@ -78,6 +88,7 @@ export function createApp() {
   api.route("/moderation", moderationRoutes);
   api.route("/exam", examRoutes);
   api.route("/learn", learningRoutes);
+  api.route("/events", eventRoutes);
 
   app.route("/api", api);
 

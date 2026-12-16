@@ -35,6 +35,8 @@
     "pushDenied": "Las notificaciones push no están disponibles o el permiso fue denegado",
     "hapticFeedback": "Vibración",
     "soundFeedback": "Efectos de Sonido",
+    "notSaved": "No se guardó. La opción volvió a como estaba.",
+    "tryAgain": "Reintentar",
     "changePassword": "Cambiar contraseña",
     "exportData": "Exportar datos",
     "deleteAccount": "Eliminar cuenta",
@@ -128,6 +130,13 @@
     "cancelConfirm": "Cancelar suscripción",
     "resumed": "¡Suscripción reanudada!",
     "canceled": "La suscripción se cancelará al final del período de facturación"
+  },
+  "telemetry": {
+    "title": "¿Nos ayudas a corregir fallos?",
+    "body": "Comparte informes de fallos y los pasos de las lecciones a los que llegas. Los informes nunca incluyen tu nombre ni tu correo. Los pasos se guardan en tu cuenta.",
+    "accept": "Compartir",
+    "decline": "No compartir",
+    "setting": "Compartir fallos y uso"
   },
   "footer": {
     "terms": "Términos",

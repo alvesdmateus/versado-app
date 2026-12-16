@@ -44,6 +44,7 @@
     "complete": "terminé",
     "studyNow": "Étudier maintenant",
     "addCards": "Ajouter des cartes",
+    "addMenu": "Ajouter au deck",
     "aiGenerate": "Générer avec l'IA",
     "textExtract": "Extraire du texte",
     "cardsHeading": "Cartes",
@@ -70,6 +71,12 @@
     "confirm": "Supprimer",
     "ariaLabel": "Supprimer la carte"
   },
+  "draft": {
+    "title": "Abandonner votre texte ?",
+    "message": "Il n'a pas été enregistré.",
+    "discard": "Abandonner",
+    "keep": "Garder le texte"
+  },
   "createModal": {
     "title": "Créer un deck",
     "nameLabel": "Nom",
@@ -80,7 +87,8 @@
     "creating": "Création en cours...",
     "create": "Créer un deck",
     "created": "Deck créé !",
-    "failed": "Échec de la création du deck. Veuillez réessayer."
+    "failed": "Échec de la création du deck. Veuillez réessayer.",
+    "limitReached": "Vous avez atteint la limite de decks : celui-ci n'a pas été créé."
   },
   "editModal": {
     "title": "Modifier le deck",
@@ -124,7 +132,13 @@
     "adding": "Ajout en cours...",
     "addCards": "Ajouter {{count}} carte(s)",
     "added": "{{count}} carte(s) ajoutée(s) !",
-    "failed": "Échec de l'ajout des cartes. Veuillez réessayer."
+    "failed": "Échec de l'ajout des cartes. Veuillez réessayer.",
+    "unfinished_one": "Les cartes complètes ont été enregistrées. Il manque un côté à {{count}} carte.",
+    "unfinished_other": "Les cartes complètes ont été enregistrées. Il manque un côté à {{count}} cartes.",
+    "frontMissing": "Écrivez l'avant",
+    "backMissing": "Écrivez l'arrière",
+    "removeCard": "Retirer la carte {{number}}",
+    "limitReached": "Ce deck est plein : ces cartes n'ont pas été enregistrées."
   },
   "editCardModal": {
     "title": "Modifier la carte",

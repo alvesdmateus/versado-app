@@ -6,6 +6,8 @@ import { resetPasswordSchema } from "@versado/validation";
 import { Button, Input, Logo } from "@versado/ui";
 import { authApi } from "@/lib/auth-api";
 import { ApiError } from "@/lib/api-client";
+import { authErrorMessage } from "@/lib/auth-errors";
+import { useAuth } from "@/hooks/useAuth";
 
 interface FormErrors {
   newPassword?: string;
@@ -16,6 +18,7 @@ export function ResetPasswordPage() {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  const { isAuthenticated, logout } = useAuth();
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -24,18 +27,19 @@ export function ResetPasswordPage() {
   const [generalError, setGeneralError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [linkRejected, setLinkRejected] = useState(false);
 
-  if (!token) {
+  if (!token || linkRejected) {
     return (
-      <div className="flex flex-col items-center text-center">
+      <div role="alert" className="flex flex-col items-center text-center">
         <Logo size="lg" className="mb-4" />
         <h1 className="text-2xl font-bold text-neutral-900">{t("resetPassword.invalidLink")}</h1>
-        <p className="mt-2 text-sm text-neutral-500">
+        <p className="mt-2 text-sm text-neutral-600">
           {t("resetPassword.invalidLinkDescription")}
         </p>
         <Link
           to="/auth/forgot-password"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
+          className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary-600 hover:text-primary-700"
         >
           {t("resetPassword.requestNewLink")}
         </Link>
@@ -90,16 +94,14 @@ export function ResetPasswordPage() {
 
     try {
       await authApi.resetPassword(token!, newPassword, confirmPassword);
+      // The reset ended every session on the server, this one included.
+      if (isAuthenticated) await logout();
       setIsSuccess(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "INVALID_RESET_TOKEN") {
-          setGeneralError(t("resetPassword.expiredLink"));
-        } else {
-          setGeneralError(err.message);
-        }
+      if (err instanceof ApiError && err.code === "INVALID_RESET_TOKEN") {
+        setLinkRejected(true);
       } else {
-        setGeneralError(t("resetPassword.genericError"));
+        setGeneralError(authErrorMessage(t, err));
       }
     } finally {
       setIsSubmitting(false);
@@ -117,7 +119,7 @@ export function ResetPasswordPage() {
 
       <form onSubmit={handleSubmit} className="mt-8 w-full space-y-5">
         {generalError && (
-          <div className="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700">
+          <div role="alert" className="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700">
             {generalError}
           </div>
         )}

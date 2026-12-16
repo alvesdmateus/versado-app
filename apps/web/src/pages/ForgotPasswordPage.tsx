@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Mail, ArrowLeft } from "lucide-react";
-import { Turnstile } from "@marsidev/react-turnstile";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { useTranslation, Trans } from "react-i18next";
 import { forgotPasswordSchema } from "@versado/validation";
 import { Button, Input, Logo } from "@versado/ui";
 import { authApi } from "@/lib/auth-api";
-import { ApiError } from "@/lib/api-client";
+import { authErrorMessage } from "@/lib/auth-errors";
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
 
@@ -17,6 +17,7 @@ export function ForgotPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileInstance>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -34,11 +35,10 @@ export function ForgotPasswordPage() {
       await authApi.forgotPassword(result.data.email, turnstileToken ?? undefined);
       setIsSubmitted(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError(t("forgotPassword.genericError"));
-      }
+      setError(authErrorMessage(t, err));
+      // A captcha answer is valid for one request only.
+      setTurnstileToken(null);
+      turnstileRef.current?.reset();
     } finally {
       setIsSubmitting(false);
     }
@@ -92,6 +92,7 @@ export function ForgotPasswordPage() {
 
         {TURNSTILE_SITE_KEY && (
           <Turnstile
+            ref={turnstileRef}
             siteKey={TURNSTILE_SITE_KEY}
             onSuccess={(token) => setTurnstileToken(token)}
             onExpire={() => setTurnstileToken(null)}

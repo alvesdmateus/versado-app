@@ -23,7 +23,7 @@
 export type HoleId = string;
 
 export type PartKind =
-  | "supply" // battery or USB power: pins "+" "-"; props.volts
+  | "supply" // battery or USB power: pins "+" "-"; props.volts, optional props.ohms (internal resistance, default 0.1 Ω; a coin cell is ~50 Ω)
   | "wire" // jumper: pins "a" "b"; no props (ideal, 0 Ω)
   | "resistor" // pins "a" "b"; props.ohms
   | "led" // pins "anode" "cathode"; props.color (LED_COLORS index)

@@ -65,6 +65,8 @@ export interface ModuleProgress {
   repetitions: number;
   nextReviewAt: Date | null;
   lastReviewedAt: Date | null;
+  /** Last time the learner worked on it, kept by the store; absent on rows it has not written. */
+  updatedAt?: Date | null;
 }
 
 export interface ModuleWithStatus extends LearningModule {

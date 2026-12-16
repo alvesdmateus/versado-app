@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, bandFill, clamp, INK, MUTE, signed } from "../bands";
 import { Lattice, Svg, Tag } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -14,6 +15,7 @@ const H = ROWS * U + 64;
 const OY = H - 36;
 
 function Board({ stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   let a: number;
   let b: number;
   if (stage === 1) {
@@ -42,7 +44,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
       anchoring={stage === 1}
       width={W}
       height={H}
-      label={`Rectangle ${a} wide and ${b} tall`}
+      label={tr("pictures.rectangle", { a, b })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <Lattice cols={COLS} rows={ROWS} unit={U} ox={OX} oy={OY - ROWS * U} />
@@ -81,6 +83,13 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
       {predicting && verdict && verdict.delta > 0 && (
         <Tag x={OX + (a * U) / 2} y={OY - ((goalRows + b) / 2) * U + 5} color={red}>
           {signed(verdict.delta)} tiles
+        </Tag>
+      )}
+
+      {/* The same gap in rows, beside the height band that has to grow or shrink */}
+      {predicting && verdict && !verdict.correct && (
+        <Tag x={OX - 12} y={OY - ((goalRows + b) / 2) * U + 5} color={red} anchor="end">
+          {signed(b - goalRows)}
         </Tag>
       )}
 
@@ -130,7 +139,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
 
       {showTiles ? (
         <Tag x={OX + (a * U) / 2} y={OY - (b * U) / 2 + 6} color={stage === 4 ? emerald : INK} size={18} weight={800}>
-          {a * b}
+          {stage === 4 ? `area = ${a * b}` : a * b}
         </Tag>
       ) : (
         <Tag x={OX + (COLS * U) / 2} y={OY - ROWS * U + 18} color={MUTE} size={14} weight={700}>

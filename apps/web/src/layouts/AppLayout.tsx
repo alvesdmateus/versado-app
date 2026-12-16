@@ -7,14 +7,23 @@ import { SyncStatusIndicator } from "@/components/shared/SyncStatusIndicator";
 import { UpdatePrompt } from "@/components/shared/UpdatePrompt";
 import { OfflineBanner } from "@/components/shared/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/shared/EmailVerificationBanner";
+import { TelemetryConsentPrompt } from "@/components/telemetry/TelemetryConsent";
 import { useAuth } from "@/hooks/useAuth";
 import { useTrack } from "@/hooks/useTrack";
+import { useOnResume } from "@/hooks/useOnResume";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { profileApi } from "@/lib/profile-api";
 import { learningApi } from "@/lib/learning-api";
+import { endFirstRun, useFirstRun } from "@/lib/first-run";
 import { TIER_LIMITS } from "@/lib/feature-limits";
 import type { UserTier } from "@versado/core/entities";
 import i18n from "@/i18n";
+
+/** What the layout offers its pages through the router outlet. */
+export interface AppLayoutContext {
+  /** Re-read the due-check count from the server (after a check is saved). */
+  refreshDue: () => void;
+}
 
 type NavKey = "learn" | "review" | "flashcards" | "profile";
 
@@ -64,22 +73,43 @@ export function AppLayout() {
       .catch(() => {});
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Refresh the due-check count when moving between tabs.
-  useEffect(() => {
+  // The due-check count always comes from the server: when moving between tabs, when the app wakes
+  // up, and when the review page has a check confirmed. Only the latest answer counts.
+  const dueRequest = useRef(0);
+  const refreshDue = () => {
     if (!user) return;
+    const id = ++dueRequest.current;
     learningApi
       .listDueReviews()
-      .then((r) => setDueCount(r.length))
+      .then((r) => id === dueRequest.current && setDueCount(r.length))
       .catch(() => {});
-  }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  useEffect(refreshDue, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnResume(refreshDue);
+
+  const active = getActiveKey(location.pathname);
+  const firstRun = useFirstRun(user?.id);
+
+  // The first run ends once a lesson is completed, or when the learner opens flashcards on purpose.
+  useEffect(() => {
+    if (!firstRun) return;
+    if (active === "flashcards") {
+      endFirstRun();
+      return;
+    }
+    learningApi
+      .listTracks()
+      .then((tracks) => tracks.some((track) => track.completedCount > 0) && endFirstRun())
+      .catch(() => {});
+  }, [firstRun, active]);
 
   const items: { key: NavKey; label: string; href: string; icon: LucideIcon; badge?: number }[] = [
     { key: "learn", label: t("learn:nav.learn"), href: "/", icon: Spline },
     { key: "review", label: t("learn:nav.review"), href: "/review", icon: Repeat2, badge: dueCount },
-    { key: "flashcards", label: t("learn:nav.flashcards"), href: "/flashcards", icon: Layers },
+    // A new learner finds flashcards as a quiet link on the Learn hub; the tab joins after their first lesson.
+    ...(firstRun ? [] : [{ key: "flashcards" as const, label: t("learn:nav.flashcards"), href: "/flashcards", icon: Layers }]),
     { key: "profile", label: t("common:nav.profile"), href: "/profile", icon: UserRound },
   ];
-  const active = getActiveKey(location.pathname);
 
   return (
     <div className="min-h-screen bg-gb-ground">
@@ -91,14 +121,17 @@ export function AppLayout() {
       </a>
       <UpdatePrompt />
       <OfflineBanner />
-      <EmailVerificationBanner />
+      {/* Verification is never required to learn, so it waits until the first lesson is done. */}
+      {!firstRun && <EmailVerificationBanner />}
+      {/* Asked during the first run too: whoever leaves the first lesson is who we need to hear from. */}
+      <TelemetryConsentPrompt />
       {showSync && active === "flashcards" && (
         <div className="flex justify-end px-4 pt-2">
           <SyncStatusIndicator />
         </div>
       )}
       <main id="main-content" className="pb-20">
-        <Outlet />
+        <Outlet context={{ refreshDue } satisfies AppLayoutContext} />
       </main>
 
       <nav
@@ -115,7 +148,7 @@ export function AppLayout() {
                   onClick={() => navigate(href)}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "relative flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] transition-colors",
+                    "relative flex h-full w-full flex-col items-center justify-center gap-1 text-2xs transition-colors",
                     on ? "font-bold text-gb-ink" : "font-semibold text-gb-mute hover:text-gb-ink"
                   )}
                 >
@@ -130,7 +163,7 @@ export function AppLayout() {
                     )}
                   />
                   {badge ? (
-                    <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full border-2 border-gb-panel bg-band-blue px-1 text-[10px] font-bold leading-[14px] text-gb-panel tabular-nums">
+                    <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full border-2 border-gb-panel bg-band-blue px-1 text-2xs font-bold text-gb-panel tabular-nums">
                       {badge}
                       <span className="sr-only"> {t("learn:nav.due")}</span>
                     </span>

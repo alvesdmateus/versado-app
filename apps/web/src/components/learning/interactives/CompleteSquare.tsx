@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, bandFill, GROUND, INK, MUTE, signed } from "../bands";
 import { Lattice, lerp, span, Svg, Tag } from "./board-kit";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -28,6 +29,7 @@ const ANCHOR_B = 6;
 type Kind = "whole" | "linear" | "half";
 
 function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const b = stage === 3 || stage === 4 ? (target.b ?? 2) : stage === 1 ? ANCHOR_B : (values.b ?? 2);
   const h = b / 2;
   const XS = X * U;
@@ -82,7 +84,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
   const snap = stage === 1 ? undefined : "gb-snap";
 
   return (
-    <Svg anchoring={stage === 1} width={W} height={H} box={box} label={`Square of side x with a strip of ${b}`}>
+    <Svg anchoring={stage === 1} width={W} height={H} box={box} label={tr("pictures.squareStrip", { b })}>
       {fit ? (
         <Lattice cols={X + b + 1} rows={X + b + 2} unit={U} ox={OX - U} oy={OY - U} r={1.6 * k} />
       ) : (
@@ -110,6 +112,20 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
           />
         </g>
       ))}
+      {/* Where the strip's second half sat before it swung below: the halving stays readable after the move */}
+      {revealed && (
+        <rect
+          x={besideSecond.x}
+          y={besideSecond.y}
+          width={besideSecond.w}
+          height={besideSecond.h}
+          fill="none"
+          stroke={amber}
+          strokeOpacity={0.55}
+          strokeWidth={2 * k}
+          strokeDasharray={`${5 * k} ${4 * k}`}
+        />
+      )}
       {whole && (
         <g>
           <rect x={right.x} y={right.y} width={2 * HS} height={XS} fill={GROUND} />

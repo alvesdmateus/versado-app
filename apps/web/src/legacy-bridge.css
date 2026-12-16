@@ -1,0 +1,132 @@
+/*
+ * Legacy bridge: puts the older screens (flashcards, profile, auth) on the shared look without editing
+ * their markup. Each block covers one pattern those screens still spell out in utilities and names what
+ * replaces it. Delete a block once no screen matches it. New screens must not depend on this file.
+ * The rules are unlayered, so they win over utilities.
+ */
+
+/* Solid fills: "white" inside one means the text colour on that fill, which flips with the theme.
+   Replaced by <Button>, <Chip> and <Switch>. */
+.dark
+  :is(
+    .bg-primary-500,
+    .bg-primary-600,
+    .bg-neutral-700,
+    .bg-error-500,
+    .bg-success-500,
+    .bg-warning-500
+  ) {
+  --color-white: var(--color-gb-ground);
+}
+
+/* Gradient banners (today's review, the upgrade offer): an ink slab would read as one giant button,
+   so they become a panel whose inner pill is the primary button. Replaced by <Panel>. */
+.bg-gradient-to-br.from-primary-500 {
+  --color-white: var(--color-gb-ink);
+  --color-primary-100: var(--color-gb-mute);
+  --color-neutral-0: var(--color-gb-ink);
+  --color-primary-600: var(--color-gb-ground);
+  --color-primary-50: color-mix(in srgb, var(--color-gb-ink) 85%, var(--color-gb-ground));
+  background-image: none;
+  background-color: var(--color-gb-panel);
+  box-shadow: inset 0 0 0 1px var(--color-gb-seam);
+}
+/* The one elevated banner is the screen's main action: it takes the current panel's ink border */
+.bg-gradient-to-br.from-primary-500.shadow-card-lg {
+  box-shadow: inset 0 0 0 1px var(--color-gb-ink);
+}
+.bg-gradient-to-br.from-primary-500 button.shadow-card {
+  box-shadow: none;
+}
+
+/* Every other gradient (deck covers, illustrations, promos) is a piece of empty board: pegs, no hue */
+:is(.bg-gradient-to-br, .bg-gradient-to-r):not(.from-primary-500) {
+  --color-white: var(--color-gb-ink);
+  background-color: var(--color-gb-sunk);
+  background-image: radial-gradient(circle, var(--color-gb-peg) 1.4px, transparent 1.9px);
+  background-size: 20px 20px;
+  background-position: 10px 10px;
+}
+
+/* Pill-shaped controls are squared to 5px; only pegs, switches, avatars and status pills stay round */
+button.rounded-full:not([role="switch"]),
+select.rounded-full,
+.rounded-full:has(> input) {
+  border-radius: var(--radius-control);
+}
+
+/* Search boxes: a wrapper drawn as the field around a bare input. Replaced by <Input leftElement>. */
+.rounded-full:has(> input) {
+  border-color: var(--color-gb-edge);
+}
+.rounded-full:has(> input:focus-visible) {
+  outline: 2px solid var(--color-band-blue);
+  outline-offset: 2px;
+}
+.rounded-full > input:focus-visible {
+  outline: none;
+}
+
+/* Type below the scale, and uppercase tracked captions, both land on the shared caption style */
+:is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+}
+.uppercase:is(.tracking-wide, .tracking-wider, .tracking-widest):not(.text-3xl) {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+h1.text-2xl {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-weight: 800;
+}
+
+/* A link in ink needs more than its colour to read as one */
+a:is(.text-primary-500, .text-primary-600) {
+  text-decoration: underline;
+  text-decoration-color: var(--color-gb-edge);
+  text-underline-offset: 3px;
+}
+
+/* Onboarding illustrations: the violet card stack is chrome, not a band */
+.bg-violet-100 {
+  background-color: var(--color-gb-sunk);
+}
+:is(.bg-gradient-to-br, .bg-gradient-to-r) .text-violet-600 {
+  color: var(--color-gb-mute);
+}
+
+/* neutral-300 is an edge, not a text colour: chart ticks, chevrons and fine print need 4.5:1 */
+.text-neutral-300 {
+  color: var(--color-gb-soft);
+}
+.fill-neutral-300 {
+  fill: var(--color-gb-soft);
+}
+
+/* Hand-made buttons share the one disabled state: a seam fill with muted text, never a faded colour.
+   Replaced by <Button> (and its "danger" variant). */
+button:is(.bg-primary-500, .bg-error-500):disabled {
+  background-color: var(--color-gb-seam);
+  color: var(--color-gb-mute);
+  opacity: 1;
+}
+
+/* Small labels (difficulty, price, plan) are metadata: the word tells them apart, colour stays on the board */
+.rounded-full[class*="px-"]:is(.bg-success-100, .bg-warning-100, .bg-error-100) {
+  background-color: var(--color-gb-sunk);
+  color: var(--color-gb-ink);
+}
+
+/* The favourite button floats on a deck cover: a panel with a seam reads on any cover */
+button.bg-black\/20 {
+  --color-white: var(--color-gb-ink);
+  background-color: var(--color-gb-panel);
+  box-shadow: inset 0 0 0 1px var(--color-gb-seam);
+  backdrop-filter: none;
+}

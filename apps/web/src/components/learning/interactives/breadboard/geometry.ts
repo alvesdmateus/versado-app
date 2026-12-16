@@ -105,6 +105,24 @@ export interface Supply {
   box: { x: number; y: number; w: number; h: number };
   plus: Pt;
   minus: Pt;
+  /** Turned round (`props.turned`): + at the bottom. */
+  turned: boolean;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * The camera's close-up for lessons that only use the top strips: the battery, the first `columns`
+ * columns and rows a–e down to the centre gap. The board runs on past the right and bottom edges.
+ */
+export function closeUp(columns: number, rows = 7.5): Rect {
+  const x = 0.15 * P;
+  return { x, y: -1.1 * P, w: OX + (columns - 1) * P + 0.85 * P - x, h: (rows + 1.1) * P };
 }
 
 export function suppliesOf(build: Build): Supply[] {
@@ -113,12 +131,10 @@ export function suppliesOf(build: Build): Supply[] {
     .map((p, i) => {
       // Upright battery, + cap on top; terminals stand off its right side.
       const box = { x: 0.5 * P, y: OY + i * 4.6 * P, w: 1.8 * P, h: 3.6 * P };
-      return {
-        id: p.id,
-        box,
-        plus: { x: box.x + box.w + 0.9 * P, y: box.y + 0.6 * P },
-        minus: { x: box.x + box.w + 0.9 * P, y: box.y + box.h - 0.6 * P },
-      };
+      const turned = p.props.turned === 1;
+      const top = { x: box.x + box.w + 0.9 * P, y: box.y + 0.6 * P };
+      const bottom = { x: box.x + box.w + 0.9 * P, y: box.y + box.h - 0.6 * P };
+      return { id: p.id, box, turned, plus: turned ? bottom : top, minus: turned ? top : bottom };
     });
 }
 

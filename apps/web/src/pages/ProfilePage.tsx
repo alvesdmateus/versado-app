@@ -36,6 +36,7 @@ import { CardThemeModal } from "@/components/profile/CardThemeModal";
 import { DeleteAccountModal } from "@/components/profile/DeleteAccountModal";
 import { LanguageModal } from "@/components/profile/LanguageModal";
 import { SubscriptionSection } from "@/components/profile/SubscriptionSection";
+import { TelemetrySettingRow } from "@/components/telemetry/TelemetryConsent";
 import { getCardTheme } from "@/lib/card-themes";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -46,6 +47,9 @@ import { SUPPORTED_LANGUAGES } from "@/i18n/supported-languages";
 const LANGUAGE_LABELS: Record<string, string> = Object.fromEntries(
   SUPPORTED_LANGUAGES.map((l) => [l.code, l.label])
 );
+
+/** Settings saved the moment they are tapped, without a dialog. */
+type InstantSetting = "themePreference" | "pushAlerts" | "hapticFeedback" | "soundFeedback";
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -67,73 +71,99 @@ export function ProfilePage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isLanguageOpen, setIsLanguageOpen] = useState(false);
 
-  useEffect(() => {
+  // What the server last confirmed: the value a failed save goes back to.
+  const confirmed = useRef<Partial<UserPreferences>>({});
+  const [failures, setFailures] = useState<Partial<Record<InstantSetting, () => void>>>({});
+
+  function loadPreferences() {
     profileApi.getPreferences().then((prefs) => {
+      confirmed.current = { ...prefs };
       setPreferences(prefs);
-    }).catch((err) => showErrorNotification(err));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Optimistic settings: each change bumps a per-setting counter, and a failed save only
-  // rolls back if no newer change was made since. Otherwise a slow failure would restore an
-  // old value on screen while the server keeps the newer one.
-  const saveSeq = useRef<Record<string, number>>({});
-  const beginSave = (key: string) => (saveSeq.current[key] = (saveSeq.current[key] ?? 0) + 1);
-  const isLatestSave = (key: string, seq: number) => saveSeq.current[key] === seq;
-
-  async function handleThemePreferenceChange(pref: ThemePreference) {
-    const seq = beginSave("theme");
-    const prev = themePreference;
-    setThemePreference(pref);
-    setPreferences((p) => (p ? { ...p, themePreference: pref } : p));
-    try {
-      await profileApi.updatePreferences({ themePreference: pref });
-    } catch {
-      if (!isLatestSave("theme", seq)) return;
-      setThemePreference(prev);
-      setPreferences((p) => (p ? { ...p, themePreference: prev } : p));
-    }
+    }).catch((err) => showErrorNotification(err, { onRetry: loadPreferences }));
   }
 
-  async function handleToggle(key: "hapticFeedback" | "soundFeedback", value: boolean) {
-    const seq = beginSave(key);
-    setPreferences((prev) => (prev ? { ...prev, [key]: value } : prev));
-    try {
-      await profileApi.updatePreferences({ [key]: value });
-    } catch {
-      if (isLatestSave(key, seq)) setPreferences((prev) => (prev ? { ...prev, [key]: !value } : prev));
-    }
-  }
+  useEffect(loadPreferences, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function handlePushToggle(value: boolean) {
-    const seq = beginSave("pushAlerts");
-    setPreferences((prev) => (prev ? { ...prev, pushAlerts: value } : prev));
+  // Settings that apply on tap. The control moves at once; if the save fails it goes back to the
+  // confirmed value and the row says so. The per-setting counter drops answers that arrive after a
+  // newer change, so a slow failure cannot undo it.
+  const saveSeq = useRef<Partial<Record<InstantSetting, number>>>({});
+
+  async function saveSetting<K extends InstantSetting>(
+    key: K,
+    value: NonNullable<UserPreferences[K]>,
+    /** Value on screen now: the one to go back to when the server has never stored this setting. */
+    current: NonNullable<UserPreferences[K]>,
+    options: {
+      /** Applies the value outside this page. */
+      apply?: (value: NonNullable<UserPreferences[K]>) => void;
+      /** Runs before the save; false cancels the change. */
+      before?: () => Promise<boolean>;
+      after?: () => void;
+    } = {}
+  ) {
+    const { apply, before, after } = options;
+    const seq = (saveSeq.current[key] = (saveSeq.current[key] ?? 0) + 1);
+    const isLatest = () => saveSeq.current[key] === seq;
+    confirmed.current[key] ??= current;
+    const show = (v: NonNullable<UserPreferences[K]>) => {
+      apply?.(v);
+      setPreferences((p) => (p ? { ...p, [key]: v } : p));
+    };
+
+    const goBack = () => {
+      const saved = confirmed.current[key] as NonNullable<UserPreferences[K]>;
+      show(saved);
+      return saved !== value;
+    };
+
+    setFailures((f) => ({ ...f, [key]: undefined }));
+    show(value);
     try {
-      if (value) {
-        const success = await subscribeToPush();
-        if (!isLatestSave("pushAlerts", seq)) return; // switched again while the prompt was open
-        if (!success) {
-          setPreferences((prev) =>
-            prev ? { ...prev, pushAlerts: false } : prev
-          );
-          showToast(t("settings.pushDenied"), "error");
-          return;
-        }
-      } else {
-        await unsubscribeFromPush();
+      if (before && !(await before())) {
+        if (isLatest()) goBack();
+        return;
       }
-      await profileApi.updatePreferences({ pushAlerts: value });
+      if (!isLatest()) return;
+      await profileApi.updatePreferences({ [key]: value });
+      confirmed.current[key] = value;
+      if (isLatest()) after?.();
     } catch {
-      if (!isLatestSave("pushAlerts", seq)) return;
-      setPreferences((prev) =>
-        prev ? { ...prev, pushAlerts: !value } : prev
-      );
+      if (isLatest() && goBack()) {
+        setFailures((f) => ({ ...f, [key]: () => void saveSetting(key, value, current, options) }));
+      }
     }
+  }
+
+  function failureFor(key: InstantSetting) {
+    const onRetry = failures[key];
+    return onRetry && { message: t("settings.notSaved"), retryLabel: t("settings.tryAgain"), onRetry };
+  }
+
+  function handlePushToggle(value: boolean) {
+    if (value) {
+      void saveSetting("pushAlerts", true, false, {
+        before: async () => {
+          const allowed = await subscribeToPush();
+          if (!allowed) showToast(t("settings.pushDenied"), "error");
+          return allowed;
+        },
+      });
+      return;
+    }
+    // Save first: the server stops sending once the setting is off, so if the save fails this
+    // browser must stay subscribed. Removing the subscription afterwards is only clean-up.
+    void saveSetting("pushAlerts", false, true, { after: () => void unsubscribeFromPush().catch(() => {}) });
   }
 
   async function handleLogout() {
     await logout();
     navigate("/auth/login");
   }
+
+  const isLoaded = preferences !== null;
+  const activeTheme = preferences?.themePreference ?? themePreference;
+  const language = i18n.language.split("-")[0]!;
 
   return (
     <div className="pb-4">
@@ -154,17 +184,19 @@ export function ProfilePage() {
         <SettingRow
           icon={<Moon className="h-5 w-5" />}
           label={t("settings.theme")}
+          failure={failureFor("themePreference")}
           rightElement={
-            <div className="flex rounded-lg bg-neutral-100 p-0.5 gap-0.5">
+            <div role="group" aria-label={t("settings.theme")} className="flex rounded-lg bg-neutral-100 p-0.5 gap-0.5">
               {(["system", "light", "dark"] as ThemePreference[]).map((pref) => (
                 <button
                   key={pref}
                   type="button"
-                  onClick={() => handleThemePreferenceChange(pref)}
-                  className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-all ${
-                    (preferences?.themePreference ?? themePreference) === pref
+                  aria-pressed={activeTheme === pref}
+                  onClick={() => void saveSetting("themePreference", pref, activeTheme, { apply: setThemePreference })}
+                  className={`relative rounded-md px-3 py-1 text-xs font-medium capitalize transition-all before:absolute before:inset-x-0 before:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-primary-500 ${
+                    activeTheme === pref
                       ? "bg-neutral-0 text-neutral-900 shadow-sm"
-                      : "text-neutral-500 hover:text-neutral-700"
+                      : "text-neutral-600 hover:text-neutral-900"
                   }`}
                 >
                   {t(`settings.${pref}`)}
@@ -176,19 +208,21 @@ export function ProfilePage() {
         <SettingRow
           icon={<Palette className="h-5 w-5" />}
           label={t("settings.themeColor")}
-          value={preferences?.themeColor ?? "Sky"}
+          value={preferences?.themeColor}
+          disabled={!isLoaded}
           onClick={() => setIsThemeColorOpen(true)}
         />
         <SettingRow
           icon={<CreditCard className="h-5 w-5" />}
           label={t("settings.cardTheme")}
-          value={getCardTheme(preferences?.cardTheme).name}
+          value={preferences ? getCardTheme(preferences.cardTheme).name : undefined}
+          disabled={!isLoaded}
           onClick={() => setIsCardThemeOpen(true)}
         />
         <SettingRow
           icon={<Languages className="h-5 w-5" />}
           label={t("settings.language")}
-          value={LANGUAGE_LABELS[i18n.language] ?? i18n.language}
+          value={LANGUAGE_LABELS[language] ?? i18n.language}
           onClick={() => setIsLanguageOpen(true)}
         />
       </SettingsSection>
@@ -198,7 +232,8 @@ export function ProfilePage() {
         <SettingRow
           icon={<Target className="h-5 w-5" />}
           label={t("settings.dailyGoal")}
-          value={t("settings.cards", { count: preferences?.dailyGoal ?? 50 })}
+          value={preferences ? t("settings.cards", { count: preferences.dailyGoal }) : undefined}
+          disabled={!isLoaded}
           onClick={() => setIsDailyGoalOpen(true)}
         />
         <SettingRow
@@ -207,22 +242,26 @@ export function ProfilePage() {
           value={
             preferences?.reminderTimes?.length
               ? t("settings.remindersSet", { count: preferences.reminderTimes.length })
-              : t("settings.remindersNone")
+              : preferences ? t("settings.remindersNone") : undefined
           }
+          disabled={!isLoaded}
           onClick={() => setIsReminderTimesOpen(true)}
         />
         <SettingRow
           icon={<ArrowUpDown className="h-5 w-5" />}
           label={t("settings.cardSorting")}
           value={
-            t(`sorting.${
-              preferences?.cardSortingLogic === "random"
-                ? "random"
-                : preferences?.cardSortingLogic === "difficulty"
-                  ? "byDifficulty"
-                  : "dueFirst"
-            }`)
+            preferences
+              ? t(`sorting.${
+                  preferences.cardSortingLogic === "random"
+                    ? "random"
+                    : preferences.cardSortingLogic === "difficulty"
+                      ? "byDifficulty"
+                      : "dueFirst"
+                }`)
+              : undefined
           }
+          disabled={!isLoaded}
           onClick={() => setIsCardSortingOpen(true)}
         />
       </SettingsSection>
@@ -232,10 +271,12 @@ export function ProfilePage() {
         <SettingRow
           icon={<Bell className="h-5 w-5" />}
           label={t("settings.pushAlerts")}
+          failure={failureFor("pushAlerts")}
           rightElement={
             <ToggleSwitch
               checked={preferences?.pushAlerts ?? true}
               label={t("settings.pushAlerts")}
+              disabled={!isLoaded}
               onChange={(v) => handlePushToggle(v)}
             />
           }
@@ -243,22 +284,26 @@ export function ProfilePage() {
         <SettingRow
           icon={<Vibrate className="h-5 w-5" />}
           label={t("settings.hapticFeedback")}
+          failure={failureFor("hapticFeedback")}
           rightElement={
             <ToggleSwitch
               checked={preferences?.hapticFeedback ?? true}
               label={t("settings.hapticFeedback")}
-              onChange={(v) => void handleToggle("hapticFeedback", v)}
+              disabled={!isLoaded}
+              onChange={(v) => void saveSetting("hapticFeedback", v, !v)}
             />
           }
         />
         <SettingRow
           icon={<Volume2 className="h-5 w-5" />}
           label={t("settings.soundFeedback")}
+          failure={failureFor("soundFeedback")}
           rightElement={
             <ToggleSwitch
               checked={preferences?.soundFeedback ?? true}
               label={t("settings.soundFeedback")}
-              onChange={(v) => void handleToggle("soundFeedback", v)}
+              disabled={!isLoaded}
+              onChange={(v) => void saveSetting("soundFeedback", v, !v)}
             />
           }
         />
@@ -271,6 +316,7 @@ export function ProfilePage() {
           label={t("settings.changePassword")}
           onClick={() => setIsPasswordOpen(true)}
         />
+        <TelemetrySettingRow />
         <SettingRow
           icon={<Download className="h-5 w-5" />}
           label={t("settings.exportData")}
@@ -291,64 +337,75 @@ export function ProfilePage() {
       </SettingsSection>
 
       {/* Footer */}
-      <div className="mt-8 mb-2 flex flex-col items-center gap-1 px-5">
-        <p className="text-xs text-neutral-400">Versado v{__APP_VERSION__}</p>
+      <div className="mt-8 mb-2 flex flex-col items-center px-5">
+        <p className="text-xs text-neutral-600">Versado v{__APP_VERSION__}</p>
         <div className="flex gap-3">
-          <Link to="/terms" className="text-xs text-neutral-400 hover:text-neutral-600">{t("footer.terms")}</Link>
-          <Link to="/privacy" className="text-xs text-neutral-400 hover:text-neutral-600">{t("footer.privacy")}</Link>
-          <button className="text-xs text-neutral-400 hover:text-neutral-600">{t("footer.support")}</button>
+          <Link to="/terms" className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.terms")}</Link>
+          <Link to="/privacy" className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.privacy")}</Link>
+          <button className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.support")}</button>
         </div>
       </div>
 
-      {/* Modals */}
-      <DailyGoalModal
-        isOpen={isDailyGoalOpen}
-        onClose={() => setIsDailyGoalOpen(false)}
-        currentGoal={preferences?.dailyGoal ?? 50}
-        onSaved={(goal) =>
-          setPreferences((prev) => (prev ? { ...prev, dailyGoal: goal } : prev))
-        }
-      />
-      <ThemeColorModal
-        isOpen={isThemeColorOpen}
-        onClose={() => setIsThemeColorOpen(false)}
-        currentColor={preferences?.themeColor ?? "sky"}
-        onSaved={(color) =>
-          setPreferences((prev) =>
-            prev ? { ...prev, themeColor: color } : prev
-          )
-        }
-      />
-      <CardSortingModal
-        isOpen={isCardSortingOpen}
-        onClose={() => setIsCardSortingOpen(false)}
-        currentSorting={preferences?.cardSortingLogic ?? "due_first"}
-        onSaved={(sorting) =>
-          setPreferences((prev) =>
-            prev ? { ...prev, cardSortingLogic: sorting as UserPreferences["cardSortingLogic"] } : prev
-          )
-        }
-      />
-      <ReminderTimesModal
-        isOpen={isReminderTimesOpen}
-        onClose={() => setIsReminderTimesOpen(false)}
-        currentTimes={preferences?.reminderTimes ?? []}
-        onSaved={(times) =>
-          setPreferences((prev) =>
-            prev ? { ...prev, reminderTimes: times } : prev
-          )
-        }
-      />
-      <CardThemeModal
-        isOpen={isCardThemeOpen}
-        onClose={() => setIsCardThemeOpen(false)}
-        currentTheme={preferences?.cardTheme ?? "classic"}
-        onSaved={(theme) =>
-          setPreferences((prev) =>
-            prev ? { ...prev, cardTheme: theme } : prev
-          )
-        }
-      />
+      {/* Dialogs. The ones that edit a saved value are mounted on open, so they start from the
+          value on screen instead of the default that was there before preferences loaded. */}
+      {isDailyGoalOpen && (
+        <DailyGoalModal
+          isOpen
+          onClose={() => setIsDailyGoalOpen(false)}
+          currentGoal={preferences?.dailyGoal ?? 50}
+          onSaved={(goal) =>
+            setPreferences((prev) => (prev ? { ...prev, dailyGoal: goal } : prev))
+          }
+        />
+      )}
+      {isThemeColorOpen && (
+        <ThemeColorModal
+          isOpen
+          onClose={() => setIsThemeColorOpen(false)}
+          currentColor={preferences?.themeColor ?? "sky"}
+          onSaved={(color) =>
+            setPreferences((prev) =>
+              prev ? { ...prev, themeColor: color } : prev
+            )
+          }
+        />
+      )}
+      {isCardSortingOpen && (
+        <CardSortingModal
+          isOpen
+          onClose={() => setIsCardSortingOpen(false)}
+          currentSorting={preferences?.cardSortingLogic ?? "due_first"}
+          onSaved={(sorting) =>
+            setPreferences((prev) =>
+              prev ? { ...prev, cardSortingLogic: sorting as UserPreferences["cardSortingLogic"] } : prev
+            )
+          }
+        />
+      )}
+      {isReminderTimesOpen && (
+        <ReminderTimesModal
+          isOpen
+          onClose={() => setIsReminderTimesOpen(false)}
+          currentTimes={preferences?.reminderTimes ?? []}
+          onSaved={(times) =>
+            setPreferences((prev) =>
+              prev ? { ...prev, reminderTimes: times } : prev
+            )
+          }
+        />
+      )}
+      {isCardThemeOpen && (
+        <CardThemeModal
+          isOpen
+          onClose={() => setIsCardThemeOpen(false)}
+          currentTheme={preferences?.cardTheme ?? "classic"}
+          onSaved={(theme) =>
+            setPreferences((prev) =>
+              prev ? { ...prev, cardTheme: theme } : prev
+            )
+          }
+        />
+      )}
       <ChangePasswordModal
         isOpen={isPasswordOpen}
         onClose={() => setIsPasswordOpen(false)}
@@ -357,14 +414,16 @@ export function ProfilePage() {
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
       />
-      <LanguageModal
-        isOpen={isLanguageOpen}
-        onClose={() => setIsLanguageOpen(false)}
-        currentLanguage={i18n.language}
-        onSaved={(lang) =>
-          setPreferences((prev) => (prev ? { ...prev, nativeLanguage: lang } : prev))
-        }
-      />
+      {isLanguageOpen && (
+        <LanguageModal
+          isOpen
+          onClose={() => setIsLanguageOpen(false)}
+          currentLanguage={language}
+          onSaved={(lang) =>
+            setPreferences((prev) => (prev ? { ...prev, nativeLanguage: lang } : prev))
+          }
+        />
+      )}
       <DeleteAccountModal
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}

@@ -101,7 +101,58 @@ describe("learning routes", () => {
     expect(next.status).toBe(200);
 
     const due = await authRequest("/api/learn/reviews/due", token);
-    expect((await due.json()).reviews).toHaveLength(0);
+    const queue = await due.json();
+    expect(queue.reviews).toHaveLength(0);
+    expect(queue.nextReviewAt).toBe(progress.nextReviewAt);
+  });
+
+  it("stores an answer and the completion sent together, once however often they are resent", async () => {
+    const body = { stage: 4, predictionAttempt: { correct: true, number: 1 }, completed: true };
+    const first = await post(`/api/learn/modules/${firstModule}/progress`, body);
+    expect(first.status).toBe(200);
+    const { progress } = await first.json();
+    expect(progress).toMatchObject({ predictionAttempts: 1, predictionCorrect: 1 });
+    const again = await post(`/api/learn/modules/${firstModule}/progress`, body);
+    const resent = (await again.json()).progress;
+    expect(resent).toMatchObject({
+      predictionAttempts: 1, predictionCorrect: 1, completedAt: progress.completedAt, nextReviewAt: progress.nextReviewAt,
+    });
+    const bad = await post(`/api/learn/modules/${firstModule}/progress`, { ...body, predictionAttempt: { correct: true, number: 0 } });
+    expect(bad.status).toBe(400);
+  });
+
+  it("serves due checks mixed across chapters and counts each one once", async () => {
+    const yesterday = new Date(Date.now() - 86_400_000);
+    const due = ["math-algebra", "math-vectors"].flatMap((chapterId) =>
+      math!.modules.filter((m) => m.chapterId === chapterId && m.status === "published").slice(0, 2)
+    );
+    setLearningRepositories(
+      createMemoryLearningRepositories({
+        tracks: [math!.track],
+        chapters: math!.chapters,
+        modules: math!.modules,
+        progress: due.map((m) => ({
+          userId: USER_ID, moduleId: m.id, stage: 4, predictionAttempts: 1, predictionCorrect: 1,
+          completedAt: yesterday, easeFactor: 2.5, interval: 1, repetitions: 1, nextReviewAt: yesterday, lastReviewedAt: null,
+        })),
+      })
+    );
+    const read = async () => (await authRequest("/api/learn/reviews/due", token)).json();
+    const { reviews, nextReviewAt } = await read();
+    expect(reviews.map((r: { module: { chapterId: string } }) => r.module.chapterId)).toEqual([
+      "math-algebra", "math-vectors", "math-algebra", "math-vectors",
+    ]);
+    expect(nextReviewAt).toBeNull();
+
+    const path = `/api/learn/modules/${reviews[0].module.id}/review`;
+    const saved = await post(path, { correct: true, attempts: 1 });
+    expect(saved.status).toBe(200);
+    const { progress } = await saved.json();
+    expect(progress.repetitions).toBe(2);
+    expect((await post(path, { correct: true, attempts: 1 })).status).toBe(409);
+    const after = await read();
+    expect(after.reviews).toHaveLength(3);
+    expect(after.nextReviewAt).toBe(progress.nextReviewAt);
   });
 
   it("rejects reviews of modules that were never completed", async () => {

@@ -1,4 +1,5 @@
-import { ChevronRight } from "lucide-react";
+import { useRef } from "react";
+import { ChevronRight, RotateCcw } from "lucide-react";
 
 export interface SettingRowProps {
   icon: React.ReactNode;
@@ -7,17 +8,21 @@ export interface SettingRowProps {
   rightElement?: React.ReactNode;
   onClick?: () => void;
   danger?: boolean;
+  disabled?: boolean;
+  /** Shown under the row when its last change was not saved. */
+  failure?: { message: string; retryLabel: string; onRetry: () => void };
 }
 
-export function SettingRow({ icon, label, value, rightElement, onClick, danger }: SettingRowProps) {
+export function SettingRow({ icon, label, value, rightElement, onClick, danger, disabled, failure }: SettingRowProps) {
+  const controlRef = useRef<HTMLDivElement>(null);
   const content = (
     <>
-      <span className={danger ? "text-error-500" : "text-neutral-500"}>{icon}</span>
-      <span className={`flex-1 text-sm ${danger ? "font-medium text-error-500" : "text-neutral-900"}`}>{label}</span>
+      <span className={danger ? "text-error-600" : "text-neutral-500"}>{icon}</span>
+      <span className={`flex-1 text-sm ${danger ? "font-medium text-error-600" : "text-neutral-900"}`}>{label}</span>
       {rightElement ?? (
         <>
-          {value && <span className="text-sm text-neutral-400">{value}</span>}
-          {onClick && <ChevronRight className="h-4 w-4 text-neutral-300" />}
+          {value && <span className="text-sm text-neutral-500">{value}</span>}
+          {onClick && <ChevronRight className="h-4 w-4 text-neutral-400" />}
         </>
       )}
     </>
@@ -31,12 +36,43 @@ export function SettingRow({ icon, label, value, rightElement, onClick, danger }
       <button
         type="button"
         onClick={onClick}
-        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-neutral-50 active:bg-neutral-100"
+        disabled={disabled}
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 active:bg-neutral-100 disabled:opacity-50"
       >
         {content}
       </button>
     );
   }
 
-  return <div className="flex w-full items-center gap-3 px-4 py-3.5">{content}</div>;
+  function retry() {
+    // The retry button goes away with the message, so hand focus back to the setting itself.
+    controlRef.current
+      ?.querySelector<HTMLElement>('[role="switch"], [aria-pressed="true"], button')
+      ?.focus({ preventScroll: true });
+    failure?.onRetry();
+  }
+
+  return (
+    <div>
+      <div ref={controlRef} className="flex w-full items-center gap-3 px-4 py-3.5">
+        {content}
+      </div>
+      {/* Always present: screen readers announce text added to a live region, not a new region. */}
+      <div role="alert">
+        {failure && (
+          <div className="pb-1 pl-12 pr-4">
+            <p className="text-sm text-error-600">{failure.message}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="-ml-3 flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              {failure.retryLabel}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

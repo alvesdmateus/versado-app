@@ -8,10 +8,11 @@
  * path attributes) from pointer events; React re-renders only when what a drag would join changes
  * (its snap or the strips it glows), and once on drop.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { parseHole, simulate, type BoardLayout, type Build, type HoleId, type Part, type PartKind, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, PANEL, SEAM } from "../../bands";
+import { BoardSpeechContext } from "../board-kit";
 import {
   autoPlace,
   clampView,
@@ -25,17 +26,20 @@ import {
   rotationOf,
   snapPart,
   stepHole,
+  suppliesOf,
   toWorld,
   wirePath,
   zoomAt,
   type PlaceableKind,
   type Pt,
+  type Rect,
   type Rotation,
   type View,
   type ViewBounds,
+  type Geometry,
 } from "./geometry";
-import { BenchStyles, Faults, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion } from "./layers";
-import { faultMarks, flows, liveHoles } from "./marks";
+import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
 export const BENCH_W = 360;
@@ -64,10 +68,42 @@ export interface WorkbenchProps {
   sim?: SimResult | null;
   /** Numbers and signs on the board (false during Stage 1). */
   labels?: boolean;
-  /** Stage 1: this wire's second end slides from its first end into its hole as `t` goes 0 → 1. */
-  loose?: { wireId: string; t: number };
+  /**
+   * Wires drawn with their second end lifted off the board, left out of the circuit until `t` reaches 1:
+   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0. An LED here turns round in place, or comes down into its holes (`drop`).
+   */
+  loose?: readonly { wireId: string; t: number; drop?: boolean }[];
+  /** Holes whose strips glow, e.g. under a wire end the learner moves with a rail. */
+  highlight?: readonly HoleId[];
+  /** Room kept free of the board on the right and at the bottom (rails), read-only benches only. */
+  inset?: { right?: number; bottom?: number };
+  /** Read-only benches: the board's outer height and the part of the world the camera frames (default: all of it). */
+  frame?: Frame;
+  /** Draw fault marks (false while the system demonstrates: a wire on its way in is no fault). */
+  faults?: boolean;
+  /** An open loop's dots stand still in every wire, not just up to the break: the ring was running and stopped. */
+  frozen?: boolean;
+  /** Written beside both battery terminals (Stage 4's "I = 0": the same on either side of the loop). */
+  currentTag?: string;
+  /** Show the clips under the plastic, 0 (hidden) → 1. */
+  xray?: number;
+  /** Print the row letters and column numbers on the plate. */
+  grid?: boolean;
+  /** Clips to name on the board (Stage 4): a hole on the strip and the formula's symbol; `null` names the gap. */
+  clipTags?: readonly { hole: HoleId | null; text: string; color: string }[];
+  /** Names on the LED's legs ("+" / "−", then "anode" / "cathode"), with the long leg and flat rim in their colours. */
+  legTags?: LegTags;
+  /** Drawn over the board in viewBox units (rails, in-plane handles); `toScreen` maps world points. */
+  overlay?: (toScreen: (p: Pt) => Pt, geo: Geometry) => ReactNode;
   /** Accessible name of the board. */
   label: string;
+}
+
+export interface Frame {
+  height: number;
+  focus?: Rect;
+  /** A tighter crop for the gate's small boards, when the parts that differ fit in less. */
+  gate?: Rect;
 }
 
 const DEFAULT_PROPS: Partial<Record<PartKind, Record<string, number>>> = {
@@ -121,37 +157,87 @@ export function Workbench({
   onPowerChange,
   sim: simOverride,
   labels = true,
-  loose,
+  loose = [],
+  highlight = [],
+  inset,
+  frame,
+  faults = true,
+  legTags,
+  frozen = false,
+  currentTag,
+  xray = 0,
+  grid = false,
+  clipTags = [],
+  overlay,
   label,
 }: WorkbenchProps) {
   const { t } = useTranslation("learn");
+  const speech = useContext(BoardSpeechContext);
   const reduced = useReducedMotion();
   const editable = !!onBuildChange;
-  const vh = editable ? BENCH_H - TRAY_H : BENCH_H;
+  const outerH = editable ? BENCH_H : (frame?.height ?? BENCH_H);
+  const vh = editable ? BENCH_H - TRAY_H : outerH;
+  const focus = editable ? undefined : frame?.focus;
   const geo = useMemo(() => geometry(layout, build), [layout, build]);
+  const insetR = editable ? 0 : (inset?.right ?? 0);
+  const insetB = editable ? 0 : (inset?.bottom ?? 0);
   const bounds: ViewBounds = useMemo(() => {
-    const fit = Math.min(BENCH_W / geo.width, vh / geo.height);
-    return { vw: BENCH_W, vh, ww: geo.width, wh: geo.height, maxZ: Math.max(fit * 3.2, 2.2) };
-  }, [geo.width, geo.height, vh]);
+    const [ww, wh] = [focus?.w ?? geo.width, focus?.h ?? geo.height];
+    const fit = Math.min((BENCH_W - insetR) / ww, (vh - insetB) / wh);
+    return { vw: BENCH_W - insetR, vh: vh - insetB, ww, wh, maxZ: Math.max(fit * 3.2, 2.2) };
+  }, [geo.width, geo.height, focus?.w, focus?.h, vh, insetR, insetB]);
+  /** The whole-frame view: everything in focus, centred. */
+  const home = (): View => {
+    const v = fitView(bounds);
+    return focus ? { z: v.z, tx: v.tx - focus.x * v.z, ty: v.ty - focus.y * v.z } : v;
+  };
 
-  // Stage 1: the closing wire is drawn loose and left out of the circuit until it lands.
-  const looseWire = loose && loose.t < 1 ? build.parts.find((p) => p.id === loose.wireId) : undefined;
-  const shown = useMemo(() => (looseWire ? { parts: build.parts.filter((p) => p !== looseWire) } : build), [build, looseWire]);
+  // Loose wires are drawn lifted and left out of the circuit until they land.
+  const looseKey = loose.filter((l) => l.t < 1).map((l) => l.wireId).join();
+  const looseWires = useMemo(
+    () => loose.flatMap((l) => (l.t < 1 ? build.parts.filter((p) => p.id === l.wireId).map((part) => ({ part, t: l.t, drop: l.drop })) : [])),
+    [build, loose],
+  );
+  const shown = useMemo(
+    () => (looseKey ? { parts: build.parts.filter((p) => !looseKey.split(",").includes(p.id)) } : build),
+    [build, looseKey],
+  );
   const sim = useMemo(() => (simOverride !== undefined ? simOverride : powered ? simulate(shown, layout) : null), [simOverride, powered, shown, layout]);
-  const marks = useMemo(() => (sim ? faultMarks(sim, shown, geo) : []), [sim, shown, geo]);
+  const marks = useMemo(() => {
+    if (!sim || !faults || !labels) return [];
+    const found = faultMarks(sim, shown, geo);
+    const hanging = looseWires.filter((l) => l.t === 0).flatMap(({ part }): FaultMark[] => {
+      const [a, b] = [geo.at(part.pins.a ?? ""), geo.at(part.pins.b ?? "")];
+      return a && b ? [{ type: "gap", a: looseEnd(a, b, 0), b, holes: [part.pins.a!, part.pins.b!] }] : [];
+    });
+    // A loose wire is the break: mark it from its own tip to its hole, not across the board.
+    return hanging.length ? [...found.filter((m) => m.type !== "gap"), ...hanging] : found;
+  }, [sim, faults, labels, shown, geo, looseWires]);
   const currents = useMemo(() => (sim ? flows(sim, shown, geo) : []), [sim, shown, geo]);
+  /** Dots standing still behind a break, in a loose + wire too: they stop at its tip. */
+  const waiting = useMemo(() => {
+    if (!sim) return [];
+    const tips = looseWires.flatMap(({ part, t }) => {
+      const [a, b] = [geo.at(part.pins.a ?? ""), geo.at(part.pins.b ?? "")];
+      const fromPlus = build.parts.some((p) => p.kind === "supply" && `${p.id}.+` === part.pins.a);
+      return a && b && fromPlus ? [{ partId: part.id, d: wirePath(a, looseEnd(a, b, t)), reverse: false, seconds: 0, length: 0 }] : [];
+    });
+    return [...stalledFlows(sim, shown, geo, frozen), ...tips];
+  }, [sim, shown, geo, looseWires, build, frozen]);
+  /** What a read-only board shows, for screen readers: a control change or a check turns the LED on or off. */
+  const status = !editable && sim && shown.parts.some((p) => p.kind === "led") ? t(litLeds(sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark") : "";
   const live = useMemo(() => (sim ? liveHoles(sim, shown) : []), [sim, shown]);
 
   // ── Viewport ──
   const svgRef = useRef<SVGSVGElement>(null);
   const viewRef = useRef<SVGGElement>(null);
-  const view = useRef<View>(fitView(bounds));
+  const view = useRef<View>(home());
   // A new board size starts from the whole-board view; the transform below is read from the ref, so
   // a re-render never undoes a pan or zoom written straight to the DOM.
   const lastBounds = useRef(bounds);
   if (lastBounds.current !== bounds) {
     lastBounds.current = bounds;
-    view.current = fitView(bounds);
+    view.current = home();
   }
   const [zoom, setZoom] = useState(view.current.z);
   useEffect(() => setZoom(view.current.z), [bounds]);
@@ -524,8 +610,17 @@ export function Workbench({
     <div className="relative" data-workbench>
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${BENCH_W} ${BENCH_H}`}
-        className={`block h-auto w-full touch-none select-none${labels ? "" : " gb-anchoring"}`}
+        viewBox={`0 0 ${BENCH_W} ${outerH}`}
+        // A lesson's bench is named as a whole, rails included; the open bench names its board below.
+        {...(editable
+          ? {}
+          : {
+              role: speech.operable ? "group" : "img",
+              "aria-label": speech.label || label,
+              "aria-roledescription": t("breadboard.board"),
+              "aria-describedby": speech.describedBy,
+            })}
+        className={`block h-auto w-full select-none${editable ? " touch-none" : ""}${labels ? "" : " gb-anchoring"}`}
         style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -540,11 +635,9 @@ export function Workbench({
         <g
           ref={boardRef}
           className="bb-board"
-          role="application"
-          aria-label={label}
-          aria-roledescription={t("breadboard.board")}
-          aria-describedby={editable ? "bb-help" : undefined}
-          tabIndex={editable ? 0 : -1}
+          {...(editable
+            ? { role: "application", "aria-label": label, "aria-roledescription": t("breadboard.board"), "aria-describedby": "bb-help", tabIndex: 0 }
+            : { "aria-hidden": true })}
           onKeyDown={onBoardKey}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -553,13 +646,36 @@ export function Workbench({
           <rect x={0} y={0} width={BENCH_W} height={vh} fill="transparent" />
           <g ref={viewRef} transform={`translate(${view.current.tx} ${view.current.ty}) scale(${view.current.z})`}>
             <Plate geo={geo} />
+            {grid && labels && <GridNames geo={geo} />}
+            {xray > 0 && <Clips geo={geo} t={xray} />}
             {live.length > 0 && <LiveStrips geo={geo} holes={live} />}
-            <StripGlow geo={geo} holes={[...glow, ...keyGlow]} />
+            <StripGlow geo={geo} holes={[...glow, ...keyGlow, ...highlight]} />
             <Supplies build={shown} labels={labels} />
-            <Parts build={shown} geo={geo} sim={sim} hidden={hiddenIds} locked={locked} reduced={reduced} interactive={editable} tags={labels} />
-            {looseWire && loose && <LooseWire part={looseWire} t={loose.t} geo={geo} />}
+            <Parts build={shown} geo={geo} sim={sim} hidden={hiddenIds} locked={locked} reduced={reduced} interactive={editable} tags={labels} legTags={legTags} />
+            {looseWires.map((l) => (
+              <LooseWire key={l.part.id} part={l.part} t={l.t} drop={l.drop} geo={geo} />
+            ))}
             <FlowDots flows={currents} reduced={reduced} />
+            <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
+            {clipTags.map(({ hole, text, color }) => {
+              // Beside the strip it names, or in the centre gap.
+              const r = hole ? geo.stripRect(hole) : null;
+              const at = r ? { x: r.x - 6, y: r.y + r.h / 2 } : { x: geo.channel.x + 12, y: geo.channel.y + geo.channel.h / 2 };
+              return (
+                <text key={text} x={at.x} y={at.y + 5} fontSize={14} fontWeight={700} textAnchor={r ? "end" : "start"} fill={color} paintOrder="stroke" stroke={PANEL} strokeWidth={5} strokeLinejoin="round" data-clip-tag={hole ?? "gap"}>
+                  {text}
+                </text>
+              );
+            })}
+            {currentTag &&
+              suppliesOf(build).flatMap((s) =>
+                [Math.min(s.plus.y, s.minus.y) - 18, Math.max(s.plus.y, s.minus.y) + 26].map((y, i) => (
+                  <text key={`${s.id}${i}`} x={s.plus.x - 4} y={y} fontSize={14} fontWeight={700} textAnchor="middle" fill={bandColor("violet")} paintOrder="stroke" stroke={GROUND} strokeWidth={4} strokeLinejoin="round" data-current-tag>
+                    {currentTag}
+                  </text>
+                )),
+              )}
             {/* Rubber band of a wire being drawn, or of a wire end being moved. */}
             <path ref={bandRef} d={drag?.k === "wire" || drag?.k === "end" ? bandD.current : ""} fill="none" stroke={GLOW} strokeWidth={4} strokeLinecap="round" strokeDasharray="6 5" pointerEvents="none" />
             {draggingPart && (
@@ -576,6 +692,7 @@ export function Workbench({
           </g>
         </g>
 
+        {overlay?.((p) => ({ x: p.x * view.current.z + view.current.tx, y: p.y * view.current.z + view.current.ty }), geo)}
         {editable && (
           <>
             <ZoomButton y={vh - 100} label={t("breadboard.zoomIn")} disabled={zoom >= bounds.maxZ - 1e-6} onPress={() => applyView(zoomAt(view.current, ZOOM_STEP, { x: BENCH_W / 2, y: vh / 2 }, bounds))} plus />
@@ -605,21 +722,51 @@ export function Workbench({
         </p>
       )}
       <p className="sr-only" aria-live="polite">
-        {announce}
+        {editable ? announce : status}
       </p>
     </div>
   );
 }
 
-/** Stage 1: the closing wire swings in from its first end. */
-function LooseWire({ part, t, geo }: { part: Part; t: number; geo: ReturnType<typeof geometry> }) {
+/** Where a loose wire's free end hangs: lifted off the board, part way to its hole (`t` = 1: in it). */
+export function looseEnd(a: Pt, b: Pt, t: number): Pt {
+  const lift = (1 - t) * 1.6 * P;
+  return { x: a.x + (b.x - a.x) * (0.35 + 0.65 * t), y: a.y + (b.y - a.y) * (0.35 + 0.65 * t) - lift };
+}
+
+/** An LED lifted out and turning about its own upright axis: edge on at `t` = 0, back in its holes at 1. */
+function TurningLed({ part, t, geo }: { part: Part; t: number; geo: Geometry }) {
+  const pts = pinPoints(part, geo);
+  if (pts.length < 2) return null;
+  const x = (pts[0]!.x + pts[1]!.x) / 2;
+  return (
+    <g data-bb-loose={part.id} transform={`translate(${x} ${-(1 - t) * 0.35 * P}) scale(${Math.max(0.04, t)} 1) translate(${-x} 0)`}>
+      <PartGlyph part={part} pts={pts} />
+    </g>
+  );
+}
+
+/** A wire whose second end is off the board: it swings in from its first end as `t` goes to 1. */
+function LooseWire({ part, t, drop = false, geo }: { part: Part; t: number; drop?: boolean; geo: Geometry }) {
+  if (part.kind === "led" && drop) {
+    return (
+      <g data-bb-loose={part.id} transform={`translate(0 ${-(1 - t) * 2 * P})`} opacity={Math.min(1, t * 4)}>
+        <PartGlyph part={part} pts={pinPoints(part, geo)} />
+      </g>
+    );
+  }
+  if (part.kind === "led") return <TurningLed part={part} t={t} geo={geo} />;
   const a = geo.at(part.pins.a ?? "");
   const b = geo.at(part.pins.b ?? "");
   if (!a || !b) return null;
-  // The free end starts lifted off the board and lands in its hole.
-  const lift = (1 - t) * 1.6 * P;
-  const end = { x: a.x + (b.x - a.x) * (0.35 + 0.65 * t), y: a.y + (b.y - a.y) * (0.35 + 0.65 * t) - lift };
-  return <PartGlyph part={part} pts={[a, end]} />;
+  const end = looseEnd(a, b, t);
+  return (
+    <g data-bb-loose={part.id}>
+      <PartGlyph part={part} pts={[a, end]} />
+      {/* The open tip: a small ring where the end would seat, so a loose end reads as a gap. */}
+      {t === 0 && <circle cx={end.x} cy={end.y} r={0.28 * P} fill="none" stroke="var(--color-gb-mute)" strokeWidth={1.5} strokeDasharray="2 2" pointerEvents="none" />}
+    </g>
+  );
 }
 
 function ZoomButton({ y, label, disabled, onPress, plus = false }: { y: number; label: string; disabled: boolean; onPress: () => void; plus?: boolean }) {

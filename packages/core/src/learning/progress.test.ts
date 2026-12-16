@@ -80,6 +80,22 @@ describe("progress transitions", () => {
     expect(p.predictionCorrect).toBe(1);
   });
 
+  it("counts a resent attempt once, and catches up with attempts that never arrived", () => {
+    const start = createModuleProgress("u", "a");
+    const miss = recordPrediction(start, false, 1);
+    expect(recordPrediction(miss, false, 1)).toBe(miss);
+    const right = recordPrediction(miss, true, 2);
+    expect(right).toMatchObject({ predictionAttempts: 2, predictionCorrect: 1 });
+    expect(recordPrediction(right, true, 2)).toBe(right);
+    // Attempts 1 and 2 were lost on the way; the third says so.
+    expect(recordPrediction(start, true, 3)).toMatchObject({ predictionAttempts: 3, predictionCorrect: 1 });
+  });
+
+  it("never drops the first right answer, even when another tab used its number", () => {
+    const twoMisses = recordPrediction(recordPrediction(createModuleProgress("u", "a"), false, 1), false, 2);
+    expect(recordPrediction(twoMisses, true, 1)).toMatchObject({ predictionAttempts: 3, predictionCorrect: 1 });
+  });
+
   it("queues the first review 24h after completion", () => {
     const now = new Date("2026-01-01T10:00:00Z");
     const p = completeModule(createModuleProgress("u", "a"), now);
@@ -98,6 +114,19 @@ describe("progress transitions", () => {
     const missed = applyModuleReview(second, false, 3, now);
     expect(missed.interval).toBe(1);
     expect(missed.repetitions).toBe(0);
+  });
+
+  it("brings on-time first-try checks back on days 1, 2 and 8, then further apart", () => {
+    const start = new Date("2026-01-01T10:00:00Z");
+    const day = (d: Date) => Math.round((d.getTime() - start.getTime()) / 86_400_000);
+    let p = completeModule(createModuleProgress("u", "a"), start);
+    const days = [day(p.nextReviewAt!)];
+    for (let i = 0; i < 3; i++) {
+      p = applyModuleReview(p, true, 1, p.nextReviewAt!);
+      days.push(day(p.nextReviewAt!));
+    }
+    expect(days.slice(0, 3)).toEqual([1, 2, 8]);
+    expect(days[3]! - days[2]!).toBeGreaterThan(days[2]! - days[1]!);
   });
 
   it("maps review outcomes to SM-2 ratings", () => {

@@ -102,6 +102,62 @@ describe("LearningService", () => {
     expect(await repos.chapters.listByTrack("math", { includeDrafts: true })).toHaveLength(2);
   });
 
+  describe("what Continue opens", () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 2, 1, hour));
+    const finish = (id: string, hour: number) =>
+      service.updateProgress("u", id, { stage: 4, predictionAttempt: { correct: true }, completed: true }, at(hour));
+    const next = async () => {
+      const listed = (await service.listTracks("u"))[0]!.nextModuleId;
+      expect((await service.getTrack("u", "math")).track.nextModuleId).toBe(listed); // hub and course page agree
+      return listed;
+    };
+
+    beforeEach(() => {
+      // Like the real course: the second chapter opens after the first lesson.
+      service = new LearningService(
+        createMemoryLearningRepositories({
+          tracks: [track],
+          chapters: [chapter, { ...chapter, id: "vectors", position: 1 }],
+          modules: [
+            mod("area", 0), mod("square", 1), mod("slope", 2),
+            { ...mod("point", 3), chapterId: "vectors", prerequisites: ["area"] },
+            { ...mod("vector", 4), chapterId: "vectors" },
+          ],
+        })
+      );
+    });
+
+    it("resumes the lesson under way over an earlier one that is only available", async () => {
+      await finish("area", 1);
+      expect(await next()).toBe("square");
+      await service.updateProgress("u", "point", { stage: 2 }, at(2));
+      expect(await next()).toBe("point");
+      expect((await service.getModule("u", "point")).progress).toMatchObject({ stage: 2, updatedAt: at(2) });
+    });
+
+    it("follows the learner between chapters: the lesson touched last wins", async () => {
+      await finish("area", 1);
+      await service.updateProgress("u", "point", { stage: 2 }, at(2));
+      await service.updateProgress("u", "square", { stage: 2 }, at(3));
+      expect(await next()).toBe("square");
+      await service.updateProgress("u", "point", { stage: 3, predictionAttempt: { correct: false } }, at(4));
+      expect(await next()).toBe("point");
+      await finish("point", 5);
+      expect(await next()).toBe("square"); // still unfinished
+    });
+
+    it("with nothing under way, stays in the chapter of the last finished lesson", async () => {
+      await finish("area", 1);
+      await finish("point", 2);
+      expect(await next()).toBe("vector");
+      // A spaced check on an old lesson is not work in that chapter.
+      await service.submitReview("u", "area", { correct: true, attempts: 1 }, at(26));
+      expect(await next()).toBe("vector");
+      await finish("vector", 27);
+      expect(await next()).toBe("square"); // chapter done: back to the first lesson open
+    });
+  });
+
   it("refuses locked modules", async () => {
     await expect(service.getModule("u", "b")).rejects.toBeInstanceOf(LearningError);
   });
@@ -200,5 +256,35 @@ describe("LearningService", () => {
     await expect(
       service.submitReview("u", "a", { correct: true, attempts: 1 }, new Date("2026-03-01T12:00:00Z"))
     ).rejects.toMatchObject({ kind: "conflict" });
+  });
+
+  it("mixes due checks from different chapters and says when the next one comes back", async () => {
+    const at = (d: string) => new Date(`2026-03-${d}T09:00:00Z`);
+    const done = (moduleId: string, nextReviewAt: Date) => ({
+      userId: "u", moduleId, stage: 4 as const, predictionAttempts: 1, predictionCorrect: 1,
+      completedAt: at("01"), easeFactor: 2.5, interval: 1, repetitions: 1, nextReviewAt, lastReviewedAt: null,
+    });
+    const repos = createMemoryLearningRepositories({
+      tracks: [track],
+      chapters: [chapter, { ...chapter, id: "vectors", position: 1 }],
+      modules: [mod("a", 0), mod("b", 1), { ...mod("v", 2), chapterId: "vectors" }, mod("later", 3), mod("gone", 4, "draft")],
+      // "gone" was unpublished: its earlier date must not be announced.
+      progress: [done("a", at("02")), done("b", at("03")), done("v", at("04")), done("gone", at("06")), done("later", at("09"))],
+    });
+    service = new LearningService(repos);
+    const queue = await service.getReviewQueue("u", at("05"));
+    expect(queue.reviews.map((r) => r.module.id)).toEqual(["a", "v", "b"]);
+    expect(queue.nextReviewAt).toEqual(at("09"));
+
+    // Saving one moves it out of the queue; a missed check comes back first.
+    const missed = await service.submitReview("u", "a", { correct: false, attempts: 3 }, at("05"));
+    const after = await service.getReviewQueue("u", at("05"));
+    expect(after.reviews.map((r) => r.module.id)).toEqual(["b", "v"]);
+    expect(after.nextReviewAt).toEqual(missed.nextReviewAt);
+    expect(missed.nextReviewAt).toEqual(at("06"));
+  });
+
+  it("has no next date for a learner who finished nothing", async () => {
+    expect(await service.getReviewQueue("u")).toEqual({ reviews: [], nextReviewAt: null });
   });
 });

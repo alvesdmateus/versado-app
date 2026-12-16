@@ -8,6 +8,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { aiApi, type GeneratedCard } from "@/lib/ai-api";
 import { flashcardApi } from "@/lib/flashcard-api";
 import { TIER_LIMITS } from "@/lib/feature-limits";
+import { getInlineErrorMessage } from "@/lib/error-messages";
+import { isTwaSession } from "@/lib/twa";
+import { LimitNotice } from "@/components/shared/LimitNotice";
 import type { FlashcardResponse } from "@/lib/deck-api";
 import { Button } from "@versado/ui";
 
@@ -80,8 +83,7 @@ export function TextExtractModal({
       setSelected(new Set(cards.map((_, i) => i)));
       aiApi.getUsage().then(setUsage).catch(() => {});
     } catch (err) {
-      const message = err instanceof Error ? err.message : t("textExtract.extractFailed");
-      setError(message);
+      setError(getInlineErrorMessage(t, err, t("textExtract.extractFailed")));
     } finally {
       setIsExtracting(false);
     }
@@ -150,7 +152,9 @@ export function TextExtractModal({
           </div>
         )}
 
-        {isLimitReached ? (
+        {isLimitReached && isTwaSession() ? (
+          <LimitNotice limit="ai" onClose={handleClose} />
+        ) : isLimitReached ? (
           /* Upgrade CTA when limit reached */
           <div className="rounded-xl bg-gradient-to-br from-primary-50 to-primary-100 p-5 text-center">
             <Sparkles className="mx-auto h-8 w-8 text-primary-500" />

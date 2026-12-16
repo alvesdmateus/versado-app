@@ -7,10 +7,11 @@ import type {
   TrackSummary,
 } from "@versado/core";
 import { apiClient } from "./api-client";
+import { trackEvent } from "./telemetry";
 
 /** JSON dates arrive as ISO strings. */
 type Wire<T> = {
-  [K in keyof T]: T[K] extends Date | null ? string | null : T[K] extends Date ? string : T[K];
+  [K in keyof T]: Date extends T[K] ? Exclude<T[K], Date> | string : T[K];
 };
 
 export type WireProgress = Wire<ModuleProgress>;
@@ -21,6 +22,22 @@ export type WireChapter = Omit<ChapterWithModules, "modules"> & { modules: WireM
 export interface DueReview {
   module: LearningModule;
   progress: WireProgress;
+}
+
+export interface ReviewQueue {
+  /** Checks due now, in session order. */
+  reviews: DueReview[];
+  /** When the next check that is not due yet comes back. */
+  nextReviewAt: string | null;
+}
+
+/** A save must be acknowledged within this time; after it the app or the learner retries. */
+const SAVE_TIMEOUT_MS = 8000;
+
+/** One committed prediction. `number` counts the learner's attempts, so a resend is recorded once. */
+export interface PredictionAttempt {
+  correct: boolean;
+  number: number;
 }
 
 export const learningApi = {
@@ -37,27 +54,46 @@ export const learningApi = {
   getModule(moduleId: string) {
     return apiClient<{ module: WireModule }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}`
-    ).then((r) => r.module);
+    ).then(({ module }) => {
+      // Progress is first saved on leaving stage 1, so none yet means a fresh start.
+      if (!module.progress) trackEvent({ name: "lesson_started", moduleId });
+      return module;
+    });
   },
 
   updateProgress(
     moduleId: string,
-    input: { stage: ModuleStage; predictionAttempt?: { correct: boolean }; completed?: boolean }
+    input: { stage: ModuleStage; predictionAttempt?: PredictionAttempt; completed?: boolean }
   ) {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/progress`,
-      { method: "POST", body: JSON.stringify(input) }
-    ).then((r) => r.progress);
+      { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }
+    ).then((r) => {
+      const attempt = input.predictionAttempt;
+      if (attempt) trackEvent({ name: "prediction_committed", moduleId, correct: attempt.correct });
+      if (input.completed) trackEvent({ name: "lesson_completed", moduleId });
+      return r.progress;
+    });
+  },
+
+  getReviewQueue() {
+    return apiClient<ReviewQueue>("/api/learn/reviews/due").then((r) => ({
+      reviews: r.reviews,
+      nextReviewAt: r.nextReviewAt ?? null,
+    }));
   },
 
   listDueReviews() {
-    return apiClient<{ reviews: DueReview[] }>("/api/learn/reviews/due").then((r) => r.reviews);
+    return learningApi.getReviewQueue().then((r) => r.reviews);
   },
 
   submitReview(moduleId: string, input: { correct: boolean; attempts: number }) {
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/review`,
-      { method: "POST", body: JSON.stringify(input) }
-    ).then((r) => r.progress);
+      { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }
+    ).then((r) => {
+      trackEvent({ name: "review_done", moduleId, correct: input.correct });
+      return r.progress;
+    });
   },
 };

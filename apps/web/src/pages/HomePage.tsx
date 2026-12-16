@@ -18,6 +18,7 @@ import { RecommendedDecksSection } from "@/components/home/RecommendedDecksSecti
 import { SuggestedCreatorsSection } from "@/components/home/SuggestedCreatorsSection";
 import { HomeSkeleton } from "@/components/shared";
 import { dashboardApi, type DashboardHistory } from "@/lib/dashboard-api";
+import { studyTarget } from "@/lib/study-target";
 import { useTrack } from "@/hooks/useTrack";
 
 export function HomePage() {
@@ -70,7 +71,7 @@ export function HomePage() {
     return d.tags?.some((tag) => trackTags.has(tag));
   });
 
-  const firstDeckWithCards = trackDecks?.find((d) => d.cardCount > 0);
+  const studyDeck = studyTarget(trackDecks);
 
   const totalTrackCards = trackDecks?.reduce((sum, d) => sum + d.cardCount, 0) ?? 0;
   const examReadiness =
@@ -89,8 +90,8 @@ export function HomePage() {
         cardsDue={stats?.dueToday ?? 0}
         onStudyNow={() =>
           navigate(
-            firstDeckWithCards
-              ? `/study/${firstDeckWithCards.id}`
+            studyDeck
+              ? `/study/${studyDeck.id}`
               : "/decks"
           )
         }

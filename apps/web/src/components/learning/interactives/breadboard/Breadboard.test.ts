@@ -1,45 +1,35 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec } from "@versado/core";
+import i18n from "@/i18n";
+import { holeExists } from "@/lib/circuit";
 import { getInteractive } from "../index";
 import type { BoardProps, Values } from "../types";
-import { applyControls, breadboard, missOf, trayOf } from "./Breadboard";
-import { gateScenes, KIND_CODES, scene, SCENE_IDS } from "./scenes";
-import { holeExists } from "@/lib/circuit";
-import { FOOTPRINTS, geometry, isPlaceable } from "./geometry";
+import { breadboard, gateColumns } from "./Breadboard";
 import { describeBuild } from "./describe";
+import { FOOTPRINTS, geometry, isPlaceable } from "./geometry";
+import { BUILT_MODES, gateCodes, gateKind, MISS_KINDS, modeDef, shuffle, type Scene } from "./scenes";
 
-/** A draft-shaped spec: stage 2 bench (scene 0, LED + resistor tray, wires, power toggle), A/B/C gate. */
-const spec = {
-  targetSkill: "Current needs a closed loop through the LED the right way round.",
-  cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 25 },
-  stage1Anchoring: { visualMetaphor: "A loop closes and the light comes on", caption: "Close the loop, the light comes on", durationSeconds: 6, pretrainingElements: [{ label: "Light", colorToken: "rose" }] },
-  stage2Exploration: {
-    prompt: "Build a loop that lights the LED",
-    controls: [{ controlType: "toggle", variableName: "power", label: "Power", min: 0, max: 1, step: 1, initial: 0, colorToken: "amber", visualSignaling: "dots move", stateLabels: ["Off", "On"] }],
-    fixed: { scene: 0, trayA: 0, trayB: 1, wires: 1 },
-    spatialContiguityRules: [],
-  },
-  stage3Prediction: {
-    icapTarget: "constructive",
-    challengePrompt: "Which board lights up?",
-    userAction: "Pick a board",
-    target: { sceneA: 2, sceneB: 1, sceneC: 3, answer: 1 },
-    tolerance: 0,
-    adaptiveFeedback: { onCommonMisconception: "Look at that board's loop", onSuccess: "Only B closes the loop the right way" },
-  },
-  stage4Formalization: { formalExpression: "loop", caption: "Current flows round a closed loop", colorMapping: [{ symbol: "I", matchesVisual: "dots", colorToken: "amber" }] },
-  retentionHooks: { interleavedVariation: "x", spacedReviewPrompt: "Which board lights?", reviewTarget: { sceneA: 4, sceneB: 1, answer: 1 }, reviewOnSuccess: "Yes", reviewIntervalsDays: [1, 7] },
-} as unknown as ModuleSpec;
+type Lesson = { id: string; interactive: string; status?: string; spec: ModuleSpec };
+// Runtime import keeps the API content outside the web TypeScript rootDir.
+const contentPath = "../../../../../../api/src/content/electronics";
+const content = (await import(contentPath)) as Record<"loopsModules" | "resistanceModules" | "devBoardsModules" | "buildsModules", Lesson[]>;
+const chapter1 = content.loopsModules;
+const lesson = (id: string) => chapter1.find((m) => m.id === id)!.spec;
 
-function render(props: Partial<BoardProps>) {
+// Boards print translated text, whichever test file loaded i18n first.
+beforeAll(() => i18n.changeLanguage("en"));
+
+function render(spec: ModuleSpec, props: Partial<BoardProps>) {
+  const stage = props.stage ?? 2;
+  const target = props.target ?? spec.stage3Prediction.target;
   return renderToStaticMarkup(
     createElement(breadboard.Board, {
       spec,
-      stage: 2,
-      values: breadboard.initialValues(spec, 2, spec.stage3Prediction.target),
-      target: spec.stage3Prediction.target,
+      stage,
+      values: props.values ?? breadboard.initialValues(spec, stage, target),
+      target,
       verdict: null,
       anchorT: 1,
       changed: null,
@@ -48,15 +38,213 @@ function render(props: Partial<BoardProps>) {
   );
 }
 
-describe("scene catalog", () => {
-  it("only uses holes that exist and footprints the workbench can snap to", () => {
-    for (const id of SCENE_IDS) {
-      const s = scene(id);
+/** Every target a lesson grades: the gate, the spaced review and each practice item. */
+function targetsOf(spec: ModuleSpec): Values[] {
+  return [spec.stage3Prediction.target, spec.retentionHooks.reviewTarget, ...(spec.practice?.items ?? []).map((i) => i.target)].filter(
+    (t): t is Values => !!t,
+  );
+}
+
+/** Every board a mode can draw, for the footprint check. */
+function allScenes(): Scene[] {
+  const out: Scene[] = [];
+  for (const mode of BUILT_MODES) {
+    const def = modeDef(mode)!;
+    for (const side of [0, 1]) {
+      const ctx = { fixed: {}, target: { side } };
+      out.push(def.working(ctx));
+      for (const code of def.options) if (def.board) out.push(def.board(code, ctx)!);
+      if (def.outcome) out.push(def.outcome(ctx, false), def.outcome(ctx, true));
+    }
+  }
+  return out;
+}
+
+describe("chapter-1 content resolves on the board", () => {
+  it("has the four loop lessons, all on the breadboard", () => {
+    expect(chapter1.map((m) => m.id)).toEqual(["el-loop-01", "el-led-direction-01", "el-strips-01", "el-switch-01"]);
+    for (const m of chapter1) expect(m.interactive).toBe("breadboard");
+  });
+
+  for (const m of chapter1) {
+    describe(m.id, () => {
+      const spec = m.spec;
+      const mode = spec.stage2Exploration.fixed?.mode;
+
+      it("names a mode the board builds", () => {
+        expect(BUILT_MODES).toContain(mode!);
+      });
+
+      it("binds every Stage-2 control to the build", () => {
+        const def = modeDef(mode)!;
+        const start = breadboard.initialValues(spec, 2, {});
+        const base = JSON.stringify(def.bench(start, { fixed: spec.stage2Exploration.fixed ?? {}, target: {} }));
+        for (const c of spec.stage2Exploration.controls) {
+          const moved = { ...start, [c.variableName]: start[c.variableName] === c.max ? c.min : c.max };
+          expect(JSON.stringify(def.bench(moved, { fixed: spec.stage2Exploration.fixed ?? {}, target: {} }))).not.toBe(base);
+        }
+      });
+
+      for (const target of targetsOf(spec)) {
+        it(`grades ${JSON.stringify(target)}`, () => {
+          const kind = gateKind(mode, target);
+          expect(kind).not.toBe("none");
+          const controls = breadboard.predictionControls(spec, target);
+          expect(controls.length).toBeGreaterThan(0);
+          expect(controls.length).toBeLessThanOrEqual(2);
+          // Its own solution passes.
+          const solved = { ...breadboard.initialValues(spec, 3, target), ...breadboard.solve(target, spec) };
+          expect(breadboard.evaluate(solved, target, 0, spec).correct).toBe(true);
+          if (kind === "board") {
+            const codes = gateCodes(mode, target);
+            expect(codes).toContain(target.answer ?? 0);
+            expect(controls[0]!.choices).toEqual(codes);
+            // Every wrong board names a misconception the lesson has copy for.
+            for (const code of codes.filter((c) => c !== (target.answer ?? 0))) {
+              const verdict = breadboard.evaluate({ answer: code }, target, 0, spec);
+              expect(verdict.correct).toBe(false);
+              expect(spec.stage3Prediction.adaptiveFeedback.byKind?.[verdict.kind!]).toBeTruthy();
+            }
+          }
+          if (kind === "outcome") {
+            for (const choice of controls[0]!.choices!) {
+              const verdict = breadboard.evaluate({ [controls[0]!.variableName]: choice }, target, 0, spec);
+              if (!verdict.correct && verdict.kind) expect(spec.stage3Prediction.adaptiveFeedback.byKind?.[verdict.kind]).toBeTruthy();
+            }
+          }
+        });
+      }
+
+      it("renders every stage at one outer size", () => {
+        const boxes = [1, 2, 3, 4].map((stage) => /viewBox="([^"]+)"/.exec(render(spec, { stage: stage as 1 | 2 | 3 | 4 }))![1]);
+        expect(new Set(boxes).size).toBe(1);
+      });
+    });
+  }
+
+  it("leaves chapters 2–4 (modes 4–16) to do, drawing an empty bench without failing", () => {
+    const later = [...content.resistanceModules, ...content.devBoardsModules, ...content.buildsModules];
+    const modes = [...new Set(later.map((m) => m.spec.stage2Exploration.fixed?.mode))].sort((a, b) => a! - b!);
+    expect(modes).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    for (const m of later) {
+      expect(modeDef(m.spec.stage2Exploration.fixed?.mode)).toBeUndefined();
+      expect(render(m.spec, { stage: 2 })).toContain("data-workbench");
+    }
+  });
+});
+
+describe("practice", () => {
+  // Faded worked examples: no item may pass before the learner does anything.
+  for (const m of chapter1.filter((l) => l.status === "published")) {
+    for (const item of m.spec.practice!.items.filter((i) => i.fade !== "guided")) {
+      it(`${m.id} (${item.fade}): the start does not already pass`, () => {
+        const solution = breadboard.solve(item.target, m.spec);
+        const start = { ...breadboard.initialValues(m.spec, 3, item.target) };
+        for (const name of item.presetControls ?? []) start[name] = solution[name] ?? start[name]!;
+        expect(breadboard.evaluate(start, item.target, 0, m.spec).correct).toBe(false);
+        expect(breadboard.evaluate({ ...start, ...solution }, item.target, 0, m.spec).correct).toBe(true);
+      });
+    }
+  }
+
+  it("guided wiring brings the wires in one by one and marks no faults on the way", () => {
+    const spec = lesson("el-loop-01");
+    const target = { build: 1, lit: 1, faults: 0 };
+    const at = (guide: number) => render(spec, { stage: 3, target, guide });
+    expect(at(0).match(/data-bb-loose=/g)).toHaveLength(2);
+    expect(at(0.4).match(/data-bb-loose=/g)).toHaveLength(1);
+    expect(at(0.4)).not.toContain("data-fault");
+    expect(at(1)).not.toContain("data-bb-loose=");
+    expect(at(1)).toContain("data-glow");
+  });
+});
+
+describe("LED direction", () => {
+  const spec = lesson("el-led-direction-01");
+  it("Stage 1 shows the LED dark one way round, turning, then lit", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.2)).not.toContain("data-glow");
+    expect(at(0.2)).toContain("data-stalled");
+    expect(at(0.45)).toContain('data-bb-loose="led1"');
+    expect(at(1)).toContain("data-glow");
+    expect(at(1)).not.toContain("data-leg-tag");
+  });
+
+  it("names the legs while exploring and in the formula's words, and fades the names in practice", () => {
+    expect(render(spec, { stage: 2, values: { flip: 1 } })).toContain('data-leg-tag="anode">+<');
+    expect(render(spec, { stage: 4, target: spec.stage3Prediction.target })).toContain('data-leg-tag="anode">anode<');
+    const [, assisted, alone] = spec.practice!.items;
+    expect(render(spec, { stage: 3, target: assisted!.target, values: { flip: 1 } })).toContain("data-leg-tag");
+    expect(render(spec, { stage: 3, target: alone!.target, values: { flip: 1 } })).not.toContain("data-leg-tag");
+  });
+
+  it("practice names the sides of the board, left first, and the right one swaps with the battery", () => {
+    const [, assisted, alone] = spec.practice!.items;
+    const sides = (target: Values) => {
+      const c = breadboard.predictionControls(spec, target)[0]!;
+      expect(c.optionLabels).toBeUndefined();
+      return c.choices!.map((v) => [c.choiceLabels![v]!.split(".").pop(), breadboard.evaluate({ flip: v }, target, 0, spec).correct]);
+    };
+    expect(sides(assisted!.target)).toEqual([["left", true], ["right", false]]);
+    expect(sides(alone!.target)).toEqual([["left", false], ["right", true]]);
+  });
+});
+
+describe("strips", () => {
+  const spec = lesson("el-strips-01");
+  it("Stage 1 shows the clips first, then the LED in them, then light", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.35)).toContain("data-clips");
+    expect(at(0.35)).not.toContain("data-glow");
+    expect(at(0.45)).toContain('data-bb-loose="led1"');
+    expect(at(1)).toContain("data-glow");
+    expect(at(1)).not.toContain("data-grid-names");
+  });
+
+  it("prints rows and columns on the bench, and names both strips and the gap in Stage 4", () => {
+    expect(render(spec, { stage: 2 })).toContain("data-grid-names");
+    const html = render(spec, { stage: 4, target: spec.stage3Prediction.target });
+    for (const [hole, text] of [["a5", "a–e"], ["j5", "f–j"], ["gap", "gap"]]) expect(html).toContain(`data-clip-tag="${hole}">${text}<`);
+  });
+
+  it("shows the clips on gate boards only after the check", () => {
+    const target = spec.stage3Prediction.target;
+    expect(render(spec, { stage: 3, target })).not.toContain("data-clips");
+    expect(render(spec, { stage: 3, target, verdict: { correct: false, delta: 0, kind: "gap" } }).match(/data-clips/g)).toHaveLength(4);
+  });
+});
+
+describe("switch", () => {
+  const spec = lesson("el-switch-01");
+  it("Stage 1 lifts the bridge, stops the whole ring, and lowers it again", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.1)).toContain("data-glow");
+    expect(at(0.55)).not.toContain("data-glow");
+    for (const id of ["w+", "w-"]) expect(at(0.55)).toContain(`data-stalled="${id}"`);
+    expect(at(1)).toContain("data-glow");
+  });
+
+  it("freezes the dots in both wires on either side, and marks no fault", () => {
+    for (const side of [0, 1]) {
+      const html = render(spec, { stage: 2, values: { closed: 0, side } });
+      expect(html.match(/data-stalled=/g)).toHaveLength(2);
+      expect(html).toContain("data-open-contact");
+      expect(html).not.toContain("data-fault");
+    }
+  });
+
+  it("writes the formula's zero current at both battery terminals in Stage 4", () => {
+    expect(render(spec, { stage: 4, target: spec.stage3Prediction.target }).match(/data-current-tag="true">I = 0</g)).toHaveLength(2);
+  });
+});
+
+describe("builds", () => {
+  it("only use holes that exist and footprints the workbench can snap to", () => {
+    for (const s of allScenes()) {
       const geo = geometry(s.layout, s.build);
       for (const part of s.build.parts) {
         for (const h of Object.values(part.pins)) expect(h && (holeExists(h, s.layout) || geo.at(h) !== null)).toBeTruthy();
         if (!isPlaceable(part.kind)) continue;
-        // Legs sit exactly one footprint apart (so they could have been dropped there).
         const pts = FOOTPRINTS[part.kind].map(([pin]) => geo.at(part.pins[pin]!)!);
         const [a, b] = [pts[0]!, pts[pts.length - 1]!];
         const span = FOOTPRINTS[part.kind][FOOTPRINTS[part.kind].length - 1]![1];
@@ -65,92 +253,165 @@ describe("scene catalog", () => {
     }
   });
 
-  it("returns fresh copies and falls back to the empty bench", () => {
-    const a = scene(1);
-    a.build.parts.pop();
-    expect(scene(1).build.parts.length).toBe(a.build.parts.length + 1);
-    expect(scene(999).layout).toEqual(scene(0).layout);
-  });
-
-  it("reads gate boards in letter order and stops at the first gap", () => {
-    expect(gateScenes({ sceneA: 2, sceneB: 1, sceneC: 3, answer: 1 })).toEqual([2, 1, 3]);
-    expect(gateScenes({ sceneA: 2, sceneC: 3 })).toEqual([2]);
-    expect(gateScenes({ sceneA: 2, sceneB: 1, sceneC: 3, sceneD: 4 })).toEqual([2, 1, 3]);
+  it("run chapter 1 on a 3 V coin cell with 50 Ω inside", () => {
+    const s = modeDef(0)!.working({ fixed: lesson("el-loop-01").stage2Exploration.fixed ?? {}, target: {} });
+    expect(s.build.parts.find((p) => p.kind === "supply")!.props).toEqual({ volts: 3, ohms: 50 });
   });
 });
 
-describe("breadboard definition", () => {
-  it("is registered under its content slug", () => {
-    expect(getInteractive("breadboard")).toBe(breadboard);
+describe("gates", () => {
+  it("shuffle the same way for a seed, and differently across seeds", () => {
+    expect(shuffle([0, 2, 1, 3], 1)).toEqual(shuffle([0, 2, 1, 3], 1));
+    expect(shuffle([0, 2, 1, 3], 1).sort()).toEqual([0, 1, 2, 3]);
+    const firsts = new Set([0, 1, 2, 3, 4, 5].map((seed) => shuffle([0, 2, 1, 3], seed).indexOf(0)));
+    expect(firsts.size).toBeGreaterThan(1);
   });
 
-  it("limits the tray to two kinds and maps spec controls onto parts", () => {
-    expect(trayOf({ trayA: 0, trayB: 1 })).toEqual(["led", "resistor"]);
-    expect(trayOf({ trayA: 2, trayB: 2 })).toEqual(["switch"]);
-    expect(trayOf({})).toEqual([]);
-    expect(KIND_CODES[trayOf({ trayA: 4 })[0] === "buzzer" ? 4 : -1]).toBe("buzzer");
-    const build = applyControls(scene(1).build, { ohms: 1000, power: 1 } as Values);
-    expect(build.parts.find((p) => p.id === "r1")!.props.ohms).toBe(1000);
-    expect(build.parts.find((p) => p.id === "led1")!.props.ohms).toBeUndefined();
+  it("map miss codes to the content's kind names", () => {
+    expect([1, 2, 3, 4, 6, 7, 8].map((c) => MISS_KINDS[c])).toEqual(["open", "oneWire", "sameEnd", "reversed", "row", "gap", "bypass"]);
+    expect(MISS_KINDS[5]).toBeUndefined();
   });
 
-  it("gates on one multiple-choice control built from the target's boards", () => {
-    const controls = breadboard.predictionControls(spec, spec.stage3Prediction.target);
-    expect(controls).toHaveLength(1);
-    expect(controls[0]!.choices).toEqual([0, 1, 2]);
-    expect(controls[0]!.choiceLabels?.[2]).toBe("lesson.choice.breadboard.c");
-    expect(breadboard.predictionControls(spec, spec.retentionHooks.reviewTarget)[0]!.choices).toEqual([0, 1]);
-    expect(breadboard.initialValues(spec, 3, spec.stage3Prediction.target)).toEqual({});
-    expect(breadboard.initialValues(spec, 2, {})).toEqual({ power: 0 });
-  });
-
-  it("names the picked board's fault instead of grading it", () => {
+  it("pick a board: letters follow the shuffled order, tapping a board picks its code", () => {
+    const spec = lesson("el-loop-01");
     const target = spec.stage3Prediction.target;
-    expect(breadboard.evaluate({ answer: 1 }, target, 0, spec)).toEqual({ correct: true, delta: 0 });
-    expect(breadboard.evaluate({ answer: 0 }, target, 0, spec).kind).toBe("reversed");
-    expect(breadboard.evaluate({ answer: 2 }, target, 0, spec).kind).toBe("open");
-    expect(breadboard.evaluate({ answer: 0 }, spec.retentionHooks.reviewTarget, 0, spec).kind).toBe("burnt");
-    expect(breadboard.evaluate({}, target, 0, spec).correct).toBe(false);
-    expect(missOf("short")).toBe("short");
-    expect(missOf("off")).toBe("open");
-    expect(breadboard.solve(target)).toEqual({ answer: 1 });
+    const codes = gateCodes(0, target);
+    const [control] = breadboard.predictionControls(spec, target);
+    expect(control!.choiceLabels?.[codes[2]!]).toBe("lesson.choice.breadboard.c");
+    const html = render(spec, { stage: 3, values: { answer: codes[1]! } });
+    expect(html.match(/data-gate-board=/g)).toHaveLength(4);
+    expect(html).toContain('data-gate-board="b" data-picked="true"');
+    expect(html).not.toContain("data-flow");
+  });
+
+  it("lay four wide boards out in one column and full-height ones two by two", () => {
+    expect(gateColumns(4, 306, 110)).toBe(1);
+    expect(gateColumns(4, 306, 280)).toBe(2);
+  });
+
+  it("pick an outcome: the switch lesson names plusOnly and usedUp", () => {
+    const spec = lesson("el-switch-01");
+    const target = spec.stage3Prediction.target;
+    const [control] = breadboard.predictionControls(spec, target);
+    expect(control!.variableName).toBe("brightness");
+    expect(control!.choices).toEqual([1, 0, 0.5]);
+    expect(control!.choiceLabels?.[0.5]).toBe("lesson.choice.breadboard.dim");
+    expect(breadboard.evaluate({ brightness: 0 }, target, 0, spec).correct).toBe(true);
+    expect(breadboard.evaluate({ brightness: 1 }, target, 0, spec).kind).toBe("plusOnly");
+    expect(breadboard.evaluate({ brightness: 0.5 }, target, 0, spec).kind).toBe("usedUp");
+    // Closing it asks the other way round, from an open, dark start.
+    const closing = spec.practice!.items[1]!.target;
+    expect(breadboard.predictionControls(spec, closing)[0]!.choiceLabels?.[1]).toBe("lesson.choice.breadboard.lights");
+    expect(breadboard.evaluate({ brightness: 0 }, closing, 0, spec).kind).toBe("plusOnly");
+    expect(render(spec, { stage: 3, target: closing, values: {} })).not.toContain("data-glow");
+    expect(render(spec, { stage: 3, target: closing, values: { brightness: 1 }, verdict: { correct: true, delta: 0 } })).toContain("data-glow");
   });
 });
 
-describe("gate descriptions", () => {
-  it("describes each board part by part, LED legs by length, battery terminals by sign", () => {
-    const t = (key: string, vars: Record<string, string> = {}) => `${key.split(".").pop()}(${Object.values(vars).join(",")})`;
-    const text = describeBuild(scene(2).build, t);
-    expect(text).toContain("led(d6,d5)");
-    expect(text).toContain("wire(terminal(+),a2)");
-    expect(text).toContain("part(b2,b5,resistor())");
-    expect(text).not.toContain("supply");
+describe("practice and builds", () => {
+  it("strips practice: passes on the long leg's strip, names row, gap and bypass", () => {
+    const spec = lesson("el-strips-01");
+    const target = { column: 5, row: 3 };
+    expect(breadboard.evaluate({ column: 5, row: 4 }, target, 0, spec).correct).toBe(true);
+    expect(breadboard.evaluate({ column: 3, row: 2 }, target, 0, spec).kind).toBe("row");
+    expect(breadboard.evaluate({ column: 5, row: 7 }, target, 0, spec).kind).toBe("gap");
+    expect(breadboard.evaluate({ column: 6, row: 1 }, target, 0, spec).kind).toBe("bypass");
+    // Below the gap the f–j strip is the one that counts.
+    expect(breadboard.evaluate({ column: 5, row: 9 }, { column: 5, row: 7, side: 1 }, 0, spec).correct).toBe(true);
+    expect(breadboard.evaluate({ column: 5, row: 0 }, { column: 5, row: 7, side: 1 }, 0, spec).kind).toBe("gap");
+  });
+
+  it("build items grade the simulated build", () => {
+    const loop = lesson("el-loop-01");
+    const build = { build: 1, lit: 1, faults: 0 };
+    expect(breadboard.initialValues(loop, 3, build)).toEqual({ outWire: 0, backWire: 0 });
+    expect(breadboard.evaluate({ outWire: 1, backWire: 0 }, build, 0, loop)).toMatchObject({ correct: false, kind: "open" });
+    expect(breadboard.evaluate({ outWire: 1, backWire: 1 }, build, 0, loop).correct).toBe(true);
+    const polarity = lesson("el-led-direction-01");
+    expect(breadboard.evaluate({ flip: 1 }, build, 0, polarity)).toMatchObject({ correct: false, kind: "reversed" });
+    const sw = lesson("el-switch-01");
+    const off = { build: 1, lit: 0, side: 1, faults: 0 };
+    expect(breadboard.evaluate({ closed: 1, side: 1 }, off, 0, sw)).toMatchObject({ correct: false, kind: "unchanged" });
+    expect(breadboard.evaluate({ closed: 0, side: 0 }, off, 0, sw)).toMatchObject({ correct: false, kind: "swap" });
+    expect(breadboard.evaluate({ closed: 0, side: 1 }, off, 0, sw).correct).toBe(true);
   });
 });
 
 describe("breadboard rendering", () => {
-  it("keeps one outer size across every stage", () => {
-    const boxes = [1, 2, 3, 4].map((stage) => /viewBox="([^"]+)"/.exec(render({ stage: stage as 1 | 2 | 3 | 4 }))![1]);
-    expect(new Set(boxes).size).toBe(1);
+  it("is registered under its content slug", () => {
+    expect(getInteractive("breadboard")?.evaluate).toBe(breadboard.evaluate);
   });
 
-  it("draws a tray of at most two kinds plus the wire tool, and hides the own power switch under a power control", () => {
-    const html = render({ input: { controls: [{ variableName: "power", label: "Power", min: 0, max: 1, step: 1, colorToken: "amber" }], onChange: () => {} } });
-    expect(html.match(/data-bb-tray="/g)).toHaveLength(2);
-    expect(html).toContain('aria-pressed="false"');
-    expect(html).not.toContain('role="switch"');
+  it("loop: Stage 1 runs, breaks and runs again, with no numbers or fault marks", () => {
+    const spec = lesson("el-loop-01");
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.1)).toContain("data-glow");
+    expect(at(0.55)).not.toContain("data-glow");
+    expect(at(0.55)).toContain("data-stalled");
+    expect(at(0.55)).not.toContain("data-fault");
+    expect(at(0.55)).not.toContain("3 V");
+    expect(at(1)).toContain("data-glow");
+  });
+
+  it("says whether the LED lights, on the bench and on each powered gate board", () => {
+    const spec = lesson("el-loop-01");
+    const lit = i18n.t("breadboard.say.lit", { ns: "learn" });
+    const dark = i18n.t("breadboard.say.dark", { ns: "learn" });
+    expect([lit, dark]).toEqual(["LED lit", "LED dark"]);
+    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 0 } })).toContain(dark);
+    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 1 } })).toContain(lit);
+    const target = spec.stage3Prediction.target;
+    const unchecked = render(spec, { stage: 3, target });
+    expect(unchecked).not.toContain(lit);
+    expect(unchecked).not.toContain(dark);
+    const checked = render(spec, { stage: 3, target, values: { answer: 0 }, verdict: { correct: true, delta: 0 } });
+    expect(checked.split(lit)).toHaveLength(1 + 1);
+    expect(checked.split(dark)).toHaveLength(3 + 1);
+  });
+
+  it("read-only boards let a finger scroll the page; only their grips hold it", () => {
+    expect(render(lesson("el-loop-01"), { stage: 2 })).not.toContain("touch-none");
+  });
+
+  it("loop bench: marks the break at the loose wire's own tip, dots waiting behind it", () => {
+    const html = render(lesson("el-loop-01"), { stage: 2, values: { outWire: 1, backWire: 0 } });
+    expect(html.match(/data-fault="gap"/g)).toHaveLength(1);
+    expect(html).toContain('data-stalled="w+"');
+    expect(html).not.toContain("data-flow=");
   });
 
   it("is silent in Stage 1", () => {
-    const html = render({ stage: 1, anchorT: 0.3 });
+    const html = render(lesson("el-loop-01"), { stage: 1, anchorT: 0.3 });
     expect(html).toContain("gb-anchoring");
     expect(html).not.toContain("data-bb-tray");
   });
 
-  it("shows the gate boards, marks the pick, and powers them only after the check", () => {
-    const before = render({ stage: 3, values: { answer: 0 } });
-    expect(before.match(/data-gate-board=/g)).toHaveLength(3);
-    expect(before).toContain('data-gate-board="a" data-picked="true"');
-    expect(before).not.toContain("data-flow");
+  it("loop bench: draws a pulled-out wire lifted off the board, with a tap target on its end", () => {
+    const spec = lesson("el-loop-01");
+    const controls = breadboard.predictionControls(spec, { build: 1, lit: 1 });
+    const html = render(spec, { stage: 2, values: { outWire: 1, backWire: 0 }, input: { controls, onChange: () => {} } });
+    expect(html).toContain('data-bb-loose="w-"');
+    expect(html).not.toContain('data-bb-loose="w+"');
+    expect(html.match(/data-bb-tap/g)).toHaveLength(2);
+  });
+
+  it("strips bench: draws the column and row rails and a grip on the free end", () => {
+    const spec = lesson("el-strips-01");
+    const controls = breadboard.predictionControls(spec, { column: 5, row: 0 });
+    const html = render(spec, { stage: 2, values: { column: 2, row: 0 }, input: { controls, onChange: () => {} } });
+    expect(html.match(/role="slider"/g)).toHaveLength(2);
+    expect(html).toContain('aria-orientation="vertical"');
+    // The row rail is read as the letter printed on the board, never as its index.
+    expect(html).toMatch(/aria-label="Row"[^>]*aria-valuetext="[a-j]"/);
+    expect(html).toContain("gb-handle-grip");
+  });
+
+  it("describes gate boards part by part for screen readers", () => {
+    const t = (key: string, vars: Record<string, string> = {}) => `${key.split(".").pop()}(${Object.values(vars).join(",")})`;
+    const board = modeDef(1)!.board!(4, { fixed: {}, target: {} })!;
+    const text = describeBuild(board.build, t);
+    expect(text).toContain("led(a4,a3)");
+    expect(text).toContain("wire(terminal(+),c3)");
+    expect(text).not.toContain("supply");
   });
 });

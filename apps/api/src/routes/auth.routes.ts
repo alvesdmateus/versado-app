@@ -10,6 +10,8 @@ import {
 } from "@versado/validation";
 import { REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_EXPIRY } from "@versado/auth";
 import {
+  RATE_LIMITS,
+  clientIp,
   rateLimitMiddleware,
   isAccountLocked,
   recordFailedLogin,
@@ -30,27 +32,36 @@ export const authRoutes = new Hono();
 // (a school or office network), so they get a separate, larger budget; tripping it would
 // otherwise look like an expired session to the app.
 const SESSION_PATHS = new Set(["me", "refresh", "logout"]);
-const sessionLimit = rateLimitMiddleware(240, 60_000);
-const generalLimit = rateLimitMiddleware(30, 60_000);
+const sessionLimit = rateLimitMiddleware(RATE_LIMITS.sessionPerIp, 60_000);
+const generalLimit = rateLimitMiddleware(RATE_LIMITS.authPerIp, 60_000);
 authRoutes.use("*", (c, next) => {
   const last = c.req.path.replace(/\/+$/, "").split("/").pop() ?? "";
   return (SESSION_PATHS.has(last) ? sessionLimit : generalLimit)(c, next);
 });
-const credentialLimit = rateLimitMiddleware(5, 60_000);
+const credentialLimit = rateLimitMiddleware(RATE_LIMITS.credentialsPerIp, 60_000);
 authRoutes.use("/login", credentialLimit);
 authRoutes.use("/reset-password", credentialLimit);
 authRoutes.use("/verify-email", credentialLimit);
 
+const isProd = env.NODE_ENV === "production";
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: isProd,
+  // Cross-domain (Vercel frontend + Render API): must use None in production
+  sameSite: isProd ? "None" : "Strict",
+  path: "/auth",
+} as const;
+
 function setRefreshCookie(c: any, refreshToken: string) {
-  const isProd = env.NODE_ENV === "production";
   setCookie(c, REFRESH_TOKEN_COOKIE, refreshToken, {
-    httpOnly: true,
-    secure: isProd,
-    // Cross-domain (Vercel frontend + Render API): must use None in production
-    sameSite: isProd ? "None" : "Strict",
+    ...REFRESH_COOKIE_OPTIONS,
     maxAge: REFRESH_TOKEN_EXPIRY,
-    path: "/auth",
   });
+}
+
+function clearRefreshCookie(c: any) {
+  // Same attributes as when it was set, or a cross-site response cannot delete it.
+  deleteCookie(c, REFRESH_TOKEN_COOKIE, REFRESH_COOKIE_OPTIONS);
 }
 
 async function verifyTurnstile(token: string, ip: string): Promise<boolean> {
@@ -80,9 +91,7 @@ async function requireTurnstile(c: any, body: any): Promise<void> {
     throw new AppError(400, "CAPTCHA verification required", "TURNSTILE_REQUIRED");
   }
 
-  const ip =
-    c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
-  const valid = await verifyTurnstile(turnstileToken, ip);
+  const valid = await verifyTurnstile(turnstileToken, clientIp(c));
   if (!valid) {
     throw new AppError(400, "CAPTCHA verification failed", "TURNSTILE_FAILED");
   }
@@ -90,7 +99,7 @@ async function requireTurnstile(c: any, body: any): Promise<void> {
 
 authRoutes.post(
   "/register",
-  rateLimitMiddleware(3, 60_000),
+  rateLimitMiddleware(RATE_LIMITS.registerPerIp, 60_000),
   async (c) => {
     const body = await c.req.json();
     const { email, password, displayName } = validate(registerSchema, body);
@@ -113,7 +122,8 @@ authRoutes.post("/login", async (c) => {
   const { email, password } = validate(loginSchema, body);
 
   // Check account lockout
-  const lockout = isAccountLocked(email);
+  const ip = clientIp(c);
+  const lockout = isAccountLocked(email, ip);
   if (lockout.locked) {
     c.header("Retry-After", String(lockout.retryAfterSeconds));
     return c.json(
@@ -128,12 +138,12 @@ authRoutes.post("/login", async (c) => {
 
   try {
     const { auth, refreshToken } = await authService.login(email, password);
-    clearFailedLogins(email);
+    clearFailedLogins(email, ip);
     setRefreshCookie(c, refreshToken);
     return c.json(auth);
   } catch (error) {
     if (error instanceof AppError && error.code === "INVALID_CREDENTIALS") {
-      recordFailedLogin(email);
+      recordFailedLogin(email, ip);
     }
     throw error;
   }
@@ -157,13 +167,13 @@ authRoutes.post("/logout", async (c) => {
     await authService.logout(token);
   }
 
-  deleteCookie(c, REFRESH_TOKEN_COOKIE, { path: "/auth" });
+  clearRefreshCookie(c);
   return c.json({ success: true });
 });
 
 authRoutes.post(
   "/forgot-password",
-  rateLimitMiddleware(3, 60_000),
+  rateLimitMiddleware(RATE_LIMITS.emailPerIp, 60_000),
   async (c) => {
     const body = await c.req.json();
     const { email } = validate(forgotPasswordSchema, body);
@@ -178,7 +188,9 @@ authRoutes.post(
 authRoutes.post("/reset-password", async (c) => {
   const body = await c.req.json();
   const { token, newPassword } = validate(resetPasswordSchema, body);
-  await authService.resetPassword(token, newPassword);
+  const email = await authService.resetPassword(token, newPassword);
+  // Whoever forgot their password may have locked the account guessing it.
+  clearFailedLogins(email);
   return c.json({ success: true });
 });
 
@@ -191,7 +203,7 @@ authRoutes.post("/verify-email", async (c) => {
 
 authRoutes.post(
   "/resend-verification",
-  rateLimitMiddleware(3, 60_000),
+  rateLimitMiddleware(RATE_LIMITS.emailPerIp, 60_000),
   async (c) => {
     const body = await c.req.json();
     const { email } = validate(resendVerificationSchema, body);
@@ -231,7 +243,7 @@ authRoutes.get("/google", (c) => {
 
 authRoutes.get("/google/callback", async (c) => {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_not_configured`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_not_configured`);
   }
 
   const code = c.req.query("code");
@@ -242,15 +254,15 @@ authRoutes.get("/google/callback", async (c) => {
   deleteCookie(c, "oauth_state", { path: "/auth/google" });
 
   if (error) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_denied`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_denied`);
   }
 
   if (!state || state !== storedState) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_state_mismatch`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_state_mismatch`);
   }
 
   if (!code) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_no_code`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_no_code`);
   }
 
   try {
@@ -268,7 +280,7 @@ authRoutes.get("/google/callback", async (c) => {
     });
 
     if (!tokenRes.ok) {
-      return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_token_failed`);
+      return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_token_failed`);
     }
 
     const tokenData = (await tokenRes.json()) as { access_token: string };
@@ -280,15 +292,22 @@ authRoutes.get("/google/callback", async (c) => {
     );
 
     if (!profileRes.ok) {
-      return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_profile_failed`);
+      return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_profile_failed`);
     }
 
     const googleProfile = (await profileRes.json()) as {
       id: string;
       email: string;
+      verified_email?: boolean;
       name: string;
       picture?: string;
     };
+
+    // Signing in links by email, so the address must be proven. Google documents the field
+    // as true by default; only an explicit false is a refusal.
+    if (googleProfile.verified_email === false) {
+      return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_email_unverified`);
+    }
 
     const { auth, refreshToken } = await authService.findOrCreateGoogleUser(
       googleProfile.id,
@@ -303,8 +322,9 @@ authRoutes.get("/google/callback", async (c) => {
     return c.redirect(
       `${env.WEB_URL}/auth/callback#token=${auth.accessToken}`
     );
-  } catch {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_failed`);
+  } catch (err) {
+    console.error("Google sign-in failed:", err);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_failed`);
   }
 });
 

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus } from "lucide-react";
 import type { ColorMappingEntry } from "./formula-types";
@@ -36,30 +37,108 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-/** Drives the Stage-1 anchoring animation from 0 to 1 over `seconds`; instant under reduced motion. */
-export function useAnchor(active: boolean, seconds: number, replayKey: number): number {
+/** Still frames a demonstration is cut into when motion is reduced: a third of it per step, at most. */
+const DEMO_STEPS = 3;
+/** Longest time one frame may advance a demonstration, so it pauses while the app is in the background. */
+const MAX_FRAME_MS = 100;
+
+/** Still frames behind a point of a demonstration; the margin absorbs 2/3 not being exact. */
+const framesPassed = (t: number) => Math.floor(t * DEMO_STEPS + 1e-6);
+
+export interface Demo {
+  /** How far the demonstration has run, 0 to 1. */
+  t: number;
+  /** It has been seen to its end (now or on an earlier visit): the learner may move on at any time. */
+  watched: boolean;
+  /** The learner is stepping through still frames, and there are more to come. */
+  stepping: boolean;
+  next: () => void;
+  replay: () => void;
+}
+
+/**
+ * Runs a demonstration (the Stage-1 opening, a guided practice item, a worked correction) from 0 to 1.
+ * It plays over `seconds`; with reduced motion nothing plays, and the learner steps through
+ * at most `DEMO_STEPS` still frames instead: a step runs on to the next frame that looks different
+ * in `view`. Changing that setting midway carries on from the same point.
+ * `key` names the demonstration: a new one starts from its beginning.
+ */
+export function useDemo(
+  active: boolean,
+  seconds: number,
+  key: string | number,
+  opts: {
+    /** Where it is drawn. */
+    view?: RefObject<HTMLElement>;
+    /** Seen on an earlier visit. */
+    seen?: boolean;
+    /** With reduced motion, open on the last frame: the result is enough until Replay is asked for. */
+    still?: boolean;
+  } = {}
+): Demo {
   const reduced = usePrefersReducedMotion();
   const [t, setT] = useState(0);
-  const raf = useRef(0);
+  const [replays, setReplays] = useState(0);
+  const at = useRef(0);
+  const run = useRef("");
+  const watched = useRef<string | number | null>(null);
+  const still = !!opts.still && replays === 0;
 
-  useEffect(() => {
-    if (!active) return;
-    if (reduced) {
-      setT(1);
+  const show = (next: number) => {
+    at.current = next;
+    if (next >= 1) watched.current = key;
+    setT(next);
+  };
+
+  useLayoutEffect(() => {
+    if (!active) {
+      run.current = "";
       return;
     }
-    setT(0);
-    const start = performance.now();
-    const loop = (now: number) => {
-      const next = Math.min(1, (now - start) / (seconds * 1000));
-      setT(next);
-      if (next < 1) raf.current = requestAnimationFrame(loop);
-    };
-    raf.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf.current);
-  }, [active, seconds, reduced, replayKey]);
+    const id = `${key}:${replays}`;
+    if (run.current !== id) {
+      run.current = id;
+      show(reduced && still ? 1 : 0);
+    }
+    if (at.current >= 1) return;
+    if (reduced) {
+      show(framesPassed(at.current) / DEMO_STEPS);
+      return;
+    }
+    let last = performance.now();
+    let raf = requestAnimationFrame(function frame(now) {
+      const elapsed = Math.min(MAX_FRAME_MS, Math.max(0, now - last));
+      last = now;
+      show(Math.min(1, at.current + elapsed / (seconds * 1000)));
+      if (at.current < 1) raf = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [active, seconds, reduced, key, replays]);
 
-  return t;
+  const next = () => {
+    let n = framesPassed(at.current) + 1;
+    const view = opts.view?.current;
+    if (view) {
+      // Drawn and compared before the browser paints, so only the frame settled on is ever seen.
+      const drawn = (frame: number) => {
+        flushSync(() => setT(frame / DEMO_STEPS));
+        return view.innerHTML;
+      };
+      const before = view.innerHTML;
+      while (n < DEMO_STEPS && drawn(n) === before) n++;
+      const shown = drawn(n);
+      while (n < DEMO_STEPS && drawn(n + 1) === shown) n++;
+    }
+    show(Math.min(1, n / DEMO_STEPS));
+  };
+
+  return {
+    t,
+    watched: !!opts.seen || (active && t >= 1) || watched.current === key,
+    stepping: reduced && active && t < 1,
+    next,
+    replay: () => setReplays((n) => n + 1),
+  };
 }
 
 /** A band on a track with a peg thumb. Native range input, so keyboard and screen readers work. */
@@ -196,6 +275,8 @@ export function ChoiceGrid({
   const text = (opt: number) =>
     control.optionLabels?.[options.indexOf(opt)] ?? (control.choiceLabels?.[opt] ? t(control.choiceLabels[opt]!) : fmt(opt));
   const worded = (opt: number) => control.optionLabels !== undefined || control.choiceLabels?.[opt] !== undefined;
+  // Four short numbers fit one row on short phones, where a second row would push Check off the screen.
+  const oneRow = options.length === 4 && options.every((opt) => !worded(opt) && text(opt).length <= 4);
   const move = (dir: 1 | -1) => {
     const i = value === undefined ? -1 : options.indexOf(value);
     const next = options[(i + dir + options.length) % options.length];
@@ -205,7 +286,7 @@ export function ChoiceGrid({
     <div
       role="radiogroup"
       aria-label={control.label}
-      className={`${options.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}${className ? ` ${className}` : ""}`}
+      className={`${options.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}${oneRow ? " short:grid-cols-4" : ""}${className ? ` ${className}` : ""}`}
       style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
       onKeyDown={(e) => {
         if (disabled) return;
@@ -225,7 +306,7 @@ export function ChoiceGrid({
             disabled={disabled}
             onClick={() => onChange(opt)}
             className={`flex items-center justify-center rounded-[6px] border-2 px-1 text-center font-extrabold leading-tight tabular-nums transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
-              preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl"} ${control.optionLabels ? "min-h-12" : "min-h-16"}`
+              preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl short:text-xl"} ${control.optionLabels ? "min-h-12" : "min-h-16 short:min-h-12"}`
             }`}
             style={{
               borderColor: checked ? color : "var(--color-gb-seam)",

@@ -35,6 +35,8 @@
     "pushDenied": "Push notifications not available or permission denied",
     "hapticFeedback": "Haptic Feedback",
     "soundFeedback": "Sound Effects",
+    "notSaved": "Not saved. The setting is back to how it was.",
+    "tryAgain": "Try again",
     "changePassword": "Change Password",
     "exportData": "Export Data",
     "deleteAccount": "Delete Account",
@@ -128,6 +130,13 @@
     "cancelConfirm": "Cancel Subscription",
     "resumed": "Subscription resumed!",
     "canceled": "Subscription will be canceled at end of billing period"
+  },
+  "telemetry": {
+    "title": "Help us fix what breaks?",
+    "body": "Share crash reports and the lesson steps you reach. Crash reports never include your name or email. Steps are saved with your account.",
+    "accept": "Share",
+    "decline": "Don't share",
+    "setting": "Share crash reports and usage"
   },
   "footer": {
     "terms": "Terms",
