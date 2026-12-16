@@ -170,17 +170,14 @@
   },
   "select": {
     "title": "¿Qué quieres entender?",
-    "body": "Elige una ruta. Puedes cambiarla cuando quieras.",
+    "body": "Elige una ruta y empieza su primera lección. Puedes cambiarla cuando quieras.",
     "chapters_one": "{{count}} capítulo",
     "chapters_other": "{{count}} capítulos",
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
-    "error": "No pudimos cargar las rutas. Tus tarjetas siguen disponibles.",
-    "more": "Más rutas, empezando por ciencias, están en preparación.",
-    "flashcards": {
-      "title": "Tarjetas",
-      "body": "Crea y estudia tus propios mazos."
-    }
+    "language": "Las lecciones están en inglés.",
+    "saveError": "No pudimos guardar “{{name}}”. Revisa tu conexión e inténtalo de nuevo.",
+    "flashcards": "Prefiero estudiar mis propias tarjetas"
   },
   "practice": {
     "start": "Practicar",

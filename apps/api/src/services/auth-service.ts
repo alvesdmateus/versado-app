@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { eq, and, isNull, gt } from "drizzle-orm";
 import { db } from "../db";
 import {
@@ -8,6 +9,7 @@ import {
 } from "../db/schema";
 import { hashPassword, verifyPassword } from "../lib/hash";
 import { sign } from "../lib/jwt";
+import { env } from "../env";
 import { REFRESH_TOKEN_EXPIRY } from "@versado/auth";
 import type { AuthResponse, PublicProfile } from "@versado/auth";
 import { AppError } from "../middleware/error-handler";
@@ -84,7 +86,7 @@ export async function register(
     tokenHash: verificationHash,
     expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
   });
-  sendVerificationEmail(user.email, verificationToken).catch(console.error);
+  void sendVerificationEmail(user.email, verificationToken);
 
   return {
     auth: { accessToken, user: toPublicProfile(user) },
@@ -140,65 +142,107 @@ export async function login(
   };
 }
 
+/**
+ * The refresh token that replaces `token`. It is derived rather than random so that
+ * exchanging the same token twice yields the same successor; see `refresh`.
+ */
+function successorOf(token: string): string {
+  return createHmac("sha256", env.JWT_SECRET)
+    .update(`refresh:${token}`)
+    .digest("hex");
+}
+
+/**
+ * Exchange a refresh token for a new pair (rotation).
+ *
+ * A rotated token is still accepted until its successor is used. The Android app and Chrome
+ * share one cookie jar, so two windows can send the same token at once, and a phone can lose
+ * the response after the server has rotated. In both cases the browser legitimately presents
+ * the old token again; it gets the same successor instead of being signed out.
+ */
 export async function refresh(
   token: string
 ): Promise<{ accessToken: string; refreshToken: string }> {
   const tokenHash = await hashToken(token);
+  const invalid = () =>
+    new AppError(401, "Invalid or expired refresh token", "INVALID_REFRESH");
 
-  const [stored] = await db
-    .select()
-    .from(refreshTokens)
-    .where(
-      and(eq(refreshTokens.tokenHash, tokenHash), isNull(refreshTokens.revokedAt))
-    )
-    .limit(1);
+  return db.transaction(async (tx) => {
+    // The row lock makes concurrent exchanges of one token wait for the first.
+    const [stored] = await tx
+      .select()
+      .from(refreshTokens)
+      .where(eq(refreshTokens.tokenHash, tokenHash))
+      .limit(1)
+      .for("update");
 
-  if (!stored || stored.expiresAt < new Date()) {
-    throw new AppError(401, "Invalid or expired refresh token", "INVALID_REFRESH");
-  }
+    if (!stored || stored.expiresAt < new Date()) throw invalid();
 
-  // Revoke old token (rotation)
-  await db
-    .update(refreshTokens)
-    .set({ revokedAt: new Date() })
-    .where(eq(refreshTokens.id, stored.id));
+    const newRefreshToken = successorOf(token);
+    const newTokenHash = await hashToken(newRefreshToken);
 
-  // Get user
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, stored.userId))
-    .limit(1);
+    if (stored.revokedAt) {
+      const [successor] = await tx
+        .select({ id: refreshTokens.id })
+        .from(refreshTokens)
+        .where(
+          and(
+            eq(refreshTokens.tokenHash, newTokenHash),
+            isNull(refreshTokens.revokedAt),
+            gt(refreshTokens.expiresAt, new Date())
+          )
+        )
+        .limit(1);
+      if (!successor) throw invalid();
+    } else {
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(eq(refreshTokens.id, stored.id));
+      await tx.insert(refreshTokens).values({
+        userId: stored.userId,
+        tokenHash: newTokenHash,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY * 1000),
+      });
+    }
 
-  if (!user) {
-    throw new AppError(401, "User not found", "USER_NOT_FOUND");
-  }
+    const [user] = await tx
+      .select()
+      .from(users)
+      .where(eq(users.id, stored.userId))
+      .limit(1);
 
-  // Issue new pair
-  const accessToken = sign({
-    sub: user.id,
-    email: user.email,
-    tier: user.tier,
+    if (!user) {
+      throw new AppError(401, "User not found", "USER_NOT_FOUND");
+    }
+
+    const accessToken = sign({
+      sub: user.id,
+      email: user.email,
+      tier: user.tier,
+    });
+
+    return { accessToken, refreshToken: newRefreshToken };
   });
-
-  const newRefreshToken = crypto.randomUUID();
-  const newTokenHash = await hashToken(newRefreshToken);
-
-  await db.insert(refreshTokens).values({
-    userId: user.id,
-    tokenHash: newTokenHash,
-    expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY * 1000),
-  });
-
-  return { accessToken, refreshToken: newRefreshToken };
 }
 
+/**
+ * End the session of `token`. Its successor goes too: a renewal may have rotated the token
+ * while the logout was on its way. Two statements, so the second sees a rotation the first
+ * had to wait for.
+ */
 export async function logout(token: string): Promise<void> {
-  const tokenHash = await hashToken(token);
-  await db
-    .update(refreshTokens)
-    .set({ revokedAt: new Date() })
-    .where(eq(refreshTokens.tokenHash, tokenHash));
+  for (const value of [token, successorOf(token)]) {
+    await db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(refreshTokens.tokenHash, await hashToken(value)),
+          isNull(refreshTokens.revokedAt)
+        )
+      );
+  }
 }
 
 export async function getUserProfile(
@@ -232,13 +276,15 @@ export async function forgotPassword(email: string): Promise<void> {
     expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
   });
 
-  await sendPasswordResetEmail(email, token);
+  // Not awaited: the response time must not reveal whether the account exists.
+  void sendPasswordResetEmail(email, token);
 }
 
+/** Returns the account's email, so the caller can lift a login lockout. */
 export async function resetPassword(
   token: string,
   newPassword: string
-): Promise<void> {
+): Promise<string> {
   const tokenHash = await hashToken(token);
 
   const [stored] = await db
@@ -263,11 +309,12 @@ export async function resetPassword(
 
   const passwordHash = await hashPassword(newPassword);
 
-  await db.transaction(async (tx) => {
-    await tx
+  return db.transaction(async (tx) => {
+    const [user] = await tx
       .update(users)
       .set({ passwordHash, updatedAt: new Date() })
-      .where(eq(users.id, stored.userId));
+      .where(eq(users.id, stored.userId))
+      .returning({ email: users.email });
 
     await tx
       .update(passwordResetTokens)
@@ -284,6 +331,8 @@ export async function resetPassword(
           isNull(refreshTokens.revokedAt)
         )
       );
+
+    return user!.email;
   });
 }
 
@@ -291,18 +340,22 @@ export async function verifyEmail(token: string): Promise<void> {
   const tokenHash = await hashToken(token);
 
   const [stored] = await db
-    .select()
+    .select({
+      id: emailVerificationTokens.id,
+      userId: emailVerificationTokens.userId,
+      usedAt: emailVerificationTokens.usedAt,
+      expiresAt: emailVerificationTokens.expiresAt,
+      emailVerified: users.emailVerified,
+    })
     .from(emailVerificationTokens)
-    .where(
-      and(
-        eq(emailVerificationTokens.tokenHash, tokenHash),
-        isNull(emailVerificationTokens.usedAt),
-        gt(emailVerificationTokens.expiresAt, new Date())
-      )
-    )
+    .innerJoin(users, eq(users.id, emailVerificationTokens.userId))
+    .where(eq(emailVerificationTokens.tokenHash, tokenHash))
     .limit(1);
 
-  if (!stored) {
+  // Opening the link again (a second tap, or the app after the browser) is not a failure.
+  if (stored?.emailVerified) return;
+
+  if (!stored || stored.usedAt || stored.expiresAt < new Date()) {
     throw new AppError(
       400,
       "Invalid or expired verification token",
