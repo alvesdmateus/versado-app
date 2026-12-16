@@ -21,6 +21,8 @@ const MAX_ATTEMPTS = 3;
 const CORRECTION_SECONDS = 2.5;
 /** One quiet retry, then the learner gets the Retry button instead of a long spinner. */
 const SAVE_RETRY_DELAYS_MS = [1000];
+/** Room between the verdict and the cue that says it is stored, so they are heard as two things. */
+const SAVED_CUE_GAP_MS = 450;
 
 const earliest = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : (a ?? b));
 
@@ -29,6 +31,7 @@ const earliest = (a: string | null, b: string | null) => (a && b ? (a < b ? a : 
  * the tab's badge only ever show what the server has confirmed.
  */
 export function ReviewPage() {
+  useLessonFeedback();
   const { t, i18n } = useTranslation("learn");
   const navigate = useNavigate();
   // Absent when the page is rendered outside the app layout (tests).
@@ -175,7 +178,6 @@ function ReviewCheck({
   const [correcting, setCorrecting] = useState(false);
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const saving = useRef(false);
-  useLessonFeedback();
   const promptRef = useRef<HTMLHeadingElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -183,6 +185,8 @@ function ReviewCheck({
   useBoardFit(boardRef, actionRef, module.id);
   const revealTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(revealTimer.current), []);
+  /** When the last verdict is heard: the save's own cue waits until that one has been told apart. */
+  const verdictAt = useRef(0);
   useEffect(() => {
     if (focusPrompt) promptRef.current?.focus({ preventScroll: true });
   }, []);
@@ -221,6 +225,8 @@ function ReviewCheck({
           );
         });
       setSave({ kind: "saved", nextReviewAt: next });
+      // Only a stored check says so. Not cancelled by Next: it still answers the check just left.
+      setTimeout(() => cue("saved"), Math.max(0, verdictAt.current + SAVED_CUE_GAP_MS - performance.now()));
       onSaved(next);
     } catch {
       setSave({ kind: "failed" });
@@ -237,6 +243,7 @@ function ReviewCheck({
     setTouched(false);
     if (v.correct || used >= MAX_ATTEMPTS) void submit({ correct: v.correct, attempts: used });
     const reveal = def.revealMs?.(target, spec) ?? 0;
+    verdictAt.current = performance.now() + reveal;
     if (reveal > 0) cue("run");
     clearTimeout(revealTimer.current);
     revealTimer.current = setTimeout(() => {
@@ -350,8 +357,10 @@ function ReviewCheck({
         <p className="mt-1.5 min-h-5 text-center text-sm short:mt-0.5 font-semibold text-gb-mute" role="status">
           {!finished && attempts > 0
             ? t("review.attemptsLeft", { count: MAX_ATTEMPTS - attempts })
-            : save.kind === "saved" && save.nextReviewAt
-              ? t("review.nextDue", { when: formatDueDate(save.nextReviewAt, i18n.language) })
+            : save.kind === "saved"
+              ? save.nextReviewAt
+                ? t("review.nextDue", { when: formatDueDate(save.nextReviewAt, i18n.language) })
+                : t("review.saved")
               : null}
         </p>
       </div>

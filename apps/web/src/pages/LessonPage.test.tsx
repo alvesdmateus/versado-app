@@ -15,6 +15,7 @@ import {
 import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { lessonPath } from "@/lib/learn-routes";
+import { device, plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
 import { LessonPage } from "./LessonPage";
 
 configure({ asyncUtilTimeout: 5000 });
@@ -44,6 +45,10 @@ let service: LearningService;
 let repos: ReturnType<typeof createMemoryLearningRepositories>;
 let fault: (body: Body) => Fault;
 let posts: Body[];
+/** What `/api/profile/preferences` answers; a pending or failing promise breaks it. */
+let preferences: () => Promise<{ soundFeedback?: boolean; hapticFeedback?: boolean }>;
+/** Preferences the page tried to save. */
+let patches: unknown[];
 
 const stored = (id = AREA.id) => repos.progress.find("u", id) as Promise<ModuleProgress>;
 
@@ -63,6 +68,12 @@ const hang = (signal?: AbortSignal | null) =>
 
 async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = new URL(String(input), "http://localhost").pathname;
+  const file = sfxFile(path);
+  if (file) return file;
+  if (path === "/api/profile/preferences") {
+    if (init?.method === "PATCH") patches.push(JSON.parse(String(init.body)));
+    return preferences().then((p) => json(200, p), () => json(500, { message: "boom" }));
+  }
   const [, id, write] = path.match(/^\/api\/learn\/modules\/([^/]+)(\/progress)?$/) ?? [];
   if (!id) return json(200, {});
   try {
@@ -114,6 +125,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   fault = () => undefined;
   posts = [];
+  patches = [];
+  preferences = async () => ({});
   globalThis.fetch = server as typeof fetch;
   // Retry delays (lib/retry.ts) and request timeouts are seconds long: run them in milliseconds.
   globalThis.setTimeout = ((fn: () => void, ms = 0) => real.setTimeout(fn, [500, 1000, 1500, 4000].includes(ms) ? 10 : ms)) as typeof setTimeout;
@@ -550,5 +563,109 @@ describe("LessonPage: demonstrations and reduced motion", () => {
     expect(button("Continue").disabled).toBe(false);
     play(5);
     expect(board() === seen[3]).toBe(true);
+  });
+});
+
+describe("LessonPage: sound and haptics", () => {
+  beforeEach(plugIn);
+  afterEach(() => {
+    cleanup();
+    unplug();
+  });
+  const settle = () => act(() => new Promise<void>((r) => void real.setTimeout(r, 40)));
+  const heard = async () => {
+    await settle();
+    return [sounds.splice(0), vibrations.splice(0)];
+  };
+  const CORRECT = [10, 50, 20];
+  const MISS = [20];
+  const COMPLETE = [10, 60, 10, 60, 30];
+
+  /** Miss, hit and finish the area lesson; what each of them made, and said on screen. */
+  const run = async () => {
+    setup([AT_GATE]);
+    open();
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await settle(); // preferences are in
+    fireEvent.pointerDown(document.body);
+    await heard();
+    const text = () => screen.getByRole("heading", { level: 1 }).textContent;
+    climb(1);
+    await heard();
+    fireEvent.click(button("Check my prediction"));
+    const miss = await heard();
+    expect(text()).not.toBe(AREA.spec.stage3Prediction.challengePrompt);
+    climb(2);
+    await heard();
+    fireEvent.click(button(/^Check/));
+    const hit = await heard();
+    expect(text()).toBe(AREA.spec.stage3Prediction.adaptiveFeedback.onSuccess);
+    await press("Continue");
+    await press("Finish module");
+    await screen.findByText("Module complete");
+    return { miss, hit, done: await heard() };
+  };
+
+  it("gives a miss, a hit and a completion one cue each, all different", async () => {
+    expect(await run()).toEqual({ miss: [["miss"], [MISS]], hit: [["correct"], [CORRECT]], done: [["complete"], [COMPLETE]] });
+  });
+
+  it("respects sound and haptics separately", async () => {
+    preferences = async () => ({ soundFeedback: false, hapticFeedback: true });
+    expect(await run()).toEqual({ miss: [[], [MISS]], hit: [[], [CORRECT]], done: [[], [COMPLETE]] });
+    cleanup();
+    preferences = async () => ({ soundFeedback: true, hapticFeedback: false });
+    expect(await run()).toEqual({ miss: [["miss"], []], hit: [["correct"], []], done: [["complete"], []] });
+    cleanup();
+    preferences = async () => ({ soundFeedback: false, hapticFeedback: false });
+    expect(await run()).toEqual({ miss: [[], []], hit: [[], []], done: [[], []] });
+  });
+
+  it("stays silent while the preferences are unknown, and when they cannot be read", async () => {
+    const silent = { miss: [[], []], hit: [[], []], done: [[], []] };
+    preferences = () => new Promise(() => {});
+    expect(await run()).toEqual(silent);
+    cleanup();
+    preferences = () => Promise.reject(new Error("offline"));
+    expect(await run()).toEqual(silent);
+  });
+
+  it("works with the speaker and the motor refusing, or missing", async () => {
+    device.broken = true;
+    await run();
+    cleanup();
+    unplug();
+    await run();
+  });
+
+  it("has no completion cue for a Finish that was not saved, and one for the try that was", async () => {
+    setup([{ ...AT_GATE, stage: 4, predictionAttempts: 1, predictionCorrect: 1 }]);
+    fault = () => "500";
+    open();
+    await settle();
+    await press("Finish module");
+    await screen.findByRole("alert");
+    expect(await heard()).toEqual([[], []]);
+    fault = () => undefined;
+    const retry = button("Try again");
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    await screen.findByText("Module complete");
+    expect(await heard()).toEqual([["complete"], [COMPLETE]]);
+  });
+
+  it("keeps the header toggle's choice when a slower answer brings the old preference", async () => {
+    let answer!: (p: { soundFeedback: boolean; hapticFeedback: boolean }) => void;
+    preferences = () => new Promise((r) => (answer ??= r));
+    setup([AT_GATE]);
+    open();
+    const toggle = await screen.findByRole("button", { name: "Sound effects" });
+    const before = toggle.getAttribute("aria-pressed");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).not.toBe(before);
+    await act(async () => answer({ soundFeedback: before === "true", hapticFeedback: true }));
+    await settle();
+    expect(toggle.getAttribute("aria-pressed")).not.toBe(before);
+    expect(patches).toEqual([{ soundFeedback: before !== "true" }]);
   });
 });

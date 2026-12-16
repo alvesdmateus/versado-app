@@ -11,10 +11,11 @@
  *   correct  ← success_ding_ui_soft (soft bloom)
  *   miss     ← wrong_buzzer_ui_soft (low soft boop, not a buzzer)
  *   complete ← text_received_iphone_marimba (three wooden notes up)
+ *   saved    ← plays `snap`: the result landed on the server
  * Muting follows the user's `soundFeedback` preference (Profile → settings, or the lesson header).
  */
 
-export const CUES = ["place", "snap", "step", "run", "correct", "miss", "complete"] as const;
+export const CUES = ["place", "snap", "step", "run", "correct", "miss", "complete", "saved"] as const;
 export type Cue = (typeof CUES)[number];
 
 /** Master level on top of the files' own −18 dBFS peak: quiet enough to sit under a podcast. */
@@ -32,12 +33,19 @@ export const CUE_GAP_MS: Record<Cue, number> = {
   correct: 0,
   miss: 0,
   complete: 0,
+  saved: 0,
 };
 
-let enabled = true;
+/** Cues without a file of their own. */
+const FILE: Partial<Record<Cue, Cue>> = { saved: "snap" };
+/** A cue whose file is still on its way plays on arrival only while it still answers its event. */
+const LATE_MS = 400;
+
+/** Silent until the learner's preference is known. */
+let enabled = false;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-const buffers = new Map<Cue, AudioBuffer>();
+const buffers = new Map<Cue, AudioBuffer>(); // by file, like `loading`
 const loading = new Map<Cue, Promise<void>>();
 const lastPlayed = new Map<Cue, number>();
 
@@ -66,7 +74,7 @@ function context(): AudioContext | null {
       master.gain.value = MASTER_GAIN;
       master.connect(ctx.destination);
     }
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {}); // refused without a gesture: the next one tries again
     return ctx;
   } catch {
     return null;
@@ -98,21 +106,27 @@ export function primeCues() {
   if (!enabled) return;
   const ac = context();
   if (!ac) return;
-  for (const cue of CUES) void load(cue, ac);
+  for (const cue of CUES) if (!FILE[cue]) void load(cue, ac);
 }
 
 /** Play one cue now (if sound is on, the cue is loaded and it is not inside its throttle gap). */
 export function playCue(cue: Cue, volume = 1) {
-  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const now = performance.now();
   if (!shouldPlay(cue, now, lastPlayed.get(cue))) return;
   const ac = context();
-  if (!ac || !master) return;
-  const buf = buffers.get(cue);
-  if (!buf) {
-    void load(cue, ac);
-    return;
-  }
+  if (!ac) return;
+  const file = FILE[cue] ?? cue;
   lastPlayed.set(cue, now);
+  if (buffers.has(file)) start(file, ac, volume);
+  else
+    void load(file, ac).then(() => {
+      if (enabled && performance.now() - now <= LATE_MS) start(file, ac, volume);
+    });
+}
+
+function start(file: Cue, ac: AudioContext, volume: number) {
+  const buf = buffers.get(file);
+  if (!buf || !master) return;
   try {
     const src = ac.createBufferSource();
     src.buffer = buf;

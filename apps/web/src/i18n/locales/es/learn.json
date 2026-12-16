@@ -177,6 +177,7 @@
       "title": "Repasos terminados"
     },
     "saveError": "No pudimos guardar esta revisión. Tu respuesta se conserva; inténtalo de nuevo.",
+    "saved": "Guardado.",
     "nextDue": "Próximo repaso: {{when}}",
     "showAnswer": "Mostrar la respuesta"
   },
