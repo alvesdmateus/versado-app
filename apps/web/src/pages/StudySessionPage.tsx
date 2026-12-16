@@ -821,6 +821,7 @@ export function StudySessionPage() {
           navigate("/flashcards");
         }}
         trigger="limit"
+        limit="review"
       />
 
       <GoFluentModal

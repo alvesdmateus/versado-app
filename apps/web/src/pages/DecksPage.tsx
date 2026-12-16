@@ -303,6 +303,7 @@ export function DecksPage() {
         isOpen={isGoFluentOpen}
         onClose={() => setIsGoFluentOpen(false)}
         trigger="feature"
+        limit="deck"
       />
 
       {showDeckOnboard && (
