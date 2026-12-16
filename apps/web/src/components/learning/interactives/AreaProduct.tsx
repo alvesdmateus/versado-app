@@ -86,6 +86,13 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
         </Tag>
       )}
 
+      {/* The same gap in rows, beside the height band that has to grow or shrink */}
+      {predicting && verdict && !verdict.correct && (
+        <Tag x={OX - 12} y={OY - ((goalRows + b) / 2) * U + 5} color={red} anchor="end">
+          {signed(b - goalRows)}
+        </Tag>
+      )}
+
       {/* Rectangle outline */}
       <rect
         className="gb-snap"
@@ -132,7 +139,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
 
       {showTiles ? (
         <Tag x={OX + (a * U) / 2} y={OY - (b * U) / 2 + 6} color={stage === 4 ? emerald : INK} size={18} weight={800}>
-          {a * b}
+          {stage === 4 ? `area = ${a * b}` : a * b}
         </Tag>
       ) : (
         <Tag x={OX + (COLS * U) / 2} y={OY - ROWS * U + 18} color={MUTE} size={14} weight={700}>
