@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { X, ChevronUp, MoreVertical } from "lucide-react";
-import type { ReviewRating } from "@versado/algorithms";
+import { X } from "lucide-react";
+import { MASTERED_INTERVAL_DAYS, type ReviewRating } from "@versado/algorithms";
+import { usePrefersReducedMotion } from "@/components/learning/controls";
 import type { DeckSchedule, DueCard } from "@/lib/study-api";
 import { isUnreachable, syncAwareApi } from "@/lib/sync-aware-api";
 import { profileApi } from "@/lib/profile-api";
@@ -11,42 +12,26 @@ import { getCardTheme, type CardTheme } from "@/lib/card-themes";
 import { haptic, playSound, setHapticEnabled, setSoundEnabled } from "@/lib/feedback";
 import { GoFluentModal } from "@/components/shared/GoFluentModal";
 import { StudyOnboardOverlay, useStudyOnboard } from "@/components/shared/StudyOnboardOverlay";
-import { CardLabelBadges } from "@/components/shared/CardLabelBadges";
 import { NothingToStudy } from "@/components/study/NothingToStudy";
 import { RATING_CHOICES, RatingButtons, type StudyMode } from "@/components/study/RatingButtons";
 import { UnsavedRating, WaitingToSync } from "@/components/study/SaveStatus";
 import { SessionSummary, type SessionAnswer } from "@/components/study/SessionSummary";
-import { StudyMessage } from "@/components/study/StudyMessage";
+import { StudyCard, type SwipeDirection } from "@/components/study/StudyCard";
+import { StudyButton, StudyMessage } from "@/components/study/StudyMessage";
 import { useAuth } from "@/hooks/useAuth";
 
 /** The longest answer time the API accepts; a card left open longer still gets its rating saved. */
 const MAX_RESPONSE_MS = 300_000;
 
-/** Swipes are shortcuts for two of the buttons. */
-const SWIPE_RATING: Record<StudyMode, Record<"left" | "right", ReviewRating>> = {
-  due: { left: 2, right: 4 },
-  practice: { left: 1, right: 3 },
-};
+const CONTROLS = "button, a[href], input, select, textarea, summary, [role=button], [contenteditable=true]";
 
-function GraduationCapIcon() {
-  return (
-    <svg className="h-10 w-10 text-primary-300" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M11.7 2.805a.75.75 0 0 1 .6 0A60.65 60.65 0 0 1 22.83 8.72a.75.75 0 0 1-.231 1.337 49.949 49.949 0 0 0-9.902 3.912l-.003.002-.34.18a.75.75 0 0 1-.707 0A50.88 50.88 0 0 0 7.5 12.174v-.224c0-.131.067-.248.172-.311a.75.75 0 0 0-.114-1.332A60.653 60.653 0 0 1 1.401 10.06a.75.75 0 0 1-.23-1.337A60.664 60.664 0 0 1 11.7 2.805Z" />
-      <path d="M13.06 15.473a48.45 48.45 0 0 1 7.666-3.282c.134 1.414.22 2.843.255 4.285a.75.75 0 0 1-.46.71 47.878 47.878 0 0 0-8.105 4.342.75.75 0 0 1-.832 0 47.877 47.877 0 0 0-8.104-4.342.75.75 0 0 1-.461-.71c.035-1.442.121-2.87.255-4.286A48.4 48.4 0 0 1 10.94 15.473a.75.75 0 0 0 .114.032l1.006.337a.75.75 0 0 0 .476 0l1.006-.337a.756.756 0 0 0 .114-.032Z" />
-      <path d="M4.75 12.025V16.5a.75.75 0 0 0 .75.75h.5a.75.75 0 0 0 .75-.75v-3.698a49.3 49.3 0 0 0-2 -.777Z" />
-    </svg>
-  );
-}
+/** A swiped card leaves the screen in this time (index.css). */
+const SWIPE_EXIT_MS = 300;
 
-function ShieldIcon() {
-  return (
-    <svg className="h-10 w-10 text-neutral-300" viewBox="0 0 24 24" fill="currentColor">
-      <path fillRule="evenodd" d="M12.516 2.17a.75.75 0 0 0-1.032 0 11.209 11.209 0 0 1-7.877 3.08.75.75 0 0 0-.722.515A12.74 12.74 0 0 0 2.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 0 0 .374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 0 0-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08Zm3.094 8.016a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clipRule="evenodd" />
-    </svg>
-  );
-}
+/** The rating buttons appear where "Show answer" was: a double tap must not rate the card. */
+const REVEAL_GUARD_MS = 300;
 
-type SessionState = "loading" | "studying" | "reviewing" | "complete" | "empty" | "offline" | "error";
+type SessionState = "loading" | "studying" | "complete" | "empty" | "offline" | "error";
 
 interface Rating {
   rating: ReviewRating;
@@ -78,13 +63,16 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const navigate = useNavigate();
   const { t } = useTranslation("study");
   const { user } = useAuth();
+  const reducedMotion = usePrefersReducedMotion();
   const { seen: onboardSeen, markSeen: markOnboardSeen } = useStudyOnboard();
   const [showOnboard, setShowOnboard] = useState(false);
 
   const [sessionState, setSessionState] = useState<SessionState>("loading");
   const [dueCards, setDueCards] = useState<DueCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const revealedAtRef = useRef(0);
+  const [aimed, setAimed] = useState<ReviewRating | null>(null);
   // Named here, so ratings given offline still belong to one session
   const [sessionId] = useState(() => crypto.randomUUID());
   /** One id per card shown: sending its rating again cannot count twice. */
@@ -96,22 +84,10 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const [isLimitReached, setIsLimitReached] = useState(false);
   const [isGoFluentOpen, setIsGoFluentOpen] = useState(false);
   const [cardTheme, setCardTheme] = useState<CardTheme>(getCardTheme());
-  const isResettingRef = useRef(false);
   /** One rating at a time: taps, keys, and swipes during a pending save are ignored. */
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const cardStartTimeRef = useRef(Date.now());
-
-  // Swipe gesture state (X = left/right, Y = up for master)
-  const [swipeOffset, setSwipeOffset] = useState(0);
-  const [swipeOffsetY, setSwipeOffsetY] = useState(0);
-  const [swipeExit, setSwipeExit] = useState<"left" | "right" | "up" | null>(null);
-  const swipeStartX = useRef(0);
-  const swipeStartY = useRef(0);
-  const swipeStartTime = useRef(0);
-  const isDragging = useRef(false);
-  const swipeAxis = useRef<"x" | "y" | null>(null);
-  const [isSnapping, setIsSnapping] = useState(false);
 
   const currentCard = dueCards[currentIndex] ?? null;
   const total = dueCards.length;
@@ -152,29 +128,24 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   }, [deckId, mode, sessionId]);
 
   const handleFlip = useCallback(() => {
-    if (sessionState === "studying") {
-      setIsFlipped(true);
-      setSessionState("reviewing");
-      haptic("light");
-      playSound("flip");
-    } else if (sessionState === "reviewing") {
-      setIsFlipped(false);
-      setSessionState("studying");
-      haptic("light");
-      playSound("flip");
-    }
-  }, [sessionState]);
+    if (submittingRef.current) return;
+    if (!revealed) revealedAtRef.current = Date.now();
+    setRevealed(!revealed);
+    haptic("light");
+    playSound("flip");
+  }, [revealed]);
 
   const rate = useCallback(
-    async (rating: ReviewRating, { master = false, lockTaken = false } = {}) => {
-      if (submittingRef.current && !lockTaken) return;
+    async (rating: ReviewRating, { master = false, swiped }: { master?: boolean; swiped?: SwipeDirection } = {}) => {
+      if (submittingRef.current || !currentCard) return;
       submittingRef.current = true;
       setSubmitting(true);
       try {
-        if (!currentCard) return;
-
+        // One cue per answer, however it was given
         haptic(rating === 4 ? "success" : "medium");
-        playSound(master ? "swipeUp" : "rate");
+        playSound(master ? "swipeUp" : swiped === "left" ? "swipeLeft" : swiped === "right" ? "swipeRight" : "rate");
+        const cardIsGone =
+          swiped && !reducedMotion ? new Promise((done) => setTimeout(done, SWIPE_EXIT_MS)) : undefined;
 
         const responseTimeMs = Math.min(Date.now() - cardStartTimeRef.current, MAX_RESPONSE_MS);
         setUnsaved(null);
@@ -204,6 +175,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
           }
           setRatedElsewhere(true);
         }
+        await cardIsGone;
         reviewIdRef.current = crypto.randomUUID();
 
         const nextIndex = currentIndex + 1;
@@ -211,134 +183,16 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
           void syncAwareApi.endSession(sessionId);
           setSessionState("complete");
         } else {
-          // Instantly reset card to front (no transition)
-          isResettingRef.current = true;
-          setIsFlipped(false);
-          setSwipeOffset(0);
-          setSwipeOffsetY(0);
-          setSwipeExit(null);
+          setRevealed(false);
           setCurrentIndex(nextIndex);
-          setSessionState("studying");
           cardStartTimeRef.current = Date.now();
-
-          // Re-enable transition on next frame
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              isResettingRef.current = false;
-            });
-          });
         }
       } finally {
         submittingRef.current = false;
         setSubmitting(false);
       }
     },
-    [currentIndex, dueCards.length, currentCard, sessionId, mode]
-  );
-
-  // Swipe gesture handlers (only active in reviewing state)
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      if (sessionState !== "reviewing" || swipeExit || submittingRef.current) return;
-      e.preventDefault();
-      swipeStartX.current = e.clientX;
-      swipeStartY.current = e.clientY;
-      swipeStartTime.current = Date.now();
-      swipeAxis.current = null;
-      isDragging.current = true;
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    },
-    [sessionState, swipeExit]
-  );
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (!isDragging.current) return;
-      e.preventDefault();
-      const dx = e.clientX - swipeStartX.current;
-      const dy = e.clientY - swipeStartY.current;
-
-      // Lock axis after 10px of movement — favor Y when moving upward
-      if (!swipeAxis.current && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        // Favor vertical when the upward component is significant
-        if (dy < -10 && Math.abs(dy) > Math.abs(dx) * 0.7) {
-          swipeAxis.current = "y";
-        } else {
-          swipeAxis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-        }
-      }
-
-      if (swipeAxis.current === "y") {
-        // Only track upward movement (negative dy)
-        setSwipeOffsetY(Math.min(0, dy));
-        setSwipeOffset(0);
-      } else {
-        setSwipeOffset(dx);
-        setSwipeOffsetY(0);
-      }
-    },
-    []
-  );
-
-  const handlePointerUp = useCallback(
-    (e: React.PointerEvent) => {
-      if (!isDragging.current) return;
-      isDragging.current = false;
-      const dx = e.clientX - swipeStartX.current;
-      const dy = e.clientY - swipeStartY.current;
-      const axis = swipeAxis.current;
-      swipeAxis.current = null;
-      const elapsed = Math.max(1, Date.now() - swipeStartTime.current);
-      const velocityX = Math.abs(dx) / elapsed; // px/ms
-      const velocityY = Math.abs(dy) / elapsed;
-      const SWIPE_THRESHOLD = 60;
-      const SWIPE_UP_THRESHOLD = 50;
-      const VELOCITY_THRESHOLD = 0.4; // px/ms — a fast flick
-
-      if (axis === "y" && mode === "due" && (dy < -SWIPE_UP_THRESHOLD || (dy < -30 && velocityY > VELOCITY_THRESHOLD))) {
-        // Swipe up — master the card
-        haptic("heavy");
-        playSound("swipeUp");
-        setSwipeExit("up");
-        // Take the lock now: a tap during the exit animation must not rate this card again.
-        submittingRef.current = true;
-        setSubmitting(true);
-        setTimeout(() => {
-          setSwipeExit(null);
-          setSwipeOffset(0);
-          setSwipeOffsetY(0);
-          void rate(4, { master: true, lockTaken: true });
-        }, 300);
-      } else if (axis !== "y" && (Math.abs(dx) > SWIPE_THRESHOLD || (Math.abs(dx) > 30 && velocityX > VELOCITY_THRESHOLD))) {
-        // Swipe left/right
-        const direction = dx > 0 ? "right" : "left";
-        haptic("heavy");
-        playSound(direction === "right" ? "swipeRight" : "swipeLeft");
-        setSwipeExit(direction);
-        submittingRef.current = true;
-        setSubmitting(true);
-        setTimeout(() => {
-          setSwipeExit(null);
-          setSwipeOffset(0);
-          setSwipeOffsetY(0);
-          void rate(SWIPE_RATING[mode][direction], { lockTaken: true });
-        }, 300);
-      } else {
-        // Tap (no significant movement) — flip card back to question
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-          setSwipeOffset(0);
-          setSwipeOffsetY(0);
-          handleFlip();
-        } else {
-          // Smooth snap back
-          setIsSnapping(true);
-          setSwipeOffset(0);
-          setSwipeOffsetY(0);
-          setTimeout(() => setIsSnapping(false), 300);
-        }
-      }
-    },
-    [rate, handleFlip, mode]
+    [currentIndex, dueCards.length, currentCard, sessionId, mode, reducedMotion]
   );
 
   const handleClose = useCallback(() => {
@@ -346,21 +200,26 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     navigate("/flashcards");
   }, [navigate, sessionId]);
 
-  // Keyboard support
+  // Space or Enter turns the card, 1 to 4 press the rating buttons, M marks the card as mastered
+  const dialogOpen = showOnboard || isLimitReached || isGoFluentOpen;
   useEffect(() => {
+    if (sessionState !== "studying" || dialogOpen) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if ((sessionState === "studying" || sessionState === "reviewing") && (e.key === " " || e.key === "Enter")) {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === " " || e.key === "Enter") {
+        // A focused control keeps its own keys
+        if (e.target instanceof Element && e.target.closest(CONTROLS)) return;
         e.preventDefault();
         handleFlip();
-      } else if (sessionState === "reviewing" && RATING_CHOICES[mode][Number(e.key) - 1]) {
-        void rate(RATING_CHOICES[mode][Number(e.key) - 1]!.rating);
-      } else if (sessionState === "reviewing" && mode === "due" && e.key.toLowerCase() === "m") {
-        void rate(4, { master: true });
+      } else if (revealed) {
+        const choice = RATING_CHOICES[mode][Number(e.key) - 1];
+        if (choice) void rate(choice.rating);
+        else if (mode === "due" && e.key.toLowerCase() === "m") void rate(4, { master: true });
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [sessionState, handleFlip, rate, mode]);
+  }, [sessionState, dialogOpen, revealed, handleFlip, rate, mode]);
 
   // The connection is back: save the waiting rating, or load the cards, without being asked.
   // A layout effect listens from the moment the message shows, so no reconnect is missed
@@ -393,9 +252,11 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   // Loading
   if (sessionState === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50">
-        <p className="text-sm text-neutral-400">{t("loading")}</p>
-      </div>
+      <main className="flex min-h-dvh items-center justify-center bg-gb-ground">
+        <p role="status" className="text-base text-gb-mute">
+          {t("loading")}
+        </p>
+      </main>
     );
   }
 
@@ -425,35 +286,42 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     );
   }
 
-  const isReviewing = sessionState === "reviewing";
+  if (!currentCard) return null;
+
+  // It covers the whole screen, so nothing behind it stays reachable
+  if (showOnboard) {
+    return (
+      <StudyOnboardOverlay
+        onComplete={() => {
+          markOnboardSeen();
+          setShowOnboard(false);
+        }}
+      />
+    );
+  }
+
+  const { interval, status } = currentCard.progress;
 
   return (
-    <div className="flex min-h-screen flex-col bg-neutral-50">
-      {/* Header */}
-      <header className="px-5 pt-4 pb-3">
+    <main className="flex min-h-dvh flex-col bg-gb-ground text-gb-ink">
+      <header className="px-5 pt-3">
         <div className="flex items-center justify-between">
           <button
+            type="button"
             onClick={handleClose}
             aria-label={t("session.closeSession")}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition-all hover:bg-neutral-200 active:scale-90"
+            className="-ml-3 flex h-11 w-11 items-center justify-center rounded-[5px] text-gb-mute transition-colors hover:text-gb-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-band-blue"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-neutral-700">
+          <span className="text-sm font-semibold tabular-nums">
             {current} / {total}
           </span>
-          {isReviewing ? (
-            <button aria-label={t("session.moreOptions")} className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition-all hover:bg-neutral-200 active:scale-90">
-              <MoreVertical className="h-5 w-5" />
-            </button>
-          ) : (
-            <div className="h-9 w-9" />
-          )}
+          <span className="-mr-3 w-11" />
         </div>
-        {/* Progress bar */}
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-200">
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-gb-seam" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-primary-500 transition-all duration-300"
+            className="h-full rounded-full bg-gb-ink transition-[width] duration-300 motion-reduce:transition-none"
             style={{ width: `${(current / total) * 100}%` }}
           />
         </div>
@@ -470,171 +338,55 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         </div>
       </header>
 
-      {/* Card area — 3D flip + swipe */}
-      <div className="relative flex flex-1 flex-col items-center justify-center px-5 overflow-hidden">
-        {/* Swipe direction gradient backgrounds (behind the card) */}
-        {isReviewing && !swipeExit && (swipeOffset !== 0 || swipeOffsetY < 0) && (
-          <>
-            {/* Right swipe = easy = green gradient on right */}
-            <div
-              className="pointer-events-none absolute inset-y-0 right-0 w-1/2 flex items-center justify-center"
-              style={{
-                background: "linear-gradient(to left, rgba(34,197,94,0.8), transparent)",
-                opacity: Math.max(0, swipeOffset / 150),
-              }}
-            >
-              <span className="text-3xl font-black uppercase text-white/90 tracking-widest -rotate-90">
-                {mode === "practice" ? t("ratings.gotIt") : t("swipe.easy")}
-              </span>
-            </div>
-            {/* Left swipe = hard = red gradient on left */}
-            <div
-              className="pointer-events-none absolute inset-y-0 left-0 w-1/2 flex items-center justify-center"
-              style={{
-                background: "linear-gradient(to right, rgba(239,68,68,0.8), transparent)",
-                opacity: Math.max(0, -swipeOffset / 150),
-              }}
-            >
-              <span className="text-3xl font-black uppercase text-white/90 tracking-widest rotate-90">
-                {mode === "practice" ? t("ratings.missed") : t("swipe.hard")}
-              </span>
-            </div>
-            {/* Up swipe = mastered = light blue gradient on top */}
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-1/2 flex items-center justify-center"
-              style={{
-                background: "linear-gradient(to bottom, rgba(56,189,248,0.8), transparent)",
-                opacity: Math.max(0, -swipeOffsetY / 120),
-              }}
-            >
-              <span className="text-3xl font-black uppercase text-white/90 tracking-widest">
-                {t("swipe.mastered")}
-              </span>
-            </div>
-          </>
-        )}
-
-        <div
-          className={`flip-card relative z-10 w-full max-w-md ${swipeExit === "up" ? "swipe-exit-up" : ""} ${swipeExit === "left" ? "swipe-exit-left" : ""} ${swipeExit === "right" ? "swipe-exit-right" : ""}`}
-          style={{
-            touchAction: isReviewing ? "none" : "auto",
-            ...(!swipeExit && swipeOffsetY < 0
-              ? {
-                  transform: `translateY(${swipeOffsetY}px) scale(${1 + swipeOffsetY / 1000})`,
-                  opacity: 1 - Math.abs(swipeOffsetY) / 400,
-                  transition: isSnapping ? "transform 0.3s ease-out, opacity 0.3s ease-out" : "none",
-                }
-              : !swipeExit && (swipeOffset !== 0 || isSnapping)
-                ? {
-                    transform: `translateX(${swipeOffset}px) rotate(${swipeOffset * 0.05}deg)`,
-                    opacity: swipeOffset === 0 ? 1 : 1 - Math.abs(swipeOffset) / 600,
-                    transition: isSnapping ? "transform 0.3s ease-out, opacity 0.3s ease-out" : "none",
-                  }
-                : {}),
-          }}
-          onClick={sessionState === "studying" ? handleFlip : undefined}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          role={!isReviewing ? "button" : undefined}
-          tabIndex={!isReviewing ? 0 : undefined}
-        >
-          <div
-            className={`flip-card-inner w-full ${isFlipped ? "flipped" : ""} ${isResettingRef.current ? "no-transition" : ""}`}
-          >
-            {/* Front face — Question */}
-            <div className={`flip-card-face flex w-full flex-col items-center gap-4 p-8 min-h-[280px] max-h-[60vh] transition-shadow ${cardTheme.cardClassName} ${!isReviewing ? "cursor-pointer hover:shadow-card-hover active:scale-[0.98]" : ""}`}>
-              <span className={`shrink-0 text-xs font-semibold uppercase tracking-wider ${cardTheme.labelClassName}`}>
-                {t("card.question")}
-              </span>
-              {currentCard?.flashcard.tags && (
-                <CardLabelBadges tags={currentCard.flashcard.tags} />
-              )}
-              <p className={`flex-1 overflow-y-auto break-words text-xl font-bold text-center ${cardTheme.textClassName}`}>
-                {currentCard?.flashcard.front}
-              </p>
-              <div className="shrink-0">
-                <GraduationCapIcon />
-              </div>
-            </div>
-
-            {/* Back face — Answer */}
-            <div className={`flip-card-face flip-card-back flex w-full flex-col items-center gap-4 p-8 min-h-[280px] max-h-[60vh] ${cardTheme.cardClassName}`}>
-              <span className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider ${cardTheme.answerLabelClassName}`}>
-                {t("card.answerRevealed")}
-              </span>
-              <p className={`flex-1 overflow-y-auto break-words text-base leading-relaxed text-center ${cardTheme.textClassName}`}>
-                {currentCard?.flashcard.back}
-              </p>
-              <div className="shrink-0">
-                <ShieldIcon />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Mastery indicator */}
-        {currentCard && (() => {
-          const interval = currentCard.progress.interval;
-          const masteryPercent = Math.min(100, Math.round((interval / 21) * 100));
-          const status = currentCard.progress.status;
-          const statusConfig = {
-            new: { label: t("status.new"), color: "text-neutral-400", ring: "stroke-neutral-300" },
-            learning: { label: t("status.learning"), color: "text-primary-500", ring: "stroke-primary-500" },
-            relearning: { label: t("status.learning"), color: "text-primary-500", ring: "stroke-primary-500" },
-            review: { label: t("status.review"), color: "text-warning-500", ring: "stroke-warning-500" },
-            mastered: { label: t("status.mastered"), color: "text-success-500", ring: "stroke-success-500" },
-          }[status] ?? { label: status, color: "text-neutral-400", ring: "stroke-neutral-300" };
-
-          return (
-            <div className="mt-3 flex items-center gap-2">
-              {/* Mini circular progress ring */}
-              <svg className="h-5 w-5 -rotate-90" viewBox="0 0 20 20">
-                <circle cx="10" cy="10" r="8" fill="none" className="stroke-neutral-200" strokeWidth="2.5" />
-                <circle
-                  cx="10" cy="10" r="8" fill="none"
-                  className={statusConfig.ring}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeDasharray={`${masteryPercent * 0.5} 50`}
-                  style={{ transition: "stroke-dasharray 0.5s ease" }}
-                />
-              </svg>
-              <span className={`text-xs font-medium ${statusConfig.color}`}>
-                {statusConfig.label}
-              </span>
-              <span className="text-xs text-neutral-400">
-                {t("card.masteryProgress", { percent: masteryPercent })}
-              </span>
-            </div>
-          );
-        })()}
+      <div className="flex flex-1 flex-col items-center justify-center overflow-hidden px-5 py-4">
+        <StudyCard
+          key={currentCard.progress.id}
+          card={currentCard}
+          mode={mode}
+          theme={cardTheme}
+          revealed={revealed}
+          takeFocus={!dialogOpen}
+          onFlip={handleFlip}
+          onSwipe={(swiped, { rating, master }) => rate(rating, { master, swiped })}
+          onAim={setAimed}
+        />
+        {/* Hidden while the learner rates: their own judgment comes first */}
+        <p className={`mt-3 text-[13px] tabular-nums text-gb-mute ${revealed ? "invisible" : ""}`}>
+          {t(`status.${status === "relearning" ? "learning" : status}`)}
+          {" · "}
+          {t("card.masteryProgress", { percent: Math.min(100, Math.round((interval / MASTERED_INTERVAL_DAYS) * 100)) })}
+        </p>
       </div>
 
-      {/* Footer */}
-      <footer className="px-5 pb-6 pt-4">
-        {isReviewing ? (
-          <div className="flex flex-col items-center gap-4 animate-in fade-in duration-300">
-            <p id="rating-question" className="text-sm font-semibold text-gb-ink">
-              {mode === "practice" ? t("card.howWellPractice") : t("card.howWell")}
-            </p>
+      <footer className="flex min-h-36 flex-col items-center justify-end gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {revealed ? (
+          <>
             {unsaved && (
               <UnsavedRating
                 offline={unsaved.offline}
-                disabled={submitting}
+                busy={submitting}
                 onRetry={() => void rate(unsaved.rating, { master: unsaved.master })}
               />
             )}
-            <RatingButtons mode={mode} card={currentCard!.progress} disabled={submitting} onRate={rate} />
-          </div>
+            <p id="rating-question" className="text-sm font-semibold">
+              {mode === "practice" ? t("card.howWellPractice") : t("card.howWell")}
+            </p>
+            <RatingButtons
+              mode={mode}
+              card={currentCard.progress}
+              busy={submitting}
+              marked={aimed ?? unsaved?.rating ?? null}
+              onRate={(rating) => {
+                if (Date.now() - revealedAtRef.current > REVEAL_GUARD_MS) void rate(rating);
+              }}
+            />
+          </>
         ) : (
-          <button
-            onClick={handleFlip}
-            className="flex w-full flex-col items-center gap-1 py-2 text-neutral-400 transition-colors hover:text-neutral-600"
-          >
-            <ChevronUp className="h-5 w-5 animate-bounce-subtle" />
-            <span className="text-sm">{t("card.tapToReveal")}</span>
-          </button>
+          <div className="w-full max-w-md">
+            <StudyButton primary onClick={handleFlip}>
+              {t("card.showAnswer")}
+            </StudyButton>
+          </div>
         )}
       </footer>
 
@@ -654,15 +406,6 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         onClose={() => setIsGoFluentOpen(false)}
         trigger="session"
       />
-
-      {showOnboard && (
-        <StudyOnboardOverlay
-          onComplete={() => {
-            markOnboardSeen();
-            setShowOnboard(false);
-          }}
-        />
-      )}
-    </div>
+    </main>
   );
 }

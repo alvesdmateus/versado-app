@@ -21,17 +21,17 @@
   },
   "session": {
     "closeSession": "Fechar sessão de estudo",
-    "moreOptions": "Mais opções",
     "practice": "Prática",
     "practiceNote": "Prática: as datas das revisões não mudam"
   },
   "card": {
     "question": "Pergunta",
     "answerRevealed": "Resposta Revelada",
-    "tapToReveal": "Toque para revelar a resposta",
     "howWell": "Quão bem você sabia isso?",
     "masteryProgress": "{{percent}}% dominado",
-    "howWellPractice": "Você sabia?"
+    "howWellPractice": "Você sabia?",
+    "answer": "Resposta",
+    "showAnswer": "Mostrar resposta"
   },
   "status": {
     "new": "Novo",
@@ -69,11 +69,6 @@
     "continueDue_many": "Revisar mais {{count}} cartões pendentes",
     "continueDue_other": "Revisar mais {{count}} cartões pendentes",
     "practiceAgain": "Praticar de novo"
-  },
-  "swipe": {
-    "easy": "FÁCIL",
-    "hard": "DIFÍCIL",
-    "mastered": "DOMINADO"
   },
   "onboard": {
     "tapToFlip": "Toque para Virar",
