@@ -89,7 +89,8 @@ function gapPicked(c: SpokenContext, picked: number | undefined, truth: number) 
 export function optionText(control: ControlDef, value: number, t: (key: string) => string, num: (n: number) => string) {
   const i = control.choices ? control.choices.indexOf(value) : Math.round((value - control.min) / control.step);
   const key = control.choiceLabels?.[value];
-  return control.optionLabels?.[i] ?? (key ? t(key) : num(value));
+  // An option of several lines (a piece of code) is read with a pause between them.
+  return control.optionLabels?.[i]?.replace(/\n/g, ", ") ?? (key ? t(key) : num(value));
 }
 
 /** Target points (x1, y1), (x2, y2)… that the board rings; the one a pinned line or curve already passes is not a goal. */

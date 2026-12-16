@@ -150,7 +150,11 @@ export interface Verdict {
     | "joins"
     | "error"
     | "converts"
-    | "text";
+    | "text"
+    // Value-kinds practice: what the two pieces the learner set did, when the task asked for something else.
+    | "merged"
+    | "joined"
+    | "bounced";
 }
 
 export interface BoardProps {
