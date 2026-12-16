@@ -35,6 +35,8 @@
     "pushDenied": "Push-Benachrichtigungen nicht verfügbar oder Berechtigung verweigert",
     "hapticFeedback": "Haptisches Feedback",
     "soundFeedback": "Soundeffekte",
+    "notSaved": "Nicht gespeichert. Die Einstellung ist wieder wie vorher.",
+    "tryAgain": "Erneut versuchen",
     "changePassword": "Passwort ändern",
     "exportData": "Daten exportieren",
     "deleteAccount": "Konto löschen",
