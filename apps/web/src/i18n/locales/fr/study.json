@@ -7,21 +7,31 @@
   },
   "loading": "Chargement des cartes...",
   "empty": {
-    "heading": "Aucune carte à réviser",
-    "message": "C'est tout pour maintenant ! Revenez plus tard pour plus de révisions.",
-    "backHome": "Retour à l'accueil"
+    "heading": "Rien à réviser",
+    "message": "Vous avez révisé toutes les cartes à revoir de ce deck.",
+    "backHome": "Retour à l'accueil",
+    "nextDue": "Prochaine carte : {{date}}",
+    "practice": "S'entraîner quand même",
+    "practiceNote": "L'entraînement ne change pas vos dates de révision.",
+    "allDueHeading": "Toutes les cartes sont à revoir",
+    "allDueMessage": "Il n'y a rien à anticiper. Révisez d'abord les cartes à revoir.",
+    "studyDue": "Réviser les cartes",
+    "noCardsHeading": "Ce deck ne contient aucune carte",
+    "noCardsMessage": "Ajoutez une carte pour commencer."
   },
   "session": {
     "closeSession": "Fermer la session d'étude",
     "moreOptions": "Plus d'options",
-    "practice": "Entraînement"
+    "practice": "Entraînement",
+    "practiceNote": "Entraînement : vos dates de révision ne changent pas"
   },
   "card": {
     "question": "Question",
     "answerRevealed": "Réponse révélée",
     "tapToReveal": "Appuyez pour révéler la réponse",
     "howWell": "Avec quelle facilité connaissiez-vous cette carte ?",
-    "masteryProgress": "{{percent}}% maîtrisé"
+    "masteryProgress": "{{percent}}% maîtrisé",
+    "howWellPractice": "Le saviez-vous ?"
   },
   "status": {
     "new": "Nouveau",
@@ -32,18 +42,33 @@
   "ratings": {
     "hard": "Difficile",
     "good": "Bon",
-    "easy": "Facile"
+    "easy": "Facile",
+    "again": "À revoir",
+    "missed": "Pas encore",
+    "gotIt": "Je savais",
+    "days_one": "{{count}} jour",
+    "days_many": "{{count}} jours",
+    "days_other": "{{count}} jours"
   },
   "complete": {
     "heading": "Session terminée !",
-    "reviewed": "Vous avez révisé {{count}} carte(s)",
     "accuracy": "Précision",
     "avgTime": "Temps moyen",
     "ratingBreakdown": "Répartition des évaluations",
-    "studyAgain": "Étudier à nouveau",
     "backToDeck": "Retour au deck",
     "viewHistory": "Voir l'historique",
-    "backHome": "Retour à l'accueil"
+    "backHome": "Retour à l'accueil",
+    "reviewed_one": "Vous avez révisé {{count}} carte",
+    "reviewed_many": "Vous avez révisé {{count}} cartes",
+    "reviewed_other": "Vous avez révisé {{count}} cartes",
+    "practiceHeading": "Entraînement terminé",
+    "practiced_one": "Vous avez travaillé {{count}} carte. Vos dates de révision n'ont pas changé.",
+    "practiced_many": "Vous avez travaillé {{count}} cartes. Vos dates de révision n'ont pas changé.",
+    "practiced_other": "Vous avez travaillé {{count}} cartes. Vos dates de révision n'ont pas changé.",
+    "continueDue_one": "Réviser encore {{count}} carte",
+    "continueDue_many": "Réviser encore {{count}} cartes",
+    "continueDue_other": "Réviser encore {{count}} cartes",
+    "practiceAgain": "S'entraîner encore"
   },
   "swipe": {
     "easy": "FACILE",

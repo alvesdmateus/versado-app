@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { X, ChevronUp, MoreVertical } from "lucide-react";
 import type { ReviewRating } from "@versado/algorithms";
 import { studyApi } from "@/lib/study-api";
-import type { DueCard } from "@/lib/study-api";
+import type { DeckStudyStats, DueCard } from "@/lib/study-api";
 import { syncAwareApi } from "@/lib/sync-aware-api";
 import { profileApi } from "@/lib/profile-api";
 import { ApiError } from "@/lib/api-client";
@@ -13,49 +13,16 @@ import { haptic, playSound, setHapticEnabled, setSoundEnabled } from "@/lib/feed
 import { GoFluentModal } from "@/components/shared/GoFluentModal";
 import { StudyOnboardOverlay, useStudyOnboard } from "@/components/shared/StudyOnboardOverlay";
 import { CardLabelBadges } from "@/components/shared/CardLabelBadges";
+import { NothingToStudy } from "@/components/study/NothingToStudy";
+import { RATING_CHOICES, RatingButtons, type StudyMode } from "@/components/study/RatingButtons";
+import { SessionSummary, type SessionAnswer } from "@/components/study/SessionSummary";
 import { useAuth } from "@/hooks/useAuth";
 
-// ---------------------------------------------------------------------------
-// Rating button config
-// ---------------------------------------------------------------------------
-
-interface RatingOption {
-  rating: ReviewRating;
-  labelKey: string;
-  interval: string;
-  bgClass: string;
-  icon: React.ReactNode;
-}
-
-function FrownIcon() {
-  return (
-    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="12" r="10" />
-      <path d="M8 9.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" fill="white" />
-      <path d="M16 9.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" fill="white" />
-      <path d="M8 16c1-1.333 2.667-2 4-2s3 .667 4 2" stroke="white" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ThumbsUpIcon() {
-  return (
-    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M7.493 18.75c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.375c0-1.75.599-3.358 1.602-4.634.151-.192.373-.309.6-.397.473-.183.89-.514 1.212-.924a9.042 9.042 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V3a.75.75 0 0 1 .75-.75 2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H14.23c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23h-.777ZM2.331 10.977a11.969 11.969 0 0 0-.831 4.398 12 12 0 0 0 .52 3.507c.26.85 1.084 1.368 1.973 1.368H4.9c.445 0 .72-.498.523-.898a8.963 8.963 0 0 1-.924-3.977c0-1.708.476-3.305 1.302-4.666.245-.403-.028-.959-.5-.959H4.25c-.832 0-1.612.453-1.918 1.227Z" />
-    </svg>
-  );
-}
-
-function SmileIcon() {
-  return (
-    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="12" r="10" />
-      <path d="M8 9.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" fill="white" />
-      <path d="M16 9.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" fill="white" />
-      <path d="M8 14c1 1.333 2.667 2 4 2s3-.667 4-2" stroke="white" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-    </svg>
-  );
-}
+/** Swipes are shortcuts for two of the buttons. */
+const SWIPE_RATING: Record<StudyMode, Record<"left" | "right", ReviewRating>> = {
+  due: { left: 2, right: 4 },
+  practice: { left: 1, right: 3 },
+};
 
 function GraduationCapIcon() {
   return (
@@ -75,21 +42,31 @@ function ShieldIcon() {
   );
 }
 
-const RATING_OPTIONS: RatingOption[] = [
-  { rating: 2 as ReviewRating, labelKey: "hard", interval: "< 20m", bgClass: "bg-warning-500", icon: <FrownIcon /> },
-  { rating: 3 as ReviewRating, labelKey: "good", interval: "< 40m", bgClass: "bg-primary-500", icon: <ThumbsUpIcon /> },
-  { rating: 4 as ReviewRating, labelKey: "easy", interval: "< 78m", bgClass: "bg-success-500", icon: <SmileIcon /> },
-];
-
-// ---------------------------------------------------------------------------
-// StudySessionPage — API-driven with demo fallback
-// ---------------------------------------------------------------------------
-
 type SessionState = "loading" | "studying" | "reviewing" | "complete" | "empty";
 
+/** `/study/:deckId` studies the cards due now; `?mode=practice` rehearses the ones that are not. */
 export function StudySessionPage() {
+  const { deckId = "" } = useParams<{ deckId: string }>();
+  const [params, setParams] = useSearchParams();
+  const [round, setRound] = useState(0);
+  const mode: StudyMode = params.get("mode") === "practice" ? "practice" : "due";
+
+  function study(next: StudyMode) {
+    setParams(next === "practice" ? { mode: "practice" } : {}, { replace: true });
+    setRound((n) => n + 1);
+  }
+
+  return <StudySession key={`${deckId}:${mode}:${round}`} deckId={deckId} mode={mode} onStudy={study} />;
+}
+
+interface StudySessionProps {
+  deckId: string;
+  mode: StudyMode;
+  onStudy: (mode: StudyMode) => void;
+}
+
+function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const navigate = useNavigate();
-  const { deckId } = useParams<{ deckId: string }>();
   const { t } = useTranslation("study");
   const { user } = useAuth();
   const { seen: onboardSeen, markSeen: markOnboardSeen } = useStudyOnboard();
@@ -100,9 +77,8 @@ export function StudySessionPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [reviewedCount, setReviewedCount] = useState(0);
-  const [ratingCounts, setRatingCounts] = useState({ 2: 0, 3: 0, 4: 0 });
-  const [totalResponseTime, setTotalResponseTime] = useState(0);
+  const [answers, setAnswers] = useState<SessionAnswer[]>([]);
+  const [emptyDeck, setEmptyDeck] = useState<DeckStudyStats | null>(null);
   const [isLimitReached, setIsLimitReached] = useState(false);
   const [isGoFluentOpen, setIsGoFluentOpen] = useState(false);
   const [cardTheme, setCardTheme] = useState<CardTheme>(getCardTheme());
@@ -136,15 +112,14 @@ export function StudySessionPage() {
   }, []);
 
   useEffect(() => {
-    if (!deckId) return;
-
     async function loadCards() {
       try {
-        // Initialize progress for new cards, then fetch non-mastered cards
-        await studyApi.initProgress(deckId!);
-        const cards = await syncAwareApi.getDueCards(deckId!);
+        // Cards added since the last visit need a progress record before they can be due
+        await studyApi.initProgress(deckId);
+        const cards = await syncAwareApi.getStudyCards(deckId, mode);
 
         if (cards.length === 0) {
+          setEmptyDeck(await studyApi.getDeckStats(deckId));
           setSessionState("empty");
           return;
         }
@@ -152,7 +127,7 @@ export function StudySessionPage() {
         setDueCards(cards);
 
         // Start a session
-        const session = await syncAwareApi.startSession(deckId!);
+        const session = await syncAwareApi.startSession(deckId);
         if (session) setSessionId(session.id);
         cardStartTimeRef.current = Date.now();
         if (!onboardSeen) {
@@ -165,7 +140,7 @@ export function StudySessionPage() {
     }
 
     loadCards();
-  }, [deckId]);
+  }, [deckId, mode]);
 
   const handleFlip = useCallback(() => {
     if (sessionState === "studying") {
@@ -181,33 +156,29 @@ export function StudySessionPage() {
     }
   }, [sessionState]);
 
-  const handleReview = useCallback(
-    async (rating: ReviewRating, lockTaken = false) => {
+  const rate = useCallback(
+    async (rating: ReviewRating, { master = false, lockTaken = false } = {}) => {
       if (submittingRef.current && !lockTaken) return;
-      if (!currentCard) {
-        if (lockTaken) {
-          submittingRef.current = false;
-          setSubmitting(false);
-        }
-        return;
-      }
       submittingRef.current = true;
       setSubmitting(true);
       try {
-        // Tactile + audio feedback
+        if (!currentCard) return;
+
         haptic(rating === 4 ? "success" : "medium");
-        playSound("rate");
+        playSound(master ? "swipeUp" : "rate");
 
         const responseTimeMs = Date.now() - cardStartTimeRef.current;
 
-        // Submit review to API
         try {
-          await syncAwareApi.submitReview(
-            currentCard.progress.id,
+          await syncAwareApi.submitReview({
+            progressId: currentCard.progress.id,
+            version: currentCard.progress.version,
             rating,
             responseTimeMs,
-            sessionId ?? undefined
-          );
+            sessionId: sessionId ?? undefined,
+            forceMaster: master,
+            practice: mode === "practice",
+          });
         } catch (err) {
           if (err instanceof ApiError && err.code === "REVIEW_LIMIT_REACHED") {
             setIsLimitReached(true);
@@ -216,16 +187,11 @@ export function StudySessionPage() {
           // Continue even if other submissions fail
         }
 
-        setReviewedCount((prev) => prev + 1);
-        setRatingCounts((prev) => ({ ...prev, [rating]: prev[rating as keyof typeof prev] + 1 }));
-        setTotalResponseTime((prev) => prev + responseTimeMs);
+        setAnswers((prev) => [...prev, { rating, responseTimeMs }]);
 
         const nextIndex = currentIndex + 1;
         if (nextIndex >= dueCards.length) {
-          // End session
-          if (sessionId) {
-            syncAwareApi.endSession(sessionId).catch(console.error);
-          }
+          if (sessionId) void syncAwareApi.endSession(sessionId);
           setSessionState("complete");
         } else {
           // Instantly reset card to front (no transition)
@@ -250,74 +216,7 @@ export function StudySessionPage() {
         setSubmitting(false);
       }
     },
-    [currentIndex, dueCards.length, currentCard, sessionId]
-  );
-
-  const handleMaster = useCallback(
-    async (lockTaken = false) => {
-      if (submittingRef.current && !lockTaken) return;
-      if (!currentCard) {
-        if (lockTaken) {
-          submittingRef.current = false;
-          setSubmitting(false);
-        }
-        return;
-      }
-      submittingRef.current = true;
-      setSubmitting(true);
-      try {
-        haptic("success");
-        playSound("swipeUp");
-
-        const responseTimeMs = Date.now() - cardStartTimeRef.current;
-
-        try {
-          await syncAwareApi.submitReview(
-            currentCard.progress.id,
-            4 as ReviewRating,
-            responseTimeMs,
-            sessionId ?? undefined,
-            true // forceMaster
-          );
-        } catch (err) {
-          if (err instanceof ApiError && err.code === "REVIEW_LIMIT_REACHED") {
-            setIsLimitReached(true);
-            return;
-          }
-        }
-
-        setReviewedCount((prev) => prev + 1);
-        setRatingCounts((prev) => ({ ...prev, 4: prev[4] + 1 }));
-        setTotalResponseTime((prev) => prev + responseTimeMs);
-
-        const nextIndex = currentIndex + 1;
-        if (nextIndex >= dueCards.length) {
-          if (sessionId) {
-            syncAwareApi.endSession(sessionId).catch(console.error);
-          }
-          setSessionState("complete");
-        } else {
-          isResettingRef.current = true;
-          setIsFlipped(false);
-          setSwipeOffset(0);
-          setSwipeOffsetY(0);
-          setSwipeExit(null);
-          setCurrentIndex(nextIndex);
-          setSessionState("studying");
-          cardStartTimeRef.current = Date.now();
-
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              isResettingRef.current = false;
-            });
-          });
-        }
-      } finally {
-        submittingRef.current = false;
-        setSubmitting(false);
-      }
-    },
-    [currentIndex, dueCards.length, currentCard, sessionId]
+    [currentIndex, dueCards.length, currentCard, sessionId, mode]
   );
 
   // Swipe gesture handlers (only active in reviewing state)
@@ -379,7 +278,7 @@ export function StudySessionPage() {
       const SWIPE_UP_THRESHOLD = 50;
       const VELOCITY_THRESHOLD = 0.4; // px/ms — a fast flick
 
-      if (axis === "y" && (dy < -SWIPE_UP_THRESHOLD || (dy < -30 && velocityY > VELOCITY_THRESHOLD))) {
+      if (axis === "y" && mode === "due" && (dy < -SWIPE_UP_THRESHOLD || (dy < -30 && velocityY > VELOCITY_THRESHOLD))) {
         // Swipe up — master the card
         haptic("heavy");
         playSound("swipeUp");
@@ -391,7 +290,7 @@ export function StudySessionPage() {
           setSwipeExit(null);
           setSwipeOffset(0);
           setSwipeOffsetY(0);
-          void handleMaster(true);
+          void rate(4, { master: true, lockTaken: true });
         }, 300);
       } else if (axis !== "y" && (Math.abs(dx) > SWIPE_THRESHOLD || (Math.abs(dx) > 30 && velocityX > VELOCITY_THRESHOLD))) {
         // Swipe left/right
@@ -405,7 +304,7 @@ export function StudySessionPage() {
           setSwipeExit(null);
           setSwipeOffset(0);
           setSwipeOffsetY(0);
-          void handleReview(direction === "right" ? (4 as ReviewRating) : (2 as ReviewRating), true);
+          void rate(SWIPE_RATING[mode][direction], { lockTaken: true });
         }, 300);
       } else {
         // Tap (no significant movement) — flip card back to question
@@ -422,7 +321,7 @@ export function StudySessionPage() {
         }
       }
     },
-    [handleReview, handleMaster, handleFlip]
+    [rate, handleFlip, mode]
   );
 
   const handleClose = useCallback(() => {
@@ -438,15 +337,15 @@ export function StudySessionPage() {
       if ((sessionState === "studying" || sessionState === "reviewing") && (e.key === " " || e.key === "Enter")) {
         e.preventDefault();
         handleFlip();
-      } else if (sessionState === "reviewing" && e.key >= "2" && e.key <= "4") {
-        handleReview(Number(e.key) as ReviewRating);
-      } else if (sessionState === "reviewing" && (e.key === "m" || e.key === "M")) {
-        handleMaster();
+      } else if (sessionState === "reviewing" && RATING_CHOICES[mode][Number(e.key) - 1]) {
+        void rate(RATING_CHOICES[mode][Number(e.key) - 1]!.rating);
+      } else if (sessionState === "reviewing" && mode === "due" && e.key.toLowerCase() === "m") {
+        void rate(4, { master: true });
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [sessionState, handleFlip, handleReview, handleMaster]);
+  }, [sessionState, handleFlip, rate, mode]);
 
   // Celebrate session completion + prompt upgrade every 3rd session
   useEffect(() => {
@@ -474,124 +373,20 @@ export function StudySessionPage() {
     );
   }
 
-  // Empty
   if (sessionState === "empty") {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-5">
-        <h1 className="text-2xl font-bold text-neutral-900">{t("empty.heading")}</h1>
-        <p className="mt-2 text-neutral-500">
-          {t("empty.message")}
-        </p>
-        <button
-          onClick={() => navigate("/flashcards")}
-          className="mt-6 rounded-full bg-primary-500 px-8 py-3 text-sm font-semibold text-white transition-all hover:bg-primary-600 active:scale-95"
-        >
-          {t("empty.backHome")}
-        </button>
-      </div>
+      <NothingToStudy
+        mode={mode}
+        deck={emptyDeck ?? { total: 1, new: 0, learning: 0, review: 0, mastered: 0, dueToday: 0, nextDueAt: null }}
+        onStudy={onStudy}
+        onBackToDeck={() => navigate(`/decks/${deckId}`)}
+      />
     );
   }
 
-  // Complete
   if (sessionState === "complete") {
-    const accuracy = reviewedCount > 0
-      ? Math.round(((ratingCounts[3] + ratingCounts[4]) / reviewedCount) * 100)
-      : 0;
-    const avgTime = reviewedCount > 0
-      ? Math.round(totalResponseTime / reviewedCount / 1000)
-      : 0;
-
-    const ratingBars = [
-      { label: t("ratings.hard"), count: ratingCounts[2], color: "bg-warning-500" },
-      { label: t("ratings.good"), count: ratingCounts[3], color: "bg-primary-500" },
-      { label: t("ratings.easy"), count: ratingCounts[4], color: "bg-success-500" },
-    ];
-
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-5">
-        <div className="w-full max-w-sm">
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-success-50">
-              <SmileIcon />
-            </div>
-            <h1 className="text-2xl font-bold text-neutral-900">
-              {t("complete.heading")}
-            </h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              {t("complete.reviewed", { count: reviewedCount })}
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className="mt-6 flex justify-center gap-6">
-            <div className="text-center">
-              <p className="text-2xl font-bold text-primary-500">{accuracy}%</p>
-              <p className="text-xs text-neutral-500">{t("complete.accuracy")}</p>
-            </div>
-            <div className="text-center">
-              <p className="text-2xl font-bold text-neutral-700">{avgTime}s</p>
-              <p className="text-xs text-neutral-500">{t("complete.avgTime")}</p>
-            </div>
-          </div>
-
-          {/* Rating breakdown */}
-          <div className="mt-6 rounded-xl bg-neutral-0 p-4 shadow-card">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              {t("complete.ratingBreakdown")}
-            </p>
-            <div className="flex flex-col gap-2">
-              {ratingBars.map((bar) => (
-                <div key={bar.label} className="flex items-center gap-2">
-                  <span className="w-12 text-xs text-neutral-600">
-                    {bar.label}
-                  </span>
-                  <div className="flex-1 overflow-hidden rounded-full bg-neutral-100 h-2">
-                    <div
-                      className={`h-full rounded-full transition-all ${bar.color}`}
-                      style={{
-                        width: reviewedCount > 0
-                          ? `${(bar.count / reviewedCount) * 100}%`
-                          : "0%",
-                      }}
-                    />
-                  </div>
-                  <span className="w-6 text-right text-xs font-medium text-neutral-500">
-                    {bar.count}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="mt-6 flex flex-col gap-2">
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full rounded-full bg-primary-500 py-3 text-sm font-semibold text-white transition-all hover:bg-primary-600 active:scale-95"
-            >
-              {t("complete.studyAgain")}
-            </button>
-            <button
-              onClick={() => navigate(`/decks/${deckId}`)}
-              className="w-full rounded-full bg-neutral-100 py-3 text-sm font-semibold text-neutral-700 transition-all hover:bg-neutral-200 active:scale-95"
-            >
-              {t("complete.backToDeck")}
-            </button>
-            <button
-              onClick={() => navigate("/history")}
-              className="w-full rounded-full bg-neutral-100 py-3 text-sm font-semibold text-neutral-700 transition-all hover:bg-neutral-200 active:scale-95"
-            >
-              {t("complete.viewHistory")}
-            </button>
-            <button
-              onClick={() => navigate("/flashcards")}
-              className="w-full py-2 text-sm text-neutral-500 transition-colors hover:text-neutral-700"
-            >
-              {t("complete.backHome")}
-            </button>
-          </div>
-        </div>
-      </div>
+      <SessionSummary deckId={deckId} mode={mode} answers={answers} onStudy={onStudy} onNavigate={navigate} />
     );
   }
 
@@ -627,6 +422,9 @@ export function StudySessionPage() {
             style={{ width: `${(current / total) * 100}%` }}
           />
         </div>
+        {mode === "practice" && (
+          <p className="mt-3 text-center text-sm text-gb-mute">{t("session.practiceNote")}</p>
+        )}
       </header>
 
       {/* Card area — 3D flip + swipe */}
@@ -643,7 +441,7 @@ export function StudySessionPage() {
               }}
             >
               <span className="text-3xl font-black uppercase text-white/90 tracking-widest -rotate-90">
-                {t("swipe.easy")}
+                {mode === "practice" ? t("ratings.gotIt") : t("swipe.easy")}
               </span>
             </div>
             {/* Left swipe = hard = red gradient on left */}
@@ -655,7 +453,7 @@ export function StudySessionPage() {
               }}
             >
               <span className="text-3xl font-black uppercase text-white/90 tracking-widest rotate-90">
-                {t("swipe.hard")}
+                {mode === "practice" ? t("ratings.missed") : t("swipe.hard")}
               </span>
             </div>
             {/* Up swipe = mastered = light blue gradient on top */}
@@ -774,31 +572,10 @@ export function StudySessionPage() {
       <footer className="px-5 pb-6 pt-4">
         {isReviewing ? (
           <div className="flex flex-col items-center gap-4 animate-in fade-in duration-300">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-              {t("card.howWell")}
+            <p id="rating-question" className="text-sm font-semibold text-gb-ink">
+              {mode === "practice" ? t("card.howWellPractice") : t("card.howWell")}
             </p>
-            <div className="flex gap-4">
-              {RATING_OPTIONS.map((opt) => (
-                <button
-                  key={opt.rating}
-                  onClick={() => handleReview(opt.rating)}
-                  disabled={submitting}
-                  className="flex flex-col items-center gap-1 disabled:opacity-60"
-                >
-                  <div
-                    className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-card transition-transform hover:scale-110 active:scale-90 ${opt.bgClass}`}
-                  >
-                    {opt.icon}
-                  </div>
-                  <span className="text-[10px] font-bold uppercase text-neutral-600">
-                    {t(`ratings.${opt.labelKey}`)}
-                  </span>
-                  <span className="text-[10px] text-neutral-400">
-                    {opt.interval}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <RatingButtons mode={mode} card={currentCard!.progress} disabled={submitting} onRate={rate} />
           </div>
         ) : (
           <button

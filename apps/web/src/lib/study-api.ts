@@ -1,3 +1,4 @@
+import type { ReviewRating } from "@versado/algorithms";
 import { apiClient } from "./api-client";
 import type { FlashcardResponse } from "./deck-api";
 
@@ -12,6 +13,7 @@ export interface CardProgressResponse {
   status: string;
   dueDate: string;
   lastReviewedAt: string | null;
+  version: number;
 }
 
 export interface DueCard {
@@ -25,7 +27,22 @@ export interface DeckStudyStats {
   learning: number;
   review: number;
   mastered: number;
+  /** Cards due now: the same cards the due queue serves. */
   dueToday: number;
+  /** When the next card that is not due yet comes back. */
+  nextDueAt: string | null;
+}
+
+export interface ReviewInput {
+  progressId: string;
+  /** The card's version when it was shown, so the server applies a rating once. */
+  version: number;
+  rating: ReviewRating;
+  responseTimeMs?: number;
+  sessionId?: string;
+  forceMaster?: boolean;
+  /** Logged in the session; the card's schedule stays untouched. */
+  practice?: boolean;
 }
 
 export interface ReviewResult {
@@ -80,25 +97,19 @@ export interface DetailedStats {
 }
 
 export const studyApi = {
-  getDueCards(deckId: string, limit?: number) {
-    const query = limit ? `?limit=${limit}` : "";
-    return apiClient<DueCard[]>(`/api/study/decks/${deckId}/due${query}`);
+  /** The cards due now, or for practice the ones that are not. */
+  getStudyCards(deckId: string, queue: "due" | "practice") {
+    return apiClient<DueCard[]>(`/api/study/decks/${deckId}/${queue}`);
   },
 
   getDeckStats(deckId: string) {
     return apiClient<DeckStudyStats>(`/api/study/decks/${deckId}/stats`);
   },
 
-  submitReview(
-    progressId: string,
-    rating: number,
-    responseTimeMs?: number,
-    sessionId?: string,
-    forceMaster?: boolean
-  ) {
+  submitReview(review: ReviewInput) {
     return apiClient<ReviewResult>("/api/study/review", {
       method: "POST",
-      body: JSON.stringify({ progressId, rating, responseTimeMs, sessionId, forceMaster }),
+      body: JSON.stringify(review),
     });
   },
 

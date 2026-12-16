@@ -1,6 +1,6 @@
 import type { SyncEngine, SyncStorage } from "@versado/sync";
 import { deckApi, type DeckResponse, type FlashcardResponse } from "./deck-api";
-import { studyApi, type DueCard, type ReviewResult, type SessionResponse } from "./study-api";
+import { studyApi, type DueCard, type ReviewInput, type ReviewResult, type SessionResponse } from "./study-api";
 import { flashcardApi } from "./flashcard-api";
 import { dashboardApi, type DashboardStats } from "./dashboard-api";
 
@@ -258,18 +258,14 @@ export const syncAwareApi = {
     }
   },
 
-  async getDueCards(deckId: string, limit?: number): Promise<DueCard[]> {
+  async getStudyCards(deckId: string, queue: "due" | "practice"): Promise<DueCard[]> {
     try {
-      const cards = await studyApi.getDueCards(deckId, limit);
-      return cards;
+      return await studyApi.getStudyCards(deckId, queue);
     } catch (error) {
       if (!navigator.onLine && syncStorage) {
-        // Get cached card progress for this deck with due dates <= now
         const progress = await syncStorage.getCachedCardProgress(deckId);
         const now = new Date().toISOString();
-        const due = progress.filter(
-          (p) => (p.dueDate as string) <= now && p.status !== "mastered"
-        );
+        const due = progress.filter((p) => ((p.dueDate as string) <= now) === (queue === "due"));
 
         // Get corresponding flashcards
         const flashcards = await syncStorage.getCachedCards(deckId);
@@ -286,21 +282,15 @@ export const syncAwareApi = {
           }
         }
 
-        return limit ? result.slice(0, limit) : result;
+        return result;
       }
       throw error;
     }
   },
 
-  async submitReview(
-    progressId: string,
-    rating: number,
-    responseTimeMs?: number,
-    sessionId?: string,
-    forceMaster?: boolean
-  ): Promise<ReviewResult> {
+  async submitReview(review: ReviewInput): Promise<ReviewResult> {
     try {
-      const result = await studyApi.submitReview(progressId, rating, responseTimeMs, sessionId, forceMaster);
+      const result = await studyApi.submitReview(review);
       // Cache updated progress
       if (syncStorage) {
         await syncStorage.cacheCardProgress([
@@ -310,9 +300,9 @@ export const syncAwareApi = {
       return result;
     } catch (error) {
       if (!navigator.onLine && syncEngine) {
-        await syncEngine.queueChange("card-progress", progressId, "update", {
-          rating,
-          responseTimeMs,
+        await syncEngine.queueChange("card-progress", review.progressId, "update", {
+          rating: review.rating,
+          responseTimeMs: review.responseTimeMs,
         });
       }
       throw error;

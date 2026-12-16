@@ -14,6 +14,10 @@ export const submitReviewSchema = z.object({
   responseTimeMs: z.number().int().min(0).max(300_000).default(0),
   sessionId: idSchema.optional(),
   forceMaster: z.boolean().optional(),
+  /** The card's version when it was shown. A rating for an older version is a duplicate or stale. */
+  version: z.number().int().min(1).optional(),
+  /** Practice ahead of time: logged in the session, the card's schedule stays untouched. */
+  practice: z.boolean().optional(),
 });
 
 export const startSessionSchema = z.object({
