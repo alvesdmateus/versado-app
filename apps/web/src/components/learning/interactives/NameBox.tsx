@@ -281,7 +281,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         return (
           <Box key={name} cx={BOX_CX} top={boxTop(i)} name={name} band={bandOf(name)} pulse={forward && isAssign(ran) && ran.assign === name ? step : pulse}>
             {hidden ? (
-              <text x={BOX_CX} y={tokenY(i) + 6} textAnchor="middle" fontSize={18} fontWeight={700} fill={MUTE}>
+              <text aria-hidden x={BOX_CX} y={tokenY(i) + 6} textAnchor="middle" fontSize={18} fontWeight={700} fill={MUTE}>
                 ?
               </text>
             ) : (
@@ -298,7 +298,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         {/* Where the confirmation burst starts: the first printed value, present before the reveal ends. */}
         {stage === 3 && verdict?.correct && <rect data-burst x={LAYOUT.x + 66} y={trayY + 7} width={36} height={28} fill="none" />}
         {hidden || !out ? (
-          <text x={LAYOUT.x + 74} y={trayY + 27} fontSize={18} fontWeight={700} fill={MUTE}>
+          <text aria-hidden x={LAYOUT.x + 74} y={trayY + 27} fontSize={18} fontWeight={700} fill={MUTE}>
             {hidden ? "?" : ""}
           </text>
         ) : (

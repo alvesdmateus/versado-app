@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, clamp, fmt, GROUND, SEAM, signed } from "../bands";
 import { ChoiceGrid, ControlStack } from "../controls";
@@ -193,6 +193,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const candidate = mode === 2 ? values.answer : undefined;
   const options = straight ? [5, 6, 7, 8] : [1, 2, 3, 4];
   const answerInput = activeInput?.controls.find((c) => c.variableName === "answer");
+  // Reaching the setup locks its slider, and a locked slider drops keyboard focus: hand it to the answer.
+  const frame = useRef<HTMLDivElement>(null);
+  const setupDone = !!answerInput && (activeInput?.locked?.length ?? 0) > (input?.locked?.length ?? 0);
+  useEffect(() => {
+    if (setupDone && (document.activeElement === document.body || document.activeElement?.matches(":disabled"))) {
+      frame.current?.parentElement?.querySelector<HTMLElement>('[role="radio"]:not([disabled])')?.focus({ preventScroll: true });
+    }
+  }, [setupDone]);
   const answerControl = answerInput ?? predictionControls(spec, target).find((c) => c.variableName === "answer")!;
   const trails = previewTrails(options);
   const solution = solve(target, spec);
@@ -224,7 +232,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const label = anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : formal ? spec.stage4Formalization.caption : spec.stage3Prediction.challengePrompt;
 
   return <>
-    <div className="relative">
+    <div ref={frame} className="relative">
     <Svg width={W} height={boardH} anchoring={anchoring} gutter={mode === 1 ? undefined : { bottom: RAIL_GUTTER }} label={label}>
       <defs>
         <clipPath id={topClip}><rect x={24} y={24} width={W - 48} height={topH - 48} /></clipPath>

@@ -97,7 +97,7 @@ export function CodePanel({
           );
         return (
           <g key={i} opacity={quiet ? 0.55 : 1}>
-            <text x={x} y={y} fontFamily={MONO} fontSize={size} fontWeight={500} fill={INK} xmlSpace="preserve">
+            <text aria-hidden x={x} y={y} fontFamily={MONO} fontSize={size} fontWeight={500} fill={INK} xmlSpace="preserve">
               {spans(s).map((p, j) => (
                 <tspan key={j} fill={spanColor(p, colorOf, litColor?.(i))} fontWeight={p.kind === "op" ? 500 : 700}>
                   {p.text}
@@ -248,7 +248,7 @@ export function Token({
         strokeWidth={2.25}
         strokeDasharray={ghost ? "5 4" : undefined}
       />
-      <text x={x} y={y + 5.5} textAnchor="middle" fontFamily={MONO} fontSize={15} fontWeight={700} fill={ghost ? color : INK}>
+      <text aria-hidden x={x} y={y + 5.5} textAnchor="middle" fontFamily={MONO} fontSize={15} fontWeight={700} fill={ghost ? color : INK}>
         {value}
       </text>
     </g>
@@ -295,7 +295,7 @@ export function NameBox({
       {name && (
       <g>
         <rect x={l - 4} y={top - 11} width={name.length * 9 + 14} height={20} rx={4} fill={PANEL} stroke={color} strokeWidth={1.5} />
-        <text x={l + 3} y={top + 4} fontFamily={MONO} fontSize={14} fontWeight={700} fill={color}>
+        <text aria-hidden x={l + 3} y={top + 4} fontFamily={MONO} fontSize={14} fontWeight={700} fill={color}>
           {name}
         </text>
       </g>
@@ -322,7 +322,7 @@ export function OutputTray({
   return (
     <g>
       <rect x={x - 6} y={y} width={width + 12} height={42} rx={5} fill={PANEL} stroke={SEAM} strokeWidth={1} />
-      <text x={x} y={y + 25} fontSize={13} fontWeight={600} fill={MUTE}>
+      <text aria-hidden x={x} y={y + 25} fontSize={13} fontWeight={600} fill={MUTE}>
         {label}
       </text>
       {children}

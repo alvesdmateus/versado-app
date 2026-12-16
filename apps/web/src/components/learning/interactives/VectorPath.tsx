@@ -1,6 +1,7 @@
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed } from "../bands";
-import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -18,6 +19,9 @@ type P = { x: number; y: number };
 
 const EXPLORE_START: P = { x: -4, y: -3 };
 const ANCHOR = { start: { x: -4, y: -1 }, u: { x: 3, y: 2 }, v: { x: 2, y: -3 } };
+
+/** Board labels, sized so they read as 13px once the rail gutters shrink the drawing on a phone. */
+const TAG = 14.5;
 
 function inside(s: PlaneScale, p: P) {
   return p.x >= s.xMin && p.x <= s.xMax && p.y >= s.yMin && p.y <= s.yMax;
@@ -62,6 +66,7 @@ function movesOf(spec: ModuleSpec, stage: number, values: Values, target: Values
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const blue = bandColor("blue");
   const amber = bandColor("amber");
@@ -92,7 +97,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     const token = t2 > 0 ? end : mid;
     const finish = { x: a.x + au.x + av.x, y: a.y + au.y + av.y };
     return (
-      <Svg anchoring width={W} height={H} label="A token takes two moves; a single shortcut reaches the same spot">
+      <Svg anchoring width={W} height={H} label={tr("pictures.twoMoves")}>
         <PlaneGrid s={s} />
         <circle cx={s.x(a.x)} cy={s.y(a.y)} r={5} fill={slate} />
         {t1 > 0 && <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(mid.x)} y2={s.y(mid.y)} color={blue} />}
@@ -115,23 +120,52 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const missed = predicting && verdict !== null && !verdict.correct;
   const morphing = guide != null && guide < 1;
   const pulse = changed ? `${changed.name}-${changed.tick}` : "still";
-  const mid = (a: P, d: P) => ({ x: s.x(a.x + d.x / 2), y: s.y(a.y + d.y / 2) });
 
-  const uMid = mid(start, u);
-  const vMid = { x: s.x(vx0 + svx / 2), y: s.y(vy0 + svy / 2) };
-  const sMid = mid(start, shortcut);
+  // Labels sit beside their arrows, outside the triangle the trip makes, and never on another stroke.
+  const arrow = (from: P, d: P) => [s.x(from.x), s.y(from.y), s.x(from.x + d.x), s.y(from.y + d.y)] as const;
+  const second = revealed ? chained : floating;
+  const uArrow = arrow(start, u);
+  const vArrow = arrow(second, v);
+  const sArrow = arrow(start, rshort);
+  const showShortcut = !predicting || ((rshort.x !== 0 || rshort.y !== 0) && (rshort.x !== u.x || rshort.y !== u.y));
+  const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H }, [
+    tickRow(s),
+    ...strokeBoxes(...uArrow),
+    ...strokeBoxes(...vArrow),
+    ...strokeBoxes(...sArrow),
+    markBox(s.x(tip.x), s.y(tip.y), 12),
+    ...(missed ? [markBox(s.x(end.x), s.y(end.y), 12), ...strokeBoxes(s.x(tip.x), s.y(tip.y), s.x(end.x), s.y(end.y)), ...strokeBoxes(...arrow(floating, v))] : []),
+  ]);
+  /** The trip turns left or right at the first tip; its outside is the other side. */
+  const turnsLeft = u.x * v.y - u.y * v.x > 0;
+  const steps = (d: P) => `${signed(d.x)}, ${signed(d.y)}`;
+  const tags = morphing
+    ? []
+    : [
+        { text: formal ? "u" : steps(u), color: blue, spots: spotsBeside(...uArrow, TAG, !turnsLeft) },
+        { text: formal ? "v" : steps(v), color: amber, spots: spotsBeside(...vArrow, TAG, !turnsLeft) },
+        ...(showShortcut ? [{ text: formal ? "u + v" : steps(rshort), color: emerald, spots: spotsBeside(...sArrow, TAG, turnsLeft, 11) }] : []),
+      ].map(({ text, color, spots }) => ({ text, color, ...place(text, spots, TAG) }));
 
   return (
     <Svg
       width={W}
       height={H}
-      label={`First move ${fmt(u.x)}, ${fmt(u.y)}; second move ${fmt(v.x)}, ${fmt(v.y)}; shortcut ${fmt(rshort.x)}, ${fmt(rshort.y)}`}
+      label={tr("pictures.path", {
+        u: `${fmt(u.x)}, ${fmt(u.y)}`,
+        v: `${fmt(v.x)}, ${fmt(v.y)}`,
+        s: `${fmt(rshort.x)}, ${fmt(rshort.y)}`,
+      })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} />
       <circle cx={s.x(start.x)} cy={s.y(start.y)} r={6} fill={slate} />
 
       <Arrow x1={s.x(start.x)} y1={s.y(start.y)} x2={s.x(chained.x)} y2={s.y(chained.y)} color={blue} />
+      {/* After a miss, the second move leaves a faint copy where it floated: the same arrow, carried to the tip */}
+      {missed && (
+        <Arrow x1={s.x(floating.x)} y1={s.y(floating.y)} x2={s.x(floating.x + v.x)} y2={s.y(floating.y + v.y)} color={amber} width={3} opacity={0.35} />
+      )}
       <g key={pulse} className={predicting ? undefined : "gb-pulse"}>
         <Arrow x1={s.x(vx0)} y1={s.y(vy0)} x2={s.x(vx0 + svx)} y2={s.y(vy0 + svy)} color={amber} opacity={revealed ? 1 : 0.85} />
       </g>
@@ -154,23 +188,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         opacity={0.95}
       />
 
-      {!morphing && (
-        <g>
-          <Tag x={uMid.x - 8} y={uMid.y - 8} color={blue} anchor="end" size={12}>
-            {formal ? "u" : `${signed(u.x)}, ${signed(u.y)}`}
-          </Tag>
-          <Tag x={vMid.x + 8} y={vMid.y - 8} color={amber} anchor="start" size={12}>
-            {formal ? "v" : `${signed(v.x)}, ${signed(v.y)}`}
-          </Tag>
-          {(!predicting || ((rshort.x !== 0 || rshort.y !== 0) && (rshort.x !== u.x || rshort.y !== u.y))) && (
-            <Tag x={sMid.x} y={sMid.y + 20} color={emerald} size={12}>
-              {formal ? "u + v" : `${signed(rshort.x)}, ${signed(rshort.y)}`}
-            </Tag>
-          )}
-        </g>
-      )}
+      {tags.map(({ text, color, x, y, anchor }) => (
+        <Tag key={color} x={x} y={y} color={color} anchor={anchor} size={TAG}>
+          {text}
+        </Tag>
+      ))}
 
-      <PlaneTicks s={s} avoid={[start, tip, chained, ...(missed ? [end] : [])]} />
+      <PlaneTicks s={s} avoid={[start, tip, chained, ...(missed ? [end] : [])]} clear={[...labels, ...[uArrow, vArrow, sArrow].flatMap((a) => strokeBoxes(...a, 2))]} />
       {/* The shortcut's steps ride the axes; thumbs sit level with its tip */}
       <Rails
         input={input}

@@ -33,7 +33,7 @@ const tags = (html: string) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
 describe("algebraTiles", () => {
   it("is the registered board of the published factoring lesson", () => {
     expect(lesson.status).toBe("published");
-    expect(getInteractive(lesson.interactive)).toBe(algebraTiles);
+    expect(getInteractive(lesson.interactive)?.evaluate).toBe(algebraTiles.evaluate);
   });
 
   it("solves every target inside the range its rails can reach, in either order", () => {

@@ -28,7 +28,7 @@ function mark(markup: string, name: string) {
 
 describe("circleWave math and lesson contract", () => {
   it("registers the content slug and binds only amplitude to an axis", () => {
-    expect(getInteractive("circle-wave")).toBe(circleWave);
+    expect(getInteractive("circle-wave")?.evaluate).toBe(circleWave.evaluate);
     expect(circleWave.axes).toEqual({ amplitude: "y" });
   });
 

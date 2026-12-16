@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, bandFill, INK, MUTE, signed } from "../bands";
 import { Lattice, Svg, Tag } from "./board-kit";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -11,6 +12,7 @@ const OY = 34;
 const W = OX + MAX * U + 22;
 
 function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const a = stage === 3 ? (target.a ?? 1) : stage === 1 ? 5 : (values.a ?? 1);
   const b = stage === 3 ? (target.b ?? 1) : stage === 1 ? 3 : (values.b ?? 1);
   const gap = stage === 1 ? Math.sin(Math.PI * Math.min(1, anchorT * 1.25)) * 16 : 0;
@@ -49,7 +51,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
   ];
 
   return (
-    <Svg anchoring={stage === 1} width={W} height={H} box={box} label={`Square of side ${a} plus ${b}`}>
+    <Svg anchoring={stage === 1} width={W} height={H} box={box} label={tr("pictures.splitSquare", { a, b })}>
       {fit ? (
         <Lattice cols={n + 2 * m} rows={n + 2 * m + 1} unit={U} ox={OX - m * U} oy={OY - m * U} r={1.6 * k} />
       ) : (
@@ -96,10 +98,10 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         {stage === 4 ? `b = ${b}` : b}
       </Tag>
       <Tag x={OX - 10 * k} y={OY + A / 2 + 5 * k} color={blue} anchor="end" k={k}>
-        {a}
+        {stage === 4 ? "a" : a}
       </Tag>
       <Tag x={OX - 10 * k} y={OY + A + gap + B / 2 + 5 * k} color={emerald} anchor="end" k={k}>
-        {b}
+        {stage === 4 ? "b" : b}
       </Tag>
 
       {stage === 3 && (

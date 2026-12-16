@@ -1,7 +1,8 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, fmt, INK, SEAM } from "../bands";
-import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { bandColor, bandFill, fmt, INK, MUTE, SEAM } from "../bands";
+import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, strokeBoxes, Svg, Tag, tickRow, type Box, type Spot, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -106,6 +107,24 @@ function flagPoints(s: PlaneScale, m: M) {
     .join(" ");
 }
 
+/** The F's post and two arms, as the room a flag takes on the board. */
+const FLAG_BARS = [
+  [0, 0, 0.45, 2],
+  [0.45, 0.9, 1.1, 1.3],
+  [0.45, 1.6, 1.5, 2],
+] as const;
+
+function flagBoxes(s: PlaneScale, m: M): Box[] {
+  return FLAG_BARS.map(([x0, y0, x1, y1]) => {
+    const xs = [s.x(m.a * x0), s.x(m.a * x1)];
+    const ys = [s.y(m.d * y0), s.y(m.d * y1)];
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  });
+}
+
+/** Board labels, sized so they read as 13px once the rail gutters shrink the drawing on a phone. */
+const TAG = 14.5;
+
 /** Copies of the landed arrows laid end to end: x across arrows, then y up arrows, reaching the dot. */
 function Recipe({ s, m, p, faded = false }: { s: PlaneScale; m: M; p: P; faded?: boolean }) {
   const steps: { from: P; to: P; color: string }[] = [];
@@ -121,15 +140,20 @@ function Recipe({ s, m, p, faded = false }: { s: PlaneScale; m: M; p: P; faded?:
   push(Math.round(p.x), { x: m.a, y: m.c }, faded ? bandColor("slate") : bandColor("blue"));
   push(Math.round(p.y), { x: m.b, y: m.d }, faded ? bandColor("slate") : bandColor("amber"));
   return (
-    <g opacity={faded ? 0.45 : 0.7}>
+    <g opacity={faded ? 0.45 : 1}>
       {steps.map((st, i) => (
-        <Arrow key={i} x1={s.x(st.from.x)} y1={s.y(st.from.y)} x2={s.x(st.to.x)} y2={s.y(st.to.y)} color={st.color} width={2.5} head={9} />
+        <Arrow key={i} x1={s.x(st.from.x)} y1={s.y(st.from.y)} x2={s.x(st.to.x)} y2={s.y(st.to.y)} color={st.color} width={faded ? 2.5 : 4} head={faded ? 9 : 12} />
+      ))}
+      {/* A peg at every joint, so the copies can be counted */}
+      {steps.slice(1).map((st, i) => (
+        <circle key={i} cx={s.x(st.from.x)} cy={s.y(st.from.y)} r={faded ? 2.5 : 3.5} fill="var(--color-gb-ground)" stroke={steps[i]!.color} strokeWidth={2} />
       ))}
     </g>
   );
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const clip = useId().replace(/:/g, "");
   const blue = bandColor("blue");
@@ -174,27 +198,57 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
   const label =
     mode === "stretch"
-      ? `Across arrow lands at ${fmt(shownMatrix.a)}, up arrow at ${fmt(shownMatrix.d)}`
-      : `Across arrow lands at (${fmt(shownMatrix.a)}, ${fmt(shownMatrix.c)}), up arrow at (${fmt(shownMatrix.b)}, ${fmt(shownMatrix.d)})`;
+      ? tr("pictures.stretch", { a: fmt(shownMatrix.a), d: fmt(shownMatrix.d) })
+      : tr("pictures.columns", {
+          a: `${fmt(shownMatrix.a)}, ${fmt(shownMatrix.c)}`,
+          b: `${fmt(shownMatrix.b)}, ${fmt(shownMatrix.d)}`,
+        });
 
-  const tipTag = (tip: P, real: P, color: string, sym: string) => {
-    const right = tip.x >= 0;
-    const text =
-      mode === "stretch"
-        ? formal
-          ? `${sym} = ${fmt(sym === "a" ? real.x : real.y)}`
-          : fmt(sym === "a" ? real.x : real.y)
-        : formal
-          ? sym === "a"
-            ? "(a, c)"
-            : "(b, d)"
-          : `(${fmt(real.x)}, ${fmt(real.y)})`;
-    return (
-      <Tag x={s.x(tip.x) + (right ? 10 : -10)} y={s.y(tip.y) + (tip.y > 0 ? -10 : tip.y < 0 ? 20 : -10)} color={color} anchor={right ? "start" : "end"} size={12}>
-        {text}
-      </Tag>
-    );
-  };
+  // Labels keep off the flag, the arrows and the dot's path; an axis number under one steps aside.
+  const goal = stage === 3 ? matrixOf(target, {}) : null;
+  const path: P[] = [{ x: 0, y: 0 }, apply(shownMatrix, { x: recipe.x, y: 0 }), rImage];
+  const onBoard = (p: P) => p.x >= s.xMin && p.x <= s.xMax && p.y >= s.yMin && p.y <= s.yMax;
+  const marker = { x: values.mx ?? 0, y: values.my ?? 0 };
+  const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H }, [
+    tickRow(s),
+    ...[rTipI, rTipJ].flatMap((tip) => [...strokeBoxes(s.x(0), s.y(0), s.x(tip.x), s.y(tip.y)), markBox(s.x(tip.x), s.y(tip.y), 11)]),
+    ...(mode === "stretch"
+      ? [...flagBoxes(s, shownMatrix), ...(goal ? flagBoxes(s, goal) : []), ...(formal ? flagBoxes(s, IDENTITY) : [])]
+      : [
+          ...(revealed
+            ? [...path.slice(1).flatMap((p, i) => strokeBoxes(s.x(path[i]!.x), s.y(path[i]!.y), s.x(p.x), s.y(p.y))), markBox(s.x(rImage.x), s.y(rImage.y), 11)]
+            : [markBox(s.x(recipe.x), s.y(recipe.y), 7), ...strokeBoxes(s.x(0), s.y(0), s.x(recipe.x), s.y(0)), ...strokeBoxes(s.x(recipe.x), s.y(0), s.x(recipe.x), s.y(recipe.y))]),
+          ...(columnsPredict ? [markBox(s.x(marker.x), s.y(marker.y), 13)] : []),
+          ...(missed ? strokeBoxes(s.x(marker.x), s.y(marker.y), s.x(rImage.x), s.y(rImage.y)) : []),
+        ]),
+  ]);
+  const tags: ({ text: string; color: string } & Spot)[] = [];
+  const put = (text: string, color: string, spots: Spot[]) => tags.push({ text, color, ...place(text, spots, TAG) });
+  if (stage !== 1 && !morphing) {
+    if (mode === "stretch") {
+      const { a: ra, d: rd } = shownMatrix;
+      const out = ra >= 0 ? 1 : -1;
+      const i = { x: s.x(ra), y: s.y(0) };
+      const j = { x: s.x(0), y: s.y(rd) };
+      // The flag fills the corner between the arrows, so each value takes the arrow's bare side.
+      const below: Spot = { x: i.x, y: i.y + 26, anchor: "middle" };
+      const above: Spot = { x: i.x, y: i.y - 16, anchor: "middle" };
+      // Never level with the tip: there the axis line would read as a minus sign.
+      const beside = (dy: number): Spot => ({ x: i.x + 13 * out, y: i.y + dy, anchor: out > 0 ? "start" : "end" });
+      put(formal ? `a = ${fmt(ra)}` : fmt(ra), blue, [...(rd >= 0 ? [below, above] : [above, below]), beside(-9), beside(28)]);
+      const bare = (y: number): Spot => ({ x: j.x - 14 * out, y, anchor: out > 0 ? "end" : "start" });
+      put(formal ? `d = ${fmt(rd)}` : fmt(rd), amber, [bare(j.y + 5), bare((j.y + s.y(0)) / 2 + 5), bare(j.y + (rd >= 0 ? -12 : 22))]);
+    } else {
+      const address = (p: P) => `(${fmt(p.x)}, ${fmt(p.y)})`;
+      if (revealed && onBoard(rImage)) put(formal ? "M·(x, y)" : address(rImage), rose, spotsAround(s.x(rImage.x), s.y(rImage.y), 17, 1, -1, TAG));
+      // Before the arrows carry it, the dot's address is its recipe: how many of each arrow.
+      if (!revealed) put(address(recipe), slate, spotsAround(s.x(recipe.x), s.y(recipe.y), 11, 1, 0, TAG));
+      const turn = rTipI.x * rTipJ.y - rTipI.y * rTipJ.x >= 0 ? 1 : -1;
+      // Each arrow's landing is written on its outer side, away from the other arrow and the path between.
+      put(formal ? "(a, c)" : address(rTipI), blue, [13, 26].flatMap((r) => spotsAround(s.x(rTipI.x), s.y(rTipI.y), r, rTipI.y * turn, rTipI.x * turn, TAG)));
+      put(formal ? "(b, d)" : address(rTipJ), amber, spotsAround(s.x(rTipJ.x), s.y(rTipJ.y), 13, -rTipJ.y * turn, -rTipJ.x * turn, TAG));
+    }
+  }
 
   return (
     <Svg
@@ -220,7 +274,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
         {mode === "stretch" && (
           <g>
-            {/* The outline to fit: rose while predicting, red where it still misses */}
+            {/* The flag before any stretch, as the reference for how far each arrow pulled it */}
+            {formal && <polygon points={flagPoints(s, IDENTITY)} fill="none" stroke={MUTE} strokeWidth={1.5} opacity={0.7} />}
+            <polygon points={flagPoints(s, m)} fill={bandFill("rose", goal && !verdict?.correct ? 25 : 45)} stroke={rose} strokeWidth={2} strokeLinejoin="round" />
+            {/* The outline to fit, over the flag so both stay readable where they overlap: rose while predicting, red where it still misses */}
             {stage === 3 && (
               <polygon
                 points={flagPoints(s, matrixOf(target, {}))}
@@ -231,7 +288,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
                 className={missed ? "gb-march" : undefined}
               />
             )}
-            <polygon points={flagPoints(s, m)} fill={bandFill("rose", 45)} stroke={rose} strokeWidth={2} strokeLinejoin="round" />
           </g>
         )}
 
@@ -246,11 +302,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
               </g>
             )}
             {revealed && <circle className="gb-snap" cx={s.x(image.x)} cy={s.y(image.y)} r={7.5} fill={rose} />}
-            {revealed && !morphing && stage !== 1 && (
-              <Tag x={s.x(image.x) + 12} y={s.y(image.y) - 10} color={rose} anchor="start" size={12}>
-                {formal ? "M·(x, y)" : `(${fmt(rImage.x)}, ${fmt(rImage.y)})`}
-              </Tag>
-            )}
           </g>
         )}
       </g>
@@ -258,8 +309,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* The two unit arrows where they land */}
       <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(iTip.x)} y2={s.y(iTip.y)} color={blue} width={5} />
       <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(jTip.x)} y2={s.y(jTip.y)} color={amber} width={5} />
-      {stage !== 1 && !morphing && tipTag(iTip, rTipI, blue, "a")}
-      {stage !== 1 && !morphing && tipTag(jTip, rTipJ, amber, "d")}
 
       {/* Columns prediction: the learner's marker, and after a miss the gap to the true landing */}
       {columnsPredict && (
@@ -273,7 +322,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>
       )}
 
-      {stage !== 1 && <PlaneTicks s={s} avoid={[rTipI, rTipJ, ...(mode === "columns" ? [rImage, recipe] : [])]} />}
+      {tags.map(({ text, color, x, y, anchor }) => (
+        <Tag key={color} x={x} y={y} color={color} anchor={anchor} size={TAG}>
+          {text}
+        </Tag>
+      ))}
+
+      {stage !== 1 && <PlaneTicks s={s} avoid={[rTipI, rTipJ, ...(mode === "columns" ? [rImage, recipe] : [])]} clear={[...labels, ...(mode === "stretch" ? flagBoxes(s, shownMatrix) : [])]} />}
       <Rails
         input={input}
         values={values}

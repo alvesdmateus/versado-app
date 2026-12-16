@@ -8,10 +8,11 @@
  * path attributes) from pointer events; React re-renders only when what a drag would join changes
  * (its snap or the strips it glows), and once on drop.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { parseHole, simulate, type BoardLayout, type Build, type HoleId, type Part, type PartKind, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, PANEL, SEAM } from "../../bands";
+import { BoardSpeechContext } from "../board-kit";
 import {
   autoPlace,
   clampView,
@@ -171,6 +172,7 @@ export function Workbench({
   label,
 }: WorkbenchProps) {
   const { t } = useTranslation("learn");
+  const speech = useContext(BoardSpeechContext);
   const reduced = useReducedMotion();
   const editable = !!onBuildChange;
   const outerH = editable ? BENCH_H : (frame?.height ?? BENCH_H);
@@ -609,6 +611,15 @@ export function Workbench({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${BENCH_W} ${outerH}`}
+        // A lesson's bench is named as a whole, rails included; the open bench names its board below.
+        {...(editable
+          ? {}
+          : {
+              role: speech.operable ? "group" : "img",
+              "aria-label": speech.label || label,
+              "aria-roledescription": t("breadboard.board"),
+              "aria-describedby": speech.describedBy,
+            })}
         className={`block h-auto w-full select-none${editable ? " touch-none" : ""}${labels ? "" : " gb-anchoring"}`}
         style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
         onPointerDown={onPointerDown}
@@ -624,11 +635,9 @@ export function Workbench({
         <g
           ref={boardRef}
           className="bb-board"
-          role={editable ? "application" : "img"}
-          aria-label={label}
-          aria-roledescription={t("breadboard.board")}
-          aria-describedby={editable ? "bb-help" : undefined}
-          tabIndex={editable ? 0 : -1}
+          {...(editable
+            ? { role: "application", "aria-label": label, "aria-roledescription": t("breadboard.board"), "aria-describedby": "bb-help", tabIndex: 0 }
+            : { "aria-hidden": true })}
           onKeyDown={onBoardKey}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

@@ -1,6 +1,26 @@
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed, INK, MUTE } from "../bands";
-import { clearOfXTicks, DirectionArrow, lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import {
+  clearOfXTicks,
+  DirectionArrow,
+  labelPlacer,
+  lineEnds,
+  markBox,
+  PlaneGrid,
+  type PlaneScale,
+  PlaneTicks,
+  Reading,
+  readingPoint,
+  spotsAround,
+  spotsBeside,
+  strokeBoxes,
+  Svg,
+  Tag,
+  tickRow,
+  usePlane,
+  useSettle,
+} from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -52,6 +72,7 @@ function SignHint({ s, c, rising, color }: { s: PlaneScale; c: number; rising: b
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const mode = modeOf(spec);
   // Slope alone pivots around the origin, so the plane is centred there (rising and falling room);
   // with an intercept the line mostly lives above the axis.
@@ -108,11 +129,54 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const showRun = guide != null && p1 && p2 && guide > 0.1;
   const showRise = guide != null && p1 && p2 && guide > 0.45;
 
+  // Labels keep off the line, the step bar, the rings, the gaps and each other.
+  const at = (x: number) => raw.m * x + raw.c;
+  const inView = (y: number) => Math.min(s.yMax, Math.max(s.yMin, y));
+  const missed = !!verdict && !verdict.correct;
+  // A gap to a line that has left the board still needs room to read as a gap: it runs on past the edge.
+  const gapEnd = (p: { x: number; y: number }) => {
+    const [ring, end] = [s.y(p.y), s.y(inView(at(p.x)))];
+    const off = at(p.x) !== inView(at(p.x));
+    return off && Math.abs(end - ring) < 22 ? ring + (at(p.x) > p.y ? -22 : 22) : end;
+  };
+  const read = formal ? readingPoint(s, at, pts) : null;
+  const rings = pts.filter((p) => !isPin(p));
+  const drawn = lineEnds(s, raw.m, raw.c);
+  const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H - 2 }, [
+    tickRow(s),
+    ...(drawn ? strokeBoxes(drawn.x1, drawn.y1, drawn.x2, drawn.y2) : []),
+    ...(showStep ? strokeBoxes(s.x(1), s.y(raw.c), s.x(1), s.y(at(1))) : []),
+    ...(showStart ? [markBox(s.x(0), s.y(raw.c), 9)] : []),
+    ...rings.map((p) => markBox(s.x(p.x), s.y(p.y), 12)),
+    ...(missed ? rings.flatMap((p) => strokeBoxes(s.x(p.x), gapEnd(p), s.x(p.x), s.y(p.y))) : []),
+    ...(read ? [...strokeBoxes(s.x(0), s.y(0), s.x(read.x), s.y(0)), ...strokeBoxes(s.x(read.x), s.y(0), s.x(read.x), s.y(read.y))] : []),
+  ]);
+  const stepText = formal ? `m = ${fmt(raw.m)}` : signed(raw.m);
+  const stepAt = showStep && Math.abs(raw.m) > 1e-9 && place(stepText, [{ x: s.x(1) + 8, y: stepTagY, anchor: "start" }, ...spotsBeside(s.x(1), s.y(raw.c), s.x(1), s.y(at(1)), 13, raw.m < 0)], 13);
+  const startText = formal ? `c = ${fmt(raw.c)}` : fmt(raw.c);
+  // Right of the axis (tick labels own the left), on the side away from the line.
+  const startAt = showStart && place(startText, [{ x: s.x(0) + 12, y: s.y(raw.c) + (raw.m > 0 ? 20 : -12), anchor: "start" }, ...spotsAround(s.x(0), s.y(raw.c), 13, -1, raw.m > 0 ? -1 : 1, 13)], 13);
+  const gapAt = rings.map((p) => {
+    const gap = p.y - at(p.x);
+    return missed && Math.abs(gap) > 1e-9 && place(signed(gap), spotsBeside(s.x(p.x), gapEnd(p), s.x(p.x), s.y(p.y), 13, gap < 0, 14), 13);
+  });
+  // Once solved, the rings' addresses tie the height at each x to the start: 5 = 2 + 3.
+  const ringAt = rings.map((p) => {
+    const text = `(${fmt(p.x)}, ${fmt(p.y)})`;
+    return mode === "c" && stage === 3 && verdict?.correct ? { text, ...place(text, spotsAround(s.x(p.x), s.y(p.y), 15, 1, 1, 13), 13) } : null;
+  });
+  // m is the climb for one step: the step itself says so where no axis number does.
+  const oneAt = formal && showStep && raw.c !== 0 && place("1", spotsBeside(s.x(0), s.y(raw.c), s.x(1), s.y(raw.c), 13, raw.m < 0), 13);
+  const readAt = read && {
+    x: place(`x = ${fmt(read.x)}`, spotsBeside(s.x(0), s.y(0), s.x(read.x), s.y(0), 13, read.x > 0 === read.y < 0), 13),
+    y: place(`y = ${fmt(read.y)}`, spotsBeside(s.x(read.x), s.y(0), s.x(read.x), s.y(read.y), 13, read.y < 0), 13),
+  };
+
   return (
     <Svg anchoring={stage === 1}
       width={W}
       height={H}
-      label={`Line y = ${fmt(m)}x ${c < 0 ? "−" : "+"} ${fmt(Math.abs(c))}, ${m > 0 ? "rising" : m < 0 ? "falling" : "flat"}`}
+      label={tr(`pictures.${m > 0 ? "lineRising" : m < 0 ? "lineFalling" : "lineFlat"}`, { m: fmt(m), c: fmt(c) })}
       gutter={mode === "m" ? undefined : { left: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} />
@@ -122,9 +186,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <g key={`step-${stepKey}`} className="gb-pulse">
           <line x1={s.x(0)} y1={s.y(c)} x2={s.x(1)} y2={s.y(c)} stroke={MUTE} strokeWidth={2} strokeDasharray="3 3" />
           <line x1={s.x(1)} y1={s.y(c)} x2={s.x(1)} y2={s.y(c + m)} stroke={amber} strokeWidth={4} strokeLinecap="round" />
-          {!morphing && Math.abs(raw.m) > 1e-9 && (
-            <Tag x={s.x(1) + 8} y={stepTagY} color={amber} anchor="start">
-              {formal ? `m = ${fmt(raw.m)}` : signed(raw.m)}
+          {oneAt && (
+            <Tag {...oneAt} color={slate}>
+              1
+            </Tag>
+          )}
+          {stepAt && (
+            <Tag {...stepAt} color={amber}>
+              {stepText}
             </Tag>
           )}
           {!morphing && Math.abs(raw.m) <= 1e-9 && (
@@ -164,6 +233,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {!walking && <DirectionArrow s={s} m={m} c={c} color={blue} />}
       {walking && <circle cx={s.x(walkX)} cy={s.y(m * walkX + c)} r={7} fill={blue} />}
 
+      {/* The formula's x and y, measured at one point of the line */}
+      {read && readAt && (
+        <g>
+          <Reading s={s} x={read.x} y={read.y} />
+          <Tag {...readAt.x} color={slate}>{`x = ${fmt(read.x)}`}</Tag>
+          <Tag {...readAt.y} color={blue}>{`y = ${fmt(read.y)}`}</Tag>
+        </g>
+      )}
+
       {/* Pin of the slope-only lever */}
       {mode === "m" && <circle cx={s.x(0)} cy={s.y(c)} r={5.5} fill={INK} />}
 
@@ -171,10 +249,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {showStart && (
         <g key={`start-${startKey}`}>
           <circle className="gb-snap gb-pulse" cx={s.x(0)} cy={s.y(c)} r={7} fill={violet} />
-          {!morphing && (
-            // Right of the axis (tick labels own the left), on the side away from the line.
-            <Tag x={s.x(0) + 12} y={s.y(c) + (m > 0 ? 20 : -12)} color={violet} anchor="start">
-              {formal ? `c = ${fmt(raw.c)}` : fmt(raw.c)}
+          {!morphing && startAt && (
+            <Tag {...startAt} color={violet}>
+              {startText}
             </Tag>
           )}
         </g>
@@ -186,37 +263,39 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       )}
 
       {/* Target points and, after a miss, the dashed gaps to the learner's line (kept on the board) */}
-      {pts
-        .filter((p) => !isPin(p))
-        .map((p, i) => {
+      {rings.map((p, i) => {
           const onLine = m * p.x + c;
-          const gap = p.y - onLine;
-          const missed = verdict && !verdict.correct && Math.abs(gap) > 1e-9;
-          const shownLine = Math.min(s.yMax, Math.max(s.yMin, onLine));
-          const cut = shownLine !== onLine;
-          let tagY = (s.y(shownLine) + s.y(p.y)) / 2 + 5;
-          if (Math.abs(tagY - 5 - s.y(0)) < 12) tagY -= 16; // keep the delta clear of the x-axis ticks
+          const cut = inView(onLine) !== onLine;
+          const lineY = cut ? gapEnd(p) : s.y(onLine);
+          const gapSpot = gapAt[i];
+          const ring = ringAt[i];
           return (
             <g key={i}>
-              {missed && (
+              {gapSpot && (
                 <>
-                  <line x1={s.x(p.x)} y1={s.y(shownLine)} x2={s.x(p.x)} y2={s.y(p.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
+                  <line x1={s.x(p.x)} y1={lineY} x2={s.x(p.x)} y2={s.y(p.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
                   {cut && (
-                    <line x1={s.x(p.x) - 7} x2={s.x(p.x) + 7} y1={s.y(shownLine)} y2={s.y(shownLine)} stroke={red} strokeWidth={2.5} />
+                    <line x1={s.x(p.x) - 7} x2={s.x(p.x) + 7} y1={lineY} y2={lineY} stroke={red} strokeWidth={2.5} />
                   )}
-                  <Tag x={s.x(p.x) + 10} y={tagY} color={red} anchor="start" size={12}>
-                    {signed(gap)}
+                  <Tag {...gapSpot} color={red}>
+                    {signed(p.y - at(p.x))}
                   </Tag>
                 </>
               )}
               <circle cx={s.x(p.x)} cy={s.y(p.y)} r={11} fill="none" stroke={rose} strokeWidth={2} />
               <circle cx={s.x(p.x)} cy={s.y(p.y)} r={4.5} fill={rose} />
+              {ring && (
+                <Tag x={ring.x} y={ring.y} anchor={ring.anchor} color={rose}>
+                  {ring.text}
+                </Tag>
+              )}
             </g>
           );
         })}
       <PlaneTicks
         s={s}
         avoid={[...pts, ...(showStart || mode === "m" ? [{ x: 0, y: c }] : [])]}
+        clear={labels}
       />
       {/* c is a height: its rail runs up the left, level with the start point on the vertical axis */}
       <Rails input={input} values={values} bind={{ c: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(0) } }} />
