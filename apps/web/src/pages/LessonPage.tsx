@@ -165,7 +165,7 @@ const ActionFooter = forwardRef<HTMLElement, { children: React.ReactNode; error?
           {error}
         </p>
       )}
-      <div className="flex gap-3">{children}</div>
+      <div className="flex gap-[12px]">{children}</div>
     </footer>
   );
 });
@@ -481,7 +481,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         {/* One primary button in one slot across states, so it keeps keyboard focus as its label changes */}
         <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
           {guided && (
-            <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-12 min-w-[44px] px-0">
+            <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-[48px] shrink-0 px-0">
               <RotateCcw className="h-5 w-5" />
             </SecondaryButton>
           )}
@@ -598,12 +598,12 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         error={predictionLost ? t("lesson.predictionLost") : finishError ? t("lesson.finishError") : undefined}
       >
         {stage === 1 && (
-          <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-12 min-w-[44px] px-0">
+          <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-[48px] shrink-0 px-0">
             <RotateCcw className="h-5 w-5" />
           </SecondaryButton>
         )}
         {stage === 3 && !verdict?.correct && (
-          <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-12 min-w-[44px] px-0">
+          <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-[48px] shrink-0 px-0">
             <ArrowLeft className="h-5 w-5" />
           </SecondaryButton>
         )}

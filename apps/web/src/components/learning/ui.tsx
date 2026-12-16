@@ -2,9 +2,19 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Button, ProgressBar, cn } from "@versado/ui";
 
 /** The scene's one action: the shared primary button at full width. */
-export function PrimaryButton({ children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+/**
+ * With enlarged text its longest word can be wider than the room beside an icon button. It then wraps
+ * inside the button instead of pushing it off the screen: side padding stays at 20px, words may break.
+ */
+export function PrimaryButton({ children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <Button type="button" size="lg" fullWidth {...rest}>
+    <Button
+      type="button"
+      size="lg"
+      fullWidth
+      className={cn("min-w-0 px-[min(1.25rem,20px)] wrap-anywhere", className)}
+      {...rest}
+    >
       {children}
     </Button>
   );

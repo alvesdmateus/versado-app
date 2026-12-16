@@ -90,6 +90,14 @@ test("with enlarged text Check stays on screen and every answer scrolls clear of
   await page.goto(url(lessons.find((m) => m.id === "math-binomial-square-01")!));
   const check = page.getByRole("button", { name: "Check my prediction" });
   await expect(check).toBeInViewport({ ratio: 1 });
+  // A long word must not push the button out of its row: how far it would stick out depends on the
+  // font, up to past the screen's edge, but it never may.
+  for (const size of ["100%", "130%", "150%", "175%", "200%"]) {
+    await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+    const out = await check.evaluate((button) => button.getBoundingClientRect().right - button.parentElement!.getBoundingClientRect().right);
+    expect(out, `past its row at ${size}`).toBeLessThan(0.5);
+    await expect(check).toBeInViewport({ ratio: 1 });
+  }
   await page.getByRole("radio").first().focus();
   for (let i = 0; i < 4; i++) {
     const clear = await page.evaluate(
