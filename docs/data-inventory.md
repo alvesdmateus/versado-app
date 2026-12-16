@@ -47,7 +47,7 @@ user's ID and email after deletion.
 ## Server memory
 
 Rate-limit counters hold IP addresses, user IDs and addresses typed into the deletion form (up to 1 hour).
-Failed sign-ins are counted by email for up to 15 minutes after lockout, or until a restart. Nothing is written to disk.
+Failed sign-ins are counted by email and IP address for 15 minutes after the last one, or until a restart. Nothing is written to disk.
 
 ## Outside services
 
