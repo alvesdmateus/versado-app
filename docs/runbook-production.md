@@ -35,24 +35,38 @@ so that would keep it awake all day (see "Neon compute" below).
 
 ## Before the closed test: dashboard steps
 
-### 1. Render: remove cold starts
+### 1. Keep the API awake
 
-- **Paid instance (recommended):** Render > `versado-api` > Settings > change the plan to the
-  $7/month one (under 1 CPU, 512 MB). Then change `plan: free` in `render.yaml` to
-  `plan: 0.5c-512mb`, because a Blueprint sync overwrites settings changed by hand.
-  Merging that line may itself change the plan, and start the charge.
-- **Keep-alive (free):** the 5-minute monitor in step 3 is enough to stop the 15-minute sleep.
-  One service running all month uses 744 of the 750 free hours, so no other free service can run
-  in the same workspace. Render can still restart a free service at any time and says not to use
-  them for production.
+Decision for the closed test (December 2026): stay on Render's Free plan and keep the service awake
+with the uptime monitor. A Free service sleeps after 15 minutes without traffic, and waking it took
+24 s. One request to `/health` every 5 minutes prevents that.
 
-Then stop using the app for 20 minutes and run this. `time_total` must be under 3 s:
+1. Uptime monitor (for example UptimeRobot, whose free plan has 5-minute checks and allows commercial
+   use): HTTP monitor on `https://api.versado.live/health`, every 5 minutes, alert by email.
+2. A second one on `https://versado.live`, every 5 minutes.
+3. If the form allows a 60-minute interval, a third one on `https://api.versado.live/health/ready`.
+4. Send a test alert and check that it arrives.
+5. Render > Notifications: keep failure emails on (failed deploy, unhealthy service).
+6. After 20 minutes without using the app, run this. It must print less than 3 (seconds):
 
 ```
 curl -s -o /dev/null -w "%{time_total}\n" https://api.versado.live/health
 ```
 
-### 2. Neon compute: do this together with step 1
+What to watch on the Free plan:
+
+- **Hours:** a 31-day month uses 744 of the workspace's 750 free hours. Stop any other free service,
+  and look at the hours used once a week. When they run out, Render suspends every free web service
+  until the next month.
+- **Restarts:** Render may restart a free service at any time, so a rare slow start is still possible.
+- **Email sign-in is slow:** checking a password takes an estimated 3 to 4 s on 0.1 CPU, and about a minute
+  if 20 people do it at the same time. Invite testers in small groups, or suggest Google sign-in.
+
+If any of these gets in the way, move to the $7/month plan (under 1 CPU, 512 MB, never sleeps): change
+it in Render > Settings, and set `plan: 0.5c-512mb` in `render.yaml` so a Blueprint sync does not undo
+it. Merging that line may itself change the plan and start the charge.
+
+### 2. Neon compute: do this before turning on the monitor
 
 An API that never sleeps also keeps its reminder job running. With the VAPID keys set, that job
 queries the database every 60 s, so Neon never sleeps either. At Neon's smallest size (0.25 CU)
@@ -64,17 +78,7 @@ suspends the database until the next billing period.
    move Neon to Launch (about $19/month for 0.25 CU running non-stop, at $0.106 per CU-hour).
 3. Neon > the project > Usage: note the CU-hours used, and look again after two days.
 
-### 3. Uptime monitor with alerts
-
-For example UptimeRobot, whose free plan has 5-minute checks and allows commercial use:
-
-1. HTTP monitor on `https://api.versado.live/health`, every 5 minutes, alert by email.
-2. HTTP monitor on `https://versado.live`, every 5 minutes.
-3. If the form allows a 60-minute interval, a third one on `https://api.versado.live/health/ready`.
-4. Send a test alert and check that it arrives.
-5. Render > Notifications: keep failure emails on (failed deploy, unhealthy service).
-
-### 4. Neon backups
+### 3. Neon backups
 
 1. Neon > Settings > Postgres > History window. Free keeps 6 hours (up to 1 GB of changes);
    Launch keeps up to 7 days.
@@ -84,7 +88,7 @@ For example UptimeRobot, whose free plan has 5-minute checks and allows commerci
 
 With 6 hours, a problem found the next morning cannot be undone except from the snapshot.
 
-### 5. Environment variables
+### 4. Environment variables
 
 Set on Render > Environment. The server refuses to start in production without the required ones.
 
@@ -102,7 +106,7 @@ Set on Render > Environment. The server refuses to start in production without t
 Render ignores `sync: false` entries for a service that already exists, so a variable added to
 `render.yaml` must also be typed in the dashboard.
 
-### 6. Resend: emails do not reach testers yet
+### 5. Resend: emails do not reach testers yet
 
 Mail is sent from `onboarding@resend.dev`, which Resend only delivers to the address that owns the
 Resend account. Password resets and email verification therefore fail for everyone else.
