@@ -7,24 +7,20 @@ export interface CircularProgressProps {
   className?: string;
 }
 
-export function CircularProgress({
-  value,
-  size = 40,
-  strokeWidth = 3,
-  className,
-}: CircularProgressProps) {
+export function CircularProgress({ value, size = 40, strokeWidth = 3, className }: CircularProgressProps) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (value / 100) * circumference;
+  const percent = Math.round(value);
 
   return (
     <div
       role="progressbar"
-      aria-valuenow={Math.round(value)}
+      aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={`${Math.round(value)}% progress`}
-      className={cn("relative inline-flex items-center justify-center", className)}
+      aria-label={`${percent}%`}
+      className={cn("relative inline-flex items-center justify-center rounded-full bg-gb-panel", className)}
     >
       <svg width={size} height={size} className="-rotate-90">
         <circle
@@ -33,7 +29,7 @@ export function CircularProgress({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-neutral-200"
+          className="text-gb-seam"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -42,18 +38,16 @@ export function CircularProgress({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-primary-500"
+          className="text-gb-ink"
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          strokeLinecap="round"
+          strokeLinecap={percent > 0 ? "round" : "butt"}
         />
       </svg>
-      <span
-        className="absolute font-semibold text-neutral-700"
-        style={{ fontSize: size * 0.26 }}
-      >
-        {Math.round(value)}%
+      {/* Small rings drop the sign: the number has to stay at 11px to be read at all */}
+      <span className="absolute font-bold tabular-nums text-gb-ink" style={{ fontSize: Math.max(11, size * 0.26) }}>
+        {size < 44 ? percent : `${percent}%`}
       </span>
     </div>
   );
