@@ -1,10 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { INK, MUTE, PEG, SEAM } from "../bands";
 
 /**
  * Shared SVG building blocks for interactive boards: a peg lattice
  * (the geoboard ground) and a labelled coordinate plane.
  */
+
+/** What the spoken layer (`spoken.tsx`) hands the picture: its name, its task text and whether it holds controls. */
+export interface BoardSpeech {
+  /** Overrides the board's own label at the prediction gate: the moves on offer and their values. */
+  label?: string;
+  describedBy?: string;
+  /** The picture holds live controls. An `img` hides its children from assistive tech, a `group` does not. */
+  operable: boolean;
+}
+
+export const BoardSpeechContext = createContext<BoardSpeech>({ operable: false });
 
 export function Svg({
   width,
@@ -29,12 +40,14 @@ export function Svg({
   const left = gutter?.left ?? 0;
   const bottom = gutter?.bottom ?? 0;
   const vb = box ?? { x: 0, y: 0, w: width, h: height };
+  const speech = useContext(BoardSpeechContext);
   return (
     <svg
       viewBox={`${vb.x - left} ${vb.y} ${vb.w + left} ${vb.h + bottom}`}
       className={`block h-auto w-full touch-none select-none${anchoring ? " gb-anchoring" : ""}`}
-      role="img"
-      aria-label={label}
+      role={speech.operable ? "group" : "img"}
+      aria-label={speech.label || label}
+      aria-describedby={speech.describedBy}
       style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
     >
       {children}
@@ -216,8 +229,10 @@ export function Tag({
   /** Scale factor when the board is cropped, so labels keep their on-screen size. */
   k?: number;
 }) {
+  // The spoken layer carries these numbers in full sentences; loose fragments would only be noise.
   return (
     <text
+      aria-hidden
       x={x}
       y={y}
       fontSize={size * k}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, bandFill, fmt, signed } from "../bands";
 import { lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, usePlane } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -13,6 +14,7 @@ function crossing(m: number, b: number, c: number) {
 }
 
 function Board({ stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, xMin: -1, xMax: 6, yMin: -3, yMax: 12 });
   const blue = bandColor("blue");
   const amber = bandColor("amber");
@@ -34,7 +36,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
       anchoring={stage === 1}
       width={W}
       height={H}
-      label={`Rising line meets level ${fmt(c)}`}
+      label={tr("pictures.levelLine", { c: fmt(c) })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} yStep={2} />

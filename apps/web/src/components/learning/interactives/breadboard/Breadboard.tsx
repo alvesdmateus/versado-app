@@ -18,12 +18,12 @@
  *     grades `lit` / `faults` (the free-build gate is a later story).
  * - Stage 4: the working build (or the outcome's after-state), powered.
  */
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
 import { bandColor, INK, SEAM } from "../../bands";
-import { Tag } from "../board-kit";
+import { BoardSpeechContext, Tag } from "../board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
 import { geometry, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
@@ -148,7 +148,10 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
       },
     ];
   }
-  if (kind === "strip") return stageControls(spec).filter((c) => c.variableName === "column" || c.variableName === "row");
+  if (kind === "strip") {
+    // Rows are printed as letters, so they are read as letters too.
+    return stageControls(spec).flatMap((c) => (c.variableName === "column" ? [c] : c.variableName === "row" ? [{ ...c, optionLabels: ROWS }] : []));
+  }
   if (kind === "build") return stageControls(spec).map((c) => (mode === 1 && c.variableName === "flip" ? legSides(c, target) : c));
   return [];
 }
@@ -307,7 +310,7 @@ function Bench({
       const z = toScreen({ x: 1, y: 0 }).x - toScreen({ x: 0, y: 0 }).x;
       const bind: Partial<Record<string, RailBinding>> = {
         column: { axis: "x", at: (v) => col1.x + (v - 1) * P * z, cross: (def.frame?.height ?? BENCH_H) - RAIL_CROSS, reach: end.y },
-        row: { axis: "y", at: rowY, cross: BENCH_W - RAIL_CROSS, reach: end.x },
+        row: { axis: "y", at: rowY, cross: BENCH_W - RAIL_CROSS, reach: end.x, name: (v) => ROWS[v] ?? "" },
       };
       const grip = can("column") || can("row");
       return (
@@ -491,6 +494,7 @@ export function Gate({
 }) {
   const reduced = useReducedMotion();
   const { t } = useTranslation("learn");
+  const speech = useContext(BoardSpeechContext);
   const height = frame?.height ?? BENCH_H;
   const crop = useMemo(() => frame?.gate ?? frame?.focus ?? cropOf(boards), [frame, boards]);
   const n = boards.length;
@@ -505,7 +509,8 @@ export function Gate({
       viewBox={`0 0 ${BENCH_W} ${height}`}
       className="block h-auto w-full select-none"
       role="group"
-      aria-label={label}
+      aria-label={speech.label || label}
+      aria-describedby={speech.describedBy}
       style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
     >
       <BenchStyles />

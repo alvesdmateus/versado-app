@@ -20,7 +20,7 @@ const render = (props: Partial<BoardProps> = {}) => renderToStaticMarkup(createE
 
 describe("growthRace", () => {
   it("registers the lesson slug", () => {
-    expect(getInteractive("growth-race")).toBe(growthRace);
+    expect(getInteractive("growth-race")?.evaluate).toBe(growthRace.evaluate);
   });
   it("computes a strict first overtake for the lesson, head start and tripling", () => {
     expect(heights(raceOf(target), 3)).toEqual({ blue: 10, amber: 8 });

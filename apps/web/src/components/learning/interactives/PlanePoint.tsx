@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, fmt, INK } from "../bands";
 import { lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -67,6 +68,7 @@ function Walk({
 }
 
 function Board({ stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const blue = bandColor("blue");
   const amber = bandColor("amber");
@@ -84,7 +86,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       return { stop, t, x: lerp(0, stop.x, across), y: lerp(0, stop.y, up) };
     });
     return (
-      <Svg anchoring width={W} height={H} label="A token walks across the floor, then up, and leaves a dot">
+      <Svg anchoring width={W} height={H} label={tr("pictures.walk")}>
         <PlaneGrid s={s} />
         {legs.map(({ stop, t, x, y }, i) =>
           t > 0 ? (
@@ -114,7 +116,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     <Svg
       width={W}
       height={H}
-      label={`Point ${fmt(rx)} across, ${fmt(ry)} up`}
+      label={tr("pictures.point", { x: fmt(rx), y: fmt(ry) })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} />

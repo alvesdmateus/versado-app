@@ -68,6 +68,8 @@ export interface RailBinding {
   cross: number;
   /** Cross-axis coordinate of the element the value moves; a faint leader joins thumb and element. */
   reach?: number;
+  /** What a value is called where the board prints names instead of numbers (a lettered row). */
+  name?: (v: number) => string;
 }
 
 export function AxisRail({
@@ -84,7 +86,7 @@ export function AxisRail({
   locked?: boolean;
 }) {
   const [dragging, setDragging] = useState(false);
-  const { axis, at, cross, reach } = binding;
+  const { axis, at, cross, reach, name = fmt } = binding;
   const color = bandColor(control.colorToken);
   const p0 = at(control.min);
   const p1 = at(control.max);
@@ -102,7 +104,9 @@ export function AxisRail({
 
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
     if (!interactive) return;
-    const v = railKey(e.key, value, control.min, control.max, control.step);
+    // On a rail with hundreds of steps, a held key travels ten at a time; a tap still moves one.
+    const fine = (control.max - control.min) / control.step > 200;
+    const v = railKey(e.key, value, control.min, control.max, e.repeat && fine ? control.step * 10 : control.step);
     if (v === null) return;
     e.preventDefault();
     if (v !== value) onChange?.(v);
@@ -131,7 +135,7 @@ export function AxisRail({
       aria-valuemin={control.min}
       aria-valuemax={control.max}
       aria-valuenow={value}
-      aria-valuetext={fmt(value)}
+      aria-valuetext={name(value)}
       aria-disabled={!interactive || undefined}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => {

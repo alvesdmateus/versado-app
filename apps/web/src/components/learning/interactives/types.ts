@@ -197,7 +197,7 @@ export interface ControlDef {
   choices?: number[];
   /** Text for choices that are not plain numbers, as `learn` i18n keys by choice value (e.g. "endless"). */
   choiceLabels?: Readonly<Record<number, string>>;
-  /** Literal option text from the lesson content (a toggle's two states), aligned with `choices`. */
+  /** Literal option text (a toggle's two states), aligned with `choices`; on a slider, with its steps. */
   optionLabels?: readonly string[];
   /** Options per row in the choice grid (default 2, or 3 for three); one row of short numbers saves height on phones. */
   columns?: number;
