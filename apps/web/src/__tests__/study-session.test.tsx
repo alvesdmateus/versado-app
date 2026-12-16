@@ -1,12 +1,13 @@
 /** The flashcard study screen against a small fake of the study API. */
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import { scheduleReview, type ReviewRating } from "@versado/algorithms";
 import i18n from "@/i18n";
 import english from "@/i18n/locales/en/study.json";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
+import * as feedback from "@/lib/feedback";
 import type { DueCard } from "@/lib/study-api";
 import { StudySessionPage } from "@/pages/StudySessionPage";
 
@@ -110,8 +111,10 @@ function open(path = "/study/d1") {
 }
 
 async function reveal() {
-  fireEvent.click(await screen.findByText(english.card.tapToReveal));
-  return screen.findByRole("group");
+  fireEvent.click(await screen.findByRole("button", { name: english.card.showAnswer }));
+  const group = await screen.findByRole("group");
+  await Bun.sleep(310); // right after the turn, a tap on a rating is ignored as a double tap
+  return group;
 }
 
 const choices = (group: HTMLElement) => within(group).getAllByRole("button").map((b) => b.textContent);
@@ -275,5 +278,176 @@ describe("when something fails", () => {
     override = {};
     fireEvent.click(within(await reveal()).getByText("Good"));
     expect(await screen.findByText("You reviewed 1 card")).toBeTruthy();
+  });
+});
+
+describe("card controls", () => {
+  const question = () => screen.getByText("a?").closest("section")!;
+  const solution = () => screen.getByText("a!").closest("section")!;
+  const isOpen = () => screen.queryByRole("group") !== null;
+
+  /** The card has the focus, so the page is ready for keys as well. */
+  const ready = (text: string) => waitFor(() => expect(document.activeElement?.textContent).toBe(text));
+
+  function swipe(dx: number, dy: number) {
+    const face = solution();
+    fireEvent.pointerDown(face, { clientX: 200, clientY: 300, pointerId: 1 });
+    fireEvent.pointerMove(face, { clientX: 200 + dx / 2, clientY: 300 + dy / 2, pointerId: 1 });
+    fireEvent.pointerMove(face, { clientX: 200 + dx, clientY: 300 + dy, pointerId: 1 });
+    fireEvent.pointerUp(face, { clientX: 200 + dx, clientY: 300 + dy, pointerId: 1 });
+    fireEvent.click(face); // browsers send one after a short drag
+  }
+
+  function preferReducedMotion() {
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("reduce"),
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = real;
+    };
+  }
+
+  test("only the side facing the learner can be read, and it has the focus", async () => {
+    cards = [card("a", -1)];
+    open();
+    await ready("a?");
+    expect(solution().getAttribute("aria-hidden")).toBe("true");
+    expect(solution().hasAttribute("inert")).toBe(true);
+    expect(question().hasAttribute("aria-hidden")).toBe(false);
+    await ready("a?");
+
+    await reveal();
+    expect(question().getAttribute("aria-hidden")).toBe("true");
+    expect(question().hasAttribute("inert")).toBe(true);
+    expect(solution().hasAttribute("aria-hidden")).toBe(false);
+    await ready("a!");
+  });
+
+  test("Space and Enter turn the card, unless a control has the focus", async () => {
+    cards = [card("a", -1)];
+    open();
+    await ready("a?");
+    for (const key of [" ", "Enter"]) {
+      fireEvent.keyDown(screen.getByRole("button", { name: english.session.closeSession }), { key });
+      fireEvent.keyDown(screen.getByRole("button", { name: english.card.showAnswer }), { key });
+      expect(isOpen()).toBe(false);
+    }
+    fireEvent.keyDown(document.activeElement!, { key: " ", repeat: true });
+    fireEvent.keyDown(document.activeElement!, { key: "Enter", ctrlKey: true });
+    expect(isOpen()).toBe(false);
+
+    fireEvent.keyDown(document.activeElement!, { key: " " });
+    expect(isOpen()).toBe(true);
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Good/ }), { key: " " });
+    expect(isOpen()).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    expect(isOpen()).toBe(false);
+  });
+
+  test("the keys do nothing behind the first-time introduction", async () => {
+    localStorage.removeItem("versado:study-onboard-seen");
+    cards = [card("a", -1)];
+    open();
+    fireEvent.keyDown(await screen.findByText(english.onboard.tapToFlip), { key: " " });
+    expect(screen.queryByText("a?")).toBeNull();
+    fireEvent.click(screen.getByText(english.onboard.skip));
+    await ready("a?");
+    expect(isOpen()).toBe(false);
+  });
+
+  test("a second tap right after the turn does not rate the card", async () => {
+    cards = [card("a", -1)];
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: english.card.showAnswer }));
+    fireEvent.click(screen.getByRole("button", { name: /^Good/ }));
+    await Bun.sleep(50);
+    expect(sent).toEqual([]);
+  });
+
+  for (const [name, dx, dy, sound, review] of [
+    ["left is Hard", -120, 0, "swipeLeft", { rating: 2, forceMaster: false }],
+    ["right is Easy", 120, 0, "swipeRight", { rating: 4, forceMaster: false }],
+    ["up is Mastered", 0, -120, "swipeUp", { rating: 4, forceMaster: true }],
+  ] as const) {
+    test(`a swipe ${name}: one rating, one vibration, one sound`, async () => {
+      cards = [card("a", -1), card("b", -0.5)];
+      open();
+      await reveal();
+      const sounds = spyOn(feedback, "playSound");
+      const vibrations = spyOn(feedback, "haptic");
+      try {
+        swipe(dx, dy);
+        await screen.findByText("2 / 2");
+        expect(sounds.mock.calls).toEqual([[sound]]);
+        expect(vibrations).toHaveBeenCalledTimes(1);
+      } finally {
+        sounds.mockRestore();
+        vibrations.mockRestore();
+      }
+      expect(sent).toMatchObject([{ progressId: "p-a", ...review }]);
+      expect(isOpen()).toBe(false);
+    });
+  }
+
+  test("a drag that is too short, or that the system interrupts, rates nothing and turns nothing", async () => {
+    cards = [card("a", -1)];
+    open();
+    await reveal();
+    const face = solution();
+    fireEvent.pointerDown(face, { clientX: 200, clientY: 300, pointerId: 1 });
+    await Bun.sleep(150); // slow, so it is not a flick
+    fireEvent.pointerMove(face, { clientX: 240, clientY: 300, pointerId: 1 });
+    expect(screen.getByText("Easy · 15 days")).toBeTruthy();
+    fireEvent.pointerUp(face, { clientX: 240, clientY: 300, pointerId: 1 });
+    fireEvent.click(face);
+
+    fireEvent.pointerDown(face, { clientX: 200, clientY: 300, pointerId: 1 });
+    fireEvent.pointerMove(face, { clientX: 330, clientY: 300, pointerId: 1 });
+    fireEvent.pointerCancel(face, { pointerId: 1 });
+    await Bun.sleep(50);
+    expect(sent).toEqual([]);
+    expect(isOpen()).toBe(true);
+    expect(screen.queryByText("Easy · 15 days")).toBeNull();
+  });
+
+  test("a swiped card comes back when its rating is not saved", async () => {
+    cards = [card("a", -1)];
+    override["/api/study/review"] = () => json({ error: "Internal server error" }, 500);
+    open();
+    await reveal();
+    swipe(120, 0);
+    const outer = solution().closest(".flip-card")!;
+    expect(outer.className).toContain("swipe-exit-right");
+    await screen.findByRole("alert");
+    expect(outer.className).not.toContain("swipe-exit");
+  });
+
+  test("with reduced motion a swiped card does not fly away", async () => {
+    const restore = preferReducedMotion();
+    try {
+      cards = [card("a", -1), card("b", -0.5)];
+      open();
+      await reveal();
+      swipe(120, 0);
+      expect(solution().closest(".flip-card")!.className).not.toContain("swipe-exit");
+      expect(await screen.findByText("b?")).toBeTruthy();
+    } finally {
+      restore();
+    }
+  });
+
+  test("practice has no swipe for mastered", async () => {
+    cards = [card("a", 3)];
+    open("/study/d1?mode=practice");
+    await reveal();
+    swipe(0, -120);
+    await Bun.sleep(50);
+    expect(sent).toEqual([]);
+    swipe(-120, 0);
+    await screen.findByText(english.complete.practiceHeading);
+    expect(sent).toMatchObject([{ rating: 1, practice: true }]);
   });
 });

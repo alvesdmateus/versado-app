@@ -36,7 +36,7 @@ export function StudyOnboardOverlay({ onComplete }: StudyOnboardOverlayProps) {
     <div className="fixed inset-0 z-50 flex flex-col bg-neutral-50">
       <div className="flex flex-1 flex-col items-center justify-center px-8">
         {step === 0 && (
-          <div className="flex flex-col items-center text-center animate-fade-in-up">
+          <div className="flex flex-col items-center text-center animate-fade-in-up motion-reduce:animate-none!">
             {/* Tap to flip illustration */}
             <div className="relative mb-8">
               <div className="h-44 w-64 rounded-2xl bg-gradient-to-br from-primary-100 to-primary-200 shadow-card flex items-center justify-center">
@@ -58,7 +58,7 @@ export function StudyOnboardOverlay({ onComplete }: StudyOnboardOverlayProps) {
         )}
 
         {step === 1 && (
-          <div className="flex flex-col items-center text-center animate-fade-in-up">
+          <div className="flex flex-col items-center text-center animate-fade-in-up motion-reduce:animate-none!">
             {/* Swipe directions illustration */}
             <div className="relative mb-8">
               <div className="h-44 w-64 rounded-2xl bg-gradient-to-br from-neutral-100 to-neutral-200 shadow-card flex items-center justify-center">
@@ -113,7 +113,7 @@ export function StudyOnboardOverlay({ onComplete }: StudyOnboardOverlayProps) {
         )}
 
         {step === 2 && (
-          <div className="flex flex-col items-center text-center animate-fade-in-up">
+          <div className="flex flex-col items-center text-center animate-fade-in-up motion-reduce:animate-none!">
             {/* Mastery ring illustration */}
             <div className="mb-8">
               <svg className="h-32 w-32 -rotate-90" viewBox="0 0 120 120">
