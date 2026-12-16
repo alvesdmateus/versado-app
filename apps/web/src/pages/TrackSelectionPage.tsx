@@ -96,7 +96,8 @@ export function TrackSelectionPage() {
 
   return (
     <main className="gb-surface min-h-dvh">
-      <div className="mx-auto flex max-w-md flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
+      {/* Gutters and glyphs are in px so a large text size gives its room to the words. */}
+      <div className="mx-auto flex max-w-md flex-col px-[20px] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{t("select.title")}</h1>
         <p className="mt-2 text-gb-mute">{t("select.body")}</p>
 
@@ -120,19 +121,19 @@ export function TrackSelectionPage() {
               const open = chosen && failed;
               return (
                 <li key={track.id} className={cn(open && "py-3")}>
-                  <div className={cn(open && "rounded-[6px] border border-gb-ink bg-gb-panel px-4")}>
+                  <div className={cn(open && "rounded-[6px] border border-gb-ink bg-gb-panel px-[16px]")}>
                     <button
                       type="button"
                       aria-disabled={saving}
                       aria-busy={chosen && saving}
                       onClick={() => choose(track)}
                       className={cn(
-                        "group flex w-full items-center gap-4 py-5 text-left transition-opacity",
+                        "group flex w-full items-center gap-[16px] py-5 text-left transition-opacity",
                         saving && !chosen && "opacity-50"
                       )}
                     >
-                      <TrackGlyph color={bandColor(track.colorToken)} />
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <TrackGlyph color={bandColor(track.colorToken)} className="h-[48px] w-[48px]" />
+                      <span className="flex min-w-0 flex-1 flex-col gap-1 break-words">
                         <span className="text-lg font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">
                           {track.title}
                         </span>
@@ -141,11 +142,11 @@ export function TrackSelectionPage() {
                           {t("select.chapters", { count: track.chapterCount })} · {t("select.modules", { count: track.moduleCount })}
                         </span>
                       </span>
-                      <span className="flex w-5 shrink-0 justify-center">
+                      <span className="flex w-[20px] shrink-0 justify-center">
                         {chosen && saving ? (
                           <Spinner />
                         ) : (
-                          <ChevronRight className="h-5 w-5 text-gb-mute transition-colors group-hover:text-gb-ink" aria-hidden />
+                          <ChevronRight className="h-[20px] w-[20px] text-gb-mute transition-colors group-hover:text-gb-ink" aria-hidden />
                         )}
                       </span>
                     </button>
