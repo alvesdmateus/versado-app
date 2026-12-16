@@ -41,16 +41,25 @@ authRoutes.use("/login", credentialLimit);
 authRoutes.use("/reset-password", credentialLimit);
 authRoutes.use("/verify-email", credentialLimit);
 
+const isProd = env.NODE_ENV === "production";
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: isProd,
+  // Cross-domain (Vercel frontend + Render API): must use None in production
+  sameSite: isProd ? "None" : "Strict",
+  path: "/auth",
+} as const;
+
 function setRefreshCookie(c: any, refreshToken: string) {
-  const isProd = env.NODE_ENV === "production";
   setCookie(c, REFRESH_TOKEN_COOKIE, refreshToken, {
-    httpOnly: true,
-    secure: isProd,
-    // Cross-domain (Vercel frontend + Render API): must use None in production
-    sameSite: isProd ? "None" : "Strict",
+    ...REFRESH_COOKIE_OPTIONS,
     maxAge: REFRESH_TOKEN_EXPIRY,
-    path: "/auth",
   });
+}
+
+function clearRefreshCookie(c: any) {
+  // Same attributes as when it was set, or a cross-site response cannot delete it.
+  deleteCookie(c, REFRESH_TOKEN_COOKIE, REFRESH_COOKIE_OPTIONS);
 }
 
 async function verifyTurnstile(token: string, ip: string): Promise<boolean> {
@@ -157,7 +166,7 @@ authRoutes.post("/logout", async (c) => {
     await authService.logout(token);
   }
 
-  deleteCookie(c, REFRESH_TOKEN_COOKIE, { path: "/auth" });
+  clearRefreshCookie(c);
   return c.json({ success: true });
 });
 
@@ -178,7 +187,9 @@ authRoutes.post(
 authRoutes.post("/reset-password", async (c) => {
   const body = await c.req.json();
   const { token, newPassword } = validate(resetPasswordSchema, body);
-  await authService.resetPassword(token, newPassword);
+  const email = await authService.resetPassword(token, newPassword);
+  // Whoever forgot their password may have locked the account guessing it.
+  clearFailedLogins(email);
   return c.json({ success: true });
 });
 
@@ -231,7 +242,7 @@ authRoutes.get("/google", (c) => {
 
 authRoutes.get("/google/callback", async (c) => {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_not_configured`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_not_configured`);
   }
 
   const code = c.req.query("code");
@@ -242,15 +253,15 @@ authRoutes.get("/google/callback", async (c) => {
   deleteCookie(c, "oauth_state", { path: "/auth/google" });
 
   if (error) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_denied`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_denied`);
   }
 
   if (!state || state !== storedState) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_state_mismatch`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_state_mismatch`);
   }
 
   if (!code) {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_no_code`);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_no_code`);
   }
 
   try {
@@ -268,7 +279,7 @@ authRoutes.get("/google/callback", async (c) => {
     });
 
     if (!tokenRes.ok) {
-      return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_token_failed`);
+      return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_token_failed`);
     }
 
     const tokenData = (await tokenRes.json()) as { access_token: string };
@@ -280,7 +291,7 @@ authRoutes.get("/google/callback", async (c) => {
     );
 
     if (!profileRes.ok) {
-      return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_profile_failed`);
+      return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_profile_failed`);
     }
 
     const googleProfile = (await profileRes.json()) as {
@@ -303,8 +314,9 @@ authRoutes.get("/google/callback", async (c) => {
     return c.redirect(
       `${env.WEB_URL}/auth/callback#token=${auth.accessToken}`
     );
-  } catch {
-    return c.redirect(`${env.WEB_URL}/auth/login?error=oauth_failed`);
+  } catch (err) {
+    console.error("Google sign-in failed:", err);
+    return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_failed`);
   }
 });
 
