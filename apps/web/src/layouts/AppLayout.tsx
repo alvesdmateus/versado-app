@@ -12,6 +12,7 @@ import { useTrack } from "@/hooks/useTrack";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { profileApi } from "@/lib/profile-api";
 import { learningApi } from "@/lib/learning-api";
+import { endFirstRun, useFirstRun } from "@/lib/first-run";
 import { TIER_LIMITS } from "@/lib/feature-limits";
 import type { UserTier } from "@versado/core/entities";
 import i18n from "@/i18n";
@@ -73,13 +74,29 @@ export function AppLayout() {
       .catch(() => {});
   }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const active = getActiveKey(location.pathname);
+  const firstRun = useFirstRun(user?.id);
+
+  // The first run ends once a lesson is completed, or when the learner opens flashcards on purpose.
+  useEffect(() => {
+    if (!firstRun) return;
+    if (active === "flashcards") {
+      endFirstRun();
+      return;
+    }
+    learningApi
+      .listTracks()
+      .then((tracks) => tracks.some((track) => track.completedCount > 0) && endFirstRun())
+      .catch(() => {});
+  }, [firstRun, active]);
+
   const items: { key: NavKey; label: string; href: string; icon: LucideIcon; badge?: number }[] = [
     { key: "learn", label: t("learn:nav.learn"), href: "/", icon: Spline },
     { key: "review", label: t("learn:nav.review"), href: "/review", icon: Repeat2, badge: dueCount },
-    { key: "flashcards", label: t("learn:nav.flashcards"), href: "/flashcards", icon: Layers },
+    // A new learner finds flashcards as a quiet link on the Learn hub; the tab joins after their first lesson.
+    ...(firstRun ? [] : [{ key: "flashcards" as const, label: t("learn:nav.flashcards"), href: "/flashcards", icon: Layers }]),
     { key: "profile", label: t("common:nav.profile"), href: "/profile", icon: UserRound },
   ];
-  const active = getActiveKey(location.pathname);
 
   return (
     <div className="min-h-screen bg-gb-ground">
@@ -91,7 +108,8 @@ export function AppLayout() {
       </a>
       <UpdatePrompt />
       <OfflineBanner />
-      <EmailVerificationBanner />
+      {/* Verification is never required to learn, so it waits until the first lesson is done. */}
+      {!firstRun && <EmailVerificationBanner />}
       {showSync && active === "flashcards" && (
         <div className="flex justify-end px-4 pt-2">
           <SyncStatusIndicator />
