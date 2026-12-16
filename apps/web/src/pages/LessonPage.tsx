@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleStage } from "@versado/core";
-import { learningApi, type WireModule } from "@/lib/learning-api";
+import { learningApi, type PredictionAttempt, type WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { ApiError } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
@@ -172,6 +172,8 @@ function lerpValues(from: Values, to: Values, t: number): Values {
 
 /** Seconds a guided demonstration takes to morph the line into place. */
 const GUIDE_SECONDS = 3.5;
+/** One quiet retry of Finish, then the learner gets a button instead of a long spinner. */
+const FINISH_RETRY_DELAYS_MS = [1000];
 
 function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => void }) {
   const { t } = useTranslation("learn");
@@ -181,13 +183,13 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   const practiceItems = spec.practice?.items ?? [];
 
   // Resume where the learner left off, but never past the prediction gate without a stored
-  // correct prediction (rows saved before the server enforced this can say stage 4).
+  // correct prediction (rows saved before the server enforced this can say stage 4). With one
+  // stored the gate is passed: reloading right after the answer does not ask for it again.
   const saved = module.progress && !module.progress.completedAt ? module.progress : null;
-  const resumeStage: ModuleStage = !saved ? 1 : saved.predictionCorrect > 0 ? saved.stage : (Math.min(saved.stage, 3) as ModuleStage);
+  const resumeStage: ModuleStage = !saved ? 1 : saved.predictionCorrect > 0 ? 4 : (Math.min(saved.stage, 3) as ModuleStage);
   const [stage, setStage] = useState<ModuleStage>(resumeStage);
   const [values, setValues] = useState<Values>(() => def?.initialValues(spec, resumeStage, target) ?? {});
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [solved, setSolved] = useState(module.progress ? module.progress.predictionCorrect > 0 && resumeStage >= 3 : false);
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
   const [replay, setReplay] = useState(0);
@@ -199,6 +201,9 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   /** Index of the current practice item, or null while still in the 4-stage lesson. */
   const [practice, setPractice] = useState<number | null>(null);
   const pending = useRef<Promise<unknown>>(Promise.resolve());
+  /** Predictions committed on this module, and the last one the server has not confirmed yet. */
+  const attempts = useRef(module.progress?.predictionAttempts ?? 0);
+  const unsaved = useRef<PredictionAttempt | null>(null);
   const { soundOn, toggleSound } = useLessonFeedback();
   const sound = { on: soundOn, toggle: toggleSound };
   const boardRef = useRef<HTMLDivElement>(null);
@@ -221,17 +226,23 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     return practiceItems.length > 0 ? [...base, t("stage.practice")] : base;
   }, [t, practiceItems.length]);
 
-  // Progress updates go out one at a time, in order, and ride out short outages. If one is
-  // still lost, the server keeps the stage at the prediction gate and `finish` recovers.
-  const track = useCallback(
-    (input: Parameters<typeof learningApi.updateProgress>[1]) => {
-      pending.current = pending.current
-        .catch(() => {})
-        .then(() => withRetry(() => learningApi.updateProgress(module.id, input)))
-        .catch(() => {});
-      return pending.current;
+  // Every save carries the prediction the server has not confirmed yet, so a lost answer goes out
+  // again with the next stage or with Finish itself (numbered: the server counts it once).
+  const save = useCallback(
+    async (input: { stage: ModuleStage; completed?: boolean }) => {
+      const sent = unsaved.current;
+      await learningApi.updateProgress(module.id, sent ? { ...input, predictionAttempt: sent } : input);
+      if (unsaved.current === sent) unsaved.current = null;
     },
     [module.id]
+  );
+
+  // Progress updates go out one at a time, in order, and ride out short outages.
+  const track = useCallback(
+    (input: { stage: ModuleStage }) => {
+      pending.current = pending.current.then(() => withRetry(() => save(input))).catch(() => {});
+    },
+    [save]
   );
 
   const resetInteraction = () => {
@@ -294,8 +305,10 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     setTouched(false);
     setPredictionLost(false);
     if (!item) {
-      if (result.correct) setSolved(true);
-      track({ stage: 3, predictionAttempt: { correct: result.correct } });
+      attempts.current++;
+      // A miss never replaces a right answer that is still waiting to be saved.
+      if (!unsaved.current?.correct) unsaved.current = { correct: result.correct, number: attempts.current };
+      track({ stage: 3 });
     }
   };
 
@@ -303,15 +316,14 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     setFinishing(true);
     setFinishError(false);
     try {
-      await pending.current;
-      await withRetry(() => learningApi.updateProgress(module.id, { stage: 4, completed: true }));
+      // Answer and completion travel together: there is nothing queued to wait for.
+      await withRetry(() => save({ stage: 4, completed: true }), FINISH_RETRY_DELAYS_MS);
       setDone(true);
     } catch (err) {
       if (err instanceof ApiError && err.code === "LEARNING_INVALID") {
-        // The correct prediction never reached the server: go back to the gate rather than
-        // leaving a Finish button that can never succeed.
+        // The server has no correct prediction and neither do we: go back to the gate rather
+        // than leaving a Finish button that can never succeed.
         setPractice(null);
-        setSolved(false);
         goTo(3);
         setPredictionLost(true);
       } else {
@@ -481,7 +493,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       : stage === 3
         ? def.predictionControls(spec, target)
         : [];
-  const controlsActive = controls.length > 0 && !(stage === 3 && solved && verdict?.correct);
+  const controlsActive = controls.length > 0 && !(stage === 3 && verdict?.correct);
   const { free } = splitControls(def, controls);
 
   const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean } =

@@ -238,6 +238,8 @@ export const updateModuleProgressSchema = z.object({
   predictionAttempt: z
     .object({
       correct: z.boolean(),
+      /** The attempt's place in the learner's count, so a resent attempt is not counted twice. */
+      number: z.number().int().min(1).max(100_000).optional(),
     })
     .optional(),
   completed: z.boolean().optional(),

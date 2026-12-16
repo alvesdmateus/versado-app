@@ -106,6 +106,21 @@ describe("learning routes", () => {
     expect(queue.nextReviewAt).toBe(progress.nextReviewAt);
   });
 
+  it("stores an answer and the completion sent together, once however often they are resent", async () => {
+    const body = { stage: 4, predictionAttempt: { correct: true, number: 1 }, completed: true };
+    const first = await post(`/api/learn/modules/${firstModule}/progress`, body);
+    expect(first.status).toBe(200);
+    const { progress } = await first.json();
+    expect(progress).toMatchObject({ predictionAttempts: 1, predictionCorrect: 1 });
+    const again = await post(`/api/learn/modules/${firstModule}/progress`, body);
+    const resent = (await again.json()).progress;
+    expect(resent).toMatchObject({
+      predictionAttempts: 1, predictionCorrect: 1, completedAt: progress.completedAt, nextReviewAt: progress.nextReviewAt,
+    });
+    const bad = await post(`/api/learn/modules/${firstModule}/progress`, { ...body, predictionAttempt: { correct: true, number: 0 } });
+    expect(bad.status).toBe(400);
+  });
+
   it("serves due checks mixed across chapters and counts each one once", async () => {
     const yesterday = new Date(Date.now() - 86_400_000);
     const due = ["math-algebra", "math-vectors"].flatMap((chapterId) =>

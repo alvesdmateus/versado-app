@@ -80,6 +80,22 @@ describe("progress transitions", () => {
     expect(p.predictionCorrect).toBe(1);
   });
 
+  it("counts a resent attempt once, and catches up with attempts that never arrived", () => {
+    const start = createModuleProgress("u", "a");
+    const miss = recordPrediction(start, false, 1);
+    expect(recordPrediction(miss, false, 1)).toBe(miss);
+    const right = recordPrediction(miss, true, 2);
+    expect(right).toMatchObject({ predictionAttempts: 2, predictionCorrect: 1 });
+    expect(recordPrediction(right, true, 2)).toBe(right);
+    // Attempts 1 and 2 were lost on the way; the third says so.
+    expect(recordPrediction(start, true, 3)).toMatchObject({ predictionAttempts: 3, predictionCorrect: 1 });
+  });
+
+  it("never drops the first right answer, even when another tab used its number", () => {
+    const twoMisses = recordPrediction(recordPrediction(createModuleProgress("u", "a"), false, 1), false, 2);
+    expect(recordPrediction(twoMisses, true, 1)).toMatchObject({ predictionAttempts: 3, predictionCorrect: 1 });
+  });
+
   it("queues the first review 24h after completion", () => {
     const now = new Date("2026-01-01T10:00:00Z");
     const p = completeModule(createModuleProgress("u", "a"), now);
