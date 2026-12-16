@@ -6,26 +6,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&display=block">
 <style>
-  :root { --blue: #2d6be6; --ink: #ffffff; --soft: rgba(255,255,255,0.78); }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--blue); }
-  body { position: relative; font-family: "Figtree", sans-serif; color: var(--ink); display: flex; flex-direction: column; padding: 96px 96px 0; }
-  canvas { position: absolute; inset: 0; }
-  .copy { position: relative; }
-  h1 { font-weight: 800; font-size: 80px; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; white-space: pre-line; }
-  p { margin-top: 22px; font-weight: 500; font-size: 37px; line-height: 1.35; color: var(--soft); text-wrap: balance; max-width: 888px; }
-  .phone {
-    position: relative; align-self: center; margin-top: auto; margin-bottom: 84px; width: 800px; flex: none;
-    border-radius: 70px; padding: 15px; background: #0f1420;
-    box-shadow: 0 40px 80px rgba(8, 24, 64, 0.35), 0 8px 24px rgba(8, 24, 64, 0.25);
-  }
-  .phone img { display: block; width: 100%; border-radius: 56px; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #e6edf4; }
+  body { position: relative; font-family: "Figtree", sans-serif; color: #1b1f24; }
+  /* Google asks for at most 20% of the picture as tagline: both lines live above the card. */
+  .copy { position: absolute; z-index: 4; left: 72px; top: 76px; width: 936px; }
+  h1 { font-weight: 800; font-size: 78px; line-height: 1.05; letter-spacing: -0.028em; text-wrap: balance; white-space: pre-line; }
+  p { margin-top: 18px; font-weight: 500; font-size: 35px; line-height: 1.3; color: #4c5762; text-wrap: balance; }
+  .beside-ori p { max-width: 540px; }
 </style>
 </head>
 <body>
-<canvas id="dots" width="1080" height="1920"></canvas>
 <div class="copy"><h1 id="h"></h1><p id="s"></p></div>
-<div class="phone"><img id="shot" alt=""></div>
+<script src="art.js"></script>
 <script>
   const COPY = {
     en: [
@@ -38,7 +31,7 @@
     pt: [
       ["Aprenda fazendo, uma trilha por vez", "Matemática, Python e eletrônica, em lições curtas e interativas."],
       ["Mexa. Veja mudar.", "Arraste um controle e a ideia responde na hora."],
-      ["Preveja antes de ver", "Dê sua resposta primeiro. O retorno mostra onde você errou."],
+      ["Preveja antes de ver", "Dê sua resposta primeiro. O retorno mostra onde você errou."],
       ["A fórmula vem por último", "Cada cor corresponde a uma peça que você já moveu."],
       ["Revisões na hora certa", "Checagens rápidas voltam após um dia e se espaçam conforme você acerta."],
     ],
@@ -50,24 +43,34 @@
   document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
   document.getElementById("h").textContent = COPY[lang][n - 1][0];
   document.getElementById("s").textContent = COPY[lang][n - 1][1];
-  const img = document.getElementById("shot");
-  img.src = `shots/${lang}-${FILES[n - 1]}.png`;
 
-  // The login screen's peg lattice, sagging into a gaussian well behind the phone.
-  const c = document.getElementById("dots").getContext("2d");
-  const step = 54;
-  for (let y = step / 2; y < 1920; y += step) {
-    for (let x = step / 2; x < 1080; x += step) {
-      const dx = (x - 540) / 260, dy = (y - 1240) / 420;
-      const well = Math.exp(-(dx * dx + dy * dy));
-      const yy = y + well * 40;
-      // Nearly invisible behind the headline, building up toward the bottom.
-      const fade = y < 470 ? 0.05 : 0.10 + 0.16 * Math.min(1, y / 1920);
-      c.fillStyle = `rgba(255,255,255,${fade})`;
-      c.beginPath(); c.arc(x, yy, 3.4, 0, Math.PI * 2); c.fill();
-    }
-  }
-  window.__ready = Promise.all([document.fonts.ready, img.decode()]);
+  if (n !== 2) document.body.className = "beside-ori";
+
+  // The five screenshots are windows onto one long board, so a band leaves one and enters the next.
+  const W = 1080, X0 = (n - 1) * W, H = [1312, 1339, 1339, 1339, 1339][n - 1], TOP = 1920 - 60 - H;
+  const bg = layer(W, 1920, X0);
+  pegs(bg, 60, 4);
+  const SHAPES = [
+    [[-330, 1590], [30, 750], [510, 1410], "amber"],
+    [[690, 1650], [1110, 690], [1530, 1530], "emerald"],
+    [[1770, 810], [2610, 930], [2190, 1770], "blue"],
+    [[2850, 1590], [3210, 690], [3690, 1470], "red"],
+    [[3930, 870], [4770, 750], [4350, 1770], "amber"],
+    [[5010, 1590], [5370, 690], [5790, 1590], "emerald"],
+  ];
+  for (const s of SHAPES) band(bg, s.slice(0, 3), s[3]);
+
+  card(`shots/phone/${lang}-${FILES[n - 1]}.png`, { x: 168, y: TOP, w: 744, h: H, radius: 40 });
+
+  // Ori acts out each headline.
+  const pullAt = [700, TOP - 136]; // where he holds the strap that starts on a peg in screenshot 1
+  if (n <= 2) band(bg, [[1050, 390], [W + pullAt[0] + 20, pullAt[1]]], "red", { width: 11, open: true, bare: [1] });
+  if (n === 1) ori("wave", 290, { stand: [806, TOP + 6] });
+  if (n === 2) ori("pull", 216, { beak: pullAt });
+  if (n === 3) ori("peek", 290, { stand: [800, TOP + 6] });
+  if (n === 4) ori("present", 290, { stand: [790, TOP + 4] });
+  if (n === 5) ori("return", 270, { at: [640, TOP - 262] });
+  window.__ready = ready();
 </script>
 </body>
 </html>

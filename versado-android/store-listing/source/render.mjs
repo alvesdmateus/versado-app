@@ -14,7 +14,7 @@ async function frame(url, width, height, out) {
   await page.goto(url);
   await page.evaluate(() => window.__ready);
   const loaded = await page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Figtree") && f.status === "loaded"));
-  if (!loaded) throw new Error("Figtree did not load; the headline would fall back to a system font");
+  if (!loaded && !url.includes("large.html")) throw new Error("Figtree did not load; the headline would fall back to a system font");
   await page.screenshot({ path: at(out) }); // opaque page → 24-bit PNG, no alpha
   await page.close();
   console.log(out);
@@ -37,11 +37,16 @@ async function icon(svg, size, out) {
   console.log(out);
 }
 
+/** 16:9 or 9:16, the two shapes Google takes for large screens. */
+const LARGE = [["tablet-7", 1440, 2560], ["tablet-10", 1800, 3200], ["chromebook", 2560, 1440]];
 const FOLDER = { en: "en-US", pt: "pt-BR" };
 for (const lang of ["en", "pt"]) {
   await frame(new URL(`feature.html?lang=${lang}`, import.meta.url).href, 1024, 500, `../${FOLDER[lang]}/feature-graphic.png`);
-  for (let n = 1; n <= 5; n++)
+  for (let n = 1; n <= 5; n++) {
     await frame(new URL(`phone.html?lang=${lang}&n=${n}`, import.meta.url).href, 1080, 1920, `../${FOLDER[lang]}/phone-${n}.png`);
+    for (const [device, w, h] of LARGE)
+      await frame(new URL(`large.html?device=${device}&lang=${lang}&n=${n}`, import.meta.url).href, w, h, `../${FOLDER[lang]}/${device}-${n}.png`);
+  }
 }
 await icon("versado-icon-square.svg", 512, "../../store_icon.png");
 

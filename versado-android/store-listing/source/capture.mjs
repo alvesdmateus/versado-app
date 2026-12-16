@@ -1,6 +1,9 @@
-// Step 1 of 2: photographs the running app as the demo learner into shots/<lang>-<n>-<name>.png.
+// Step 1 of 2: photographs the running app as the demo learner into shots/<device>/<lang>-<n>-<name>.png.
+//   node capture.mjs                    every device
+//   node capture.mjs phone tablet-10    only these
 // Every screen is the real app in a state a learner can reach; nothing is mocked. See ../README.md.
 import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { DATABASE_URL, API_URL, DEMO, seedDemo } from "./demo-account.mjs";
@@ -12,6 +15,17 @@ const OUT = fileURLToPath(new URL("./shots/", import.meta.url));
 const EXPLORE = "math-quad-vertex-01";
 const PREDICT = "py-update-01";
 const FORMALIZE = "math-binomial-square-01";
+
+/** CSS size and scale of each device type Google Play shows. `hub` trims the hub so no heading is cut by the bar. */
+const DEVICES = {
+  // Taller than 700 px: below that the app switches to its short-phone layout.
+  phone: { width: 390, height: 702, hub: 688, scale: 3, touch: true },
+  "tablet-7": { width: 600, height: 960, scale: 2.1, touch: true },
+  "tablet-10": { width: 768, height: 1024, scale: 2.2, touch: true },
+  chromebook: { width: 1120, height: 768, scale: 2, touch: false },
+};
+const wanted = process.argv.slice(2);
+for (const d of wanted) if (!DEVICES[d]) throw new Error(`unknown device ${d}; use ${Object.keys(DEVICES).join(", ")}`);
 
 const sql = postgres(DATABASE_URL, { max: 1 });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -43,12 +57,12 @@ async function drag(page, axis, goal, hold = false) {
 }
 
 try {
-  for (const lang of ["en", "pt"]) {
+  for (const [device, size] of Object.entries(DEVICES).filter(([d]) => !wanted.length || wanted.includes(d))) for (const lang of ["en", "pt"]) {
+    mkdirSync(`${OUT}${device}`, { recursive: true });
     const { userId } = await seedDemo();
     await sql`update users set preferences = preferences || ${sql.json({ nativeLanguage: lang })} where id = ${userId}`;
-    // Taller than 700 px: below that the app switches to its short-phone layout.
     const ctx = await browser.newContext({
-      viewport: { width: 390, height: 702 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+      viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.scale, isMobile: size.touch, hasTouch: size.touch,
       colorScheme: "light", locale: lang === "pt" ? "pt-BR" : "en-US",
     });
     await ctx.addInitScript((l) => localStorage.setItem("i18nextLng", l), lang);
@@ -56,20 +70,19 @@ try {
     if (!login.ok()) throw new Error(`login: ${login.status()}`);
     const page = await ctx.newPage();
     const open = async (path, ready) => {
-      await page.goto(WEB_URL + path);
-      await page.locator(ready).first().waitFor({ timeout: 30000 });
+      await page.goto(WEB_URL + path, { waitUntil: "domcontentloaded", timeout: 180000 }); // a cold dev server is slow
+      await page.locator(ready).first().waitFor({ timeout: 180000 });
       await page.waitForTimeout(1500); // springs settle, fonts load
     };
     const shot = async (name) => {
-      await page.screenshot({ path: `${OUT}${lang}-${name}.png` });
-      console.log(`${lang}-${name}`);
+      await page.screenshot({ path: `${OUT}${device}/${lang}-${name}.png` });
+      console.log(`${device}/${lang}-${name}`);
     };
 
-    // A little shorter, so the next section heading is not cut in half above the navigation bar.
-    await page.setViewportSize({ width: 390, height: 688 });
+    if (size.hub) await page.setViewportSize({ width: size.width, height: size.hub });
     await open("/", "h3");
     await shot("1-hub");
-    await page.setViewportSize({ width: 390, height: 702 });
+    await page.setViewportSize({ width: size.width, height: size.height });
 
     await open("/review", '[role="slider"]');
     await drag(page, "y", 5);
