@@ -473,7 +473,9 @@ export const parabola: InteractiveDefinition = {
       (goal[key] ?? 0) !== 0 &&
       (params[key] ?? 0) !== 0 &&
       Math.sign(params[key]!) !== Math.sign(goal[key]!);
-    return signError ? { correct, delta: worst, kind: "sign" as const } : { correct, delta: worst };
+    return signError
+      ? { correct, delta: worst, kind: "sign" as const, needed: goal[key]! > 0 ? ("up" as const) : ("down" as const) }
+      : { correct, delta: worst };
   },
   formatDelta(v) {
     return signed(v.delta);

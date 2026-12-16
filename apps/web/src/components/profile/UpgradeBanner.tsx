@@ -1,10 +1,13 @@
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
+import { isTwaSession } from "@/lib/twa";
 
 export function UpgradeBanner() {
   const navigate = useNavigate();
   const { t } = useTranslation("profile");
+
+  if (isTwaSession()) return null;
 
   return (
     <div className="mx-5 mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-5">

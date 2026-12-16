@@ -33,6 +33,32 @@
       "description": "O serviço de IA está atualmente sobrecarregado. Aguarde um momento e tente novamente."
     }
   },
+  "limits": {
+    "ai": {
+      "title": "Suas gerações com IA acabaram",
+      "description": "Você usou todas as gerações com IA. Ainda dá para escrever cartões por conta própria."
+    },
+    "review": {
+      "title": "Essas foram as revisões de cartões de hoje",
+      "description": "Volte amanhã para revisar mais cartões. As lições continuam abertas."
+    },
+    "deck": {
+      "title": "Você atingiu o limite de baralhos",
+      "description": "Exclua um baralho que não usa mais para abrir espaço para um novo."
+    },
+    "card": {
+      "title": "Este baralho está cheio",
+      "description": "Crie outro baralho para adicionar mais cartões."
+    },
+    "exam": {
+      "title": "Suas simulações de prova acabaram",
+      "description": "Você usou todas as simulações. Ainda pode continuar estudando os cartões."
+    },
+    "generic": {
+      "title": "Você atingiu um limite",
+      "description": "Isto não está disponível na sua conta. Todo o resto continua funcionando."
+    }
+  },
   "statuses": {
     "network": {
       "title": "Falha na Conexão",

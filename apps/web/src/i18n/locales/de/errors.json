@@ -33,6 +33,32 @@
       "description": "Der AI-Dienst ist derzeit überlastet. Bitte warten Sie einen Moment und versuchen Sie es erneut."
     }
   },
+  "limits": {
+    "ai": {
+      "title": "Keine KI-Generierungen mehr",
+      "description": "Sie haben alle KI-Generierungen verbraucht. Karten können Sie weiterhin selbst schreiben."
+    },
+    "review": {
+      "title": "Das waren alle Kartenwiederholungen für heute",
+      "description": "Morgen geht es mit weiteren Karten weiter. Die Lektionen bleiben offen."
+    },
+    "deck": {
+      "title": "Stapel-Limit erreicht",
+      "description": "Löschen Sie einen nicht mehr benötigten Stapel, um Platz für einen neuen zu schaffen."
+    },
+    "card": {
+      "title": "Dieser Stapel ist voll",
+      "description": "Legen Sie einen weiteren Stapel an, um mehr Karten hinzuzufügen."
+    },
+    "exam": {
+      "title": "Keine Prüfungssimulationen mehr",
+      "description": "Sie haben alle Simulationen verbraucht. Die Karten können Sie weiterhin lernen."
+    },
+    "generic": {
+      "title": "Limit erreicht",
+      "description": "Das ist mit Ihrem Konto nicht verfügbar. Alles andere funktioniert weiterhin."
+    }
+  },
   "statuses": {
     "network": {
       "title": "Verbindung fehlgeschlagen",

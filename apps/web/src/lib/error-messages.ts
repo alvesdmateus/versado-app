@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "./api-client";
+import { isTwaSession } from "./twa";
 
 export interface ErrorInfo {
   title: string;
@@ -17,6 +18,27 @@ const CODE_KEY_MAP: Record<string, string> = {
   AI_SERVICE_UNAVAILABLE: "codes.aiServiceUnavailable",
   AI_RATE_LIMITED: "codes.aiRateLimited",
 };
+
+export type LimitKind = "ai" | "review" | "deck" | "card" | "exam" | "generic";
+
+/**
+ * Plan limits, whose usual copy (ours and the API's) offers an upgrade. In the Android app they use the
+ * neutral `errors:limits.*` copy instead.
+ */
+const LIMIT_KIND_MAP: Record<string, LimitKind> = {
+  AI_LIMIT_REACHED: "ai",
+  REVIEW_LIMIT_REACHED: "review",
+  DECK_LIMIT_REACHED: "deck",
+  CARD_LIMIT_REACHED: "card",
+  EXAM_LIMIT_REACHED: "exam",
+  TRACK_CARD_LIMIT_REACHED: "generic",
+  TIER_LIMIT: "generic",
+  FLUENT_REQUIRED: "generic",
+};
+
+function getNeutralLimit(code?: string): LimitKind | undefined {
+  return code && isTwaSession() ? LIMIT_KIND_MAP[code] : undefined;
+}
 
 const STATUS_KEY_MAP: Record<number, string> = {
   0: "statuses.network",
@@ -40,6 +62,15 @@ export function getErrorInfo(
 ): ErrorInfo {
   const errorCode = buildErrorCode(status, code);
 
+  const limit = getNeutralLimit(code);
+  if (limit) {
+    return {
+      title: t(`limits.${limit}.title`),
+      description: t(`limits.${limit}.description`),
+      errorCode,
+    };
+  }
+
   // Check code-specific mapping first
   if (code && CODE_KEY_MAP[code]) {
     const key = CODE_KEY_MAP[code];
@@ -54,6 +85,13 @@ export function getErrorInfo(
 
   // Generic fallback
   return { title: t("default.title"), description: t("default.description"), errorCode };
+}
+
+/** Text for errors shown inside a form or dialog, where the API's own message is displayed. */
+export function getInlineErrorMessage(t: TFunction, error: unknown, fallback: string): string {
+  const limit = error instanceof ApiError ? getNeutralLimit(error.code) : undefined;
+  if (limit) return t(`errors:limits.${limit}.description`);
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function getErrorInfoFromError(t: TFunction, error: unknown): ErrorInfo {
