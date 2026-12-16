@@ -1,4 +1,39 @@
 {
+  "guide": {
+    "replay": "Oris Einführung wiederholen",
+    "back": "Zurück",
+    "language": "Sprache",
+    "finish": "Zurück zum Profil",
+    "skip": "Direkt zur Kurswahl",
+    "move": "Bewege Ori zur 3",
+    "position": "Ori ist auf der {{n}}",
+    "choosePeg": "Wähle meinen Landepunkt",
+    "arrived": "Ich bin auf der 3. Noch zwei Sprünge?",
+    "short_one": "Ein Sprung fehlt. Geh einen Punkt nach rechts.",
+    "short_other": "{{count}} Sprünge fehlen. Zähle nach rechts.",
+    "far_one": "Ein Sprung zu weit. Geh einen Punkt nach links.",
+    "far_other": "{{count}} Sprünge zu weit. Zähle nach links.",
+    "welcome": {
+      "title": "Willkommen bei Versado",
+      "body": "Ich bin Ori. Ich zeige dir, wie aus ein paar Sprüngen eine Gleichung wird.",
+      "action": "Kurze Lektion testen"
+    },
+    "explore": {
+      "title": "Bring mich zur 3",
+      "body": "Zieh mich entlang der Linie oder tippe auf die 3.",
+      "action": "Vorhersage machen"
+    },
+    "predict": {
+      "title": "Wo lande ich?",
+      "body": "Von der 3 springe ich zwei Punkte nach rechts. Wähle eine Zahl.",
+      "action": "Vorhersage prüfen"
+    },
+    "reveal": {
+      "title": "Du hast es vorhergesehen!",
+      "body": "Zwei Sprünge von der 3 bringen mich zur 5. So sieht Addition aus.",
+      "action": "Kurs wählen"
+    }
+  },
   "stepOf": "Schritt {{current}} von {{total}}",
   "steps": {
     "welcome": "Willkommen",

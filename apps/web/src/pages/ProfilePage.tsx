@@ -16,6 +16,7 @@ import {
   Trash2,
   LogOut,
   Languages,
+  Route,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
@@ -229,6 +230,11 @@ export function ProfilePage() {
 
       {/* Study Preferences */}
       <SettingsSection label={t("sections.studyPreferences")}>
+        <SettingRow
+          icon={<Route className="h-5 w-5" />}
+          label={t("onboarding:guide.replay")}
+          onClick={() => navigate("/onboarding?replay=1")}
+        />
         <SettingRow
           icon={<Target className="h-5 w-5" />}
           label={t("settings.dailyGoal")}
