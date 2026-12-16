@@ -200,6 +200,28 @@
       "formal": "Um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas formam um retângulo de lados x mais {{p}} e x mais {{q}}"
     }
   },
+  "lineRegion": {
+    "side": "Lado",
+    "edge": "Reta",
+    "choice": {
+      "above": "Acima",
+      "below": "Abaixo",
+      "lineOut": "Reta fora",
+      "lineIn": "Reta incluída"
+    },
+    "aria": {
+      "anchor": "Uma reta se inclina sobre um campo de pinos; os pinos acima dela se acendem",
+      "above": "Ponto em {{x}} na horizontal, altura {{y}}. Ali a reta está em {{line}}: o ponto está acima dela",
+      "below": "Ponto em {{x}} na horizontal, altura {{y}}. Ali a reta está em {{line}}: o ponto está abaixo dela",
+      "level": "Ponto em {{x}} na horizontal, altura {{y}}. Ali a reta está em {{line}}: o ponto está sobre ela",
+      "predict": "A reta y = {{line}} no plano; nenhum lado está pintado ainda",
+      "shadedAbove": "O lado acima da reta y = {{line}} está pintado; {{edge}}",
+      "shadedBelow": "O lado abaixo da reta y = {{line}} está pintado; {{edge}}",
+      "edgeOpen": "falta decidir sobre a própria reta",
+      "edgeIn": "a reta está incluída, com traço contínuo",
+      "edgeOut": "a reta fica de fora, com traço tracejado"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de peças",

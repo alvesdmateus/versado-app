@@ -575,10 +575,11 @@ export const algebraModules: LearningModuleInput[] = [
     chapterId: "math-algebra",
     position: 6,
     title: "Inequalities are regions",
-    // New board: a fixed line on the plane, a draggable test point and a shaded side.
+    // `line-region`: one test point compared with a line, then a whole side shaded.
+    // Targets: side 1 = above, -1 = below; edge 1 = the line counts (solid), 0 = left out (dashed).
     interactive: "line-region",
-    estimatedMinutes: 4,
-    status: "draft",
+    estimatedMinutes: 5,
+    status: "published",
     spec: {
       targetSkill:
         "An inequality is a whole side of a line: every point there is higher (or lower) than the line at its own x.",
@@ -594,12 +595,12 @@ export const algebraModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Drag the point. Watch when it rises above the line.",
+        prompt: "Drag the point above, below and onto the line.",
         controls: [
           {
             controlType: "drag_handle",
             variableName: "px",
-            label: "Point x",
+            label: "Across",
             min: -4,
             max: 4,
             step: 1,
@@ -610,50 +611,75 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "drag_handle",
             variableName: "py",
-            label: "Point height",
+            label: "Height",
             min: -4,
-            max: 6,
+            max: 5,
             step: 1,
             initial: 3,
             colorToken: "violet",
-            visualSignaling: "The gap turns emerald above the line and stays mute below it",
+            visualSignaling: "The gap arrow turns emerald and solid above the line, mute and dashed below; a ring marks level",
           },
         ],
-        // Building block: a gentle rising line first; the prediction uses a falling one.
+        // Building block: a gentle rising line first; the prediction uses a steeper one.
         fixed: { m: 1, c: 1 },
         spatialContiguityRules: [
           "The point's height and the line's height at the same x sit at the two ends of the gap",
+          "Every peg tested keeps its result: filled above, hollow below, blue ring on the line",
         ],
       },
       stage3Prediction: {
         icapTarget: "interactive",
-        challengePrompt: "Shade the side where points sit lower than the line.",
-        userAction: "Pick the side (above or below the falling line) to shade, then reveal test points",
-        // side: 1 = above, -1 = below. The line falls (m < 0), so "lower" is not "to the left".
-        target: { m: -2, c: 3, side: -1 },
+        challengePrompt: "Shade where points sit lower than the line, never level with it.",
+        userAction: "Pick the side to shade and whether the line itself counts, then reveal three test points",
+        // The line rises, so "lower" is to the right: reading "less" as "left" picks the wrong side.
+        target: { m: 2, c: -1, side: -1, edge: 0 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "Each dashed gap shows a point on your side that rises above the line.",
-          onSuccess: "Every point below the line is lower than it at its own x.",
+          onCommonMisconception: "The dashed gaps show your points sit on the other side of the line.",
+          onSuccess: "Every point below is lower than the line straight above it.",
           byKind: {
-            leftRight: "Lower means below the line at the same x, not to its left.",
+            leftRight: "Higher and lower are read straight up and down, not left and right.",
+            edgeIn: "Points on the line are level with it: here the line stays out.",
+            edgeOut: "Points on the line count too here: keep the line in.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "y < −2x + 3",
-        caption: "An inequality is a whole region, bounded by its line.",
+        formalExpression: "y < 2x − 1",
+        caption: "An inequality is a whole region. Dashed: the line is left out.",
         colorMapping: [
           { symbol: "y", matchesVisual: "The point's height", colorToken: "violet" },
-          { symbol: "−2x + 3", matchesVisual: "The line's height at the same x", colorToken: "blue" },
+          { symbol: "2x − 1", matchesVisual: "The line's height at the same x", colorToken: "blue" },
           { symbol: "<", matchesVisual: "The shaded side below the line", colorToken: "emerald" },
         ],
       },
+      practice: {
+        items: [
+          {
+            prompt: "Watch: y ≥ −x + 2 keeps its line.",
+            fade: "guided",
+            target: { m: -1, c: 2, side: 1, edge: 1 },
+            presetControls: [],
+          },
+          {
+            prompt: "The line counts. Shade y ≤ 2x − 2.",
+            fade: "assisted",
+            target: { m: 2, c: -2, side: -1, edge: 1 },
+            presetControls: ["edge"],
+          },
+          {
+            prompt: "On your own: shade y > −2x + 1.",
+            fade: "autonomous",
+            target: { m: -2, c: 1, side: 1, edge: 0 },
+            presetControls: [],
+          },
+        ],
+      },
       retentionHooks: {
-        interleavedVariation: "A rising line with the upper side asked for, mixed with where-the-line-starts checks.",
-        spacedReviewPrompt: "Shade the side where points sit higher than the line.",
-        reviewOnSuccess: "Above the line: every point there is higher than it.",
-        reviewTarget: { m: 1, c: -1, side: 1 },
+        interleavedVariation: "The other side of another rising line, with the line itself included.",
+        spacedReviewPrompt: "Shade where points sit higher than the line or level with it.",
+        reviewOnSuccess: "Above the line or on it: every point is at least as high.",
+        reviewTarget: { m: 1, c: -1, side: 1, edge: 1 },
         reviewIntervalsDays: [1, 7],
       },
     },

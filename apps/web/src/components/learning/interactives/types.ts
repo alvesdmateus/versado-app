@@ -93,6 +93,11 @@ export interface Verdict {
     | "stripsOnly"
     /** Algebra tiles: the extras multiply to the right number of tiles but add to the wrong strips. */
     | "tilesOnly"
+    /** Line region: shaded the side that "less is left, more is right" gives on a rising line. */
+    | "leftRight"
+    /** Line region: right side, but the line itself was included where it is left out, or the reverse. */
+    | "edgeIn"
+    | "edgeOut"
     /** Breadboard gate: picked a board whose loop never closes (a gap, or a switch left open). */
     | "open"
     /** Breadboard gate: picked a board whose supply is joined + to − with nothing in between. */

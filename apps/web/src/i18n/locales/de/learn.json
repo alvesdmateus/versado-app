@@ -200,6 +200,28 @@
       "formal": "Ein großes Quadrat, {{strips}} Streifen und {{tiles}} kleine Kacheln ergeben ein Rechteck mit den Seiten x plus {{p}} und x plus {{q}}"
     }
   },
+  "lineRegion": {
+    "side": "Seite",
+    "edge": "Gerade",
+    "choice": {
+      "above": "Oberhalb",
+      "below": "Unterhalb",
+      "lineOut": "Ohne Gerade",
+      "lineIn": "Mit Gerade"
+    },
+    "aria": {
+      "anchor": "Eine Gerade neigt sich über ein Feld aus Stiften; die Stifte darüber leuchten auf",
+      "above": "Punkt bei {{x}} waagerecht, Höhe {{y}}. Die Gerade liegt dort bei {{line}}: Der Punkt liegt darüber",
+      "below": "Punkt bei {{x}} waagerecht, Höhe {{y}}. Die Gerade liegt dort bei {{line}}: Der Punkt liegt darunter",
+      "level": "Punkt bei {{x}} waagerecht, Höhe {{y}}. Die Gerade liegt dort bei {{line}}: Der Punkt liegt darauf",
+      "predict": "Die Gerade y = {{line}} in der Ebene; noch ist keine Seite schraffiert",
+      "shadedAbove": "Die Seite oberhalb der Geraden y = {{line}} ist schraffiert; {{edge}}",
+      "shadedBelow": "Die Seite unterhalb der Geraden y = {{line}} ist schraffiert; {{edge}}",
+      "edgeOpen": "über die Gerade selbst ist noch nicht entschieden",
+      "edgeIn": "die Gerade gehört dazu, durchgezogen gezeichnet",
+      "edgeOut": "die Gerade gehört nicht dazu, gestrichelt gezeichnet"
+    }
+  },
   "breadboard": {
     "board": "Steckbrett",
     "tray": "Bauteilablage",

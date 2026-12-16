@@ -200,6 +200,28 @@
       "formal": "Un grand carré, {{strips}} bandes et {{tiles}} petites tuiles forment un rectangle de côtés x plus {{p}} et x plus {{q}}"
     }
   },
+  "lineRegion": {
+    "side": "Côté",
+    "edge": "Droite",
+    "choice": {
+      "above": "Au-dessus",
+      "below": "En dessous",
+      "lineOut": "Droite exclue",
+      "lineIn": "Droite incluse"
+    },
+    "aria": {
+      "anchor": "Une droite s’incline sur un champ de picots ; les picots au-dessus s’allument",
+      "above": "Point à {{x}} à l’horizontale, hauteur {{y}}. La droite y est à {{line}} : le point est au-dessus",
+      "below": "Point à {{x}} à l’horizontale, hauteur {{y}}. La droite y est à {{line}} : le point est en dessous",
+      "level": "Point à {{x}} à l’horizontale, hauteur {{y}}. La droite y est à {{line}} : le point est dessus",
+      "predict": "La droite y = {{line}} dans le plan ; aucun côté n’est encore hachuré",
+      "shadedAbove": "Le côté au-dessus de la droite y = {{line}} est hachuré ; {{edge}}",
+      "shadedBelow": "Le côté en dessous de la droite y = {{line}} est hachuré ; {{edge}}",
+      "edgeOpen": "la droite elle-même reste à décider",
+      "edgeIn": "la droite est incluse, en trait plein",
+      "edgeOut": "la droite est exclue, en pointillés"
+    }
+  },
   "breadboard": {
     "board": "plaque d’essai",
     "tray": "Bac de composants",

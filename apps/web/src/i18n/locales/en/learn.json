@@ -200,6 +200,28 @@
       "formal": "One big square, {{strips}} strips and {{tiles}} small tiles make a rectangle with sides x plus {{p}} and x plus {{q}}"
     }
   },
+  "lineRegion": {
+    "side": "Side",
+    "edge": "Line",
+    "choice": {
+      "above": "Above",
+      "below": "Below",
+      "lineOut": "Line left out",
+      "lineIn": "Line included"
+    },
+    "aria": {
+      "anchor": "A line tilts across a field of pegs; the pegs above it light up",
+      "above": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is above it",
+      "below": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is below it",
+      "level": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is on it",
+      "predict": "The line y = {{line}} on the plane; neither side is shaded yet",
+      "shadedAbove": "The side above the line y = {{line}} is shaded; {{edge}}",
+      "shadedBelow": "The side below the line y = {{line}} is shaded; {{edge}}",
+      "edgeOpen": "the line itself is undecided",
+      "edgeIn": "the line is included, drawn solid",
+      "edgeOut": "the line is left out, drawn dashed"
+    }
+  },
   "breadboard": {
     "board": "breadboard",
     "tray": "Parts tray",
