@@ -1,6 +1,38 @@
 {
-  "heroTitle": "Von neugierig zu fließend.",
-  "heroSubtitle": "Entfalte das volle Potenzial deiner Lernerfahrung",
+  "checkout": {
+    "banner": "Erstelle unbegrenzt viele Karten und wiederhole sie so oft du willst.",
+    "plans": "Tarife ansehen",
+    "includes": "Das ist bei Fluent dabei",
+    "choose": "Wähle deinen Tarif",
+    "save": "{{percent}} % sparen",
+    "continue": "Zur Kasse",
+    "secure": "Sicher bezahlen mit Stripe",
+    "paused": "Upgrade abschließen?",
+    "resume": "Zahlung fortsetzen",
+    "noPrices": "Tarife konnten nicht geladen werden. Bitte versuche es erneut.",
+    "failed": "Stripe konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.",
+    "confirming": "Dein Abo wird geprüft",
+    "pending": "Wir warten noch auf die Bestätigung. Prüfe den Status erneut, bevor du eine weitere Zahlung startest.",
+    "check": "Erneut prüfen",
+    "confirmed": "Willkommen bei Fluent! Dein Abo ist aktiv.",
+    "subscriptionUnavailable": "Die Abodetails sind nicht verfügbar. Bitte lade die Seite erneut.",
+    "renews": {
+      "monthly": "Monatliche Verlängerung. Jederzeit kündbar.",
+      "quarterly": "Verlängerung alle 3 Monate. Jederzeit kündbar.",
+      "yearly": "Jährliche Verlängerung. Jederzeit kündbar."
+    },
+    "startLearning": "Jetzt lernen"
+  },
+  "leave": {
+    "title": "Bist du sicher?",
+    "lead": "Das wirst du verpassen:",
+    "confirm": "Ohne Fluent weitermachen"
+  },
+  "per": {
+    "monthly": "/Monat",
+    "quarterly": "/3 Monate",
+    "yearly": "/Jahr"
+  },
   "yourPlan": "Dein Abo",
   "manageSubtitle": "Verwalte dein Abonnement und deine Abrechnung",
   "freeFeatures": {
@@ -39,30 +71,16 @@
   "cancelSubscription": "Abonnement kündigen",
   "freePlanName": "Kostenlos",
   "freePrice": "0 €",
-  "perMonth": "/Monat",
-  "perYear": "/Jahr",
   "currentPlan": "Aktuelles Abo",
   "recommended": "Empfohlen",
   "monthly": "Monatlich",
+  "quarterly": "Alle 3 Monate",
   "yearly": "Jährlich",
   "goFluent": "Go Fluent",
   "redirecting": "Weiterleitung...",
-  "successWelcome": "Willkommen bei Fluent! Dein Lernerlebnis wird jetzt unvergesslich.",
-  "checkoutCanceled": "Bezahlvorgang abgebrochen",
   "canceledAtEnd": "Das Abonnement wird zum Ende des Abrechnungszeitraums gekündigt",
   "subscriptionResumed": "Abonnement fortgesetzt!",
   "cancelDialogTitle": "Abonnement kündigen",
   "cancelDialogMessage": "Deine Fluent-Funktionen bleiben bis zum Ende deines aktuellen Abrechnungszeitraums aktiv. Du kannst jederzeit vorher fortsetzen.",
-  "goFluent.headline": "Entfalte Dein Volles Potenzial",
-  "goFluent.subtitle.limit": "Du hast das Limit des kostenlosen Plans erreicht. Upgrade, um weiterzumachen!",
-  "goFluent.subtitle.session": "Du machst tolle Fortschritte! Werde Fluent und lerne ohne Grenzen.",
-  "goFluent.subtitle.feature": "Diese Funktion ist im Fluent-Plan verfügbar.",
-  "goFluent.saleTag": "30% Rabatt im ersten Monat",
-  "goFluent.firstMonth": "Nur im ersten Monat, danach regulärer Preis",
-  "goFluent.benefits.unlimitedReviews": "Unbegrenzte tägliche Wiederholungen",
-  "goFluent.benefits.unlimitedAI": "Unbegrenzte AI-Kartengenerierung",
-  "goFluent.benefits.offlineMode": "Offline-Lernmodus",
-  "goFluent.cta": "Starte für {{price}}",
-  "goFluent.maybeLater": "Vielleicht Später",
-  "goFluent.socialProof": "Schließe dich Tausenden fließenden Lernenden an"
+  "goFluent.maybeLater": "Vielleicht Später"
 }

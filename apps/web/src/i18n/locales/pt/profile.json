@@ -8,10 +8,6 @@
     "freeMember": "Membro Gratuito",
     "fluentMember": "Membro Fluent"
   },
-  "upgrade": {
-    "goFluent": "Assinar Fluent",
-    "description": "Domínio com IA, baralhos ilimitados e acesso offline — por menos que um café por semana."
-  },
   "sections": {
     "appearance": "Aparência",
     "studyPreferences": "Preferências de Estudo",

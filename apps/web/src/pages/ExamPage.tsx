@@ -128,7 +128,6 @@ export function ExamPage() {
         <GoFluentModal
           isOpen
           onClose={() => navigate("/flashcards")}
-          trigger="limit"
           limit="exam"
         />
       </div>

@@ -8,10 +8,6 @@
     "freeMember": "Kostenloses Mitglied",
     "fluentMember": "Fluent-Mitglied"
   },
-  "upgrade": {
-    "goFluent": "Fluent werden",
-    "description": "KI-gestütztes Lernen, unbegrenzte Stapel und Offline-Zugriff — für weniger als einen Kaffee pro Woche."
-  },
   "sections": {
     "appearance": "Darstellung",
     "studyPreferences": "Lerneinstellungen",

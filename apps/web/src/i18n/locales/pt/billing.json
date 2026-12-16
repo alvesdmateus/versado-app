@@ -1,6 +1,38 @@
 {
-  "heroTitle": "De curioso a fluente.",
-  "heroSubtitle": "Libere todo o potencial da sua experiência de estudo",
+  "checkout": {
+    "banner": "Crie cartões ilimitados e revise quantas vezes quiser.",
+    "plans": "Ver planos",
+    "includes": "O que o Fluent inclui",
+    "choose": "Escolha seu plano",
+    "save": "Economize {{percent}}%",
+    "continue": "Ir para o pagamento",
+    "secure": "Pagamento seguro com a Stripe",
+    "paused": "Concluir a assinatura?",
+    "resume": "Retomar pagamento",
+    "noPrices": "Não foi possível carregar os planos. Tente novamente.",
+    "failed": "Não foi possível abrir a Stripe. Verifique sua conexão e tente novamente.",
+    "confirming": "Verificando sua assinatura",
+    "pending": "Ainda aguardamos a confirmação. Verifique novamente antes de fazer outro pagamento.",
+    "check": "Verificar novamente",
+    "confirmed": "Boas-vindas ao Fluent! Sua assinatura está ativa.",
+    "subscriptionUnavailable": "Dados da assinatura indisponíveis. Recarregue a página para tentar novamente.",
+    "renews": {
+      "monthly": "Renovação mensal. Cancele quando quiser.",
+      "quarterly": "Renovação a cada 3 meses. Cancele quando quiser.",
+      "yearly": "Renovação anual. Cancele quando quiser."
+    },
+    "startLearning": "Começar a aprender"
+  },
+  "leave": {
+    "title": "Tem certeza?",
+    "lead": "Veja o que você vai perder:",
+    "confirm": "Continuar sem o Fluent"
+  },
+  "per": {
+    "monthly": "/mês",
+    "quarterly": "/3 meses",
+    "yearly": "/ano"
+  },
   "yourPlan": "Seu Plano",
   "manageSubtitle": "Gerencie sua assinatura e cobrança",
   "freeFeatures": {
@@ -39,30 +71,16 @@
   "cancelSubscription": "Cancelar Assinatura",
   "freePlanName": "Grátis",
   "freePrice": "$0",
-  "perMonth": "/mês",
-  "perYear": "/ano",
   "currentPlan": "Plano Atual",
   "recommended": "Recomendado",
   "monthly": "Mensal",
+  "quarterly": "A cada 3 meses",
   "yearly": "Anual",
   "goFluent": "Go Fluent",
   "redirecting": "Redirecionando...",
-  "successWelcome": "Bem-vindo ao Fluent! Seu aprendizado agora se tornou inesquecível.",
-  "checkoutCanceled": "Compra cancelada",
   "canceledAtEnd": "A assinatura será cancelada ao final do período de cobrança",
   "subscriptionResumed": "Assinatura retomada!",
   "cancelDialogTitle": "Cancelar Assinatura",
   "cancelDialogMessage": "Seus recursos do Fluent continuarão ativos até o final do período de cobrança atual. Você pode retomar a qualquer momento antes disso.",
-  "goFluent.headline": "Libere Todo o Seu Potencial",
-  "goFluent.subtitle.limit": "Você atingiu o limite do plano gratuito. Faça upgrade para continuar!",
-  "goFluent.subtitle.session": "Você está progredindo muito! Vá Fluent para aprender sem limites.",
-  "goFluent.subtitle.feature": "Este recurso está disponível no plano Fluent.",
-  "goFluent.saleTag": "30% off no primeiro mês",
-  "goFluent.firstMonth": "Apenas no primeiro mês, depois preço normal",
-  "goFluent.benefits.unlimitedReviews": "Revisões diárias ilimitadas",
-  "goFluent.benefits.unlimitedAI": "Geração de cards com AI ilimitada",
-  "goFluent.benefits.offlineMode": "Modo de estudo offline",
-  "goFluent.cta": "Comece por {{price}}",
-  "goFluent.maybeLater": "Talvez Depois",
-  "goFluent.socialProof": "Junte-se a milhares de alunos fluentes"
+  "goFluent.maybeLater": "Talvez Depois"
 }
