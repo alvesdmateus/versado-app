@@ -1,8 +1,9 @@
+import { eq } from "drizzle-orm";
 import { describe, test, expect, beforeEach, afterEach, setDefaultTimeout, spyOn } from "bun:test";
 import { testRequest, cleanDatabase } from "./setup";
 import { env } from "../env";
 import { db } from "../db";
-import { emailVerificationTokens, passwordResetTokens, refreshTokens } from "../db/schema";
+import { emailVerificationTokens, passwordResetTokens, refreshTokens, users } from "../db/schema";
 import { LOCKOUT, clearFailedLogins, recordFailedLogin } from "../middleware/rate-limit";
 
 // Several bcrypt rounds per test are slow on a busy machine.
@@ -19,6 +20,8 @@ interface SentEmail {
 
 let sent: SentEmail[];
 let googleProfileStatus: number;
+let googleEmailVerified: boolean;
+let googleEmail: string;
 let fetchSpy: ReturnType<typeof spyOn>;
 
 /** Resend and Google are the only outside services; both are reached through fetch. */
@@ -33,7 +36,10 @@ function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> {
   }
   if (url.includes("googleapis.com/oauth2/v2/userinfo")) {
     return Promise.resolve(
-      Response.json({ id: "google-1", email: EMAIL, name: "Google Learner" }, { status: googleProfileStatus })
+      Response.json(
+        { id: "google-1", email: googleEmail, verified_email: googleEmailVerified, name: "Google Learner" },
+        { status: googleProfileStatus }
+      )
     );
   }
   return Promise.reject(new Error(`Unexpected request to ${url}`));
@@ -85,6 +91,8 @@ beforeEach(async () => {
   clearFailedLogins(EMAIL);
   sent = [];
   googleProfileStatus = 200;
+  googleEmailVerified = true;
+  googleEmail = EMAIL;
   fetchSpy = spyOn(globalThis, "fetch").mockImplementation(fakeFetch as typeof fetch);
 });
 
@@ -292,13 +300,181 @@ describe("Google sign-in", () => {
     expect((await post("/auth/refresh", undefined, refreshCookie(res))).status).toBe(200);
   });
 
-  test("links Google to the account already using that email", async () => {
-    const { user } = await (await register()).json();
+  /** Sign in with Google and return the response and the profile it signed in to. */
+  async function signIn() {
     const { state, cookie } = await start();
     const res = await callback(`code=abc&state=${state}`, cookie);
     const token = new URL(res.headers.get("location")!).hash.replace("#token=", "");
     const me = await testRequest("/auth/me", { headers: { Authorization: `Bearer ${token}` } });
-    expect((await me.json()).id).toBe(user.id);
+    return { res, profile: await me.json() };
+  }
+
+  test("linking an account with an unproven email shuts out whoever registered it", async () => {
+    const registered = await register();
+    const { user } = await registered.clone().json();
+    await emailedLink();
+    await post("/auth/forgot-password", { email: EMAIL });
+    const resetToken = (await emailedLink(2)).searchParams.get("token");
+
+    const { res, profile } = await signIn();
+    expect(profile.id).toBe(user.id);
+    expect(profile.emailVerified).toBe(true);
+
+    const oldLogin = await login();
+    expect(oldLogin.status).toBe(401);
+    expect((await oldLogin.json()).code).toBe("OAUTH_ONLY_ACCOUNT");
+    expect((await post("/auth/refresh", undefined, refreshCookie(registered))).status).toBe(401);
+    const reset = { token: resetToken, newPassword: "NewPassword2", confirmPassword: "NewPassword2" };
+    expect((await post("/auth/reset-password", reset)).status).toBe(400);
+    const [verification] = await db.select().from(emailVerificationTokens);
+    expect(verification!.usedAt).not.toBeNull();
+
+    // The Google session itself stays, and a new password can be created.
+    expect((await post("/auth/refresh", undefined, refreshCookie(res))).status).toBe(200);
+    await post("/auth/forgot-password", { email: EMAIL });
+    const token = (await emailedLink(3)).searchParams.get("token");
+    expect((await post("/auth/reset-password", { ...reset, token })).status).toBe(200);
+    expect((await login("NewPassword2")).status).toBe(200);
+  });
+
+  test("linking a verified account keeps its password and sessions", async () => {
+    const registered = await register();
+    const { user } = await registered.clone().json();
+    await post("/auth/verify-email", { token: (await emailedLink()).searchParams.get("token") });
+
+    const { profile } = await signIn();
+    expect(profile.id).toBe(user.id);
+    expect(profile.emailVerified).toBe(true);
+    expect((await login()).status).toBe(200);
+    expect((await post("/auth/refresh", undefined, refreshCookie(registered))).status).toBe(200);
+  });
+
+  test("a later Google sign-in keeps a password created after linking", async () => {
+    await register();
+    await emailedLink();
+    await signIn();
+    await post("/auth/forgot-password", { email: EMAIL });
+    const token = (await emailedLink(2)).searchParams.get("token");
+    await post("/auth/reset-password", { token, newPassword: "NewPassword2", confirmPassword: "NewPassword2" });
+
+    await signIn();
+    expect((await login("NewPassword2")).status).toBe(200);
+  });
+
+  test("an old session renewing while the account is linked does not survive", async () => {
+    const old = refreshCookie(await register());
+    const { state, cookie } = await start();
+    const [, linked] = await Promise.all([
+      post("/auth/refresh", undefined, old),
+      callback(`code=abc&state=${state}`, cookie),
+    ]);
+    const open = (await db.select().from(refreshTokens)).filter((row) => row.revokedAt === null);
+    expect(open).toHaveLength(1);
+    expect((await post("/auth/refresh", undefined, refreshCookie(linked))).status).toBe(200);
+  });
+
+  describe("on an account linked before linking proved the email", () => {
+    /** An account in the state the old linking left behind: both ways in, email unproven. */
+    async function registerLinked() {
+      const res = await register();
+      const { user } = await res.clone().json();
+      await emailedLink();
+      await db.update(users).set({ googleId: "google-1" }).where(eq(users.id, user.id));
+      return { id: user.id as string, session: refreshCookie(res) };
+    }
+
+    async function setPasswordByEmail(newPassword: string) {
+      const before = sent.length;
+      expect((await post("/auth/forgot-password", { email: EMAIL })).status).toBe(200);
+      const token = (await emailedLink(before + 1)).searchParams.get("token");
+      const res = await post("/auth/reset-password", { token, newPassword, confirmPassword: newPassword });
+      expect(res.status).toBe(200);
+    }
+
+    const account = async () => (await db.select().from(users))[0]!;
+
+    test("the next sign-in shuts out the old password and sessions, and proves the email", async () => {
+      const { id, session } = await registerLinked();
+      await post("/auth/forgot-password", { email: EMAIL });
+      const resetToken = (await emailedLink(2)).searchParams.get("token");
+
+      const { res, profile } = await signIn();
+      expect(profile.id).toBe(id);
+      expect(profile.emailVerified).toBe(true);
+      expect((await (await login()).json()).code).toBe("OAUTH_ONLY_ACCOUNT");
+      expect((await post("/auth/refresh", undefined, session)).status).toBe(401);
+      const reset = { token: resetToken, newPassword: "NewPassword2", confirmPassword: "NewPassword2" };
+      expect((await post("/auth/reset-password", reset)).status).toBe(400);
+      expect((await db.select().from(emailVerificationTokens))[0]!.usedAt).not.toBeNull();
+      expect((await post("/auth/refresh", undefined, refreshCookie(res))).status).toBe(200);
+    });
+
+    test("a password created with the reset email works, and later sign-ins keep it", async () => {
+      await registerLinked();
+      await signIn();
+      await setPasswordByEmail("NewPassword2");
+      const loggedIn = await login("NewPassword2");
+      expect(loggedIn.status).toBe(200);
+
+      const before = await account();
+      await signIn();
+      expect(await account()).toEqual(before);
+      expect((await login("NewPassword2")).status).toBe(200);
+      expect((await post("/auth/refresh", undefined, refreshCookie(loggedIn))).status).toBe(200);
+    });
+
+    test("a verified account keeps its password and sessions", async () => {
+      const { session } = await registerLinked();
+      await db.update(users).set({ emailVerified: true });
+      const before = await account();
+      await signIn();
+      expect(await account()).toEqual(before);
+      expect((await login()).status).toBe(200);
+      expect((await post("/auth/refresh", undefined, session)).status).toBe(200);
+    });
+
+    test("two sign-ins at once both stay signed in, and the old session does not", async () => {
+      const { session } = await registerLinked();
+      const [first, second] = await Promise.all([signIn(), signIn()]);
+      for (const { res, profile } of [first, second]) {
+        expect(profile.emailVerified).toBe(true);
+        expect((await post("/auth/refresh", undefined, refreshCookie(res))).status).toBe(200);
+      }
+      expect((await post("/auth/refresh", undefined, session)).status).toBe(401);
+      expect((await account()).passwordHash).toBeNull();
+    });
+
+    test("a Google email that differs only in case is the same address", async () => {
+      await registerLinked();
+      googleEmail = "Flows@Example.com";
+      expect((await signIn()).profile.emailVerified).toBe(true);
+    });
+
+    test("a different Google email proves nothing, so the account is left alone", async () => {
+      const { id, session } = await registerLinked();
+      googleEmail = "moved@example.com";
+      const before = await account();
+      const { profile } = await signIn();
+      expect(profile.id).toBe(id);
+      expect(profile.email).toBe(EMAIL);
+      expect(profile.emailVerified).toBe(false);
+      expect(await account()).toEqual(before);
+      expect((await login()).status).toBe(200);
+      expect((await post("/auth/refresh", undefined, session)).status).toBe(200);
+    });
+  });
+
+  test("refuses a Google email that Google has not verified", async () => {
+    const registered = await register();
+    googleEmailVerified = false;
+    const { state, cookie } = await start();
+    const res = await callback(`code=abc&state=${state}`, cookie);
+    expect(res.headers.get("location")).toBe(`${env.WEB_URL}/auth/callback?error=oauth_email_unverified`);
+    expect(res.headers.get("set-cookie") ?? "").not.toContain("versado_refresh_token");
+
+    // The account with that address is untouched.
+    expect((await login()).status).toBe(200);
+    expect((await post("/auth/refresh", undefined, refreshCookie(registered))).status).toBe(200);
   });
 
   test("every failure lands on the callback page with its reason", async () => {
