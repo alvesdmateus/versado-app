@@ -145,6 +145,8 @@
         "b": "B",
         "c": "C",
         "d": "D",
+        "left": "À gauche",
+        "right": "À droite",
         "out": "S'éteint",
         "lit": "Reste allumée",
         "dim": "Faiblit"

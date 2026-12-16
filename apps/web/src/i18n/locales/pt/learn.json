@@ -145,6 +145,8 @@
         "b": "B",
         "c": "C",
         "d": "D",
+        "left": "À esquerda",
+        "right": "À direita",
         "out": "Apaga",
         "lit": "Continua acesa",
         "dim": "Fica fraca"

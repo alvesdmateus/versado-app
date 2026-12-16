@@ -145,6 +145,8 @@
         "b": "B",
         "c": "C",
         "d": "D",
+        "left": "A la izquierda",
+        "right": "A la derecha",
         "out": "Se apaga",
         "lit": "Sigue encendida",
         "dim": "Se atenúa"

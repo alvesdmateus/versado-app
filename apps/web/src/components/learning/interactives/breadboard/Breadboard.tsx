@@ -24,6 +24,7 @@ import type { ModuleSpec } from "@versado/core";
 import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
 import { bandColor, INK, SEAM } from "../../bands";
 import { Tag } from "../board-kit";
+import type { LegTags } from "./layers";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
 import { geometry, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
@@ -83,9 +84,24 @@ function buildStart(spec: ModuleSpec): Values {
 /** The values that complete a build item (guided demonstrations and assisted presets). */
 function buildSolution(mode: number | undefined, target: Values): Values {
   if (mode === 0) return { outWire: 1, backWire: 1 };
-  if (mode === 1) return { flip: 0 };
+  if (mode === 1) return { flip: 0, legs: target.legs ?? 0 };
   if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: 0 };
   return {};
+}
+
+/**
+ * Practice names the long leg by its side of the board: "toward +" would hand over the answer. The
+ * learner has to follow the wires, and with the battery turned round the other side is right.
+ */
+function legSides({ optionLabels: _labels, ...c }: ControlDef, target: Values): ControlDef {
+  const [left, right] = target.turned === 1 ? [1, 0] : [0, 1];
+  return { ...c, choices: [left!, right!], choiceLabels: { [left!]: "lesson.choice.breadboard.left", [right!]: "lesson.choice.breadboard.right" } };
+}
+
+/** The two names the formula gives the LED's legs ("anode", "cathode"), written on the legs in Stage 4. */
+function legNames(spec: ModuleSpec): LegTags | undefined {
+  const [anode, cathode] = ["rose", "slate"].map((token) => spec.stage4Formalization.colorMapping.find((m) => m.colorToken === token)?.symbol.split(" ")[0]);
+  return anode && cathode ? { anode, cathode } : undefined;
 }
 
 function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
@@ -125,7 +141,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
     ];
   }
   if (kind === "strip") return stageControls(spec).filter((c) => c.variableName === "column" || c.variableName === "row");
-  if (kind === "build") return stageControls(spec);
+  if (kind === "build") return stageControls(spec).map((c) => (mode === 1 && c.variableName === "flip" ? legSides(c, target) : c));
   return [];
 }
 
@@ -190,7 +206,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   const kind = gateKind(mode, target);
   if (stage === 4) {
     const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered frame={def.frame} label={label} />;
+    return <Workbench layout={s.layout} build={circuitOf(s)} powered frame={def.frame} legTags={mode === 1 ? legNames(spec) : undefined} label={label} />;
   }
   const guiding = guide !== null && guide !== undefined;
   if (kind === "board") {
@@ -312,10 +328,13 @@ function Bench({
       return <Tap key={name} x={c.x} y={c.y} onTap={() => set(name, values[name] === control.max ? control.min : control.max)} />;
     });
   };
+  // The LED lesson marks the legs while the learner explores; practice fades the marks unless it keeps them (`legs`).
+  const legTags = mode === 1 && (ctx.target.legs === 1 || !("build" in ctx.target)) ? { anode: "+", cathode: "−" } : undefined;
   return (
     <Workbench
       layout={s.layout}
       build={s.build}
+      legTags={legTags}
       powered={powered}
       loose={s.loose.map((wireId) => ({ wireId, t: 0 }))}
       highlight={s.glow}
@@ -438,7 +457,7 @@ export function Gate({
   const reduced = useReducedMotion();
   const { t } = useTranslation("learn");
   const height = frame?.height ?? BENCH_H;
-  const crop = useMemo(() => frame?.focus ?? cropOf(boards), [frame, boards]);
+  const crop = useMemo(() => frame?.gate ?? frame?.focus ?? cropOf(boards), [frame, boards]);
   const n = boards.length;
   const cols = gateColumns(n, crop.w, crop.h, height);
   const rows = Math.ceil(n / cols);
@@ -486,8 +505,8 @@ export function Gate({
             <svg x={x + 6} y={y + 4} width={cw - 12} height={ch - 8}>
               <Figure scene={s} crop={crop} powered={powered} reduced={reduced} />
             </svg>
-            {/* The letter sits under the battery, the one corner of a loop that is always empty. */}
-            <Tag x={x + 12} y={y + ch - 12} anchor="start" color={chosen ? INK : "var(--color-gb-mute)"}>
+            {/* The letter sits above the battery, the one corner that is empty in every crop. */}
+            <Tag x={x + 12} y={y + 12} anchor="start" color={chosen ? INK : "var(--color-gb-mute)"}>
               {letter}
             </Tag>
           </g>

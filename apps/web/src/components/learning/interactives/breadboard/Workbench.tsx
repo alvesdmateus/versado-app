@@ -36,8 +36,8 @@ import {
   type ViewBounds,
   type Geometry,
 } from "./geometry";
-import { BenchStyles, Faults, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion } from "./layers";
-import { faultMarks, flows, litLeds, liveHoles, stalledFlows, type FaultMark } from "./marks";
+import { BenchStyles, Faults, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
 export const BENCH_W = 360;
@@ -68,7 +68,7 @@ export interface WorkbenchProps {
   labels?: boolean;
   /**
    * Wires drawn with their second end lifted off the board, left out of the circuit until `t` reaches 1:
-   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0.
+   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0. An LED here turns round in place.
    */
   loose?: readonly { wireId: string; t: number }[];
   /** Holes whose strips glow, e.g. under a wire end the learner moves with a rail. */
@@ -79,6 +79,8 @@ export interface WorkbenchProps {
   frame?: Frame;
   /** Draw fault marks (false while the system demonstrates: a wire on its way in is no fault). */
   faults?: boolean;
+  /** Names on the LED's legs ("+" / "−", then "anode" / "cathode"), with the long leg and flat rim in their colours. */
+  legTags?: LegTags;
   /** Drawn over the board in viewBox units (rails, in-plane handles); `toScreen` maps world points. */
   overlay?: (toScreen: (p: Pt) => Pt, geo: Geometry) => ReactNode;
   /** Accessible name of the board. */
@@ -88,6 +90,8 @@ export interface WorkbenchProps {
 export interface Frame {
   height: number;
   focus?: Rect;
+  /** A tighter crop for the gate's small boards, when the parts that differ fit in less. */
+  gate?: Rect;
 }
 
 const DEFAULT_PROPS: Partial<Record<PartKind, Record<string, number>>> = {
@@ -146,6 +150,7 @@ export function Workbench({
   inset,
   frame,
   faults = true,
+  legTags,
   overlay,
   label,
 }: WorkbenchProps) {
@@ -619,7 +624,7 @@ export function Workbench({
             {live.length > 0 && <LiveStrips geo={geo} holes={live} />}
             <StripGlow geo={geo} holes={[...glow, ...keyGlow, ...highlight]} />
             <Supplies build={shown} labels={labels} />
-            <Parts build={shown} geo={geo} sim={sim} hidden={hiddenIds} locked={locked} reduced={reduced} interactive={editable} tags={labels} />
+            <Parts build={shown} geo={geo} sim={sim} hidden={hiddenIds} locked={locked} reduced={reduced} interactive={editable} tags={labels} legTags={legTags} />
             {looseWires.map((l) => (
               <LooseWire key={l.part.id} part={l.part} t={l.t} geo={geo} />
             ))}
@@ -684,8 +689,21 @@ export function looseEnd(a: Pt, b: Pt, t: number): Pt {
   return { x: a.x + (b.x - a.x) * (0.35 + 0.65 * t), y: a.y + (b.y - a.y) * (0.35 + 0.65 * t) - lift };
 }
 
+/** An LED lifted out and turning about its own upright axis: edge on at `t` = 0, back in its holes at 1. */
+function TurningLed({ part, t, geo }: { part: Part; t: number; geo: Geometry }) {
+  const pts = pinPoints(part, geo);
+  if (pts.length < 2) return null;
+  const x = (pts[0]!.x + pts[1]!.x) / 2;
+  return (
+    <g data-bb-loose={part.id} transform={`translate(${x} ${-(1 - t) * 0.35 * P}) scale(${Math.max(0.04, t)} 1) translate(${-x} 0)`}>
+      <PartGlyph part={part} pts={pts} />
+    </g>
+  );
+}
+
 /** A wire whose second end is off the board: it swings in from its first end as `t` goes to 1. */
 function LooseWire({ part, t, geo }: { part: Part; t: number; geo: Geometry }) {
+  if (part.kind === "led") return <TurningLed part={part} t={t} geo={geo} />;
   const a = geo.at(part.pins.a ?? "");
   const b = geo.at(part.pins.b ?? "");
   if (!a || !b) return null;

@@ -120,9 +120,9 @@ export interface Rect {
  * The camera's close-up for lessons that only use the top strips: the battery, the first `columns`
  * columns and rows a–e down to the centre gap. The board runs on past the right and bottom edges.
  */
-export function closeUp(columns: number): Rect {
+export function closeUp(columns: number, rows = 7.5): Rect {
   const x = 0.15 * P;
-  return { x, y: -1.1 * P, w: OX + (columns - 1) * P + 0.85 * P - x, h: 8.6 * P };
+  return { x, y: -1.1 * P, w: OX + (columns - 1) * P + 0.85 * P - x, h: (rows + 1.1) * P };
 }
 
 export function suppliesOf(build: Build): Supply[] {

@@ -45,8 +45,10 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  * mode 0 loop: preset coin cell (bat.+/bat.-), LED a3/a4 (anode a3). Tray: wire.
  *   Controls outWire, backWire toggles (0 loose, 1 plugged in). Pick a board: options 0, 2, 1, 3.
  *   Kinds: oneWire, open, sameEnd. Practice is the bench itself (build: 1, on these controls).
- * mode 1 polarity: preset coin cell, both wires, LED. Tray: none. Control flip (0 long leg
- *   toward +, 1 toward −). Pick a board: options 0, 4, 3. Kinds: reversed, sameEnd.
+ * mode 1 polarity: preset coin cell, both wires, LED a3/a4. Tray: none. Control flip (0 long leg
+ *   toward +, 1 toward −). Pick a board: options 0, 4, 3. Kinds: reversed, sameEnd. The legs carry
+ *   + / − tags in Stage 2 and the formula's names in Stage 4; practice turns the LED (build: 1,
+ *   choices named by side) and drops the tags unless target.legs = 1.
  * mode 2 strips: preset coin cell, wire bat.- → e7, LED anode c5 / cathode c7, + wire from
  *   bat.+ with a free end. Controls column (x rail, 1..10) and row (y rail, 0..9 = a..j) move
  *   the free end; the strip under it glows. Pick a board: options 0, 6, 7, 8. Kinds: row, gap,
@@ -280,7 +282,7 @@ export const loopsModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 3,
     prerequisites: ["el-loop-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "An LED lets current through one way only: long leg toward +, flat side toward −.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 20 },
@@ -310,7 +312,7 @@ export const loopsModules: LearningModuleInput[] = [
             visualSignaling: "The LED turns round in place; dots flow through it, or pile up at its shut door.",
           },
         ],
-        fixed: { mode: 1, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 1, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: ["Tag the long leg + and the flat rim − on the part itself."],
       },
       stage3Prediction: {
@@ -328,31 +330,35 @@ export const loopsModules: LearningModuleInput[] = [
         },
       },
       stage4Formalization: {
-        formalExpression: "anode (+, long leg) ▷| cathode (−, flat side)",
-        caption: "Current enters the anode and leaves the cathode. The bar marks the cathode.",
+        formalExpression: "anode (+) ▷| cathode (−)",
+        caption: "Current enters the anode. The bar marks the cathode.",
         colorMapping: [
-          { symbol: "anode", matchesVisual: "Long leg", colorToken: "rose" },
-          { symbol: "▷", matchesVisual: "The open door, pointing the way current flows", colorToken: "emerald" },
-          { symbol: "| cathode", matchesVisual: "Flat rim, short leg", colorToken: "slate" },
+          { symbol: "anode (+)", matchesVisual: "Long leg", colorToken: "rose" },
+          { symbol: "▷|", matchesVisual: "The LED: the arrow points the way current flows", colorToken: "emerald" },
+          { symbol: "cathode (−)", matchesVisual: "Flat rim, short leg", colorToken: "slate" },
         ],
       },
       retentionHooks: {
-        interleavedVariation: "Battery turned round: + is now on the right.",
+        interleavedVariation: "Battery turned round: + is now at the bottom.",
         spacedReviewPrompt: "Battery turned round. Which LED lights?",
-        reviewTarget: { answer: 0, seed: 4 },
+        reviewTarget: { answer: 0, seed: 4, turned: 1 },
         reviewOnSuccess: "Its long leg still faces +, wherever + sits.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the LED flip and light.", fade: "guided", target: { answer: 0, seed: 2 } },
+          { prompt: "Watch the LED flip and light.", fade: "guided", target: { build: 1, lit: 1, faults: 0 } },
           {
-            prompt: "The LED is set. Which board lights?",
+            prompt: "The legs are tagged. Turn the LED so it lights.",
             fade: "assisted",
-            target: { answer: 0, seed: 3, flip: 0 },
-            presetControls: ["flip"],
+            target: { build: 1, lit: 1, faults: 0, legs: 1 },
+            presetControls: ["legs"],
           },
-          { prompt: "Seat the LED so it lights.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          {
+            prompt: "Battery turned round. Which side does the long leg go?",
+            fade: "autonomous",
+            target: { build: 1, lit: 1, faults: 0, turned: 1 },
+          },
         ],
       },
     },

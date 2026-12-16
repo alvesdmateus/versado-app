@@ -145,6 +145,8 @@
         "b": "B",
         "c": "C",
         "d": "D",
+        "left": "Links",
+        "right": "Rechts",
         "out": "Geht aus",
         "lit": "Leuchtet weiter",
         "dim": "Wird schwächer"
