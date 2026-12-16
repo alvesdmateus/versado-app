@@ -58,8 +58,11 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   Stage 1 and on every gate board after the check.
  * mode 3 switch: preset coin cell, LED, wires. Tray: switch, wire. Controls closed (0 open,
  *   1 closed), side (0 before the LED, 1 after). Pick an outcome: answer key `brightness` after
- *   the switch state (target.closed defaults to 0 = opened); options 0 "Goes out", 1 "Stays
- *   lit", 0.5 "Dims". Kinds: plusOnly (1), usedUp (0.5). Build: switchInLoop = 1.
+ *   the switch state (target.closed defaults to 0 = opened); options 1 "Stays
+ *   lit", 0 "Goes out", 0.5 "Dims"; with closed = 1 the switch starts open and the words turn round
+ *   (Lights up, Stays dark, Glows dimly). Kinds: plusOnly (0 or 1), usedUp (0.5). An open loop's
+ *   dots stand still in both wires. Build: `side` is graded too; kinds unchanged (the LED is still
+ *   lit), swap (dark, but the switch sits on the other side).
  *
  * Chapter 2 (USB supply { volts: 5 }, rails on, columns 16–20).
  * mode 4 protect: preset supply on rails, red LED, wires. Tray: resistor, wire. Control resistor
@@ -474,7 +477,7 @@ export const loopsModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-strips-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A switch is a gap you can close; anywhere in the loop, opening it stops the whole loop.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -516,7 +519,7 @@ export const loopsModules: LearningModuleInput[] = [
             visualSignaling: "The switch slides to the return side of the LED; opening it still freezes every dot.",
           },
         ],
-        fixed: { mode: 3, columns: 12, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 3, columns: 12, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: ["The open gap is marked on the switch lever itself."],
       },
       stage3Prediction: {
@@ -525,20 +528,21 @@ export const loopsModules: LearningModuleInput[] = [
         userAction: "Choose Goes out, Stays lit or Dims before the switch opens.",
         target: { brightness: 0, side: 1 },
         adaptiveFeedback: {
-          onCommonMisconception: "Replay: every dot stops at once, before and after the LED.",
-          onSuccess: "One loop: opening it anywhere stops the current everywhere.",
+          onCommonMisconception: "Replay: every dot stops at once, on both sides.",
+          onSuccess: "Open it anywhere and the current stops everywhere.",
           byKind: {
-            plusOnly: "The switch after the LED still breaks the loop. Dots stop everywhere.",
-            usedUp: "The LED does not use current up. The same dots return to −.",
+            plusOnly: "On either side of the LED, it controls the whole loop.",
+            usedUp: "The LED uses no current up. The same dots return to −.",
+            unchanged: "The bridge is down, so the loop still runs.",
+            swap: "Dark, but the switch sits before the LED. Move it.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "+ → ▷| → ─/ ─ → − (open: I = 0 everywhere)",
-        caption: "An open switch breaks the loop. The current is zero all the way round.",
+        formalExpression: "open ─/ ─ : I = 0",
+        caption: "An open switch stops the current, I, all the way round.",
         colorMapping: [
           { symbol: "─/ ─", matchesVisual: "The switch lever", colorToken: "blue" },
-          { symbol: "▷|", matchesVisual: "The LED", colorToken: "emerald" },
           { symbol: "I = 0", matchesVisual: "Frozen dots", colorToken: "violet" },
         ],
       },
@@ -553,15 +557,15 @@ export const loopsModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch the switch open and the dots freeze.", fade: "guided", target: { brightness: 0, side: 0 } },
           {
-            prompt: "Switch closed, after the LED. What happens?",
+            prompt: "The switch is open. Close it. What happens?",
             fade: "assisted",
             target: { brightness: 1, side: 1, closed: 1 },
             presetControls: ["side"],
           },
           {
-            prompt: "Fit the switch so it turns the LED off.",
+            prompt: "Put the switch after the LED, then turn the LED off.",
             fade: "autonomous",
-            target: { build: 1, lit: 0, switchInLoop: 1, faults: 0 },
+            target: { build: 1, lit: 0, side: 1, faults: 0 },
           },
         ],
       },

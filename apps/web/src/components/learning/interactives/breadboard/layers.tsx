@@ -7,7 +7,7 @@ import { memo, useEffect, useState } from "react";
 import { LED_COLORS, MAIN_ROWS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, MUTE, PANEL, PEG, SEAM } from "../../bands";
 import { formatOhms, P, resistorBands, suppliesOf, wirePath, wireRole, type CodeName, type Geometry, type Pt } from "./geometry";
-import { domeFrom, DOT_GAP, ledBody, pinPoints, type FaultMark, type Flow } from "./marks";
+import { domeFrom, DOT_GAP, ledBody, pinPoints, switchPosts, type FaultMark, type Flow } from "./marks";
 
 const RED = bandColor("red");
 const AMBER = bandColor("amber");
@@ -53,6 +53,7 @@ export function BenchStyles() {
 .bb-smoke circle:nth-child(3) { animation-delay: 1600ms; }
 @keyframes bb-smoke { 0% { transform: translateY(0) scale(0.6); opacity: 0.7; } 100% { transform: translateY(-${1.4 * P}px) scale(1.5); opacity: 0; } }
 .bb-glow { transition: opacity 200ms ease-out; }
+.bb-lever { transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1); }
 .bb-btn { cursor: pointer; outline: none; }
 .bb-btn .bb-btn-face { transition: stroke 150ms ease-out; }
 .bb-btn:hover .bb-btn-face { stroke: var(--color-gb-mute); }
@@ -64,7 +65,7 @@ export function BenchStyles() {
 .bb-part[data-locked] { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .bb-flow, .bb-gap, .bb-buzz, .bb-smoke circle { animation: none; }
-  .bb-glow, .bb-btn .bb-btn-face { transition: none; }
+  .bb-glow, .bb-lever, .bb-btn .bb-btn-face { transition: none; }
 }
 `}</style>
   );
@@ -329,13 +330,39 @@ export function PartGlyph({
     );
   }
 
-  if (part.kind === "switch" || part.kind === "button") {
-    const closed = part.kind === "switch" ? part.props.closed === 1 : part.props.pressed === 1;
-    const L = part.kind === "switch" ? 2.6 * P : 1.7 * P;
-    const T = part.kind === "switch" ? 1.0 * P : 1.5 * P;
+  if (part.kind === "switch") {
+    // A drawbridge between two posts: down, it carries the dots across; up, it leaves a gap you can see.
+    const closed = part.props.closed === 1;
+    const tilt = part.props.tilt ?? (closed ? 0 : 1);
+    const [hinge, rest] = switchPosts(a, b);
+    const span = Math.hypot(rest.x - hinge.x, rest.y - hinge.y);
+    // Positive turns lift the free end away from the legs.
+    const way = ux * (hinge.y - a.y) - uy * (hinge.x - a.x) < 0 ? -1 : 1;
+    return (
+      <g data-part-kind="switch">
+        <Leg from={a} to={hinge} color={INK} width={2.2} />
+        <Leg from={b} to={rest} color={INK} width={2.2} />
+        <LegFoot at={a} />
+        <LegFoot at={b} />
+        <g transform={`translate(${hinge.x} ${hinge.y}) rotate(${angle})`}>
+          {/* A film drives the tilt frame by frame; a tap lets the lever swing there itself. */}
+          <g className={part.props.tilt === undefined ? "bb-lever" : undefined} style={{ transform: `rotate(${way * tilt * 40}deg)` }} data-closed={closed || undefined}>
+            <line x1={0} y1={0} x2={span} y2={0} stroke={GROUND} strokeWidth={9} strokeLinecap="round" />
+            <line x1={0} y1={0} x2={span} y2={0} stroke={SIGNAL} strokeWidth={6} strokeLinecap="round" />
+          </g>
+        </g>
+        <circle cx={hinge.x} cy={hinge.y} r={4} fill={PANEL} stroke={SIGNAL} strokeWidth={2.2} />
+        {!closed && <circle cx={rest.x} cy={rest.y} r={4} fill={PANEL} stroke={SIGNAL} strokeWidth={2.2} data-open-contact />}
+      </g>
+    );
+  }
+
+  if (part.kind === "button") {
+    const closed = part.props.pressed === 1;
+    const L = 1.7 * P;
+    const T = 1.5 * P;
     // The body stands off its legs (like the LED's dome) so both feet stay visible in their holes.
-    const lift = part.kind === "switch" ? 0.9 * P : 1.05 * P;
-    const body = domeFrom(a, b, lift);
+    const body = domeFrom(a, b, 1.05 * P);
     const off = { x: body.x - mid.x, y: body.y - mid.y };
     const shoulder = (p: Pt) => ({ x: p.x + off.x * 0.55, y: p.y + off.y * 0.55 });
     return (
@@ -346,11 +373,7 @@ export function PartGlyph({
         <LegFoot at={b} />
         <g transform={`translate(${body.x} ${body.y}) rotate(${angle})`}>
           <rect x={-L / 2} y={-T / 2} width={L} height={T} rx={3} fill={PANEL} stroke={INK} strokeWidth={1.5} />
-          {part.kind === "switch" ? (
-            <rect x={closed ? 0.1 * P : -L / 2 + 0.2 * P} y={-T / 2 + 0.2 * P} width={L / 2 - 0.3 * P} height={T - 0.4 * P} rx={2} fill={INK} data-closed={closed || undefined} />
-          ) : (
-            <circle r={0.5 * P} fill={closed ? INK : PANEL} stroke={INK} strokeWidth={1.5} data-closed={closed || undefined} />
-          )}
+          <circle r={0.5 * P} fill={closed ? INK : PANEL} stroke={INK} strokeWidth={1.5} data-closed={closed || undefined} />
         </g>
       </g>
     );
@@ -547,7 +570,8 @@ function Chevron({ d, reverse }: { d: string; reverse: boolean }) {
   if (nums.length < 4) return null;
   const a = { x: nums[0]!, y: nums[1]! };
   const b = { x: nums[nums.length - 2]!, y: nums[nums.length - 1]! };
-  const mid = nums.length === 6 ? { x: 0.25 * a.x + 0.5 * nums[2]! + 0.25 * b.x, y: 0.25 * a.y + 0.5 * nums[3]! + 0.25 * b.y } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  // A switch's path climbs two posts: its middle is the lever's, between the second and third points.
+  const mid = nums.length === 8 ? { x: (nums[2]! + nums[4]!) / 2, y: (nums[3]! + nums[5]!) / 2 } : nums.length === 6 ? { x: 0.25 * a.x + 0.5 * nums[2]! + 0.25 * b.x, y: 0.25 * a.y + 0.5 * nums[3]! + 0.25 * b.y } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   const [from, to] = reverse ? [b, a] : [a, b];
   const ang = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
   return <path d="M-4 -5 L3 0 L-4 5" transform={`translate(${mid.x} ${mid.y}) rotate(${ang})`} fill={PANEL} stroke={CURRENT} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />;

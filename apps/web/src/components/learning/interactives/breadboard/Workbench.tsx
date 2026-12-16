@@ -25,6 +25,7 @@ import {
   rotationOf,
   snapPart,
   stepHole,
+  suppliesOf,
   toWorld,
   wirePath,
   zoomAt,
@@ -79,6 +80,10 @@ export interface WorkbenchProps {
   frame?: Frame;
   /** Draw fault marks (false while the system demonstrates: a wire on its way in is no fault). */
   faults?: boolean;
+  /** An open loop's dots stand still in every wire, not just up to the break: the ring was running and stopped. */
+  frozen?: boolean;
+  /** Written beside both battery terminals (Stage 4's "I = 0": the same on either side of the loop). */
+  currentTag?: string;
   /** Show the clips under the plastic, 0 (hidden) → 1. */
   xray?: number;
   /** Print the row letters and column numbers on the plate. */
@@ -157,6 +162,8 @@ export function Workbench({
   frame,
   faults = true,
   legTags,
+  frozen = false,
+  currentTag,
   xray = 0,
   grid = false,
   clipTags = [],
@@ -213,8 +220,8 @@ export function Workbench({
       const fromPlus = build.parts.some((p) => p.kind === "supply" && `${p.id}.+` === part.pins.a);
       return a && b && fromPlus ? [{ partId: part.id, d: wirePath(a, looseEnd(a, b, t)), reverse: false, seconds: 0, length: 0 }] : [];
     });
-    return [...stalledFlows(sim, shown, geo), ...tips];
-  }, [sim, shown, geo, looseWires, build]);
+    return [...stalledFlows(sim, shown, geo, frozen), ...tips];
+  }, [sim, shown, geo, looseWires, build, frozen]);
   /** What a read-only board shows, for screen readers: a control change or a check turns the LED on or off. */
   const status = !editable && sim && shown.parts.some((p) => p.kind === "led") ? t(litLeds(sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark") : "";
   const live = useMemo(() => (sim ? liveHoles(sim, shown) : []), [sim, shown]);
@@ -647,11 +654,19 @@ export function Workbench({
               const r = hole ? geo.stripRect(hole) : null;
               const at = r ? { x: r.x - 6, y: r.y + r.h / 2 } : { x: geo.channel.x + 12, y: geo.channel.y + geo.channel.h / 2 };
               return (
-                <text key={text} x={at.x} y={at.y + 5} fontSize={14} fontWeight={700} textAnchor={r ? "end" : "start"} fill={color} paintOrder="stroke" stroke="var(--color-gb-panel)" strokeWidth={5} strokeLinejoin="round" data-clip-tag={hole ?? "gap"}>
+                <text key={text} x={at.x} y={at.y + 5} fontSize={14} fontWeight={700} textAnchor={r ? "end" : "start"} fill={color} paintOrder="stroke" stroke={PANEL} strokeWidth={5} strokeLinejoin="round" data-clip-tag={hole ?? "gap"}>
                   {text}
                 </text>
               );
             })}
+            {currentTag &&
+              suppliesOf(build).flatMap((s) =>
+                [Math.min(s.plus.y, s.minus.y) - 18, Math.max(s.plus.y, s.minus.y) + 26].map((y, i) => (
+                  <text key={`${s.id}${i}`} x={s.plus.x - 4} y={y} fontSize={14} fontWeight={700} textAnchor="middle" fill={bandColor("violet")} paintOrder="stroke" stroke={GROUND} strokeWidth={4} strokeLinejoin="round" data-current-tag>
+                    {currentTag}
+                  </text>
+                )),
+              )}
             {/* Rubber band of a wire being drawn, or of a wire end being moved. */}
             <path ref={bandRef} d={drag?.k === "wire" || drag?.k === "end" ? bandD.current : ""} fill="none" stroke={GLOW} strokeWidth={4} strokeLinecap="round" strokeDasharray="6 5" pointerEvents="none" />
             {draggingPart && (

@@ -86,7 +86,7 @@ function buildStart(spec: ModuleSpec): Values {
 function buildSolution(mode: number | undefined, target: Values): Values {
   if (mode === 0) return { outWire: 1, backWire: 1 };
   if (mode === 1) return { flip: 0, legs: target.legs ?? 0 };
-  if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: 0 };
+  if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: target.side ?? 0 };
   return {};
 }
 
@@ -143,7 +143,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
         step: 0.5,
         colorToken: "emerald",
         choices: [...def.options],
-        choiceLabels: def.optionKeys,
+        choiceLabels: def.optionKeys?.(target),
         columns: def.options.length,
       },
     ];
@@ -191,6 +191,11 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
   // Build: simulate the learner's bench and grade the outcome keys the target names.
   const { lit, faults, sim } = buildOutcome(def.bench(values, { fixed: fixedOf(spec), target }));
   const ok = (target.lit === undefined || lit === target.lit) && (target.faults === undefined || faults === target.faults);
+  if (mode === 3) {
+    // Still lit: the bridge is down. Dark, but with the switch and the LED in each other's place: `swap`.
+    if (!ok) return { correct: false, delta: lit - (target.lit ?? lit), kind: "unchanged" };
+    if (target.side !== undefined && values.side !== target.side) return { correct: false, delta: 0, kind: "swap" };
+  }
   if (ok) return { correct: true, delta: 0 };
   const fault = sim.faults[0]?.kind;
   return { correct: false, delta: lit - (target.lit ?? lit), kind: fault === "open" || fault === "reversed" ? fault : undefined };
@@ -206,7 +211,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
     return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
   }
   const lesson: Ctx = { fixed, target: {} };
-  if (stage === 1) return <Film moment={def.anchor(anchorT, lesson)} frame={def.frame} label={label} silent />;
+  if (stage === 1) return <Film moment={def.anchor(anchorT, lesson)} frame={def.frame} frozen={def.frozen} label={label} silent />;
   if (stage === 2) {
     return <Bench def={def} mode={mode!} ctx={lesson} values={values} input={input} powered label={label} />;
   }
@@ -221,6 +226,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
         powered
         frame={def.frame}
         legTags={mode === 1 ? legNames(spec) : undefined}
+        frozen={def.frozen}
+        currentTag={def.frozen ? spec.stage4Formalization.colorMapping.find((m) => m.colorToken === "violet")?.symbol : undefined}
         grid={def.grid}
         highlight={def.grid ? [`a${STRIP_COLUMN}`, `j${STRIP_COLUMN}`] : undefined}
         clipTags={def.grid ? clipNames(spec) : undefined}
@@ -247,9 +254,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   if (kind === "outcome" && def.outcome) {
     // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
     const s = def.outcome(ctx, verdict !== null || (guiding && guide! >= 0.5));
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered frame={def.frame} label={label} />;
+    return <Workbench layout={s.layout} build={circuitOf(s)} powered frozen={def.frozen} frame={def.frame} label={label} />;
   }
-  if (kind === "build" && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} label={label} />;
+  if (kind === "build" && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} frozen={def.frozen} label={label} />;
   if (kind === "strip" || kind === "build") {
     return <Bench def={def} mode={mode!} ctx={ctx} values={values} input={input} powered={verdict !== null || guiding} faults={!guiding} label={label} />;
   }
@@ -360,6 +367,7 @@ function Bench({
       loose={s.loose.map((wireId) => ({ wireId, t: 0 }))}
       highlight={s.glow}
       grid={def.grid}
+      frozen={def.frozen}
       inset={strips ? { right: RAIL_GUTTER, bottom: RAIL_GUTTER } : undefined}
       overlay={input ? overlay : undefined}
       frame={def.frame}
@@ -390,10 +398,10 @@ function Tap({ x, y, onTap }: { x: number; y: number; onTap: () => void }) {
 }
 
 /** One frame of a demonstration: always powered, never marked as faulty. `silent` (Stage 1): no numbers or signs. */
-function Film({ moment, frame, label, silent = false }: { moment: Moment; frame?: Frame; label: string; silent?: boolean }) {
+function Film({ moment, frame, frozen, label, silent = false }: { moment: Moment; frame?: Frame; frozen?: boolean; label: string; silent?: boolean }) {
   const { scene, loose } = moment;
   return (
-    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} frame={frame} label={label} />
+    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} frozen={frozen} frame={frame} label={label} />
   );
 }
 

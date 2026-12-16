@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 goes live lesson by lesson, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 is published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -70,7 +70,7 @@ chapter 4 once the framework story lands.
 
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
-| 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live from 1.1) |
+| 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
 | 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Draft |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
@@ -331,7 +331,7 @@ stage_1_anchoring:
   pretraining_elements: ["Drawbridge switch (blue)", "Ring of light (violet)"]
 stage_2_exploration:
   prompt: "Open the switch. Move it to the other side."
-  preset: ["coin cell", "red LED", "wires"]
+  preset: ["coin cell", "green LED", "wires"]
   tray: ["switch", "wire"]
   interactive_controls:
     - { control_type: toggle, variable_name: closed, label: "Switch", states: ["Open", "Closed"], color: blue,
@@ -345,24 +345,25 @@ stage_3_prediction_loop:
   challenge_prompt: "Switch after the LED. Open it. What happens?"
   user_action: "Choose Goes out, Stays lit or Dims before the switch opens."
   target: { brightness: 0, side: 1 }
-  choices: { 0: "Goes out", 1: "Stays lit", 0.5: "Dims" }
+  choices: { 1: "Stays lit", 0: "Goes out", 0.5: "Dims" }
   adaptive_feedback:
-    on_common_misconception: "Replay: every dot stops at once, before and after the LED."
-    on_success: "One loop: opening it anywhere stops the current everywhere."
+    on_common_misconception: "Replay: every dot stops at once, on both sides."
+    on_success: "Open it anywhere and the current stops everywhere."
     misconceptions:
-      plusOnly: "The switch after the LED still breaks the loop. Dots stop everywhere."
-      usedUp: "The LED does not use current up. The same dots return to −."
+      plusOnly: "On either side of the LED, it controls the whole loop."
+      usedUp: "The LED uses no current up. The same dots return to −."
+      unchanged: "The bridge is down, so the loop still runs."
+      swap: "Dark, but the switch sits before the LED. Move it."
 stage_4_formalization:
-  formal_expression: "+ → ▷| → ─/ ─ → −   (open: I = 0 everywhere)"
-  caption: "An open switch breaks the loop. The current is zero all the way round."
+  formal_expression: "open ─/ ─ : I = 0"
+  caption: "An open switch stops the current, I, all the way round."
   color_mapping:
     - { symbol: "─/ ─", matches_visual: "The switch lever", color: blue }
-    - { symbol: "▷|", matches_visual: "The LED", color: emerald }
     - { symbol: "I = 0", matches_visual: "Frozen dots", color: violet }
 practice:
   - { fade: guided, prompt: "Watch the switch open and the dots freeze.", target: { brightness: 0, side: 0 } }
-  - { fade: assisted, prompt: "Switch closed, after the LED. What happens?", target: { brightness: 1, side: 1, closed: 1 }, preset: [side] }
-  - { fade: autonomous, prompt: "Fit the switch so it turns the LED off.", target: { build: 1, lit: 0, switchInLoop: 1 } }
+  - { fade: assisted, prompt: "The switch is open. Close it. What happens?", target: { brightness: 1, side: 1, closed: 1 }, preset: [side] }
+  - { fade: autonomous, prompt: "Put the switch after the LED, then turn the LED off.", target: { build: 1, lit: 0, side: 1, faults: 0 } }
 retention_hooks:
   interleaved_variation: "Switch moved before the LED; same question."
   spaced_review_prompt: "Switch before the LED. Open it. What happens?"

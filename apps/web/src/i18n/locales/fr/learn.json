@@ -149,7 +149,10 @@
         "right": "À droite",
         "out": "S'éteint",
         "lit": "Reste allumée",
-        "dim": "Faiblit"
+        "dim": "Faiblit",
+        "lights": "S'allume",
+        "staysDark": "Reste éteinte",
+        "dimly": "Brille peu"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",

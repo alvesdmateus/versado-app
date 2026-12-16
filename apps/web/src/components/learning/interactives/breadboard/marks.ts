@@ -162,10 +162,25 @@ export function flows(sim: SimResult, build: Build, geo: Geometry): Flow[] {
   return out;
 }
 
+/** Tops of a switch's two posts, where its lever hinges (a) and rests (b): off the legs, like an LED's dome. */
+export function switchPosts(a: Pt, b: Pt): [Pt, Pt] {
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const top = domeFrom(a, b, 0.7 * P);
+  return [
+    { x: a.x + top.x - mid.x, y: a.y + top.y - mid.y },
+    { x: b.x + top.x - mid.x, y: b.y + top.y - mid.y },
+  ];
+}
+
 function pathOf(part: Part, pts: Pt[]): { d: string; length: number } {
   const a = pts[0]!;
   const b = pts[pts.length - 1]!;
   const straight = Math.hypot(b.x - a.x, b.y - a.y);
+  if (part.kind === "switch") {
+    // Up one post, over the lever, down the other.
+    const [p, q] = switchPosts(a, b);
+    return { d: `M${a.x} ${a.y} L${p.x} ${p.y} L${q.x} ${q.y} L${b.x} ${b.y}`, length: straight + 1.4 * P };
+  }
   return part.kind === "wire" ? { d: wirePath(a, b), length: straight * 1.08 } : { d: `M${a.x} ${a.y} L${b.x} ${b.y}`, length: straight };
 }
 
@@ -181,9 +196,15 @@ function passes(part: Part, back: boolean): boolean {
  * Powered, but nothing moves: the dots stand still in every wire joined to +, up to where the loop
  * is broken (a loose end, a gap, an LED's shut door). Empty while any current runs.
  */
-export function stalledFlows(sim: SimResult, build: Build, geo: Geometry): Flow[] {
+export function stalledFlows(sim: SimResult, build: Build, geo: Geometry, everywhere = false): Flow[] {
   const supply = build.parts.find((p) => p.kind === "supply");
   if (!supply || Object.values(sim.parts).some((r) => Math.abs(r.current) >= FLOW_MIN)) return [];
+  if (everywhere) {
+    return build.parts.flatMap((part) => {
+      const pts = part.kind === "wire" ? pinPoints(part, geo) : [];
+      return pts.length < 2 ? [] : [{ partId: part.id, ...pathOf(part, pts), reverse: false, seconds: 0 }];
+    });
+  }
   const out: Flow[] = [];
   const start = stripKey(supply.pins["+"] ?? "");
   const seen = new Set([start]);
