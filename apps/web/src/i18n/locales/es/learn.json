@@ -119,6 +119,8 @@
     },
     "decrease": "Reducir {{label}}",
     "increase": "Aumentar {{label}}",
+    "setFirst": "Pon «{{label}}» en {{value}} para ver las respuestas.",
+    "moveFirst": "Mueve «{{label}}» para ver las respuestas.",
     "choice": {
       "endless": "Infinitas",
       "matrix-area": {

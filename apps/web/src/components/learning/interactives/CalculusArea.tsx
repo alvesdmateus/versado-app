@@ -3,6 +3,7 @@ import { bandColor, bandFill, clamp, fmt, signed } from "../bands";
 import { ChoiceGrid } from "../controls";
 import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { catching, OwnControls, SetupNote } from "./setup-note";
 import type { BoardInput, BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
 const W = 340;
@@ -78,6 +79,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const positioned = practiceRate && Math.abs(edge - (target.sweep_x ?? 2)) < 1e-8;
   const boardInput: BoardInput | undefined = anchor || guided || formal ? undefined : input && {
     ...input, locked: [...(input.locked ?? []), ...(positioned ? ["sweep_x"] : [])],
+    ...(practiceRate ? { onChange: catching(input, "sweep_x", target.sweep_x ?? 2) } : {}),
   };
   const board = useBoardInput(boardInput, values);
   const answerControl = practiceRate ? input?.controls.find((c) => c.variableName === "answer") : undefined;
@@ -175,11 +177,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <Rails input={boardInput} values={values} bind={{ [name]: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(0) } }} />
       {board.can(name) && <PlaneHandle x={s.x(edge)} y={s.y(f(edge))} color={amber} cursor="ew-resize" onDrag={(p) => board.set(name, s.fromX(p.x))} />}
     </Svg>
-    {practiceRate && !guided && <div className="mt-3 min-h-[68px]">
-      {positioned && answerControl && <div data-calculus="rate-choice">
+    {practiceRate && !guided && <OwnControls>
+      {positioned && answerControl ? <div data-calculus="rate-choice">
         <ChoiceGrid control={answerControl} value={values.answer} onChange={(v) => input?.onChange("answer", v)} disabled={input?.locked?.includes("answer")} />
-      </div>}
-    </div>}
+      </div> : answerControl && <SetupNote label={control(spec, "sweep_x").label} value={target.sweep_x ?? 2} />}
+    </OwnControls>}
   </>;
 }
 
@@ -187,6 +189,7 @@ export const calculusArea: InteractiveDefinition = {
   Board,
   // Rate choices are rendered by the board after the position rail is locked.
   axes: { right_bound_b: "x", sweep_x: "x", answer: "y" },
+  ownsBelow: (name) => name === "answer",
   solve,
   initialValues(spec, stage, target) {
     if (stage === 4) return solve(target, spec);

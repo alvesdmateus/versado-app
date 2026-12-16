@@ -13,6 +13,7 @@ import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
+import { keepEquations } from "@/components/learning/equation-text";
 import { correctionValues, startValues } from "@/components/learning/review-check";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
@@ -305,7 +306,7 @@ function ReviewCheck({
       <div className="grid min-h-[3.5rem] short:min-h-0">
         {[...new Set([spacedReviewPrompt, reviewOnSuccess, ...allDiagnoses(feedback)])].map((text) => (
           <p key={text} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
-            {text}
+            {keepEquations(text)}
           </p>
         ))}
         <h2
@@ -315,7 +316,7 @@ function ReviewCheck({
           aria-live="polite"
           style={missed ? { color: bandColor("red") } : undefined}
         >
-          {prompt}
+          {keepEquations(prompt)}
         </h2>
       </div>
       <BoardPanel className="short:p-1">

@@ -1,13 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, fmt, signed } from "../bands";
+import { bandColor, bandFill, fmt, MUTE, signed } from "../bands";
 import { lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, usePlane } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
-/** Equations are crossings: where m·x + b meets the flat line y = c. */
+/**
+ * Equations are crossings: where m·x + b meets the flat line y = c.
+ * Prediction: both lines stop short of the crossing, with the climb of one step drawn at the start,
+ * so the learner works out where they meet instead of reading it off the board.
+ */
 
 const W = 340;
 const H = 420;
+/** The prediction shows each line only up to this x, then one dotted step of where it is heading. */
+export const STUB_X = 1.25;
+export const HEADING = 1;
 
 function crossing(m: number, b: number, c: number) {
   return (c - b) / m;
@@ -25,9 +32,12 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
   const b = stage >= 3 ? (target.b ?? 0) : 1;
   const c = stage === 1 ? 1 + anchorT * 6 : stage >= 3 ? (target.c ?? 0) : (values.c ?? 0);
   const xc = crossing(m, b, c);
-  const showCross = stage !== 3 || verdict !== null;
+  const hidden = stage === 3 && verdict === null;
   const marker = values.x ?? 0;
   const rising = lineEnds(s, m, b);
+  // Where the climbing line enters the board: below the floor row for a low start.
+  const enterX = Math.max(s.xMin, m === 0 ? s.xMin : ((m > 0 ? s.yMin : s.yMax) - b) / m);
+  const climbs = (x0: number, x1: number) => ({ x1: s.x(x0), y1: s.y(m * x0 + b), x2: s.x(x1), y2: s.y(m * x1 + b) });
   const pulse = changed?.name === "c" ? changed.tick : 0;
   const board = useBoardInput(input, values);
 
@@ -40,12 +50,25 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} yStep={2} />
-      {rising && <line {...rising} stroke={blue} strokeWidth={4} strokeLinecap="round" />}
+      {hidden ? (
+        <g data-lines="stubs">
+          <line x1={s.x(0)} y1={s.y(b)} x2={s.x(1)} y2={s.y(b)} stroke={MUTE} strokeWidth={2} strokeDasharray="3 3" />
+          <line x1={s.x(1)} y1={s.y(b)} x2={s.x(1)} y2={s.y(m + b)} stroke={blue} strokeWidth={2} />
+          <Tag x={s.x(1) + 8} y={s.y(b + m / 2) + 5} color={blue} anchor="start">
+            {signed(m)}
+          </Tag>
+          <line {...climbs(enterX, STUB_X)} stroke={blue} strokeWidth={4} strokeLinecap="round" />
+          <line {...climbs(STUB_X, STUB_X + HEADING)} stroke={blue} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
+          <circle cx={s.x(0)} cy={s.y(b)} r={5} fill={blue} />
+        </g>
+      ) : (
+        rising && <line className={stage === 3 ? "gb-snap" : undefined} {...rising} stroke={blue} strokeWidth={4} strokeLinecap="round" />
+      )}
       <line
         key={`flat-${pulse}`}
         className="gb-pulse"
         x1={s.x(s.xMin)}
-        x2={s.x(s.xMax)}
+        x2={s.x(hidden ? STUB_X : s.xMax)}
         y1={s.y(c)}
         y2={s.y(c)}
         stroke={amber}
@@ -53,6 +76,9 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
         strokeLinecap="round"
         style={{ ["--sw" as string]: "4px" }}
       />
+      {hidden && (
+        <line x1={s.x(STUB_X)} x2={s.x(STUB_X + HEADING)} y1={s.y(c)} y2={s.y(c)} stroke={amber} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
+      )}
       <Tag x={s.x(s.xMin) + 4} y={s.y(c) - 8} color={amber} anchor="start">
         {fmt(c)}
       </Tag>
@@ -78,7 +104,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
         </g>
       )}
 
-      {showCross && xc >= s.xMin && xc <= s.xMax && (
+      {!hidden && xc >= s.xMin && xc <= s.xMax && (
         <g>
           <line x1={s.x(xc)} y1={s.y(c)} x2={s.x(xc)} y2={s.y(0)} stroke={emerald} strokeWidth={2} strokeDasharray="4 4" />
           <circle className="gb-snap" cx={s.x(xc)} cy={s.y(c)} r={8} fill={emerald} />
@@ -103,7 +129,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
             points={`${s.x(marker)},${s.y(0) - 2} ${s.x(marker) - 9},${s.y(0) - 18} ${s.x(marker) + 9},${s.y(0) - 18}`}
             fill={bandColor("slate")}
           />
-          <Tag x={s.x(marker)} y={s.y(0) - 24}>
+          {/* Beside the marker while the line's start, part of the question, is right above it */}
+          <Tag {...(hidden && marker < 1 && b > 0 && b < 2 ? { x: s.x(marker) + 13, y: s.y(0) - 7, anchor: "start" } : { x: s.x(marker), y: s.y(0) - 24 })}>
             {`x = ${fmt(marker)}`}
           </Tag>
         </g>

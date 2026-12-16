@@ -10,22 +10,29 @@ import { useBoardFit } from "./board-fit";
 const FULL = 320;
 const real = { rect: Element.prototype.getBoundingClientRect, height: window.innerHeight };
 
-function scene(screen: number, rest: number) {
+function scene(screen: number, rest: number, lesson?: { tallest: number[]; below: number }) {
   let restHeight = rest;
+  let belowHeight = lesson?.below ?? 0;
   Object.defineProperty(window, "innerHeight", { configurable: true, value: screen });
   Element.prototype.getBoundingClientRect = function (this: HTMLElement) {
     const board = document.querySelector<HTMLElement>("[data-board]")!;
     const width = parseFloat(board.style.width) || FULL;
     const height = width * 1.25;
-    return (this === board ? { width, height } : { bottom: height + restHeight }) as unknown as DOMRect;
+    if (this.dataset.height) return { height: Number(this.dataset.height) } as DOMRect;
+    const held = Math.max(belowHeight, parseFloat(document.querySelector<HTMLElement>("[data-below]")!.style.minHeight) || 0);
+    return (this === board ? { width, height } : { bottom: height + restHeight + held }) as unknown as DOMRect;
   };
   function Scene({ name }: { name: string }) {
     const board = useRef<HTMLDivElement>(null);
     const action = useRef<HTMLDivElement>(null);
-    useBoardFit(board, action, name);
+    const below = useRef<HTMLDivElement>(null);
+    const tallest = useRef<HTMLDivElement>(null);
+    useBoardFit(board, action, name, lesson && { below, tallest });
     return (
       <div>
         <div ref={board} data-board />
+        <div ref={below} data-below />
+        <div ref={tallest}>{lesson?.tallest.map((h) => <div key={h} data-height={h} />)}</div>
         <div ref={action} />
       </div>
     );
@@ -33,8 +40,9 @@ function scene(screen: number, rest: number) {
   const view = render(<Scene name="3" />);
   return {
     width: () => parseFloat(document.querySelector<HTMLElement>("[data-board]")!.style.width) || FULL,
-    show: (name: string, height: number) => {
+    show: (name: string, height: number, below = 0) => {
       restHeight = height;
+      belowHeight = below;
       view.rerender(<Scene name={name} />);
     },
   };
@@ -68,5 +76,22 @@ describe("useBoardFit", () => {
     expect(s.width()).toBe(before);
     s.show("4", 200);
     expect(s.width()).toBe(FULL);
+  });
+
+  it("gives every scene of a lesson the size its tallest one needs", () => {
+    // 60px of answers at the gate, 20 under the formula, nothing under the opening.
+    const s = scene(640, 260, { tallest: [60, 20], below: 0 });
+    const opening = s.width();
+    expect(opening * 1.25 + 260 + 60).toBeLessThanOrEqual(640);
+    s.show("3", 260, 60);
+    expect(s.width()).toBe(opening);
+    s.show("4", 260, 20);
+    expect(s.width()).toBe(opening);
+  });
+
+  it("lets a scene fit itself when the lesson's tallest one cannot fit", () => {
+    const s = scene(640, 290, { tallest: [400], below: 0 });
+    expect(s.width() * 1.25 + 290).toBeLessThanOrEqual(640);
+    expect(s.width()).toBeGreaterThan(FULL * 0.7);
   });
 });

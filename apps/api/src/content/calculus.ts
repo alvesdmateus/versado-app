@@ -16,7 +16,8 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Then animate the limiting rail. evaluate reads answer; practice also reads step_gap_h.
  * Practice stays at anchor x=1: guided/assisted use h=.01; autonomous compares h=1
  * with the limiting rail. Lock h before choosing; the assisted item presets it.
- * Misconception kinds: secant (finite-gap slope), zero (zero gap means zero slope), sign.
+ * Misconception kinds: secant (finite-gap slope), zero (zero gap means zero slope), sign
+ * (with the direction the hillside goes: signUp, signDown).
  * The bridge is slate, limiting rail emerald, gap amber, rise rose, anchor blue.
  *
  * Mode 2: f(x)=x^2; zoom preserves aspect ratio, centred on the probe.
@@ -44,8 +45,9 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * start (not on the right spot, which would give it away) and keeps the pin movable.
  * A direction miss with the pin in place draws the chosen heading (red) against the true one.
  * Interleaved shelf demonstration uses f(x)=x^3 at x=0: zero slope, no sign change.
- * Misconception kinds: height (curve-axis crossing), swapped (valley versus peak),
- * shelf (zero slope without a turn); a wrong practice direction is reversed.
+ * Misconception kinds, named after what the hill does at the learner's pin: height (it
+ * crosses the floor there), valley / hilltop (level, but the other turn), climbing /
+ * falling (not level); shelf (zero slope without a turn); a wrong practice direction is reversed.
  * Curve blue, surfer/pins amber, level glow emerald.
  *
  * calculus-area: shaded strips under a curve with an x-axis boundary handle;
@@ -141,11 +143,13 @@ export const calculusModules: LearningModuleInput[] = [
         adaptiveFeedback: {
           onCommonMisconception: "Your predicted rail and the settling bridge leave an angle between them.",
           onSuccess: "The rail settles at steepness 2 even as rise and run shrink.",
-          onSignError: "Your rail falls, but this hillside rises toward the right.",
+          // signUp / signDown name the way the hillside goes; the lesson climbs, its review falls.
           byKind: {
             secant: "That steepness belongs to the wider bridge; the bridge keeps turning as the gap shrinks.",
             zero: "Both lengths shrink together; their ratio need not shrink to zero.",
-            sign: "The bridge rises toward the right; compare your rail's direction.",
+            sign: "Your rail and the hillside lean opposite ways.",
+            signUp: "Your rail falls, but this hillside rises toward the right.",
+            signDown: "Your rail rises, but this hillside falls toward the right.",
           },
         },
       },
@@ -336,9 +340,12 @@ export const calculusModules: LearningModuleInput[] = [
           onCommonMisconception: "The local reveal shows which way the trail leans beside your pin.",
           onSuccess: "At this pin, the trail rises before levelling and falls afterward.",
           byKind: {
-            height: "Crossing the floor measures height, not whether the board is level.",
-            swapped: "Your pin marks a valley: falling before, rising afterward.",
-            shelf: "The board levels briefly, but the trail continues in the same direction.",
+            height: "The hill only crosses the floor here; the board is still tilted.",
+            valley: "Your pin marks a valley: falling before, rising afterward.",
+            hilltop: "Your pin marks a hilltop: rising before, falling afterward.",
+            climbing: "Above the axis here, the slope trail says the hill still climbs.",
+            falling: "Below the axis here, the slope trail says the hill still falls.",
+            shelf: "Level lasts only at the pin; just past it, the hill tips again.",
             reversed: "Read the slope trail just past the pin: above the axis rises, below falls.",
           },
         },
@@ -526,7 +533,7 @@ export const calculusModules: LearningModuleInput[] = [
         target: { sweep_x: 2 },
         tolerance: 0.05,
         adaptiveFeedback: {
-          onCommonMisconception: "Equal nudges add different strips; compare their heights at your marker and the highlighted location.",
+          onCommonMisconception: "Equal nudges add different strips; compare the heights at both marked places.",
           onSuccess: "At the tallest edge, each tiny nudge adds area fastest.",
           byKind: {
             total: "More area behind the wall does not mean the next strip adds area faster.",
@@ -537,7 +544,7 @@ export const calculusModules: LearningModuleInput[] = [
       },
       stage4Formalization: {
         formalExpression: "d/dx ∫ₐˣ f(t) dt = f(x)",
-        caption: "For a continuous curve, differentiating accumulated area returns the height at the moving edge.",
+        caption: "On a continuous curve, accumulated area grows at the height of its moving edge.",
         colorMapping: [
           { symbol: "d/dx", matchesVisual: "Slope readout on the accumulated-area graph", colorToken: "emerald" },
           { symbol: "∫ₐˣ f(t) dt", matchesVisual: "Blue area accumulated behind the edge", colorToken: "blue" },

@@ -4,6 +4,7 @@ import { bandColor, bandFill, clamp, fmt, GROUND, SEAM, signed } from "../bands"
 import { ChoiceGrid, ControlStack } from "../controls";
 import { Arrow, DirectionArrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { catching, OwnControls, SetupNote } from "./setup-note";
 import type { BoardInput, BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
 /** Linked curve/slope panels: a shrinking bridge, a local lens, and a surfer. */
@@ -51,6 +52,20 @@ export function slopeGraph(answer: number, x: number): number {
     case 7: return 1;
     default: return 0;
   }
+}
+
+/** Half a step of the surfer's rail: the pin reads as standing on a level spot or a floor crossing this close. */
+const ON_SPOT = 0.05 + EPS;
+
+/**
+ * What the hill x³ − 3x does where a misplaced pin stands, so the words fit the picture just revealed:
+ * it turns (the other way than asked), crosses the floor, or simply climbs or falls.
+ */
+export function hillAt(x: number): "valley" | "hilltop" | "height" | "climbing" | "falling" {
+  if (Math.abs(x - 1) <= ON_SPOT) return "valley";
+  if (Math.abs(x + 1) <= ON_SPOT) return "hilltop";
+  if ([-Math.sqrt(3), 0, Math.sqrt(3)].some((root) => Math.abs(x - root) <= ON_SPOT)) return "height";
+  return Math.abs(x) > 1 ? "climbing" : "falling";
 }
 
 function solve(target: Values, spec?: ModuleSpec): Values {
@@ -146,9 +161,11 @@ export function practiceInput(input: BoardInput | undefined, values: Values, tar
     const placed = Math.abs((values[key] ?? start) - start) > EPS;
     return { ...input, controls: placed ? input.controls : input.controls.filter((c) => c.variableName !== "answer") };
   }
-  const ready = Math.abs((values[key] ?? Infinity) - target[key]!) < EPS;
+  const goal = target[key]!;
+  const ready = Math.abs((values[key] ?? Infinity) - goal) < EPS;
   return {
     ...input,
+    onChange: catching(input, key, goal),
     controls: ready ? input.controls : input.controls.filter((c) => c.variableName !== "answer"),
     locked: ready ? [...new Set([...(input.locked ?? []), key])] : input.locked,
   };
@@ -201,6 +218,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       frame.current?.parentElement?.querySelector<HTMLElement>('[role="radio"]:not([disabled])')?.focus({ preventScroll: true });
     }
   }, [setupDone]);
+  // Answers that wait for a setup say so in the place they will take.
+  const setupControl = stage === 3 && !answerInput && !onBoardAnswer ? input?.controls.find((c) => !c.choices) : undefined;
+  const waiting = setupControl && input!.controls.some((c) => c.variableName === "answer") ? setupControl : undefined;
   const answerControl = answerInput ?? predictionControls(spec, target).find((c) => c.variableName === "answer")!;
   const trails = previewTrails(options);
   const solution = solve(target, spec);
@@ -381,7 +401,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       />
     </div>}
     </div>
-    {free.length > 0 && <div className="mt-4" data-slope-controls="sequential"><ControlStack controls={free} values={values} onChange={activeInput!.onChange} locked={activeInput?.locked} /></div>}
+    {(free.length > 0 || waiting) && <OwnControls>
+      {free.length > 0 && <ControlStack controls={free} values={values} onChange={activeInput!.onChange} locked={activeInput?.locked} />}
+      {/* The surfer's spot is a prediction of its own: the note names its rail, never where it belongs. */}
+      {waiting && (mode === 3 ? <SetupNote label="x" /> : <SetupNote label={waiting.label} value={target[waiting.variableName]} />)}
+    </OwnControls>}
   </>;
 }
 
@@ -390,6 +414,7 @@ export const calculusSlope: InteractiveDefinition = {
   // The host uses axes to assign control ownership. Local sliders/choices stay with this board
   // so it can fade practice sequentially; only probe/surfer are rendered as positional rails.
   axes: { probe_x: "x", surfer_x: "x", step_gap_h: "x", zoom_magnification: "y", answer: "y" },
+  ownsBelow: (name, spec) => name !== "probe_x" && name !== "surfer_x" && !(slopeMode(spec) === 2 && name === "answer"),
   initialValues(spec, stage, target) {
     const initial = Object.fromEntries(spec.stage2Exploration.controls.map((c) => [c.variableName, c.initial]));
     if (stage === 4) return { ...initial, ...solve(target, spec) };
@@ -411,15 +436,17 @@ export const calculusSlope: InteractiveDefinition = {
     if (!failed) return { correct: true, delta: 0 };
     const delta = values[failed]! - goal[failed]!;
     let kind: Verdict["kind"];
+    let needed: Verdict["needed"];
     if (mode === 1 && failed === "answer") kind = values.answer === 0 ? "zero" : values.answer === bridgeSlope(slopeCase(target, spec).anchor, 3) ? "secant" : values.answer! * goal.answer! < 0 ? "sign" : "secant";
+    // The lesson's hillside climbs and its review's falls: the words follow the one on the board.
+    if (mode === 1 && kind === "sign") needed = goal.answer! > 0 ? "up" : "down";
     if (mode === 2 && failed === "answer") kind = ({ 2: "height", 3: "sign", 4: "reversed", 6: "height", 7: "intercept", 8: "flat" } as const)[values.answer as 2 | 3 | 4 | 6 | 7 | 8];
     if (mode === 3) {
       // A wrong heading with the pin in place is its own miss: the pin may be the system's (assisted).
       if (failed === "answer") kind = values.answer === 0 ? "shelf" : "reversed";
-      else if (Math.abs(values.surfer_x! + goal.surfer_x!) <= Math.max(tolerance, 0.05) + EPS) kind = "swapped";
-      else kind = "height";
+      else kind = hillAt(values.surfer_x!);
     }
-    return { correct: false, delta, ...(kind ? { kind } : {}) };
+    return { correct: false, delta, ...(kind ? { kind } : {}), ...(needed ? { needed } : {}) };
   },
   formatDelta: (v) => `Δ ${signed(v.delta)}`,
 };

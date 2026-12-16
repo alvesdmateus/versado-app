@@ -15,7 +15,7 @@ const X = 6;
 /**
  * Stages 1–2 share one board sized for their widest layout (x beside the whole anchoring strip of 6,
  * or x + b/2 = 11 when wrapped) so it never resizes while exploring. From the prediction on, the
- * board crops to the question's own figure; k keeps labels and strokes the same size on screen.
+ * board crops to the question's own figure in the same proportions; k keeps labels and strokes the same size on screen.
  */
 const COLS = X + 6;
 const ROWS = X + 5 + 2;
@@ -40,8 +40,10 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
   const tick = changed?.name === "b" ? changed.tick : 0;
   // Prediction and formalization: crop to this b's figure (whole strip, wrapped square and the
   // largest wrong tile, b by b, all fit), fixed for the question so the reveal never zooms.
+  // The crop has the exploring board's proportions, so the board itself never changes size.
   const fit = stage >= 3;
-  const box = fit ? { x: OX - 1.5 * U, y: OY - 1.5 * U, w: (X + b + 3) * U, h: (X + b + 4.5) * U } : undefined;
+  const cropW = (X + b + 3) * U;
+  const box = fit ? { x: OX - 1.5 * U, y: OY - 1.5 * U, w: cropW, h: (cropW * H) / W } : undefined;
   const k = box ? box.w / W : 1;
 
   // Stage 1: the whole strip sits beside the square, splits, and its second half swings below.

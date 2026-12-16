@@ -182,6 +182,21 @@ describe("learning content", () => {
     }
   });
 
+  it("names the vertex only from Stage 4 of the lesson that teaches it", () => {
+    const { spec } = algebraModules.find((m) => m.id === "math-quad-vertex-01")!;
+    const { adaptiveFeedback, challengePrompt } = spec.stage3Prediction;
+    const before = [
+      spec.stage1Anchoring.caption,
+      spec.stage2Exploration.prompt,
+      challengePrompt,
+      adaptiveFeedback.onCommonMisconception,
+      adaptiveFeedback.onSuccess,
+      ...Object.values(adaptiveFeedback.byKind ?? {}),
+    ];
+    for (const text of before) expect({ text, formal: /vertex|symmetry|parabola/i.test(text) }).toEqual({ text, formal: false });
+    expect(spec.stage4Formalization.caption).toContain("vertex");
+  });
+
   it("never publishes a lesson whose prerequisite is still a draft", () => {
     // The API hides drafts, so such a lesson could never unlock.
     for (const { modules } of content) {
