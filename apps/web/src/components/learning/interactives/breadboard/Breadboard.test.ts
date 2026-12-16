@@ -1,7 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec } from "@versado/core";
+import i18n from "@/i18n";
 import { holeExists } from "@/lib/circuit";
 import { getInteractive } from "../index";
 import type { BoardProps, Values } from "../types";
@@ -16,6 +17,9 @@ const contentPath = "../../../../../../api/src/content/electronics";
 const content = (await import(contentPath)) as Record<"loopsModules" | "resistanceModules" | "devBoardsModules" | "buildsModules", Lesson[]>;
 const chapter1 = content.loopsModules;
 const lesson = (id: string) => chapter1.find((m) => m.id === id)!.spec;
+
+// Boards print translated text, whichever test file loaded i18n first.
+beforeAll(() => i18n.changeLanguage("en"));
 
 function render(spec: ModuleSpec, props: Partial<BoardProps>) {
   const stage = props.stage ?? 2;
@@ -265,13 +269,18 @@ describe("breadboard rendering", () => {
 
   it("says whether the LED lights, on the bench and on each powered gate board", () => {
     const spec = lesson("el-loop-01");
-    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 0 } })).toContain("breadboard.say.dark");
-    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 1 } })).toContain("breadboard.say.lit");
+    const lit = i18n.t("breadboard.say.lit", { ns: "learn" });
+    const dark = i18n.t("breadboard.say.dark", { ns: "learn" });
+    expect([lit, dark]).toEqual(["LED lit", "LED dark"]);
+    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 0 } })).toContain(dark);
+    expect(render(spec, { stage: 2, values: { outWire: 1, backWire: 1 } })).toContain(lit);
     const target = spec.stage3Prediction.target;
-    expect(render(spec, { stage: 3, target })).not.toContain("breadboard.say.");
+    const unchecked = render(spec, { stage: 3, target });
+    expect(unchecked).not.toContain(lit);
+    expect(unchecked).not.toContain(dark);
     const checked = render(spec, { stage: 3, target, values: { answer: 0 }, verdict: { correct: true, delta: 0 } });
-    expect(checked.match(/breadboard\.say\.lit/g)).toHaveLength(1);
-    expect(checked.match(/breadboard\.say\.dark/g)).toHaveLength(3);
+    expect(checked.split(lit)).toHaveLength(1 + 1);
+    expect(checked.split(dark)).toHaveLength(3 + 1);
   });
 
   it("read-only boards let a finger scroll the page; only their grips hold it", () => {
