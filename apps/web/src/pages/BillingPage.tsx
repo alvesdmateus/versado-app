@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   X,
@@ -14,8 +14,13 @@ import { useToast } from "@/contexts/ToastContext";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
 import { billingApi, type Subscription } from "@/lib/billing-api";
 import { ConfirmDialog } from "@/components/shared";
+import { isTwaSession } from "@/lib/twa";
 
 export function BillingPage() {
+  return isTwaSession() ? <Navigate to="/" replace /> : <BillingContent />;
+}
+
+function BillingContent() {
   const { t } = useTranslation("billing");
   const { user, refreshUser } = useAuth();
   const { showToast } = useToast();

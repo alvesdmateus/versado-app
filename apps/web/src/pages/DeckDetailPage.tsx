@@ -498,6 +498,7 @@ export function DeckDetailPage() {
         isOpen={isGoFluentOpen}
         onClose={() => setIsGoFluentOpen(false)}
         trigger="feature"
+        limit="card"
       />
     </div>
   );

@@ -33,6 +33,32 @@
       "description": "The AI service is currently overloaded. Please wait a moment and try again."
     }
   },
+  "limits": {
+    "ai": {
+      "title": "No AI generations left",
+      "description": "You've used all your AI generations. You can still write cards yourself."
+    },
+    "review": {
+      "title": "That's all the card reviews for today",
+      "description": "Come back tomorrow for more cards. Lessons stay open."
+    },
+    "deck": {
+      "title": "You've reached the deck limit",
+      "description": "Delete a deck you no longer need to make room for a new one."
+    },
+    "card": {
+      "title": "This deck is full",
+      "description": "Start another deck to add more cards."
+    },
+    "exam": {
+      "title": "No exam simulations left",
+      "description": "You've used all your simulations. You can keep studying the cards."
+    },
+    "generic": {
+      "title": "You've reached a limit",
+      "description": "This isn't available on your account. Everything else keeps working."
+    }
+  },
   "statuses": {
     "network": {
       "title": "Connection Failed",
