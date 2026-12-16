@@ -145,7 +145,7 @@ export function AppLayout() {
                   onClick={() => navigate(href)}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "relative flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] transition-colors",
+                    "relative flex h-full w-full flex-col items-center justify-center gap-1 text-2xs transition-colors",
                     on ? "font-bold text-gb-ink" : "font-semibold text-gb-mute hover:text-gb-ink"
                   )}
                 >
@@ -160,7 +160,7 @@ export function AppLayout() {
                     )}
                   />
                   {badge ? (
-                    <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full border-2 border-gb-panel bg-band-blue px-1 text-[10px] font-bold leading-[14px] text-gb-panel tabular-nums">
+                    <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full border-2 border-gb-panel bg-band-blue px-1 text-2xs font-bold text-gb-panel tabular-nums">
                       {badge}
                       <span className="sr-only"> {t("learn:nav.due")}</span>
                     </span>

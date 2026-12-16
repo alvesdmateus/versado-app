@@ -28,16 +28,26 @@
   <body>
     <div id="root">
       <!-- Inline splash screen — visible while JS loads, replaced by React -->
-      <div id="splash" style="display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#f9fafb;">
+      <!-- Same ground and mark as LoadingScreen.tsx (packages/ui logo.tsx), so React takes over without a jump -->
+      <div id="splash">
         <style>
-          .dark #splash { background: #0f172a !important; }
-          @keyframes splash-pulse { 0%,100% { opacity:1; } 50% { opacity:.6; } }
+          body { margin: 0; }
+          #splash { display: flex; align-items: center; justify-content: center; min-height: 100dvh; background: #eef1f4; }
+          .dark #splash { background: #14171c; }
+          @keyframes splash-pulse { 50% { opacity: 0.6; } }
           #splash svg { animation: splash-pulse 2s ease-in-out infinite; }
+          @media (prefers-reduced-motion: reduce) { #splash svg { animation: none; } }
         </style>
-        <svg width="80" height="80" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4a8af4"/><stop offset="100%" stop-color="#6da4f7"/></linearGradient></defs>
-          <rect width="512" height="512" rx="96" fill="url(#sg)"/>
-          <text x="256" y="350" font-family="system-ui,sans-serif" font-size="340" font-weight="700" fill="white" text-anchor="middle">V</text>
+        <svg width="80" height="80" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="256" height="256" rx="56" fill="#2d6be6"/>
+          <g transform="translate(32 32) scale(0.75)" fill="#fff">
+            <polygon points="69.5,151.9 115.7,232.0 99.7,216.0 53.5,135.9" fill-opacity="0.5"/>
+            <polygon points="163.3,48.0 119.1,173.8 103.1,157.8 147.3,32.0" fill-opacity="0.5"/>
+            <polygon points="230.6,48.0 163.3,48.0 147.3,32.0 214.6,32.0" fill-opacity="0.8"/>
+            <polygon points="41.4,131.1 57.3,158.9 41.3,142.9 25.4,115.1" fill-opacity="0.5"/>
+            <polygon points="81.2,108.1 41.4,131.1 25.4,115.1 65.2,92.1" fill-opacity="0.8"/>
+            <polygon points="57.3,158.9 69.5,151.9 115.7,232.0 132.6,232.0 186.0,80.0 230.6,80.0 230.6,48.0 163.3,48.0 119.1,173.8 81.2,108.1 41.4,131.1"/>
+          </g>
         </svg>
       </div>
     </div>

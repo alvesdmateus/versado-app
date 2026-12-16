@@ -103,6 +103,7 @@ Principles for the refactor:
 - **Visual world:** "Geoboard & Bands" — see `apps/web/PRODUCT.md`, `apps/web/DESIGN.md` and the
   direction contract in `apps/web/.impeccable/surfaces/`. Tokens: `--color-gb-*`, `--color-band-*`, `.gb-*`
   classes in `apps/web/src/index.css`. Colour lives only on the board; chrome is graphite on frosted white.
+  It covers the whole app: build screens from `@versado/ui`; `legacy-bridge.css` restyles older pages until they are rebuilt.
 
 ## Skills for this project
 
