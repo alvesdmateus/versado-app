@@ -35,7 +35,7 @@ const checked = (values: Values, target = goal) => render(3, { values, target, v
 describe("lineRegion", () => {
   it("is the registered board of the published inequality lesson", () => {
     expect(lesson.status).toBe("published");
-    expect(getInteractive(lesson.interactive)).toBe(lineRegion);
+    expect(getInteractive(lesson.interactive)?.evaluate).toBe(lineRegion.evaluate);
   });
 
   it("compares a point with the line at its own x", () => {

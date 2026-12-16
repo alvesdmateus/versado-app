@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, fmt, signed, INK } from "../bands";
 import { Arrow, clearOfXTicks, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -92,6 +93,7 @@ function Legs({
 }
 
 function Board({ stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const violet = bandColor("violet");
   const rose = bandColor("rose");
@@ -104,7 +106,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     // First 40%: the token rides the arrow. Then the same arrow is stamped from the other spots.
     const ride = span(anchorT, 0, 0.4);
     return (
-      <Svg anchoring width={W} height={H} label="The same arrow moves a token from several different starting spots">
+      <Svg anchoring width={W} height={H} label={tr("pictures.sameArrow")}>
         <PlaneGrid s={s} />
         {ANCHOR_STARTS.map((a, i) => {
           const t = i === 0 ? ride : span(anchorT, 0.4 + (i - 1) * 0.2, 0.4 + i * 0.2);
@@ -138,7 +140,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     <Svg
       width={W}
       height={H}
-      label={`Move of ${fmt(rdx)} across and ${fmt(rdy)} up${flag ? `, from the dot toward the flag` : ""}`}
+      label={tr("pictures.move", { dx: fmt(rdx), dy: fmt(rdy) })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} />

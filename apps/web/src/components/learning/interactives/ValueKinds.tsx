@@ -74,7 +74,7 @@ function Piece({ x, y, value, text, opacity = 1, ghost = false, scale = 1 }: { x
       ) : (
         <circle cx={x} cy={y} r={22 * scale} fill={fill} stroke={color} strokeWidth={2.25} strokeDasharray={dash} />
       )}
-      <text x={x} y={y + 6} textAnchor="middle" fontFamily={MONO} fontSize={16} fontWeight={700} fill={ghost ? color : INK}>
+      <text aria-hidden x={x} y={y + 6} textAnchor="middle" fontFamily={MONO} fontSize={16} fontWeight={700} fill={ghost ? color : INK}>
         {value}
       </text>
     </g>
@@ -131,7 +131,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, changed }
 
   return (
     <Svg width={W} height={H} label={label}>
-      <text x={20} y={42} fontFamily={MONO} fontSize={17} xmlSpace="preserve">
+      <text aria-hidden x={20} y={42} fontFamily={MONO} fontSize={17} xmlSpace="preserve">
         {parts.map((s, i) => (
           <tspan key={i} fill={s.color} fontWeight={s.weight}>
             {s.text}
@@ -142,7 +142,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, changed }
       {/* The two values, each on its own peg */}
       <g key={`row-${pulse}`}>
         <Piece x={LX} y={ROW} value={at ? `"${a}"` : String(a)} text={at} opacity={shown && stage !== 2 && stage !== 4 ? 0.35 : 1} />
-        <text x={MID} y={ROW + 7} textAnchor="middle" fontSize={22} fontWeight={700} fill={MUTE}>
+        <text aria-hidden x={MID} y={ROW + 7} textAnchor="middle" fontSize={22} fontWeight={700} fill={MUTE}>
           +
         </text>
         <Piece x={RX} y={ROW} value={bt ? `"${b}"` : String(b)} text={bt} opacity={shown && stage !== 2 && stage !== 4 ? 0.35 : 1} />
@@ -159,7 +159,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, changed }
         </g>
       )}
       {!shown && meet === 0 && (
-        <text x={MID} y={RES + 7} textAnchor="middle" fontSize={22} fontWeight={700} fill={MUTE}>
+        <text aria-hidden x={MID} y={RES + 7} textAnchor="middle" fontSize={22} fontWeight={700} fill={MUTE}>
           {write ? "" : "?"}
         </text>
       )}

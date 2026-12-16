@@ -27,7 +27,7 @@ function render(overrides: Partial<BoardProps> = {}) {
 
 describe("matrixEigenvector", () => {
   it("registers the content slug", () => {
-    expect(INTERACTIVES[lesson.interactive]).toBe(matrixEigenvector);
+    expect(INTERACTIVES[lesson.interactive]?.evaluate).toBe(matrixEigenvector.evaluate);
   });
 
   it("solves angle representatives and the assisted landing without copying matrix context", () => {

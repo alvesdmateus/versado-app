@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed } from "../bands";
 import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
@@ -62,6 +63,7 @@ function movesOf(spec: ModuleSpec, stage: number, values: Values, target: Values
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const blue = bandColor("blue");
   const amber = bandColor("amber");
@@ -92,7 +94,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     const token = t2 > 0 ? end : mid;
     const finish = { x: a.x + au.x + av.x, y: a.y + au.y + av.y };
     return (
-      <Svg anchoring width={W} height={H} label="A token takes two moves; a single shortcut reaches the same spot">
+      <Svg anchoring width={W} height={H} label={tr("pictures.twoMoves")}>
         <PlaneGrid s={s} />
         <circle cx={s.x(a.x)} cy={s.y(a.y)} r={5} fill={slate} />
         {t1 > 0 && <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(mid.x)} y2={s.y(mid.y)} color={blue} />}
@@ -125,7 +127,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     <Svg
       width={W}
       height={H}
-      label={`First move ${fmt(u.x)}, ${fmt(u.y)}; second move ${fmt(v.x)}, ${fmt(v.y)}; shortcut ${fmt(rshort.x)}, ${fmt(rshort.y)}`}
+      label={tr("pictures.path", {
+        u: `${fmt(u.x)}, ${fmt(u.y)}`,
+        v: `${fmt(v.x)}, ${fmt(v.y)}`,
+        s: `${fmt(rshort.x)}, ${fmt(rshort.y)}`,
+      })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} />

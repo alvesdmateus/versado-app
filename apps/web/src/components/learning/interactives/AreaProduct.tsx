@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, bandFill, clamp, INK, MUTE, signed } from "../bands";
 import { Lattice, Svg, Tag } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -14,6 +15,7 @@ const H = ROWS * U + 64;
 const OY = H - 36;
 
 function Board({ stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   let a: number;
   let b: number;
   if (stage === 1) {
@@ -42,7 +44,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
       anchoring={stage === 1}
       width={W}
       height={H}
-      label={`Rectangle ${a} wide and ${b} tall`}
+      label={tr("pictures.rectangle", { a, b })}
       gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}
     >
       <Lattice cols={COLS} rows={ROWS} unit={U} ox={OX} oy={OY - ROWS * U} />

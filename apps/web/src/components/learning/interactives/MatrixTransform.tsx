@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, fmt, INK, SEAM } from "../bands";
 import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
@@ -130,6 +131,7 @@ function Recipe({ s, m, p, faded = false }: { s: PlaneScale; m: M; p: P; faded?:
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const clip = useId().replace(/:/g, "");
   const blue = bandColor("blue");
@@ -174,8 +176,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
   const label =
     mode === "stretch"
-      ? `Across arrow lands at ${fmt(shownMatrix.a)}, up arrow at ${fmt(shownMatrix.d)}`
-      : `Across arrow lands at (${fmt(shownMatrix.a)}, ${fmt(shownMatrix.c)}), up arrow at (${fmt(shownMatrix.b)}, ${fmt(shownMatrix.d)})`;
+      ? tr("pictures.stretch", { a: fmt(shownMatrix.a), d: fmt(shownMatrix.d) })
+      : tr("pictures.columns", {
+          a: `${fmt(shownMatrix.a)}, ${fmt(shownMatrix.c)}`,
+          b: `${fmt(shownMatrix.b)}, ${fmt(shownMatrix.d)}`,
+        });
 
   const tipTag = (tip: P, real: P, color: string, sym: string) => {
     const right = tip.x >= 0;

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed, INK, MUTE } from "../bands";
 import { clearOfXTicks, DirectionArrow, lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
@@ -52,6 +53,7 @@ function SignHint({ s, c, rising, color }: { s: PlaneScale; c: number; rising: b
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const mode = modeOf(spec);
   // Slope alone pivots around the origin, so the plane is centred there (rising and falling room);
   // with an intercept the line mostly lives above the axis.
@@ -112,7 +114,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     <Svg anchoring={stage === 1}
       width={W}
       height={H}
-      label={`Line y = ${fmt(m)}x ${c < 0 ? "−" : "+"} ${fmt(Math.abs(c))}, ${m > 0 ? "rising" : m < 0 ? "falling" : "flat"}`}
+      label={tr(`pictures.${m > 0 ? "lineRising" : m < 0 ? "lineFalling" : "lineFlat"}`, { m: fmt(m), c: fmt(c) })}
       gutter={mode === "m" ? undefined : { left: RAIL_GUTTER }}
     >
       <PlaneGrid s={s} />

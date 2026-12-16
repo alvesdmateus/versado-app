@@ -339,7 +339,7 @@ describe("practice and builds", () => {
 
 describe("breadboard rendering", () => {
   it("is registered under its content slug", () => {
-    expect(getInteractive("breadboard")).toBe(breadboard);
+    expect(getInteractive("breadboard")?.evaluate).toBe(breadboard.evaluate);
   });
 
   it("loop: Stage 1 runs, breaks and runs again, with no numbers or fault marks", () => {
@@ -401,6 +401,8 @@ describe("breadboard rendering", () => {
     const html = render(spec, { stage: 2, values: { column: 2, row: 0 }, input: { controls, onChange: () => {} } });
     expect(html.match(/role="slider"/g)).toHaveLength(2);
     expect(html).toContain('aria-orientation="vertical"');
+    // The row rail is read as the letter printed on the board, never as its index.
+    expect(html).toMatch(/aria-label="Row"[^>]*aria-valuetext="[a-j]"/);
     expect(html).toContain("gb-handle-grip");
   });
 

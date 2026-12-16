@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed, INK, MUTE } from "../bands";
 import { clearOfXTicks, PlaneGrid, PlaneTicks, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
@@ -138,6 +139,7 @@ function CurvePath({ s, f, color, clipId }: { s: PlaneScale; f: (x: number) => n
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const mode = modeOf(spec);
   const fixed = fixedOf(spec);
   const windowKey: WindowKey = isRootsView(spec) ? "roots" : mode;
@@ -181,7 +183,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       anchoring={stage === 1}
       width={W}
       height={H}
-      label={`Parabola, ${(p.a ?? 0) > 0 ? "opening up" : (p.a ?? 0) < 0 ? "opening down" : "flat"}`}
+      label={tr(`pictures.${(p.a ?? 0) > 0 ? "curveUp" : (p.a ?? 0) < 0 ? "curveDown" : "curveFlat"}`)}
       gutter={railGutter(spec)}
     >
       <defs>

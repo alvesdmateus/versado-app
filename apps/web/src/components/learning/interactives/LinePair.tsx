@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { bandColor, bandFill, fmt, signed } from "../bands";
 import { DirectionArrow, lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, lerp, span, usePlane, type PlaneScale } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -59,6 +60,7 @@ function clamp(v: number, lo: number, hi: number) {
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+  const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, xMin: -5, xMax: 5, yMin: -8, yMax: 12 });
   const blue = bandColor("blue");
   const amber = bandColor("amber");
@@ -82,13 +84,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
   const onBoard = kind === 1 && xc >= s.xMin && xc <= s.xMax && yc >= s.yMin && yc <= s.yMax;
   const gap = b2 - b;
 
-  const label = hidden
-    ? "Two lines start on the left edge; how many times will they cross?"
-    : kind === 0
-      ? "Two lines with the same steepness never meet"
-      : kind === ENDLESS
-        ? "The two lines lie on top of each other"
-        : "The two lines cross once";
+  const label = tr(
+    `pictures.${hidden ? "linesHidden" : kind === 0 ? "linesApart" : kind === ENDLESS ? "linesSame" : "linesCross"}`
+  );
 
   return (
     <Svg anchoring={anchoring} width={W} height={H} label={label} gutter={{ left: RAIL_GUTTER }}>
