@@ -35,6 +35,8 @@
     "pushDenied": "Les notifications push ne sont pas disponibles ou l'autorisation a été refusée",
     "hapticFeedback": "Retour Haptique",
     "soundFeedback": "Effets Sonores",
+    "notSaved": "Non enregistré. Le réglage est revenu comme avant.",
+    "tryAgain": "Réessayer",
     "changePassword": "Changer le mot de passe",
     "exportData": "Exporter les données",
     "deleteAccount": "Supprimer le compte",
