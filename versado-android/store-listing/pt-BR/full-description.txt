@@ -1,40 +1,42 @@
-Versado — do latim "versatus", que significa alguém profundamente habilidoso, praticado e conhecedor. É exatamente isso que este aplicativo ajuda você a construir: compreensão real, e não memorização mecânica.
+O Versado ensina matemática, programação e eletrônica com lições curtas e interativas. Você move peças em um tabuleiro, vê o que muda, prevê o que vem depois e só então conhece a fórmula.
 
-O Versado é um aplicativo de aprendizado intuitivo e interativo fundamentado em ciência cognitiva. Em vez de muros de texto e leitura passiva, você aprende por meio de simulações visuais manipuláveis, desafios de previsão ativa e feedback visual imediato — construindo intuição real antes mesmo de encarar fórmulas ou jargões técnicos.
+Como funciona uma lição
+1. Veja: uma animação curta mostra a ideia, sem notação.
+2. Explore: arraste um ou dois controles e o tabuleiro responde enquanto você move.
+3. Preveja: dê sua resposta antes de ver o resultado. Se errar, o tabuleiro mostra onde a sua resposta e o objetivo diferem.
+4. Escreva: a fórmula, o código ou a regra do circuito vem por último, e cada cor corresponde a uma peça que você já moveu.
 
-COMO FUNCIONA O APRENDIZADO INTUITIVO
-A maioria das ferramentas pede que você leia ou decore antes de realmente entender o conceito. O Versado inverte esse processo aplicando princípios da Teoria da Carga Cognitiva, Aprendizagem Multimídia e Engajamento Ativo (ICAP):
-1. Enxergue o conceito em movimento — intuição visual e espacial pura, sem ruído.
-2. Manipule variáveis diretamente — explore causa e efeito em tempo real.
-3. Preveja antes de verificar — teste sua intuição em desafios rápidos de recuperação ativa.
-4. Conecte às regras formais — veja fórmulas e termos técnicos ligados por cores ao visual que você acabou de dominar.
+Muitas lições trazem também uma prática que começa com um exemplo guiado e termina com você resolvendo por conta própria. Cada lição leva de três a cinco minutos.
 
-RECURSOS PRINCIPAIS
-- Simulações visuais interativas — ajuste parâmetros e veja o resultado na hora
-- Lições guiadas pela intuição — entenda o "porquê" antes de decorar regras
-- Desafios de previsão ativa — retenção duradoura por meio da prática construtiva
-- Revisão espaçada e intercalada — reforce conceitos no momento certo para consolidar o domínio
-- Sem muros de texto — telas limpas e sem distrações para reduzir a sobrecarga mental
-- Feedback visual diagnóstico — enxergue onde sua previsão desviou do alvo, sem mensagens genéricas
-- Acompanhe seu progresso e mantenha uma rotina consistente de aprendizado
-- Estudo offline — aprenda em qualquer lugar, mesmo sem internet
-- Sincronização na nuvem entre seus dispositivos
+O que você pode aprender hoje
+Mais de 50 lições em três cursos. Os menus estão em português; as lições, por enquanto, estão em inglês.
 
-FEITO PARA MENTES CURIOSAS E ESTUDANTES
-- Matemática e Álgebra — visualize equações, produtos notáveis e provas geométricas
-- Vetores, Matrizes e Álgebra Linear — veja transformações espaciais em ação
-- Ciências e Tecnologia — explore sistemas abstratos de forma prática e interativa
-- Lógica e Programação — domine modelos mentais essenciais passo a passo
-- Estudantes e Autodidatas — transforme assuntos difíceis em intuição clara e duradoura
+Matemática
+- Álgebra: multiplicação como área, quadrado da soma, fatoração, retas, inequações, parábolas, completar quadrados e equações como cruzamentos.
+- Vetores e matrizes: pontos, movimentos, esticar e girar o plano, determinantes, inversas e autovetores.
+- Círculos, ondas e trigonometria: radianos, seno, cosseno e tangente, e como um círculo se desenrola em uma onda.
+- Crescimento, decaimento e logaritmos: somar contra multiplicar, expoentes, crescimento composto, logaritmos e escalas logarítmicas.
+- Cálculo: da velocidade média à derivada, picos e vales, área sob a curva e como as duas ideias se conectam.
 
-POR QUE VERSADO?
-Ler passivamente cria apenas a ilusão de aprendizado. O domínio verdadeiro nasce quando você interage com as ideias, testa previsões e enxerga como cada peça se encaixa.
+Programação
+- Valores e nomes, o primeiro capítulo, em Python: dar nome a um valor, atualizar, copiar, trocar dois valores e a diferença entre números e texto.
 
-A palavra "versado" vem do latim "versare" — girar, examinar e praticar sob todos os ângulos. Essa é a nossa filosofia: quando você consegue manipular e visualizar uma ideia por completo, a compreensão profunda acontece naturalmente.
+Eletrônica
+- Circuitos fechados, o primeiro capítulo, em uma protoboard simulada: fechar um circuito para acender um LED, descobrir o lado certo do LED, ver quais furos estão ligados e abrir o circuito com um interruptor.
 
-ENXERGUE. TESTE. TORNE-SE VERSADO.
-Pare de decorar fórmulas no escuro. Comece a construir conhecimento intuitivo e duradouro — do jeito que o seu cérebro foi feito para aprender.
+Revisão que volta na hora certa
+No dia seguinte ao fim de uma lição, uma checagem rápida de previsão sobre a mesma ideia aparece em Revisar. Se você continuar acertando, as checagens ficam mais espaçadas. Se errar uma, ela volta no dia seguinte. As checagens de lições diferentes aparecem misturadas, então você também pratica escolher a ideia certa.
 
-Baixe o Versado e domine o que importa para você.
+Também no app
+- Flashcards: escreva seus próprios baralhos e revise com repetição espaçada.
+- Uma meta diária de 15 minutos e seu progresso salvo na sua conta.
+- Temas claro e escuro, som que pode ser desligado e suporte a movimento reduzido.
+- Menus em português, inglês, espanhol, francês e alemão.
 
-Dúvidas ou sugestões? Entre em contato conosco
+Bom saber
+Você precisa de uma conta e de conexão com a internet para fazer as lições. Não é preciso ter estudado nada disso recentemente: cada curso começa do básico e avança em ordem.
+
+De onde vem o nome
+Versado é quem conhece um assunto por ter trabalhado com ele.
+
+Dúvidas ou sugestões? Acesse versado.live.

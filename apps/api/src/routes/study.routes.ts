@@ -9,7 +9,7 @@ import { db } from "../db";
 import { cardProgress, flashcards, decks, studySessions } from "../db/schema";
 import { AppError } from "../middleware/error-handler";
 import { validate } from "../lib/validate";
-import { countDueCards, isDue, isNotDue } from "../lib/due-cards";
+import { countCards, dueCardIds, isDue, isNotDue } from "../lib/due-cards";
 import { applyReview, sessionStats } from "../services/review.service";
 
 export const studyRoutes = new Hono();
@@ -76,7 +76,8 @@ studyRoutes.get("/decks/:deckId/stats", async (c) => {
     .where(and(eq(flashcards.deckId, deckId), eq(flashcards.tombstone, false)));
 
   const now = new Date();
-  const due = await countDueCards(user.id, [deckId], now);
+  const counts = (await countCards(user.id, [deckId], now)).get(deckId);
+  const due = await dueCardIds(user.id, deckId, now);
   const liveCards = new Set(totalCards.map((card) => card.id));
   const upcoming = allProgress
     .filter((p) => p.dueDate > now && liveCards.has(p.cardId))
@@ -84,13 +85,14 @@ studyRoutes.get("/decks/:deckId/stats", async (c) => {
 
   const stats = {
     total: totalCards.length,
-    new: totalCards.length - allProgress.length,
+    new: counts?.new ?? 0,
     learning: allProgress.filter(
       (p) => p.status === "learning" || p.status === "relearning"
     ).length,
     review: allProgress.filter((p) => p.status === "review").length,
-    mastered: allProgress.filter((p) => p.status === "mastered").length,
-    dueToday: due.get(deckId) ?? 0,
+    mastered: counts?.mastered ?? 0,
+    dueToday: due.length,
+    dueCardIds: due,
     nextDueAt: upcoming.length > 0 ? new Date(Math.min(...upcoming)).toISOString() : null,
   };
 
@@ -209,12 +211,19 @@ studyRoutes.get("/sessions", async (c) => {
   const user = c.get("user");
   const limit = Math.min(Number(c.req.query("limit") ?? 20), 50);
   const offset = Number(c.req.query("offset") ?? 0);
+  // `?studied=true` leaves out sessions that were opened and closed without rating a card
+  const which = and(
+    eq(studySessions.userId, user.id),
+    c.req.query("studied") === "true" ? sql`jsonb_array_length(${studySessions.reviews}) > 0` : undefined
+  );
 
   const sessions = await db
     .select({
       id: studySessions.id,
       deckId: studySessions.deckId,
       deckName: decks.name,
+      /** The name outlives the deck; its page does not. */
+      deckDeleted: sql<boolean>`coalesce(${decks.tombstone}, true)`,
       startedAt: studySessions.startedAt,
       endedAt: studySessions.endedAt,
       reviews: studySessions.reviews,
@@ -222,7 +231,7 @@ studyRoutes.get("/sessions", async (c) => {
     })
     .from(studySessions)
     .leftJoin(decks, eq(studySessions.deckId, decks.id))
-    .where(eq(studySessions.userId, user.id))
+    .where(which)
     .orderBy(desc(studySessions.startedAt))
     .limit(limit)
     .offset(offset);
@@ -230,7 +239,7 @@ studyRoutes.get("/sessions", async (c) => {
   const [countResult] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(studySessions)
-    .where(eq(studySessions.userId, user.id));
+    .where(which);
 
   return c.json({
     sessions,

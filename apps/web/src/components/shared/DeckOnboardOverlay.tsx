@@ -33,7 +33,13 @@ export function DeckOnboardOverlay({ onComplete }: DeckOnboardOverlayProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-neutral-50">
+    // Above the tab bar, which otherwise covers the buttons on a short phone
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("onboard.createDeck")}
+      className="fixed inset-0 z-60 flex flex-col overflow-y-auto bg-neutral-50"
+    >
       <div className="flex flex-1 flex-col items-center justify-center px-8">
         {step === 0 && (
           <div className="flex flex-col items-center text-center animate-fade-in-up">
@@ -61,21 +67,15 @@ export function DeckOnboardOverlay({ onComplete }: DeckOnboardOverlayProps) {
             <div className="relative mb-8 flex gap-4">
               <div className="h-32 w-40 rounded-xl bg-gradient-to-br from-primary-100 to-primary-200 shadow-card flex flex-col items-center justify-center p-4">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-primary-400">
-                  Front
+                  {t("editCardModal.frontLabel")}
                 </span>
                 <CreditCard className="mt-2 h-8 w-8 text-primary-500" />
-                <span className="mt-1 text-xs font-medium text-primary-600">
-                  Question
-                </span>
               </div>
               <div className="h-32 w-40 rounded-xl bg-gradient-to-br from-success-100 to-success-200 shadow-card flex flex-col items-center justify-center p-4">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-success-400">
-                  Back
+                  {t("editCardModal.backLabel")}
                 </span>
                 <CreditCard className="mt-2 h-8 w-8 text-success-500" />
-                <span className="mt-1 text-xs font-medium text-success-600">
-                  Answer
-                </span>
               </div>
             </div>
             <h2 className="text-2xl font-bold text-neutral-900">
@@ -128,7 +128,7 @@ export function DeckOnboardOverlay({ onComplete }: DeckOnboardOverlayProps) {
           ))}
         </div>
 
-        <Button fullWidth onClick={handleNext}>
+        <Button fullWidth autoFocus onClick={handleNext}>
           {step === totalSteps - 1 ? t("onboard.getStarted") : t("onboard.next")}
         </Button>
         {step < totalSteps - 1 && (

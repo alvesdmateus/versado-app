@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewRating } from "@versado/algorithms";
 import type { DeckSchedule } from "@/lib/study-api";
+import { studyTarget } from "@/lib/study-target";
 import { syncAwareApi } from "@/lib/sync-aware-api";
 import { NextDue } from "./NothingToStudy";
 import { RATING_CHOICES, type StudyMode } from "./RatingButtons";
@@ -24,10 +25,22 @@ interface SessionSummaryProps {
 export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate }: SessionSummaryProps) {
   const { t } = useTranslation("study");
   const [deck, setDeck] = useState<DeckSchedule | null>(null);
+  /** Another deck with cards due, offered once this one has none left. */
+  const [next, setNext] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
-    syncAwareApi.getDeckSchedule(deckId).then(setDeck).catch(() => {});
-  }, [deckId]);
+    // Set together, so the buttons settle once
+    void Promise.allSettled([
+      syncAwareApi.getDeckSchedule(deckId),
+      mode === "due" ? syncAwareApi.getStats() : Promise.reject(),
+    ]).then(([schedule, stats]) => {
+      if (schedule.status === "rejected") return;
+      setDeck(schedule.value);
+      if (stats.status === "rejected" || schedule.value.dueToday > 0) return;
+      const target = studyTarget(stats.value.decks.filter((d) => d.id !== deckId));
+      if (target?.dueCount) setNext(target);
+    });
+  }, [deckId, mode]);
 
   const count = answers.length;
   const known = answers.filter((a) => a.rating >= 3).length;
@@ -92,10 +105,15 @@ export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate }: S
               {t("complete.continueDue", { count: moreDue })}
             </StudyButton>
           )}
-          <StudyButton primary={moreDue === 0} onClick={() => onNavigate(`/decks/${deckId}`)}>
+          {next && (
+            <StudyButton primary onClick={() => onNavigate(`/study/${next.id}`)}>
+              {t("complete.nextDeck", { name: next.name })}
+            </StudyButton>
+          )}
+          <StudyButton primary={moreDue === 0 && !next} onClick={() => onNavigate(`/decks/${deckId}`)}>
             {t("complete.backToDeck")}
           </StudyButton>
-          {moreDue === 0 && (
+          {moreDue === 0 && !next && (
             <StudyButton onClick={() => onStudy("practice")}>
               {mode === "practice" ? t("complete.practiceAgain") : t("empty.practice")}
             </StudyButton>

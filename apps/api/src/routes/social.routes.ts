@@ -334,6 +334,7 @@ socialRoutes.get("/popular", async (c) => {
       coverImageUrl: decks.coverImageUrl,
       tags: decks.tags,
       marketplace: decks.marketplace,
+      stats: decks.stats,
       creatorId: users.id,
       creatorName: users.displayName,
     })
@@ -358,6 +359,7 @@ socialRoutes.get("/popular", async (c) => {
       description: d.description,
       coverImageUrl: d.coverImageUrl,
       tags: d.tags,
+      cardCount: d.stats.totalCards,
       creator: { id: d.creatorId, displayName: d.creatorName },
       price: d.marketplace?.price ?? 0,
       rating: d.marketplace?.rating ?? 0,

@@ -26,7 +26,7 @@ export function TermsOfServicePage() {
       {/* Content */}
       <div className="mx-auto max-w-2xl px-5 py-8">
         <p className="mb-8 text-sm text-neutral-400">
-          Last updated: February 25, 2026
+          Last updated: December 16, 2026
         </p>
 
         <div className="space-y-8 text-sm leading-relaxed text-neutral-700">

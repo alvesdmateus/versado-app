@@ -296,9 +296,12 @@ export const syncAwareApi = {
       const deck = isUnreachable(error) ? await cachedDeck(deckId) : [];
       if (deck.length === 0) throw error;
       const later = deck.filter((card) => !isDue(card));
+      const due = deck.filter(isDue);
       return {
         total: deck.length,
-        dueToday: deck.length - later.length,
+        mastered: deck.filter((card) => card.progress.status === "mastered").length,
+        dueToday: due.length,
+        dueCardIds: due.map((card) => card.flashcard.id),
         nextDueAt: later[0]?.progress.dueDate ?? null,
       };
     }

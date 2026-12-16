@@ -68,7 +68,8 @@
     "continueDue_one": "Repasar {{count}} tarjeta pendiente más",
     "continueDue_many": "Repasar {{count}} tarjetas pendientes más",
     "continueDue_other": "Repasar {{count}} tarjetas pendientes más",
-    "practiceAgain": "Practicar otra vez"
+    "practiceAgain": "Practicar otra vez",
+    "nextDeck": "Seguir con {{name}}"
   },
   "onboard": {
     "tapToFlip": "Toca para Voltear",

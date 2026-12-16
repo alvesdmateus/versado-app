@@ -1,40 +1,42 @@
-Versado — from the Latin "versatus", meaning someone deeply skilled, practiced, and knowledgeable. That's what this app helps you build: genuine understanding, not passive memorization.
+Versado teaches mathematics, programming and electronics through short interactive lessons. You move things on a board, see what changes, predict what happens next, and only then meet the formula.
 
-Versado is an intuitive, interactive learning app grounded in cognitive science. Instead of walls of text and rote memorization, you learn through hands-on visual simulations, active prediction loops, and immediate visual feedback — building real intuition before ever facing formal formulas or technical jargon.
+How a lesson works
+1. See: a short animation shows the idea with no notation.
+2. Explore: drag one or two controls and the board responds as you move.
+3. Predict: commit to an answer before you see the result. If you miss, the board shows where your answer and the goal differ.
+4. Write it: the formula, the code or the circuit rule comes last, with each color matching a piece you already moved.
 
-HOW INTUITIVE LEARNING WORKS
-Most study tools ask you to passively read or flip cards before you truly understand the concept. Versado reverses the process using principles from Cognitive Load Theory, Multimedia Learning, and the ICAP Engagement Framework:
-1. See the concept in motion — pure visual and spatial intuition with zero clutter.
-2. Manipulate variables directly — explore cause and effect in real time.
-3. Predict before you verify — test your intuition through active retrieval challenges.
-4. Connect to formal rules — see equations and terminology color-matched to the visuals you just mastered.
+Many lessons add practice that starts with a guided example and ends with you solving it alone. Each lesson takes about three to five minutes.
 
-KEY FEATURES
-- Interactive visual simulations — manipulate parameters and see instant results
-- Intuition-first lessons — understand the "why" before memorizing rules
-- Active prediction challenges — build lasting retention through hands-on retrieval
-- Spaced & interleaved practice — revisit concepts at smart intervals to lock in mastery
-- Zero walls of text — clean, distraction-free screens designed to reduce cognitive overload
-- Diagnostic visual feedback — see why an answer missed the mark instead of generic alerts
-- Track your progress and build consistent daily learning habits
-- Offline study — learn anywhere without an internet connection
-- Cloud sync across all your devices
+What you can learn today
+More than 50 lessons in three courses.
 
-BUILT FOR CURIOUS MINDS & LEARNERS
-- Mathematics & Algebra — visualize equations, functions, and geometric proofs
-- Vectors, Matrices & Linear Algebra — see transformations in action
-- Science & Engineering — explore physical and abstract systems interactively
-- Programming & Logic — grasp core mental models step by step
-- Students & Self-Learners — turn tough subjects into clear, lasting intuition
+Mathematics
+- Algebra: multiplying as area, the square of a sum, factoring, lines, inequalities, parabolas, completing the square, and equations as crossings.
+- Vectors & matrices: points, moves, stretching and turning the plane, determinants, inverses and eigenvectors.
+- Circles, waves & trigonometry: radians, sine, cosine and tangent, and how a circle unrolls into a wave.
+- Growth, decay & logarithms: adding against multiplying, exponents, compound growth, logarithms and log scales.
+- Calculus: from average speed to the derivative, peaks and valleys, area under a curve, and how the two ideas connect.
 
-WHY VERSADO?
-Passive reading creates the illusion of competence. True mastery comes from interacting with ideas, testing predictions, and seeing how components fit together.
+Programming
+- Values & names, the first chapter, in Python: naming a value, updating it, copying it, swapping two values, and the difference between numbers and text.
 
-The word "versado" comes from the Latin "versare" — to turn over, examine, and practice from every angle. That is our core philosophy: when you can manipulate and visualize an idea from every angle, deep understanding follows naturally.
+Electronics
+- Closed loops, the first chapter, on a simulated breadboard: closing a loop to light an LED, finding which way round it goes, seeing which holes are joined, and opening the loop with a switch.
 
-SEE IT. TEST IT. BECOME VERSADO.
-Stop memorizing blind formulas. Start building intuitive, lasting knowledge — the way your brain was designed to learn.
+Review that comes back on time
+The day after you finish a lesson, a quick prediction check on the same idea appears in Review. Keep answering well and the checks spread further apart. Miss one and it returns the next day. Checks from different lessons are mixed, so you also practice choosing the right idea.
 
-Download Versado and master what matters to you.
+Also in the app
+- Flashcards: write your own decks and review them with spaced repetition.
+- A 15-minute daily goal, and your progress saved to your account.
+- Light and dark themes, sound you can switch off, and support for reduced motion.
+- Menus in English, Portuguese, Spanish, French and German. Lessons are in English.
 
-Questions or feedback? Contact us
+Good to know
+You need an account and an internet connection to take lessons. You don't need to have studied any of this recently: each course starts from the basics and builds up in order.
+
+Where the name comes from
+"Versado" is Portuguese and Spanish for well versed: someone who knows a subject from having worked with it.
+
+Questions or feedback? Visit versado.live.
