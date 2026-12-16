@@ -149,7 +149,10 @@
         "right": "On the right",
         "out": "Goes out",
         "lit": "Stays lit",
-        "dim": "Dims"
+        "dim": "Dims",
+        "lights": "Lights up",
+        "staysDark": "Stays dark",
+        "dimly": "Glows dimly"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",

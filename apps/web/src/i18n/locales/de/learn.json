@@ -149,7 +149,10 @@
         "right": "Rechts",
         "out": "Geht aus",
         "lit": "Leuchtet weiter",
-        "dim": "Wird schwächer"
+        "dim": "Wird schwächer",
+        "lights": "Geht an",
+        "staysDark": "Bleibt aus",
+        "dimly": "Glimmt nur"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",

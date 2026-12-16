@@ -214,6 +214,30 @@ describe("strips", () => {
   });
 });
 
+describe("switch", () => {
+  const spec = lesson("el-switch-01");
+  it("Stage 1 lifts the bridge, stops the whole ring, and lowers it again", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.1)).toContain("data-glow");
+    expect(at(0.55)).not.toContain("data-glow");
+    for (const id of ["w+", "w-"]) expect(at(0.55)).toContain(`data-stalled="${id}"`);
+    expect(at(1)).toContain("data-glow");
+  });
+
+  it("freezes the dots in both wires on either side, and marks no fault", () => {
+    for (const side of [0, 1]) {
+      const html = render(spec, { stage: 2, values: { closed: 0, side } });
+      expect(html.match(/data-stalled=/g)).toHaveLength(2);
+      expect(html).toContain("data-open-contact");
+      expect(html).not.toContain("data-fault");
+    }
+  });
+
+  it("writes the formula's zero current at both battery terminals in Stage 4", () => {
+    expect(render(spec, { stage: 4, target: spec.stage3Prediction.target }).match(/data-current-tag="true">I = 0</g)).toHaveLength(2);
+  });
+});
+
 describe("builds", () => {
   it("only use holes that exist and footprints the workbench can snap to", () => {
     for (const s of allScenes()) {
@@ -270,11 +294,17 @@ describe("gates", () => {
     const target = spec.stage3Prediction.target;
     const [control] = breadboard.predictionControls(spec, target);
     expect(control!.variableName).toBe("brightness");
-    expect(control!.choices).toEqual([0, 1, 0.5]);
+    expect(control!.choices).toEqual([1, 0, 0.5]);
     expect(control!.choiceLabels?.[0.5]).toBe("lesson.choice.breadboard.dim");
     expect(breadboard.evaluate({ brightness: 0 }, target, 0, spec).correct).toBe(true);
     expect(breadboard.evaluate({ brightness: 1 }, target, 0, spec).kind).toBe("plusOnly");
     expect(breadboard.evaluate({ brightness: 0.5 }, target, 0, spec).kind).toBe("usedUp");
+    // Closing it asks the other way round, from an open, dark start.
+    const closing = spec.practice!.items[1]!.target;
+    expect(breadboard.predictionControls(spec, closing)[0]!.choiceLabels?.[1]).toBe("lesson.choice.breadboard.lights");
+    expect(breadboard.evaluate({ brightness: 0 }, closing, 0, spec).kind).toBe("plusOnly");
+    expect(render(spec, { stage: 3, target: closing, values: {} })).not.toContain("data-glow");
+    expect(render(spec, { stage: 3, target: closing, values: { brightness: 1 }, verdict: { correct: true, delta: 0 } })).toContain("data-glow");
   });
 });
 
@@ -300,8 +330,9 @@ describe("practice and builds", () => {
     const polarity = lesson("el-led-direction-01");
     expect(breadboard.evaluate({ flip: 1 }, build, 0, polarity)).toMatchObject({ correct: false, kind: "reversed" });
     const sw = lesson("el-switch-01");
-    const off = { build: 1, lit: 0, switchInLoop: 1, faults: 0 };
-    expect(breadboard.evaluate({ closed: 1, side: 1 }, off, 0, sw).correct).toBe(false);
+    const off = { build: 1, lit: 0, side: 1, faults: 0 };
+    expect(breadboard.evaluate({ closed: 1, side: 1 }, off, 0, sw)).toMatchObject({ correct: false, kind: "unchanged" });
+    expect(breadboard.evaluate({ closed: 0, side: 0 }, off, 0, sw)).toMatchObject({ correct: false, kind: "swap" });
     expect(breadboard.evaluate({ closed: 0, side: 1 }, off, 0, sw).correct).toBe(true);
   });
 });

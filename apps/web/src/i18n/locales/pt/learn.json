@@ -149,7 +149,10 @@
         "right": "À direita",
         "out": "Apaga",
         "lit": "Continua acesa",
-        "dim": "Fica fraca"
+        "dim": "Fica fraca",
+        "lights": "Acende",
+        "staysDark": "Segue apagado",
+        "dimly": "Acende fraco"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",

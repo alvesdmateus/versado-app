@@ -149,7 +149,10 @@
         "right": "A la derecha",
         "out": "Se apaga",
         "lit": "Sigue encendida",
-        "dim": "Se atenúa"
+        "dim": "Se atenúa",
+        "lights": "Se enciende",
+        "staysDark": "Sigue apagado",
+        "dimly": "Brilla poco"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",

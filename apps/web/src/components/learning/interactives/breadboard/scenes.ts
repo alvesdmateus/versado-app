@@ -89,10 +89,12 @@ export interface ModeDef {
   options: readonly number[];
   /** Outcome gates: the target key that holds the answer. */
   answerKey?: string;
-  /** Outcome gates: `learn` i18n keys for the options, by value. */
-  optionKeys?: Readonly<Record<number, string>>;
+  /** Outcome gates: `learn` i18n keys for the options, by value; the words depend on the change the target makes. */
+  optionKeys?(target: Values): Readonly<Record<number, string>>;
   /** Outcome gates: the misconception a wrong option names, by value. */
   outcomeKinds?: Readonly<Record<number, VerdictKind>>;
+  /** Dots of an open loop stand still in every wire (the lesson is that the whole ring stops). */
+  frozen?: boolean;
   /** Stage-2 bench from the lesson's control values. */
   bench(values: Values, ctx: Ctx): Scene;
   /** The working build (Stage 1, Stage 4). */
@@ -120,7 +122,8 @@ const beat = (t: number, from: number, to: number) => {
 /** A jumper from a battery terminal (end a) to a hole (end b): Stage 1 and loose ends lift end b. */
 const lead = (id: string, terminal: "bat.+" | "bat.-", hole: HoleId): Part => ({ id, kind: "wire", pins: { a: terminal, b: hole }, props: {} });
 const led = (anode: HoleId, cathode: HoleId): Part => ({ id: "led1", kind: "led", pins: { anode, cathode }, props: {} });
-const toggle = (a: HoleId, b: HoleId, closed: number): Part => ({ id: "sw1", kind: "switch", pins: { a, b }, props: { closed: closed ? 1 : 0 } });
+/** `tilt` (films only) poses the lever between down (0) and up (1). */
+const toggle = (a: HoleId, b: HoleId, closed: number, tilt?: number): Part => ({ id: "sw1", kind: "switch", pins: { a, b }, props: { closed: closed ? 1 : 0, ...(tilt === undefined ? {} : { tilt }) } });
 
 function layoutOf(fixed: Record<string, number>, columns: number): BoardLayout {
   return { columns: fixed.columns ?? columns, rails: fixed.rails === 1 };
@@ -167,9 +170,6 @@ const loopMode: ModeDef = {
   working: (ctx) => loopScene(ctx, {}),
   board: (code, ctx) => ([0, 1, 2, 3].includes(code) ? loopScene(ctx, { code }) : undefined),
 };
-
-/** Stage 1 of the lessons whose own film comes with them: the return wire closes the loop. */
-const closing = (scene: Scene) => (t: number): Moment => ({ scene, loose: [{ wireId: "w-", t: beat(t, 0.1, 0.6) }] });
 
 /** The LED sits the wrong way round (dots wait at its shut door), turns round in place and lights. */
 function turnRound(ctx: Ctx, t: number): Moment {
@@ -272,26 +272,38 @@ const stripsMode: ModeDef = {
 // + lead to b3, return lead from e6. Side 0: switch a3–a5 then LED c5/c6. Side 1: LED c3/c4 then
 // switch a4–a6. The LED and the switch trade places; the leads never move.
 
-function switchScene(ctx: Ctx, side: number, closed: number): Scene {
+function switchScene(ctx: Ctx, side: number, closed: number, tilt?: number): Scene {
   const parts: Part[] =
     side === 1
-      ? [led("c3", "c4"), toggle("a4", "a6", closed)]
-      : [toggle("a3", "a5", closed), led("c5", "c6")];
+      ? [led("c3", "c4"), toggle("a4", "a6", closed, tilt)]
+      : [toggle("a3", "a5", closed, tilt), led("c5", "c6")];
   parts.push(lead("w+", "bat.+", "b3"), lead("w-", "bat.-", "e6"));
   return scene(ctx, 12, parts, closed ? "lit" : "off");
 }
 
 const switchMode: ModeDef = {
   frame: CLOSE_UP,
-  anchor: (t, ctx) => closing(switchScene(ctx, 0, 1))(t),
+  frozen: true,
+  // The bridge lifts and the whole ring stops, then it comes down and everything runs again.
+  anchor(t, ctx) {
+    const tilt = t < 0.55 ? beat(t, 0.28, 0.4) : 1 - beat(t, 0.7, 0.82);
+    return { scene: switchScene(ctx, 0, tilt === 0 ? 1 : 0, tilt) };
+  },
   gate: "outcome",
-  options: [0, 1, 0.5],
+  options: [1, 0, 0.5],
   answerKey: "brightness",
-  optionKeys: { 0: "lesson.choice.breadboard.out", 1: "lesson.choice.breadboard.lit", 0.5: "lesson.choice.breadboard.dim" },
-  outcomeKinds: { 1: "plusOnly", 0.5: "usedUp" },
+  optionKeys: (target): Record<number, string> =>
+    target.closed === 1
+      ? { 1: "lesson.choice.breadboard.lights", 0: "lesson.choice.breadboard.staysDark", 0.5: "lesson.choice.breadboard.dimly" }
+      : { 1: "lesson.choice.breadboard.lit", 0: "lesson.choice.breadboard.out", 0.5: "lesson.choice.breadboard.dim" },
+  // 1 when it opens, 0 when it closes: either way the switch was taken to matter on one side only.
+  outcomeKinds: { 1: "plusOnly", 0: "plusOnly", 0.5: "usedUp" },
   bench: (v, ctx) => switchScene(ctx, v.side === 1 ? 1 : 0, v.closed === 0 ? 0 : 1),
   working: (ctx) => switchScene(ctx, 0, 1),
-  outcome: (ctx, after) => switchScene(ctx, ctx.target.side === 1 ? 1 : 0, after ? (ctx.target.closed ?? 0) : 1),
+  outcome(ctx, after) {
+    const to = ctx.target.closed === 1 ? 1 : 0;
+    return switchScene(ctx, ctx.target.side === 1 ? 1 : 0, after ? to : 1 - to);
+  },
 };
 
 const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode };

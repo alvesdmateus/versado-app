@@ -138,5 +138,6 @@ describe("current flow", () => {
     expect(dead(2)).toEqual(["w1", "r1"]); // shut at the LED's door
     expect(dead(3)).toEqual(["w1", "r1"]); // the LED sits a column away
     expect(stalledFlows(result, s.build, geo)).toEqual([]);
+    expect(stalledFlows(result, s.build, geo, true)).toEqual([]);
   });
 });
