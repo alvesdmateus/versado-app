@@ -13,6 +13,7 @@ import {
   applyModuleReview,
   completeModule,
   isReviewDue,
+  nextModule,
   recordPrediction,
   resolveModuleStatuses,
 } from "./progress";
@@ -108,7 +109,7 @@ export class LearningService {
   async updateProgress(
     userId: string,
     moduleId: string,
-    input: { stage: ModuleStage; predictionAttempt?: { correct: boolean }; completed?: boolean },
+    input: { stage: ModuleStage; predictionAttempt?: { correct: boolean; number?: number }; completed?: boolean },
     now = new Date()
   ): Promise<ModuleProgress> {
     await this.getModule(userId, moduleId); // 404 / 403 for missing or locked modules
@@ -118,7 +119,7 @@ export class LearningService {
     return this.repos.progress.update(userId, moduleId, (current) => {
       let progress = current;
       if (input.predictionAttempt) {
-        progress = recordPrediction(progress, input.predictionAttempt.correct);
+        progress = recordPrediction(progress, input.predictionAttempt.correct, input.predictionAttempt.number);
       }
       // The prediction gate is mandatory: without a correct prediction the stage pointer stops
       // at 3, so a lost prediction request can never strand the learner past the gate.
@@ -130,7 +131,7 @@ export class LearningService {
         }
         progress = completeModule(progress, now);
       }
-      return progress;
+      return { ...progress, updatedAt: now };
     });
   }
 
@@ -204,15 +205,12 @@ export class LearningService {
     dueIds: Set<string>,
     chapterCount: number
   ): TrackSummary {
-    const next = modules.find(
-      (m) => m.progressStatus === "in_progress" || m.progressStatus === "available"
-    );
     return {
       ...track,
       chapterCount,
       moduleCount: modules.length,
       completedCount: modules.filter((m) => m.progressStatus === "completed").length,
-      nextModuleId: next?.id ?? null,
+      nextModuleId: nextModule(modules)?.id ?? null,
       dueReviewCount: modules.filter((m) => dueIds.has(m.id)).length,
     };
   }

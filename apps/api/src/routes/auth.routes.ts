@@ -298,9 +298,16 @@ authRoutes.get("/google/callback", async (c) => {
     const googleProfile = (await profileRes.json()) as {
       id: string;
       email: string;
+      verified_email?: boolean;
       name: string;
       picture?: string;
     };
+
+    // Signing in links by email, so the address must be proven. Google documents the field
+    // as true by default; only an explicit false is a refusal.
+    if (googleProfile.verified_email === false) {
+      return c.redirect(`${env.WEB_URL}/auth/callback?error=oauth_email_unverified`);
+    }
 
     const { auth, refreshToken } = await authService.findOrCreateGoogleUser(
       googleProfile.id,

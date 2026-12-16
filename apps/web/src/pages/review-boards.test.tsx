@@ -1,6 +1,7 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { LearningModule } from "@versado/core";
+import i18n from "@/i18n";
 import { getInteractive, type Values } from "@/components/learning/interactives";
 import { unanswered } from "@/components/learning/controls";
 import { correctionValues, startValues } from "@/components/learning/review-check";
@@ -11,6 +12,9 @@ const { loadLearningContent } = (await import(contentPath)) as { loadLearningCon
 
 /** Every published lesson must work as a spaced check: on its own board, with a real prediction to make. */
 const modules = loadLearningContent().flatMap((c) => c.modules).filter((m) => m.status === "published");
+
+// Boards word their own controls, so the real wording has to be loaded even when this file runs alone.
+beforeAll(() => i18n.changeLanguage("en"));
 
 describe("published lessons as review checks", () => {
   for (const module of modules) {

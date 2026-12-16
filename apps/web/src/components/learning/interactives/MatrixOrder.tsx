@@ -209,7 +209,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <line x1={base.x(0)} x2={lower.x(0)} y1={FLOOR_H + 4} y2={FLOOR_H + FLOOR_GAP - 4} stroke={SEAM} strokeWidth={1.5} strokeDasharray="3 5" />
       {[base, lower].map((plane, order) => <g key={order}>
         <Floor s={plane} c={c} order={order} stage={stage} t={stage === 2 && c.order !== order ? 1 : t} hidden={hidden} selected={c.order === order} missed={missed} marker={marker} verdict={verdict} pulse={pulse} clip={`${id}-${order}`} />
-        {stage === 2 && board.can("order") && <rect x={0} y={order * (FLOOR_H + FLOOR_GAP)} width={W} height={FLOOR_H} fill="transparent" role="button" tabIndex={0} aria-label={`${spec.stage2Exploration.controls[0]?.label}: ${order}`} aria-pressed={c.order === order} className="gb-handle" onClick={() => board.set("order", order)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); board.set("order", order); } }} />}
+        {stage === 2 && board.can("order") && <rect x={0} y={order * (FLOOR_H + FLOOR_GAP)} width={W} height={FLOOR_H} fill="transparent" role="button" tabIndex={0} aria-label={`${spec.stage2Exploration.controls[0]?.label} ${spec.stage2Exploration.controls[0]?.stateLabels?.[order] ?? order}`} aria-pressed={c.order === order} className="gb-handle" onClick={() => board.set("order", order)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); board.set("order", order); } }} />}
       </g>)}
       {stage === 3 && guide == null && <g data-marker>
         <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? bandColor("red") : INK} strokeWidth={2.5} />

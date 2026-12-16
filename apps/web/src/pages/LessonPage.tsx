@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { RotateCcw, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleStage } from "@versado/core";
-import { learningApi, type WireModule } from "@/lib/learning-api";
+import { learningApi, type PredictionAttempt, type WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { ApiError } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
+import { practiceDone, savePracticeDone } from "@/lib/practice-position";
+import { useAuth } from "@/hooks/useAuth";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
-import { ControlStack, Formula, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
+import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
+import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
@@ -89,8 +92,8 @@ function Shell({
 }) {
   const { t } = useTranslation("learn");
   return (
-    <div className="gb-surface flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <div className="gb-surface gb-scene flex min-h-dvh flex-col">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
         <header className="flex h-12 items-center gap-3">
           <button
             type="button"
@@ -125,7 +128,7 @@ function Shell({
   );
 }
 
-const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug tracking-tight text-balance";
+const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";
 
 /**
  * The scene prompt above the board. `reserve` lists every text the scene can swap in (challenge,
@@ -134,7 +137,7 @@ const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug 
  */
 function ScenePrompt({ text, reserve = [], miss }: { text: string; reserve?: string[]; miss: boolean }) {
   return (
-    <div className="mt-3 grid min-h-[3.5rem]">
+    <div className="mt-3 grid min-h-[3.5rem] short:mt-1 short:min-h-[3.25rem]">
       {[...new Set(reserve)].map((r) => (
         <p key={r} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
           {r}
@@ -147,19 +150,25 @@ function ScenePrompt({ text, reserve = [], miss }: { text: string; reserve?: str
   );
 }
 
-/** Pinned action footer: one primary action in the same thumb spot, with any error set above it. */
-function ActionFooter({ children, error }: { children: React.ReactNode; error?: string }) {
+/**
+ * Pinned action footer: one primary action in the same thumb spot, with any error set above it. Sticky,
+ * so when zoomed text makes the scene taller than the screen the action stays and the scene scrolls.
+ */
+const ActionFooter = forwardRef<HTMLElement, { children: React.ReactNode; error?: string }>(function ActionFooter({ children, error }, ref) {
   return (
-    <footer className="mt-auto flex flex-col gap-2 pt-6">
+    <footer
+      ref={ref}
+      className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-gb-ground pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pt-2"
+    >
       {error && (
         <p className="text-sm font-semibold" role="alert" style={{ color: bandColor("red") }}>
           {error}
         </p>
       )}
-      <div className="flex gap-3">{children}</div>
+      <div className="flex gap-[12px]">{children}</div>
     </footer>
   );
-}
+});
 
 function lerpValues(from: Values, to: Values, t: number): Values {
   const out: Values = { ...to };
@@ -172,38 +181,53 @@ function lerpValues(from: Values, to: Values, t: number): Values {
 
 /** Seconds a guided demonstration takes to morph the line into place. */
 const GUIDE_SECONDS = 3.5;
+/** One quiet retry of Finish, then the learner gets a button instead of a long spinner. */
+const FINISH_RETRY_DELAYS_MS = [1000];
 
 function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => void }) {
   const { t } = useTranslation("learn");
+  const userId = useAuth().user?.id ?? "";
   const def = getInteractive(module.interactive);
   const spec = module.spec;
   const target = spec.stage3Prediction.target;
   const practiceItems = spec.practice?.items ?? [];
 
   // Resume where the learner left off, but never past the prediction gate without a stored
-  // correct prediction (rows saved before the server enforced this can say stage 4).
+  // correct prediction (rows saved before the server enforced this can say stage 4). With one
+  // stored the gate is passed: reloading right after the answer does not ask for it again.
   const saved = module.progress && !module.progress.completedAt ? module.progress : null;
-  const resumeStage: ModuleStage = !saved ? 1 : saved.predictionCorrect > 0 ? saved.stage : (Math.min(saved.stage, 3) as ModuleStage);
+  const resumeStage: ModuleStage = !saved ? 1 : saved.predictionCorrect > 0 ? 4 : (Math.min(saved.stage, 3) as ModuleStage);
   const [stage, setStage] = useState<ModuleStage>(resumeStage);
-  const [values, setValues] = useState<Values>(() => def?.initialValues(spec, resumeStage, target) ?? {});
+  /** Practice items done before this visit; null when practice has not been started. */
+  const [resumed] = useState(() => (resumeStage === 4 ? practiceDone(userId, module.id, practiceItems.length) : null));
+  /** Index of the current practice item, or null while still in the 4-stage lesson. */
+  const [practice, setPractice] = useState<number | null>(resumed !== null && resumed < practiceItems.length ? resumed : null);
+  /** Every item solved but the module not finished yet: Finish is all that is left. */
+  const [practised, setPractised] = useState(resumed !== null && resumed >= practiceItems.length);
+  const [values, setValues] = useState<Values>(() =>
+    practice !== null ? practiceStart(practice) : (def?.initialValues(spec, resumeStage, target) ?? {})
+  );
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [solved, setSolved] = useState(module.progress ? module.progress.predictionCorrect > 0 && resumeStage >= 3 : false);
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
-  const [replay, setReplay] = useState(0);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState(false);
   /** The server had no correct prediction on record when finishing: predict again. */
   const [predictionLost, setPredictionLost] = useState(false);
   const [done, setDone] = useState(false);
-  /** Index of the current practice item, or null while still in the 4-stage lesson. */
-  const [practice, setPractice] = useState<number | null>(null);
+  /** Explore has been worked through: coming back to it from Predict asks for nothing again. */
+  const [explored, setExplored] = useState(resumeStage >= 3);
   const pending = useRef<Promise<unknown>>(Promise.resolve());
+  /** Predictions committed on this module, and the last one the server has not confirmed yet. */
+  const attempts = useRef(module.progress?.predictionAttempts ?? 0);
+  const unsaved = useRef<PredictionAttempt | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
   const { soundOn, toggleSound } = useLessonFeedback();
   const sound = { on: soundOn, toggle: toggleSound };
   const boardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<SVGSVGElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const revealTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(revealTimer.current), []);
   useEffect(() => {
@@ -213,25 +237,35 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   }, [done]);
 
   const item = practice !== null ? practiceItems[practice] : undefined;
-  const anchorT = useAnchor(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, replay);
-  const guideT = useAnchor(item?.fade === "guided", GUIDE_SECONDS, (practice ?? 0) * 100 + replay);
+  useBoardFit(boardRef, footerRef, `${practice ?? ""}:${stage}:${done}`);
+  // A lesson worked on before has shown its opening already: it still plays, but holds nobody back.
+  const seen = module.progress !== null;
+  const opening = useDemo(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, "opening", { view: boardRef, seen, still: seen });
+  const repeated = module.progress?.completedAt != null;
+  const guide = useDemo(item?.fade === "guided", GUIDE_SECONDS, practice ?? -1, { view: boardRef, seen: repeated, still: repeated });
 
   const stageLabels = useMemo(() => {
     const base = [t("stage.anchor"), t("stage.explore"), t("stage.predict"), t("stage.formalize")];
     return practiceItems.length > 0 ? [...base, t("stage.practice")] : base;
   }, [t, practiceItems.length]);
 
-  // Progress updates go out one at a time, in order, and ride out short outages. If one is
-  // still lost, the server keeps the stage at the prediction gate and `finish` recovers.
-  const track = useCallback(
-    (input: Parameters<typeof learningApi.updateProgress>[1]) => {
-      pending.current = pending.current
-        .catch(() => {})
-        .then(() => withRetry(() => learningApi.updateProgress(module.id, input)))
-        .catch(() => {});
-      return pending.current;
+  // Every save carries the prediction the server has not confirmed yet, so a lost answer goes out
+  // again with the next stage or with Finish itself (numbered: the server counts it once).
+  const save = useCallback(
+    async (input: { stage: ModuleStage; completed?: boolean }) => {
+      const sent = unsaved.current;
+      await learningApi.updateProgress(module.id, sent ? { ...input, predictionAttempt: sent } : input);
+      if (unsaved.current === sent) unsaved.current = null;
     },
     [module.id]
+  );
+
+  // Progress updates go out one at a time, in order, and ride out short outages.
+  const track = useCallback(
+    (input: { stage: ModuleStage }) => {
+      pending.current = pending.current.then(() => withRetry(() => save(input))).catch(() => {});
+    },
+    [save]
   );
 
   const resetInteraction = () => {
@@ -245,20 +279,53 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     setStage(next);
     setValues(def?.initialValues(spec, next, target) ?? {});
     resetInteraction();
-    track({ stage: next });
+    if (next >= 3) setExplored(true);
+    if (next > stage) track({ stage: next }); // The server keeps the highest stage reached.
+  };
+
+  /** For a button that its own press takes away: hand the keyboard to the primary action. */
+  const focusPrimary = () =>
+    requestAnimationFrame(() => footerRef.current?.querySelector<HTMLButtonElement>("button:last-of-type")?.focus());
+
+  /** Back from the gate to the controls. Attempts already made stay counted. */
+  const exploreAgain = () => {
+    goTo(2);
+    setPredictionLost(false);
+    focusPrimary();
+  };
+
+  /** Replay, once there is something to show again: not on the first still frame. */
+  const replayButton = (demo: Demo) =>
+    !(demo.stepping && demo.t === 0) && (
+      <SecondaryButton
+        onClick={() => {
+          demo.replay();
+          if (reducedMotion) focusPrimary();
+        }}
+        aria-label={t("lesson.replay")}
+        title={t("lesson.replay")}
+        className="w-[48px] shrink-0 px-0"
+      >
+        <RotateCcw className="h-5 w-5" />
+      </SecondaryButton>
+    );
+
+  const rememberPractice = (done: number | null) => {
+    if (userId && !module.progress?.completedAt) savePracticeDone(userId, module.id, done);
   };
 
   /** Start values for a practice item: neutral controls, with assisted presets already solved. */
-  const practiceStart = (index: number): Values => {
+  function practiceStart(index: number): Values {
     const it = practiceItems[index]!;
     const v = def?.initialValues(spec, 3, it.target) ?? {};
     const solution = def?.solve(it.target, spec) ?? {};
     for (const name of it.presetControls) v[name] = solution[name] ?? v[name]!;
     return v;
-  };
+  }
 
   const startPractice = (index: number) => {
     setPractice(index);
+    rememberPractice(index);
     setValues(practiceStart(index));
     resetInteraction();
   };
@@ -294,8 +361,12 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     setTouched(false);
     setPredictionLost(false);
     if (!item) {
-      if (result.correct) setSolved(true);
-      track({ stage: 3, predictionAttempt: { correct: result.correct } });
+      attempts.current++;
+      // A miss never replaces a right answer that is still waiting to be saved.
+      if (!unsaved.current?.correct) unsaved.current = { correct: result.correct, number: attempts.current };
+      track({ stage: 3 });
+    } else if (result.correct && practice !== null) {
+      rememberPractice(practice + 1);
     }
   };
 
@@ -303,15 +374,17 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     setFinishing(true);
     setFinishError(false);
     try {
-      await pending.current;
-      await withRetry(() => learningApi.updateProgress(module.id, { stage: 4, completed: true }));
+      // Answer and completion travel together: there is nothing queued to wait for.
+      await withRetry(() => save({ stage: 4, completed: true }), FINISH_RETRY_DELAYS_MS);
+      rememberPractice(null);
       setDone(true);
     } catch (err) {
       if (err instanceof ApiError && err.code === "LEARNING_INVALID") {
-        // The correct prediction never reached the server: go back to the gate rather than
-        // leaving a Finish button that can never succeed.
+        // The server has no correct prediction and neither do we: go back to the gate rather
+        // than leaving a Finish button that can never succeed.
         setPractice(null);
-        setSolved(false);
+        setPractised(false);
+        rememberPractice(null);
         goTo(3);
         setPredictionLost(true);
       } else {
@@ -368,7 +441,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   // ── Practice phase (faded worked examples) ──────────────────────────────
   if (item && practice !== null) {
     const guided = item.fade === "guided";
-    const shown = guided ? lerpValues(practiceStart(practice), def.solve(item.target, spec), guideT) : values;
+    const shown = guided ? lerpValues(practiceStart(practice), def.solve(item.target, spec), guide.t) : values;
     const last = practice + 1 === practiceItems.length;
     const prompt = guided
       ? item.prompt
@@ -400,8 +473,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         />
 
         <ParticleLayer />
-        <BoardPanel className="mt-3">
-          <div ref={boardRef}>
+        <BoardPanel className="mt-3 short:mt-1 short:p-1">
+          <div ref={boardRef} className="mx-auto">
           <Board
             spec={spec}
             stage={3}
@@ -410,14 +483,14 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
             verdict={verdict}
             anchorT={1}
             changed={changed}
-            guide={guided ? guideT : null}
+            guide={guided ? guide.t : null}
             input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: item.presetControls } : undefined}
           />
           </div>
         </BoardPanel>
 
         {practiceActive && practiceSplit.free.length > 0 && (
-          <div className="mt-4" ref={controlsRef}>
+          <div className="mt-4 short:mt-2" ref={controlsRef}>
             <ControlStack
               controls={practiceSplit.free}
               values={values}
@@ -428,15 +501,11 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         )}
 
         {/* One primary button in one slot across states, so it keeps keyboard focus as its label changes */}
-        <ActionFooter error={finishError ? t("lesson.finishError") : undefined}>
-          {guided && (
-            <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-12 px-0">
-              <RotateCcw className="h-5 w-5" />
-            </SecondaryButton>
-          )}
+        <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
+          {guided && replayButton(guide)}
           {guided ? (
-            <PrimaryButton disabled={guideT < 1} onClick={nextPractice}>
-              {t("lesson.continue")}
+            <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={guide.stepping ? guide.next : nextPractice}>
+              {t(guide.stepping ? "lesson.nextStep" : "lesson.continue")}
             </PrimaryButton>
           ) : verdict?.correct ? (
             <PrimaryButton onClick={nextPractice} disabled={finishing}>
@@ -481,14 +550,20 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       : stage === 3
         ? def.predictionControls(spec, target)
         : [];
-  const controlsActive = controls.length > 0 && !(stage === 3 && solved && verdict?.correct);
+  const controlsActive = controls.length > 0 && !(stage === 3 && verdict?.correct);
   const { free } = splitControls(def, controls);
 
   const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean } =
     stage === 1
-      ? { label: t("lesson.continue"), onClick: () => goTo(2), disabled: anchorT < 1 }
+      ? opening.stepping
+        ? { label: t("lesson.nextStep"), onClick: opening.next }
+        : { label: t("lesson.continue"), onClick: () => goTo(2), disabled: !opening.watched }
       : stage === 2
-        ? { label: touched ? t("lesson.continue") : t("lesson.tryControls"), onClick: () => goTo(3), disabled: !touched }
+        ? {
+            label: touched || explored ? t("lesson.continue") : t("lesson.tryControls"),
+            onClick: () => goTo(3),
+            disabled: !touched && !explored,
+          }
         : stage === 3
           ? verdict?.correct
             ? { label: t("lesson.continue"), onClick: () => goTo(4) }
@@ -497,7 +572,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
                 onClick: check,
                 disabled: (verdict !== null && !touched) || unanswered(controls, values),
               }
-          : practiceItems.length > 0
+          : practiceItems.length > 0 && !practised
             ? { label: t("practice.start"), onClick: () => startPractice(0) }
             : {
                 label: finishing ? <Spinner /> : finishError ? t("lesson.retryFinish") : t("lesson.finish"),
@@ -514,22 +589,22 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
         miss={stage === 3 && missed}
       />
 
-      <BoardPanel className="mt-3">
-        <div ref={boardRef}>
+      <BoardPanel className="mt-3 short:mt-1 short:p-1">
+        <div ref={boardRef} className="mx-auto">
         <Board
           spec={spec}
           stage={stage}
           values={values}
           target={target}
           verdict={stage === 3 ? verdict : null}
-          anchorT={anchorT}
+          anchorT={opening.t}
           changed={changed}
           input={controlsActive ? { controls, onChange: onControl } : undefined}
         />
         </div>
       </BoardPanel>
 
-      <div className="mt-4 flex flex-col gap-4" ref={controlsRef}>
+      <div className="mt-4 flex flex-col gap-4 short:mt-2" ref={controlsRef}>
         {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
         {stage === 4 && (
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
@@ -539,11 +614,13 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       {/* The action stays pinned to the bottom of the screen (thumb zone), same place on every stage.
           One primary button in one slot, so keyboard focus survives the stage change. */}
       <ActionFooter
+        ref={footerRef}
         error={predictionLost ? t("lesson.predictionLost") : finishError ? t("lesson.finishError") : undefined}
       >
-        {stage === 1 && (
-          <SecondaryButton onClick={() => setReplay((r) => r + 1)} aria-label={t("lesson.replay")} className="w-12 px-0">
-            <RotateCcw className="h-5 w-5" />
+        {stage === 1 && replayButton(opening)}
+        {stage === 3 && !verdict?.correct && (
+          <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-[48px] shrink-0 px-0">
+            <ArrowLeft className="h-5 w-5" />
           </SecondaryButton>
         )}
         <PrimaryButton disabled={action.disabled} onClick={action.onClick}>

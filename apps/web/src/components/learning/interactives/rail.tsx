@@ -68,6 +68,8 @@ export interface RailBinding {
   cross: number;
   /** Cross-axis coordinate of the element the value moves; a faint leader joins thumb and element. */
   reach?: number;
+  /** What a value is called where the board prints names instead of numbers (a lettered row). */
+  name?: (v: number) => string;
 }
 
 export function AxisRail({
@@ -84,7 +86,7 @@ export function AxisRail({
   locked?: boolean;
 }) {
   const [dragging, setDragging] = useState(false);
-  const { axis, at, cross, reach } = binding;
+  const { axis, at, cross, reach, name = fmt } = binding;
   const color = bandColor(control.colorToken);
   const p0 = at(control.min);
   const p1 = at(control.max);
@@ -102,7 +104,9 @@ export function AxisRail({
 
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
     if (!interactive) return;
-    const v = railKey(e.key, value, control.min, control.max, control.step);
+    // On a rail with hundreds of steps, a held key travels ten at a time; a tap still moves one.
+    const fine = (control.max - control.min) / control.step > 200;
+    const v = railKey(e.key, value, control.min, control.max, e.repeat && fine ? control.step * 10 : control.step);
     if (v === null) return;
     e.preventDefault();
     if (v !== value) onChange?.(v);
@@ -112,11 +116,13 @@ export function AxisRail({
   // too wide to centre on a left-gutter rail starts at the gutter's edge, so the viewBox never clips it.
   const halfWidth = control.label.length * 3.4;
   const clipsLeft = axis === "y" && cross < 0 && cross - halfWidth < -RAIL_GUTTER + 2;
+  // A rail that reaches the top row of pegs leaves less room above: the name stays inside the board.
+  const nameY = Math.max(10, Math.min(p0, p1) - 20);
   const labelPos =
     axis === "y"
       ? clipsLeft
-        ? { x: -RAIL_GUTTER + 2, y: Math.min(p0, p1) - 20, anchor: "start" as const }
-        : { x: cross, y: Math.min(p0, p1) - 20, anchor: "middle" as const }
+        ? { x: -RAIL_GUTTER + 2, y: nameY, anchor: "start" as const }
+        : { x: cross, y: nameY, anchor: "middle" as const }
       : { x: Math.min(p0, p1) - 16, y: cross + 4, anchor: "end" as const };
 
   return (
@@ -131,7 +137,7 @@ export function AxisRail({
       aria-valuemin={control.min}
       aria-valuemax={control.max}
       aria-valuenow={value}
-      aria-valuetext={fmt(value)}
+      aria-valuetext={name(value)}
       aria-disabled={!interactive || undefined}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => {

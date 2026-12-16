@@ -8,7 +8,8 @@ import { withRetry } from "@/lib/retry";
 import { useOnResume } from "@/hooks/useOnResume";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
-import { ControlStack, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
+import { ControlStack, splitControls, unanswered, useDemo } from "@/components/learning/controls";
+import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
@@ -20,6 +21,8 @@ const MAX_ATTEMPTS = 3;
 const CORRECTION_SECONDS = 2.5;
 /** One quiet retry, then the learner gets the Retry button instead of a long spinner. */
 const SAVE_RETRY_DELAYS_MS = [1000];
+/** Room between the verdict and the cue that says it is stored, so they are heard as two things. */
+const SAVED_CUE_GAP_MS = 450;
 
 const earliest = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : (a ?? b));
 
@@ -28,6 +31,7 @@ const earliest = (a: string | null, b: string | null) => (a && b ? (a < b ? a : 
  * the tab's badge only ever show what the server has confirmed.
  */
 export function ReviewPage() {
+  useLessonFeedback();
   const { t, i18n } = useTranslation("learn");
   const navigate = useNavigate();
   // Absent when the page is rendered outside the app layout (tests).
@@ -81,8 +85,8 @@ export function ReviewPage() {
   };
 
   return (
-    <div className="gb-surface min-h-full">
-      <header className="flex h-14 items-center justify-between gap-4 border-b border-gb-seam px-5">
+    <div className="gb-surface gb-scene min-h-full">
+      <header className="flex h-14 items-center justify-between gap-4 border-b border-gb-seam px-5 short:h-11">
         <h1 className="text-[19px] font-extrabold tracking-tight">{t("review.title")}</h1>
         {reviews && current && (
           <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-gb-mute">
@@ -94,7 +98,8 @@ export function ReviewPage() {
         )}
       </header>
 
-      <div className="mx-auto max-w-md px-5 pb-28 pt-5">
+      {/* short: ends exactly at the tab bar (the layout leaves 5rem for its 4rem), so a fitted check never scrolls */}
+      <div className="mx-auto max-w-md px-5 pb-28 pt-5 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
             <p className="text-lg font-bold">{t("review.error")}</p>
@@ -173,12 +178,15 @@ function ReviewCheck({
   const [correcting, setCorrecting] = useState(false);
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const saving = useRef(false);
-  useLessonFeedback();
   const promptRef = useRef<HTMLHeadingElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const actionRef = useRef<HTMLDivElement>(null);
+  useBoardFit(boardRef, actionRef, module.id);
   const revealTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(revealTimer.current), []);
+  /** When the last verdict is heard: the save's own cue waits until that one has been told apart. */
+  const verdictAt = useRef(0);
   useEffect(() => {
     if (focusPrompt) promptRef.current?.focus({ preventScroll: true });
   }, []);
@@ -190,7 +198,7 @@ function ReviewCheck({
   const finished = solved || attempts >= MAX_ATTEMPTS;
 
   // The worked correction: the learner's last answer travels to the right one on their own board.
-  const correctionT = useAnchor(correcting, CORRECTION_SECONDS, 0);
+  const correctionT = useDemo(correcting, CORRECTION_SECONDS, module.id, { still: true }).t;
   const corrected = correcting && correctionT >= 1;
   const answer = def.solve(target, spec);
   const shown = correcting ? correctionValues(values, answer, correctionT, reviewControls) : values;
@@ -217,6 +225,8 @@ function ReviewCheck({
           );
         });
       setSave({ kind: "saved", nextReviewAt: next });
+      // Only a stored check says so. Not cancelled by Next: it still answers the check just left.
+      setTimeout(() => cue("saved"), Math.max(0, verdictAt.current + SAVED_CUE_GAP_MS - performance.now()));
       onSaved(next);
     } catch {
       setSave({ kind: "failed" });
@@ -233,6 +243,7 @@ function ReviewCheck({
     setTouched(false);
     if (v.correct || used >= MAX_ATTEMPTS) void submit({ correct: v.correct, attempts: used });
     const reveal = def.revealMs?.(target, spec) ?? 0;
+    verdictAt.current = performance.now() + reveal;
     if (reveal > 0) cue("run");
     clearTimeout(revealTimer.current);
     revealTimer.current = setTimeout(() => {
@@ -288,10 +299,10 @@ function ReviewCheck({
           };
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 short:gap-2">
       <ParticleLayer />
       {/* Every text this check can show shares one grid cell, so a verdict never moves the board */}
-      <div className="grid min-h-[3.5rem]">
+      <div className="grid min-h-[3.5rem] short:min-h-0">
         {[...new Set([spacedReviewPrompt, reviewOnSuccess, ...allDiagnoses(feedback)])].map((text) => (
           <p key={text} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
             {text}
@@ -307,8 +318,8 @@ function ReviewCheck({
           {prompt}
         </h2>
       </div>
-      <BoardPanel>
-        <div ref={boardRef}>
+      <BoardPanel className="short:p-1">
+        <div ref={boardRef} className="mx-auto">
           <Board
             spec={spec}
             stage={3}
@@ -334,7 +345,7 @@ function ReviewCheck({
         </div>
       )}
       {/* Pinned above the tab bar: on short phones the board is taller than the screen, the action never is */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-5 bg-gb-ground px-5 pb-1 pt-2">
+      <div ref={actionRef} className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-5 bg-gb-ground px-5 pb-1 pt-2 short:pb-0 short:pt-1">
         {saveFailed && (
           <p className="mb-2 text-sm font-semibold" role="alert" style={{ color: bandColor("red") }}>
             {t("review.saveError")}
@@ -343,11 +354,13 @@ function ReviewCheck({
         <PrimaryButton onClick={action.onClick} disabled={action.disabled}>
           {action.label}
         </PrimaryButton>
-        <p className="mt-1.5 min-h-5 text-center text-sm font-semibold text-gb-mute" role="status">
+        <p className="mt-1.5 min-h-5 text-center text-sm short:mt-0.5 font-semibold text-gb-mute" role="status">
           {!finished && attempts > 0
             ? t("review.attemptsLeft", { count: MAX_ATTEMPTS - attempts })
-            : save.kind === "saved" && save.nextReviewAt
-              ? t("review.nextDue", { when: formatDueDate(save.nextReviewAt, i18n.language) })
+            : save.kind === "saved"
+              ? save.nextReviewAt
+                ? t("review.nextDue", { when: formatDueDate(save.nextReviewAt, i18n.language) })
+                : t("review.saved")
               : null}
         </p>
       </div>
@@ -355,4 +368,4 @@ function ReviewCheck({
   );
 }
 
-const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug tracking-tight text-balance";
+const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";

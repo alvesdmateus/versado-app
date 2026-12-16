@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { profileApi } from "@/lib/profile-api";
 import { haptic, setHapticEnabled } from "@/lib/feedback";
 import { cuesEnabled, playCue, primeCues, setCuesEnabled, type Cue } from "./cues";
@@ -11,7 +11,8 @@ const HAPTIC: Partial<Record<Cue, Parameters<typeof haptic>[0]>> = {
   snap: "light",
   correct: "success",
   miss: "medium",
-  complete: "success",
+  complete: "complete",
+  saved: "light",
 };
 
 /** A cue plus its haptic: the one call boards and pages make when something they caused happens. */
@@ -23,25 +24,35 @@ export function cue(name: Cue, volume?: number) {
 
 /**
  * A lesson-like screen's side of the feedback layer: reads the user's sound and haptic preferences,
- * primes the cues on the first gesture, and offers a header toggle that saves `soundFeedback`.
+ * primes the cues on a gesture, and offers a header toggle that saves `soundFeedback`.
+ * Until the preferences arrive, and when they cannot be read, the screen stays silent: everything a
+ * cue says is also on screen, and a learner who muted the app must never hear it. Call once per screen.
  */
 export function useLessonFeedback() {
   const [soundOn, setSoundOn] = useState(cuesEnabled());
+  /** The learner used the toggle here: a slower answer about the old preference must not undo it. */
+  const chosen = useRef(false);
 
   useEffect(() => {
     let alive = true;
+    setCuesEnabled(false);
+    setHapticEnabled(false);
     profileApi
       .getPreferences()
       .then((prefs) => {
         if (!alive) return;
-        setCuesEnabled(prefs.soundFeedback ?? true);
         setHapticEnabled(prefs.hapticFeedback ?? true);
+        if (chosen.current) return;
+        setCuesEnabled(prefs.soundFeedback ?? true);
         setSoundOn(prefs.soundFeedback ?? true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive && !chosen.current) setSoundOn(false);
+      });
+    // Every gesture, not only the first: the first may come before the preferences do.
     const prime = () => primeCues();
-    window.addEventListener("pointerdown", prime, { once: true });
-    window.addEventListener("keydown", prime, { once: true });
+    window.addEventListener("pointerdown", prime);
+    window.addEventListener("keydown", prime);
     return () => {
       alive = false;
       window.removeEventListener("pointerdown", prime);
@@ -49,8 +60,9 @@ export function useLessonFeedback() {
     };
   }, []);
 
-  const toggleSound = useCallback(() => {
-    const next = !cuesEnabled();
+  const toggleSound = () => {
+    const next = !soundOn;
+    chosen.current = true;
     setCuesEnabled(next);
     setSoundOn(next);
     if (next) {
@@ -58,9 +70,9 @@ export function useLessonFeedback() {
       playCue("place");
     }
     profileApi.updatePreferences({ soundFeedback: next }).catch(() => {
-      // Keep the learner's choice for this session even if saving it failed.
+      // Keep the learner's choice on this screen even if saving it failed.
     });
-  }, []);
+  };
 
   return { soundOn, toggleSound };
 }
