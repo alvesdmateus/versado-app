@@ -44,6 +44,7 @@
     "complete": "complete",
     "studyNow": "Study Now",
     "addCards": "Add Cards",
+    "addMenu": "Add to deck",
     "aiGenerate": "AI Generate",
     "textExtract": "Text Extract",
     "cardsHeading": "Cards",
@@ -70,6 +71,12 @@
     "confirm": "Delete",
     "ariaLabel": "Delete card"
   },
+  "draft": {
+    "title": "Discard what you typed?",
+    "message": "It has not been saved.",
+    "discard": "Discard",
+    "keep": "Keep my text"
+  },
   "createModal": {
     "title": "Create Deck",
     "nameLabel": "Name",
@@ -80,7 +87,8 @@
     "creating": "Creating...",
     "create": "Create Deck",
     "created": "Deck created!",
-    "failed": "Failed to create deck. Please try again."
+    "failed": "Failed to create deck. Please try again.",
+    "limitReached": "You've reached the deck limit, so this deck was not created."
   },
   "editModal": {
     "title": "Edit Deck",
@@ -124,7 +132,13 @@
     "adding": "Adding...",
     "addCards": "Add {{count}} Card(s)",
     "added": "{{count}} card(s) added!",
-    "failed": "Failed to add cards. Please try again."
+    "failed": "Failed to add cards. Please try again.",
+    "unfinished_one": "The finished cards were saved. {{count}} card still needs its other side.",
+    "unfinished_other": "The finished cards were saved. {{count}} cards still need their other side.",
+    "frontMissing": "Write the front",
+    "backMissing": "Write the back",
+    "removeCard": "Remove card {{number}}",
+    "limitReached": "This deck is full, so these cards were not saved."
   },
   "editCardModal": {
     "title": "Edit Card",

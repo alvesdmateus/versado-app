@@ -1,8 +1,13 @@
 import { describe, test, expect, afterEach } from "bun:test";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import "@/i18n";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 afterEach(cleanup);
+
+// Another test file mocks react-i18next for the whole run, so the key is accepted too.
+const CONFIRM = /^(Confirm|actions\.confirm)$/;
+const CANCEL = /^(Cancel|actions\.cancel)$/;
 
 describe("ConfirmDialog", () => {
   const defaultProps = {
@@ -32,7 +37,7 @@ describe("ConfirmDialog", () => {
         onConfirm={() => { confirmed = true; }}
       />
     );
-    fireEvent.click(screen.getByText("Confirm"));
+    fireEvent.click(screen.getByText(CONFIRM));
     expect(confirmed).toBe(true);
   });
 
@@ -44,7 +49,7 @@ describe("ConfirmDialog", () => {
         onClose={() => { closed = true; }}
       />
     );
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByText(CANCEL));
     expect(closed).toBe(true);
   });
 
@@ -67,7 +72,7 @@ describe("ConfirmDialog", () => {
 
   test("renders danger variant with error styling", () => {
     render(<ConfirmDialog {...defaultProps} variant="danger" />);
-    const confirmBtn = screen.getByText("Confirm");
+    const confirmBtn = screen.getByText(CONFIRM);
     expect(confirmBtn.className).toContain("error");
   });
 });

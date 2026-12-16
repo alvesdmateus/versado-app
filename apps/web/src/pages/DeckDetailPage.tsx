@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Plus, X, BookOpen, Layers, Pencil, Trash2, Share2, Sparkles, Download, FileText } from "lucide-react";
@@ -44,6 +44,7 @@ export function DeckDetailPage() {
   const [isTextExtractOpen, setIsTextExtractOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isFabOpen, setIsFabOpen] = useState(false);
+  const fabRef = useRef<HTMLButtonElement>(null);
   const [isGoFluentOpen, setIsGoFluentOpen] = useState(false);
 
   // Card filter state
@@ -262,8 +263,8 @@ export function DeckDetailPage() {
       <div
         className={`fixed bottom-52 right-5 z-50 flex flex-col gap-3 transition-all duration-200 ${
           isFabOpen
-            ? "pointer-events-auto translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-4 opacity-0"
+            ? "pointer-events-auto visible translate-y-0 opacity-100"
+            : "pointer-events-none invisible translate-y-4 opacity-0"
         }`}
       >
         {[
@@ -274,7 +275,10 @@ export function DeckDetailPage() {
           <button
             key={item.label}
             type="button"
-            onClick={item.onClick}
+            onClick={() => {
+              fabRef.current?.focus(); // this menu hides, so dialogs give focus back to its button
+              item.onClick();
+            }}
             className="flex items-center gap-3 self-end"
           >
             <span className="rounded-lg bg-neutral-0 px-3 py-1.5 text-sm font-medium text-neutral-700 shadow-card">
@@ -289,7 +293,10 @@ export function DeckDetailPage() {
 
       {/* FAB button */}
       <button
+        ref={fabRef}
         type="button"
+        aria-label={t("detail.addMenu")}
+        aria-expanded={isFabOpen}
         onClick={() => setIsFabOpen((prev) => !prev)}
         className={`fixed bottom-36 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-card-lg transition-all active:scale-90 ${
           isFabOpen
@@ -371,7 +378,6 @@ export function DeckDetailPage() {
                 }
               : prev
           );
-          setIsAddCardOpen(false);
         }}
         onLimitReached={() => setIsGoFluentOpen(true)}
       />
@@ -496,7 +502,10 @@ export function DeckDetailPage() {
 
       <GoFluentModal
         isOpen={isGoFluentOpen}
-        onClose={() => setIsGoFluentOpen(false)}
+        onClose={() => {
+          setIsGoFluentOpen(false);
+          setIsAddCardOpen(true); // back to the cards the limit turned away
+        }}
         trigger="feature"
         limit="card"
       />

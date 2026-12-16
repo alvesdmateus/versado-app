@@ -3,7 +3,7 @@ import { testRequest, cleanDatabase } from "./setup";
 import { env } from "../env";
 import { db } from "../db";
 import { emailVerificationTokens, passwordResetTokens, refreshTokens } from "../db/schema";
-import { clearFailedLogins, recordFailedLogin } from "../middleware/rate-limit";
+import { LOCKOUT, clearFailedLogins, recordFailedLogin } from "../middleware/rate-limit";
 
 // Several bcrypt rounds per test are slow on a busy machine.
 setDefaultTimeout(20_000);
@@ -39,12 +39,13 @@ function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> {
   return Promise.reject(new Error(`Unexpected request to ${url}`));
 }
 
-function post(path: string, body?: unknown, cookie?: string) {
+/** Each request comes from its own address unless `ip` is given, so IP limits stay out of the way. */
+function post(path: string, body?: unknown, cookie?: string, ip: string = crypto.randomUUID()) {
   return testRequest(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-forwarded-for": crypto.randomUUID(),
+      "x-forwarded-for": ip,
       ...(cookie ? { Cookie: cookie } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -69,7 +70,8 @@ async function register() {
   return res;
 }
 
-const login = (password = PASSWORD) => post("/auth/login", { email: EMAIL, password });
+const login = (password = PASSWORD, ip?: string) =>
+  post("/auth/login", { email: EMAIL, password }, undefined, ip);
 
 /** Wait for the last email, which the API sends without holding the response. */
 async function emailedLink(count = 1): Promise<URL> {
@@ -164,11 +166,11 @@ describe("password reset", () => {
   test("lifts the lockout caused by guessing the old password", async () => {
     await register();
     await emailedLink();
-    for (let i = 0; i < 5; i++) recordFailedLogin(EMAIL);
-    expect((await (await login()).json()).code).toBe("ACCOUNT_LOCKED");
+    for (let i = 0; i < LOCKOUT.perAddress; i++) recordFailedLogin(EMAIL, "home");
+    expect((await (await login(PASSWORD, "home")).json()).code).toBe("ACCOUNT_LOCKED");
 
     await reset((await requestReset()).searchParams.get("token"));
-    expect((await login("NewPassword2")).status).toBe(200);
+    expect((await login("NewPassword2", "home")).status).toBe(200);
   });
 
   test("answers the same for an unknown address, and sends nothing", async () => {
