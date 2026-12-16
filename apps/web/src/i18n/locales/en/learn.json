@@ -145,6 +145,8 @@
         "b": "B",
         "c": "C",
         "d": "D",
+        "left": "On the left",
+        "right": "On the right",
         "out": "Goes out",
         "lit": "Stays lit",
         "dim": "Dims"

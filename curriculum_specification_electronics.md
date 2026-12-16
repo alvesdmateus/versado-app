@@ -216,7 +216,7 @@ stage_1_anchoring:
   pretraining_elements: ["Long leg (rose side)", "Flat rim (slate side)"]
 stage_2_exploration:
   prompt: "Flip the LED. Watch which way lights it."
-  preset: ["coin cell", "both wires", "red LED a5/a7"]
+  preset: ["coin cell", "both wires", "green LED a3/a4"]
   tray: []                    # nothing to add: one variable, the LED's direction
   interactive_controls:
     - { control_type: toggle, variable_name: flip, label: "Long leg", states: ["Toward +", "Toward −"],
@@ -237,20 +237,21 @@ stage_3_prediction_loop:
       reversed: "Long leg faces −. The door is shut; dots stop at the LED."
       sameEnd: "Both legs reach +. Nothing pushes through the door."
 stage_4_formalization:
-  formal_expression: "anode (+, long leg) ▷| cathode (−, flat side)"
-  caption: "Current enters the anode and leaves the cathode. The bar marks the cathode."
+  formal_expression: "anode (+) ▷| cathode (−)"
+  caption: "Current enters the anode. The bar marks the cathode."
   color_mapping:
-    - { symbol: "anode", matches_visual: "Long leg", color: rose }
-    - { symbol: "▷", matches_visual: "The open door, pointing the way current flows", color: emerald }
-    - { symbol: "|", matches_visual: "Flat rim, short leg", color: slate }
+    - { symbol: "anode (+)", matches_visual: "Long leg", color: rose }
+    - { symbol: "▷|", matches_visual: "The LED: the arrow points the way current flows", color: emerald }
+    - { symbol: "cathode (−)", matches_visual: "Flat rim, short leg", color: slate }
+# practice choices name the side ("On the left" / "On the right"), never "toward +", which is the answer
 practice:
-  - { fade: guided, prompt: "Watch the LED flip and light.", target: { answer: 0, seed: 2 } }
-  - { fade: assisted, prompt: "The LED is set. Which board lights?", target: { answer: 0, seed: 3 }, preset: [flip] }
-  - { fade: autonomous, prompt: "Seat the LED so it lights.", target: { build: 1, lit: 1 } }
+  - { fade: guided, prompt: "Watch the LED flip and light.", target: { build: 1, lit: 1, faults: 0 } }
+  - { fade: assisted, prompt: "The legs are tagged. Turn the LED so it lights.", target: { build: 1, lit: 1, faults: 0, legs: 1 }, preset: [legs] }
+  - { fade: autonomous, prompt: "Battery turned round. Which side does the long leg go?", target: { build: 1, lit: 1, faults: 0, turned: 1 } }
 retention_hooks:
-  interleaved_variation: "Battery turned round: + is now on the right."
+  interleaved_variation: "Battery turned round: + is now at the bottom."
   spaced_review_prompt: "Battery turned round. Which LED lights?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, turned: 1 }
   review_on_success: "Its long leg still faces +, wherever + sits."
 ```
 

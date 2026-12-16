@@ -159,6 +159,37 @@ describe("practice", () => {
   });
 });
 
+describe("LED direction", () => {
+  const spec = lesson("el-led-direction-01");
+  it("Stage 1 shows the LED dark one way round, turning, then lit", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.2)).not.toContain("data-glow");
+    expect(at(0.2)).toContain("data-stalled");
+    expect(at(0.45)).toContain('data-bb-loose="led1"');
+    expect(at(1)).toContain("data-glow");
+    expect(at(1)).not.toContain("data-leg-tag");
+  });
+
+  it("names the legs while exploring and in the formula's words, and fades the names in practice", () => {
+    expect(render(spec, { stage: 2, values: { flip: 1 } })).toContain('data-leg-tag="anode">+<');
+    expect(render(spec, { stage: 4, target: spec.stage3Prediction.target })).toContain('data-leg-tag="anode">anode<');
+    const [, assisted, alone] = spec.practice!.items;
+    expect(render(spec, { stage: 3, target: assisted!.target, values: { flip: 1 } })).toContain("data-leg-tag");
+    expect(render(spec, { stage: 3, target: alone!.target, values: { flip: 1 } })).not.toContain("data-leg-tag");
+  });
+
+  it("practice names the sides of the board, left first, and the right one swaps with the battery", () => {
+    const [, assisted, alone] = spec.practice!.items;
+    const sides = (target: Values) => {
+      const c = breadboard.predictionControls(spec, target)[0]!;
+      expect(c.optionLabels).toBeUndefined();
+      return c.choices!.map((v) => [c.choiceLabels![v]!.split(".").pop(), breadboard.evaluate({ flip: v }, target, 0, spec).correct]);
+    };
+    expect(sides(assisted!.target)).toEqual([["left", true], ["right", false]]);
+    expect(sides(alone!.target)).toEqual([["left", false], ["right", true]]);
+  });
+});
+
 describe("builds", () => {
   it("only use holes that exist and footprints the workbench can snap to", () => {
     for (const s of allScenes()) {

@@ -170,6 +170,11 @@ function LegFoot({ at, color = INK }: { at: Pt; color?: string }) {
   return <circle cx={at.x} cy={at.y} r={2.4} fill={color} />;
 }
 
+export interface LegTags {
+  anode: string;
+  cathode: string;
+}
+
 /**
  * One part drawn from its pin positions (world). `result` lights it after Power; `reduced` swaps
  * motion for static marks.
@@ -180,6 +185,7 @@ export function PartGlyph({
   result,
   reduced = false,
   tag = false,
+  legTags,
 }: {
   part: Part;
   pts: Pt[];
@@ -187,6 +193,8 @@ export function PartGlyph({
   reduced?: boolean;
   /** Print the part's value beside it (a resistor's ohms). */
   tag?: boolean;
+  /** LEDs: what to call the long leg and the flat side; names them on the part and colours them. */
+  legTags?: LegTags;
 }) {
   if (pts.length < 2) return null;
   const a = pts[0]!;
@@ -232,14 +240,24 @@ export function PartGlyph({
     const shape = `M${c1.x} ${c1.y} A${r} ${r} 0 1 ${sweep} ${c2.x} ${c2.y} Z`;
     return (
       <g data-part-kind="led">
-        <polyline points={`${a.x},${a.y} ${knee.x},${knee.y} ${footA.x},${footA.y}`} fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" data-leg="anode" />
+        <polyline points={`${a.x},${a.y} ${knee.x},${knee.y} ${footA.x},${footA.y}`} fill="none" stroke={legTags ? PLUS : INK} strokeWidth={legTags ? 3 : 2.2} strokeLinejoin="round" strokeLinecap="round" data-leg="anode" />
         <Leg from={b} to={footK} color={INK} width={2.2} />
-        <LegFoot at={a} />
+        <LegFoot at={a} color={legTags ? PLUS : INK} />
         <LegFoot at={b} />
         <circle className="bb-glow" cx={dome.x} cy={dome.y} r={r * 2.6} fill={`url(#bb-glow-${part.props.color ?? 0})`} opacity={brightness} data-glow={brightness > 0 || undefined} />
         <path d={shape} strokeLinejoin="round" fill={burnt ? `color-mix(in srgb, ${band} 30%, ${INK})` : on ? band : `color-mix(in srgb, ${band} 30%, ${PANEL})`} stroke={burnt ? INK : band} strokeWidth={2} />
         {/* Flat edge of the rim on the cathode side. */}
-        <line x1={c1.x} y1={c1.y} x2={c2.x} y2={c2.y} stroke={burnt ? INK : band} strokeWidth={4} strokeLinecap="round" data-rim="cathode" />
+        <line x1={c1.x} y1={c1.y} x2={c2.x} y2={c2.y} stroke={burnt || legTags ? INK : band} strokeWidth={4} strokeLinecap="round" data-rim="cathode" />
+        {legTags &&
+          ([["anode", knee, -1, PLUS], ["cathode", { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 }, 1, MINUS]] as const).map(([leg, p, way, color]) => {
+            // Outwards from the part, level with what it names.
+            const out = ux * way;
+            return (
+              <text key={leg} x={p.x + out * 6} y={p.y + 4} fontSize={legTags[leg].length > 1 ? 11 : 15} fontWeight={700} textAnchor={out < 0 ? "end" : "start"} fill={color} paintOrder="stroke" stroke={GROUND} strokeWidth={3} strokeLinejoin="round" data-leg-tag={leg}>
+                {legTags[leg]}
+              </text>
+            );
+          })}
         {on && <circle cx={dome.x - r * 0.3} cy={dome.y - r * 0.3} r={r * 0.25} fill={PANEL} opacity={0.75} />}
       </g>
     );
@@ -398,6 +416,7 @@ export function Parts({
   reduced = false,
   interactive = false,
   tags = false,
+  legTags,
 }: {
   build: Build;
   geo: Geometry;
@@ -408,6 +427,7 @@ export function Parts({
   interactive?: boolean;
   /** Print part values (resistor ohms) beside the parts. */
   tags?: boolean;
+  legTags?: LegTags;
 }) {
   const ordered = [...build.parts.filter((p) => p.kind !== "wire"), ...build.parts.filter((p) => p.kind === "wire")];
   return (
@@ -426,7 +446,7 @@ export function Parts({
             opacity={hidden.includes(part.id) ? 0.22 : 1}
           >
             {interactive && !isLocked && part.kind !== "wire" && <GrabArea pts={pts} kind={part.kind} />}
-            <PartGlyph part={part} pts={pts} result={sim?.parts[part.id]} reduced={reduced} tag={tags} />
+            <PartGlyph part={part} pts={pts} result={sim?.parts[part.id]} reduced={reduced} tag={tags} legTags={legTags} />
             {interactive && !isLocked && part.kind === "wire" && (
               <>
                 {(["a", "b"] as const).map((end, i) => (

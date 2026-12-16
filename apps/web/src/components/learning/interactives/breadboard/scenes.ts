@@ -65,7 +65,7 @@ export interface Ctx {
 /** One frame of a demonstration (Stage 1, or a guided build): the scene and how far each wire is in. */
 export interface Moment {
   scene: Scene;
-  /** Wires on their way in or out: 0 hanging, 1 seated. */
+  /** Wires on their way in or out: 0 hanging, 1 seated. An LED turning round in place: 0 edge on, 1 seated. */
   loose?: { wireId: string; t: number }[];
 }
 
@@ -130,6 +130,8 @@ function scene(ctx: Ctx, columns: number, parts: Part[], expect: Expect, extra: 
 const LOOP_COLUMNS = 10;
 /** Outer height of the close-up lessons: the camera frames the battery and the top strips only. */
 const CLOSE_UP: Frame = { height: 256, focus: closeUp(7) };
+/** The LED lesson looks at the legs: only the strips in use, and tighter still on the gate's small boards. */
+const LED_CLOSE_UP: Frame = { height: 256, focus: closeUp(6.5, 5.7), gate: closeUp(4.6, 5.5) };
 
 function loopScene(ctx: Ctx, opts: { out?: boolean; back?: boolean; flip?: boolean; code?: number }): Scene {
   const { out = true, back = true, flip = false, code = 0 } = opts;
@@ -162,9 +164,16 @@ const loopMode: ModeDef = {
 /** Stage 1 of the lessons whose own film comes with them: the return wire closes the loop. */
 const closing = (scene: Scene) => (t: number): Moment => ({ scene, loose: [{ wireId: "w-", t: beat(t, 0.1, 0.6) }] });
 
+/** The LED sits the wrong way round (dots wait at its shut door), turns round in place and lights. */
+function turnRound(ctx: Ctx, t: number): Moment {
+  const k = beat(t, 0.35, 0.6);
+  return { scene: loopScene(ctx, { flip: k < 0.5 }), loose: [{ wireId: "led1", t: Math.abs(Math.cos(Math.PI * k)) }] };
+}
+
 const polarityMode: ModeDef = {
-  frame: CLOSE_UP,
-  anchor: (t, ctx) => closing(loopScene(ctx, {}))(t),
+  frame: LED_CLOSE_UP,
+  anchor: (t, ctx) => turnRound(ctx, t),
+  demo: (t, ctx) => turnRound(ctx, t),
   gate: "board",
   options: [0, 4, 3],
   bench: (v, ctx) => loopScene(ctx, { flip: v.flip === 1 }),
