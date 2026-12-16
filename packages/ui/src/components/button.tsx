@@ -9,31 +9,32 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
+/** The button's look, for a link that acts as one (`<Link className={buttonClass({ size: "lg" })}>`). */
+export function buttonClass({ variant = "primary", size = "md", fullWidth = false, className }: Pick<ButtonProps, "variant" | "size" | "fullWidth" | "className"> = {}) {
+  return cn(
+    "inline-flex cursor-pointer select-none items-center justify-center rounded-control border border-transparent text-center",
+    "transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.985] motion-reduce:active:scale-100",
+    "disabled:cursor-not-allowed disabled:active:scale-100",
+    variant === "primary" &&
+      "bg-gb-ink font-bold text-gb-ground hover:bg-primary-600 disabled:bg-gb-seam disabled:text-gb-mute",
+    variant === "secondary" &&
+      "border-gb-seam font-semibold text-gb-ink hover:border-gb-mute active:bg-gb-sunk disabled:border-dashed disabled:border-gb-seam disabled:bg-transparent disabled:text-gb-mute",
+    variant === "ghost" &&
+      "font-semibold text-gb-mute hover:text-gb-ink active:bg-gb-sunk disabled:bg-transparent disabled:text-gb-mute disabled:opacity-60",
+    variant === "danger" &&
+      "bg-band-red font-bold text-gb-ground hover:bg-error-600 disabled:bg-gb-seam disabled:text-gb-mute",
+    size === "sm" && "min-h-10 gap-1.5 px-3.5 text-sm",
+    size === "md" && "min-h-11 gap-2 px-4 text-sm",
+    size === "lg" && "min-h-12 gap-2 px-5 text-base",
+    fullWidth && "w-full",
+    className
+  );
+}
+
 /** Graphite, 5px corners. Focus comes from the app-wide `:focus-visible` rule. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = "primary", size = "md", fullWidth = false, children, className, ...props }, ref) => (
-    <button
-      ref={ref}
-      className={cn(
-        "inline-flex cursor-pointer select-none items-center justify-center rounded-control border border-transparent text-center",
-        "transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.985] motion-reduce:active:scale-100",
-        "disabled:cursor-not-allowed disabled:active:scale-100",
-        variant === "primary" &&
-          "bg-gb-ink font-bold text-gb-ground hover:bg-primary-600 disabled:bg-gb-seam disabled:text-gb-mute",
-        variant === "secondary" &&
-          "border-gb-seam font-semibold text-gb-ink hover:border-gb-mute active:bg-gb-sunk disabled:border-dashed disabled:border-gb-seam disabled:bg-transparent disabled:text-gb-mute",
-        variant === "ghost" &&
-          "font-semibold text-gb-mute hover:text-gb-ink active:bg-gb-sunk disabled:bg-transparent disabled:text-gb-mute disabled:opacity-60",
-        variant === "danger" &&
-          "bg-band-red font-bold text-gb-ground hover:bg-error-600 disabled:bg-gb-seam disabled:text-gb-mute",
-        size === "sm" && "min-h-10 gap-1.5 px-3.5 text-sm",
-        size === "md" && "min-h-11 gap-2 px-4 text-sm",
-        size === "lg" && "min-h-12 gap-2 px-5 text-base",
-        fullWidth && "w-full",
-        className
-      )}
-      {...props}
-    >
+  ({ variant, size, fullWidth, children, className, ...props }, ref) => (
+    <button ref={ref} className={buttonClass({ variant, size, fullWidth, className })} {...props}>
       {children}
     </button>
   )

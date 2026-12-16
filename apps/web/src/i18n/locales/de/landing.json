@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "home": {
+      "title": "Versado: Die Formel kommt zuletzt",
+      "description": "Bewege die Idee, sage voraus, was passiert, und lies erst dann die Formel. Mathe, Programmieren und Elektronik in kurzen Lektionen. Eine geht ohne Konto.",
+      "imageAlt": "Ein Quadrat auf einem Steckbrett, in vier farbige Teile geschnitten, neben dem Satz: Die Formel kommt zuletzt."
+    },
+    "sample": {
+      "title": "Das Quadrat einer Summe: eine Lektion zum Ausprobieren | Versado",
+      "description": "Ein Quadrat ist 3 + 2 Einheiten breit. Sage die Fläche voraus und sieh, welche Teile deiner Antwort fehlen. Etwa 4 Minuten, ohne Konto.",
+      "imageAlt": "Ein 3 + 2 Einheiten breites Quadrat, in vier Teile mit verdeckter Fläche geschnitten, neben der Frage: Wie groß ist die Fläche?"
+    }
+  },
+  "signIn": "Anmelden",
+  "createAccount": "Konto erstellen",
+  "play": "Lektion ausprobieren",
+  "hero": {
+    "title": "Die Formel kommt zuletzt.",
+    "support": "Bewegen. Vorhersagen. Dann die Formel.",
+    "note": "4 Minuten, auf Englisch. Ohne Konto.",
+    "prompt": "Verschiebe a und b.",
+    "moved": "Immer vier Teile. Warum?"
+  },
+  "steps": {
+    "title": "So läuft eine Lektion ab",
+    "anchor": "Eine Form geht auseinander. Noch gibt es nichts auswendig zu lernen.",
+    "explore": "Du bewegst ein oder zwei Dinge, und die Form antwortet.",
+    "predict": "Du antwortest vor dem Brett. Liegst du daneben, zeichnet es das fehlende Teil ein.",
+    "formalize": "Die Symbole kommen zuletzt, in den Farben der Teile, die du bewegt hast."
+  },
+  "courses": {
+    "title": "Was du lernen kannst",
+    "mathematics": {
+      "title": "Mathematik",
+      "body": "Algebra, Vektoren und Matrizen, Trigonometrie, Wachstum und Analysis, immer ausgehend von Formen, die du bewegst.",
+      "imageAlt": "Ein Punkt auf einem Kreis wirft einen blauen Schatten zur Seite und einen rosa Schatten nach oben."
+    },
+    "programming": {
+      "title": "Programmieren",
+      "body": "Erste Schritte in Python. Lege Werte in Kästen, führe eine Zeile nach der anderen aus und sage voraus, was ausgegeben wird. Bisher ein Kapitel.",
+      "imageAlt": "Python-Zeilen neben einem Kasten namens x, in dem eine Zahl liegt."
+    },
+    "electronics": {
+      "title": "Elektronik",
+      "body": "Verdrahte eine Schaltung auf dem Steckbrett und finde heraus, warum das Licht aus bleibt. Bisher ein Kapitel.",
+      "imageAlt": "Ein Steckbrett mit einer Batterie und einer leuchtenden LED."
+    },
+    "english": "Die Lektionen sind vorerst auf Englisch. Die Menüs sind in deiner Sprache."
+  },
+  "close": {
+    "title": "Fang mit einem Quadrat an.",
+    "body": "Kein Konto nötig. Wenn es dir gefällt, erstelle eins, damit dein Stand erhalten bleibt.",
+    "haveAccount": "Hast du schon ein Konto?"
+  },
+  "terms": "AGB",
+  "privacy": "Datenschutz",
+  "end": {
+    "title": "So läuft jede Lektion ab.",
+    "body": "Hier wurde nichts gespeichert. Ein Konto merkt sich deinen Stand, und jede beendete Lektion kommt am nächsten Tag als kurze Frage zurück.",
+    "signedIn": "Das ist die öffentliche Kopie der Lektion, daher wurde nichts in deinem Konto gespeichert.",
+    "again": "Noch einmal",
+    "back": "Zurück zu deinen Lektionen"
+  }
+}

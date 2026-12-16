@@ -22,6 +22,30 @@ export function setLogoutPending(pending: boolean): void {
   }
 }
 
+const SESSION_KEY = "versado:signed-in";
+
+/**
+ * Whether this device was signed in when it was last used. The session cookie cannot be read here, and
+ * asking the API can take many seconds when it has been idle: a first-time visitor must not wait for
+ * that to see the landing page, and a learner must not see the landing page while it answers.
+ */
+export function wasSignedIn(): boolean {
+  try {
+    return localStorage.getItem(SESSION_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function setSignedIn(signedIn: boolean): void {
+  try {
+    if (signedIn) localStorage.setItem(SESSION_KEY, "1");
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Storage unavailable: a learner sees the landing page until the API answers.
+  }
+}
+
 /** Drop API answers kept on this device, so the next person to sign in never sees them. */
 export function clearCachedUserData(): void {
   try {

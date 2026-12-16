@@ -147,11 +147,14 @@ export function BandSlider({
   value,
   onChange,
   disabled,
+  shortLabel,
 }: {
   control: ControlDef;
   value: number;
   onChange: (v: number) => void;
   disabled?: boolean;
+  /** Every label in the stack is a letter or two: the track takes the room a word would need. */
+  shortLabel?: boolean;
 }) {
   const { t } = useTranslation("learn");
   const fill = ((value - control.min) / (control.max - control.min)) * 100;
@@ -165,7 +168,7 @@ export function BandSlider({
   return (
     <div className="flex items-center gap-2">
       <label className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="w-20 shrink-0 text-sm font-semibold leading-tight" style={{ color }}>
+        <span className={`${shortLabel ? "min-w-4" : "w-20"} shrink-0 text-sm font-semibold leading-tight`} style={{ color }}>
           {control.label}
         </span>
         <input
@@ -206,6 +209,7 @@ export function ControlStack({
   /** Controls preset by the system (assisted completion): shown at their value, not movable. */
   locked?: string[];
 }) {
+  const shortLabels = controls.every((c) => c.label.length <= 2);
   return (
     <div className="flex flex-col gap-1">
       {controls.map((c) =>
@@ -237,6 +241,7 @@ export function ControlStack({
             value={values[c.variableName] ?? c.min}
             onChange={(v) => onChange(c.variableName, v)}
             disabled={disabled || locked.includes(c.variableName)}
+            shortLabel={shortLabels}
           />
         )
       )}
