@@ -7,21 +7,31 @@
   },
   "loading": "Karten werden geladen...",
   "empty": {
-    "heading": "Keine fälligen Karten",
-    "message": "Alles erledigt! Komme später zurück für weitere Wiederholungen.",
-    "backHome": "Zurück zur Startseite"
+    "heading": "Nichts fällig",
+    "message": "Du hast alle fälligen Karten dieses Kartensets wiederholt.",
+    "backHome": "Zurück zur Startseite",
+    "nextDue": "Nächste Karte: {{date}}",
+    "practice": "Trotzdem üben",
+    "practiceNote": "Üben ändert deine Wiederholungstermine nicht.",
+    "allDueHeading": "Alle Karten sind fällig",
+    "allDueMessage": "Es gibt nichts vorzuarbeiten. Wiederhole zuerst die fälligen Karten.",
+    "studyDue": "Fällige Karten wiederholen",
+    "noCardsHeading": "Dieses Kartenset ist leer",
+    "noCardsMessage": "Füge eine Karte hinzu, um zu lernen."
   },
   "session": {
     "closeSession": "Lerneinheit beenden",
     "moreOptions": "Weitere Optionen",
-    "practice": "Übung"
+    "practice": "Übung",
+    "practiceNote": "Übung: deine Wiederholungstermine bleiben gleich"
   },
   "card": {
     "question": "Frage",
     "answerRevealed": "Antwort angezeigt",
     "tapToReveal": "Tippe um die Antwort zu sehen",
     "howWell": "Wie gut hast du diese gekannt?",
-    "masteryProgress": "{{percent}}% gemeistert"
+    "masteryProgress": "{{percent}}% gemeistert",
+    "howWellPractice": "Hast du es gewusst?"
   },
   "status": {
     "new": "Neu",
@@ -32,18 +42,29 @@
   "ratings": {
     "hard": "Schwierig",
     "good": "Gut",
-    "easy": "Einfach"
+    "easy": "Einfach",
+    "again": "Nochmal",
+    "missed": "Noch nicht",
+    "gotIt": "Gewusst",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage"
   },
   "complete": {
     "heading": "Lerneinheit abgeschlossen!",
-    "reviewed": "Du hast {{count}} Karte(n) gelernt",
     "accuracy": "Genauigkeit",
     "avgTime": "Durchschn. Zeit",
     "ratingBreakdown": "Bewertungsaufschlüsselung",
-    "studyAgain": "Erneut lernen",
     "backToDeck": "Zurück zum Kartenset",
     "viewHistory": "Verlauf anzeigen",
-    "backHome": "Zurück zur Startseite"
+    "backHome": "Zurück zur Startseite",
+    "reviewed_one": "Du hast {{count}} Karte wiederholt",
+    "reviewed_other": "Du hast {{count}} Karten wiederholt",
+    "practiceHeading": "Übung abgeschlossen",
+    "practiced_one": "Du hast {{count}} Karte geübt. Deine Wiederholungstermine sind unverändert.",
+    "practiced_other": "Du hast {{count}} Karten geübt. Deine Wiederholungstermine sind unverändert.",
+    "continueDue_one": "Noch {{count}} fällige Karte wiederholen",
+    "continueDue_other": "Noch {{count}} fällige Karten wiederholen",
+    "practiceAgain": "Noch einmal üben"
   },
   "swipe": {
     "easy": "EINFACH",

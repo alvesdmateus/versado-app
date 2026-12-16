@@ -13,6 +13,8 @@ export interface DashboardStats {
     coverImageUrl: string | null;
     tags: string[];
     progress: number;
+    /** Missing in stats cached before this field existed. */
+    dueCount?: number;
   }>;
 }
 
