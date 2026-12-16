@@ -29,7 +29,8 @@ type Course = { track: LearningTrack; chapters: LearningChapter[]; modules: Lear
 // A variable keeps the API's sources out of the web type check.
 const contentPath = "../../../api/src/content";
 const { loadLearningContent } = (await import(contentPath)) as { loadLearningContent: () => Course[] };
-const [math] = loadLearningContent();
+const courses = loadLearningContent();
+const [math] = courses;
 const AREA = math!.modules.find((m) => m.id === "math-area-product-01")!; // gate: height 4
 const POINT = math!.modules.find((m) => m.id === "math-point-01")!; // guided, across preset, on your own
 const DAY = 86_400_000;
@@ -48,9 +49,9 @@ const stored = (id = AREA.id) => repos.progress.find("u", id) as Promise<ModuleP
 
 function setup(progress: Partial<ModuleProgress>[] = []) {
   repos = createMemoryLearningRepositories({
-    tracks: [math!.track],
-    chapters: math!.chapters,
-    modules: math!.modules,
+    tracks: courses.map((c) => c.track),
+    chapters: courses.flatMap((c) => c.chapters),
+    modules: courses.flatMap((c) => c.modules),
     progress: progress.map((p) => ({ ...createModuleProgress("u", p.moduleId ?? AREA.id), ...p })),
   });
   service = new LearningService(repos);
@@ -299,7 +300,7 @@ describe("LessonPage: coming back to unfinished work", () => {
 
     page = await openPoint();
     expect(heading()).toBe(items[0]!.prompt);
-    while (screen.queryByRole("button", { name: "Continue" }) === null || button("Continue").disabled) await act(async () => {});
+    for (let i = 1; i <= 3; i++) fireEvent.click(button("Next step"));
     fireEvent.click(button("Continue"));
     expect(heading()).toBe(items[1]!.prompt);
     page.unmount();
@@ -359,5 +360,195 @@ describe("LessonPage: coming back to unfinished work", () => {
     await answerArea();
     expect(screen.queryByRole("button", { name: "Explore again" })).toBeNull();
     await waitFor(async () => expect(await stored()).toMatchObject({ stage: 3, predictionAttempts: 2, predictionCorrect: 1 }));
+  });
+});
+
+describe("LessonPage: demonstrations and reduced motion", () => {
+  const raf = { request: globalThis.requestAnimationFrame, cancel: globalThis.cancelAnimationFrame, now: performance.now };
+  let frames: Map<number, FrameRequestCallback>;
+  let clock: number;
+  let reduced: boolean;
+  let listeners: Set<() => void>;
+
+  beforeEach(() => {
+    frames = new Map();
+    clock = 0;
+    let id = 0;
+    globalThis.requestAnimationFrame = (fn) => (frames.set(++id, fn), id);
+    globalThis.cancelAnimationFrame = (n) => void frames.delete(n);
+    performance.now = () => clock;
+    listeners = new Set();
+    reduced = false;
+    window.matchMedia = ((query: string) => ({
+      get matches() {
+        return query.includes("reduce") && reduced;
+      },
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    })) as never;
+  });
+  afterEach(() => {
+    cleanup();
+    globalThis.requestAnimationFrame = raf.request;
+    globalThis.cancelAnimationFrame = raf.cancel;
+    performance.now = raf.now;
+  });
+
+  /** Let the clock run in 50 ms frames. */
+  const play = (seconds: number) =>
+    act(() => {
+      for (let i = 0; i < seconds * 20; i++) {
+        clock += 50;
+        const due = [...frames.values()];
+        frames.clear();
+        due.forEach((fn) => fn(clock));
+      }
+    });
+  const setReduced = (on: boolean) =>
+    act(() => {
+      reduced = on;
+      listeners.forEach((fn) => fn());
+    });
+  const board = () => [...document.querySelectorAll("svg")].map((svg) => svg.outerHTML).sort((a, b) => b.length - a.length)[0]!;
+  const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const start = async (module = AREA) => {
+    open(module);
+    await screen.findByRole("heading", { level: 1 });
+  };
+  const has = (name: RegExp | string) => screen.queryByRole("button", { name }) !== null;
+  const SECONDS = AREA.spec.stage1Anchoring.durationSeconds;
+  const GUIDED = [
+    { moduleId: AREA.id, stage: 4 as const, predictionCorrect: 1, completedAt: new Date() },
+    { moduleId: POINT.id, stage: 4 as const, predictionAttempts: 1, predictionCorrect: 1 },
+  ];
+
+  it("plays the opening once through before Continue, and Replay plays it again without locking Continue", async () => {
+    setup();
+    await start();
+    expect(button("Continue").disabled).toBe(true);
+    play(SECONDS / 2);
+    expect(button("Continue").disabled).toBe(true);
+    play(SECONDS / 2 + 1);
+    expect(button("Continue").disabled).toBe(false);
+    const end = board();
+    fireEvent.click(button("Replay"));
+    expect(board() === end).toBe(false);
+    expect(button("Continue").disabled).toBe(false);
+    play(SECONDS + 1);
+    expect(board() === end).toBe(true);
+  });
+
+  it("steps through still frames with reduced motion, each one different, with Replay only when it does something", async () => {
+    reduced = true;
+    setup();
+    await start();
+    const seen = [board()];
+    expect(has("Replay")).toBe(false); // already on the first frame
+    for (let i = 1; i <= 3; i++) {
+      const next = button("Next step");
+      next.focus();
+      fireEvent.click(next);
+      seen.push(board());
+      expect(has("Replay")).toBe(true);
+    }
+    expect(new Set(seen).size).toBe(4);
+    expect(frames.size).toBe(0); // nothing moves by itself
+    // The same button becomes Continue, so the keyboard focus is still on the next action.
+    expect(document.activeElement === button("Continue")).toBe(true);
+
+    button("Replay").focus();
+    fireEvent.click(button("Replay"));
+    expect(board() === seen[0]).toBe(true);
+    expect(has("Replay")).toBe(false);
+    act(() => [...frames.values()].forEach((fn) => fn(clock)));
+    expect(document.activeElement === button("Next step")).toBe(true);
+  });
+
+  it("shows something new at every step, in every published lesson", async () => {
+    reduced = true;
+    const published = courses.flatMap((c) => c.modules).filter((m) => m.status === "published");
+    setup(published.map((m) => ({ moduleId: m.id, stage: 4, predictionAttempts: 1, predictionCorrect: 1, completedAt: new Date() })));
+    for (const module of published) {
+      await start(module);
+      fireEvent.click(button("Replay")); // seen before, so it opened on its last frame
+      let frame = board();
+      let steps = 0;
+      for (; has("Next step"); steps++) {
+        fireEvent.click(button("Next step"));
+        expect([module.id, steps, board() === frame]).toEqual([module.id, steps, false]);
+        frame = board();
+      }
+      expect(steps).toBeGreaterThan(0);
+      expect(steps).toBeLessThanOrEqual(3);
+      cleanup();
+    }
+  }, 60_000);
+
+  it("carries on from the same point when the motion setting changes midway", async () => {
+    setup();
+    await start();
+    play(SECONDS * 0.6);
+    setReduced(true);
+    expect(has("Next step")).toBe(true);
+    const still = board();
+    play(SECONDS);
+    expect(board() === still).toBe(true);
+    fireEvent.click(button("Next step"));
+
+    setReduced(false);
+    expect(button("Continue").disabled).toBe(true);
+    play(SECONDS / 3 + 1);
+    expect(button("Continue").disabled).toBe(false);
+    setReduced(true); // seen to the end: not asked to step through it again
+    expect(button("Continue").disabled).toBe(false);
+  });
+
+  it("waits while the app is in the background instead of jumping to the end", async () => {
+    setup();
+    await start();
+    play(1);
+    clock += 60_000; // no frames while hidden
+    play(1);
+    expect(button("Continue").disabled).toBe(true);
+    play(SECONDS);
+    expect(button("Continue").disabled).toBe(false);
+  });
+
+  it("lets a learner who saw the opening before skip it, but not the prediction", async () => {
+    setup([{ moduleId: AREA.id, stage: 4, predictionAttempts: 1, predictionCorrect: 1, completedAt: new Date() }]);
+    await start();
+    expect(heading()).toBe(AREA.spec.stage1Anchoring.caption);
+    const first = board();
+    expect(button("Continue").disabled).toBe(false);
+    play(2);
+    expect(board() === first).toBe(false); // it still plays
+    fireEvent.click(button("Continue"));
+    expect(heading()).toBe(AREA.spec.stage2Exploration.prompt);
+    climb(1);
+    play(1);
+    fireEvent.click(button("Continue"));
+    expect(heading()).toBe(AREA.spec.stage3Prediction.challengePrompt);
+    expect(has("Check my prediction")).toBe(true);
+    expect(has("Continue")).toBe(false);
+  });
+
+  it("gives the guided practice item the same steps and Replay", async () => {
+    reduced = true;
+    setup(GUIDED);
+    await start(POINT);
+    fireEvent.click(button("Practice"));
+    const seen = [board()];
+    expect(has("Replay")).toBe(false);
+    for (let i = 1; i <= 3; i++) {
+      fireEvent.click(button("Next step"));
+      seen.push(board());
+    }
+    expect(new Set(seen).size).toBe(4);
+    fireEvent.click(button("Replay"));
+    expect(board() === seen[0]).toBe(true);
+    setReduced(false);
+    expect(button("Continue").disabled).toBe(false);
+    play(5);
+    expect(board() === seen[3]).toBe(true);
   });
 });
