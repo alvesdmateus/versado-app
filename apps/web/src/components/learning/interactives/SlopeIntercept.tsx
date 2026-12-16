@@ -146,7 +146,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {showRun && p1 && p2 && (
         <g>
           <line x1={s.x(p1.x)} y1={s.y(p1.y)} x2={s.x(p2.x)} y2={s.y(p1.y)} stroke={MUTE} strokeWidth={2.5} strokeDasharray="3 3" />
-          <Tag x={(s.x(p1.x) + s.x(p2.x)) / 2} y={s.y(p1.y) + (p2.y >= p1.y ? 18 : -10)} color={slate} size={12}>
+          <Tag x={(s.x(p1.x) + s.x(p2.x)) / 2} y={clearOfXTicks(s, s.y(p1.y) + (p2.y >= p1.y ? 18 : -10), p2.y >= p1.y)} color={slate} size={12}>
             {`run ${fmt(p2.x - p1.x)}`}
           </Tag>
         </g>
@@ -182,7 +182,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {/* Sign error: the direction the line should have taken, as a dashed red band from its start */}
       {verdict?.kind === "sign" && (
-        <SignHint s={s} c={c} rising={solve(target).m! > 0} color={red} />
+        <SignHint s={s} c={c} rising={verdict.needed === "up"} color={red} />
       )}
 
       {/* Target points and, after a miss, the dashed gaps to the learner's line (kept on the board) */}
@@ -294,7 +294,9 @@ export const slopeIntercept: InteractiveDefinition = {
     const goal = solve(target).m!;
     // Pointing the wrong way is the misconception worth naming, ahead of plain distance.
     const signError = !correct && goal !== 0 && m !== 0 && Math.sign(m) !== Math.sign(goal);
-    return signError ? { correct, delta: worst, kind: "sign" as const } : { correct, delta: worst };
+    return signError
+      ? { correct, delta: worst, kind: "sign" as const, needed: goal > 0 ? ("up" as const) : ("down" as const) }
+      : { correct, delta: worst };
   },
   formatDelta(v) {
     return signed(v.delta);

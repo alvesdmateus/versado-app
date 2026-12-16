@@ -1,0 +1,29 @@
+// Release signing. Kept out of app/build.gradle because `bubblewrap update` deletes app/ and
+// rewrites it from a template. scripts/check-twa.mjs --fix restores the line that applies this file.
+//
+// KEYSTORE_PASSWORD  password of the keystore and of the key
+// KEYSTORE_FILE      optional, defaults to versado-android/versado.keystore (git-ignored)
+//
+// Without a keystore the release build still works and is left unsigned; Google Play rejects it.
+
+def keystore = file(System.getenv('KEYSTORE_FILE') ?: "${rootDir}/versado.keystore")
+
+if (keystore.exists()) {
+    android {
+        signingConfigs {
+            release {
+                storeFile keystore
+                storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+                keyAlias 'android'
+                keyPassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+} else {
+    logger.warn("No keystore at ${keystore}: the release build will be UNSIGNED.")
+}

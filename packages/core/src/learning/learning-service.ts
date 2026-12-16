@@ -1,7 +1,6 @@
 import type { LearningRepositories } from "./repositories";
 import type {
   ChapterWithModules,
-  LearningChapter,
   LearningModule,
   LearningTrack,
   ModuleProgress,
@@ -13,9 +12,11 @@ import {
   advanceStage,
   applyModuleReview,
   completeModule,
+  isReviewDue,
   recordPrediction,
   resolveModuleStatuses,
 } from "./progress";
+import { interleaveChecks } from "./review-queue";
 
 export class LearningError extends Error {
   constructor(
@@ -30,6 +31,13 @@ export class LearningError extends Error {
 export interface DueReview {
   module: LearningModule;
   progress: ModuleProgress;
+}
+
+export interface ReviewQueue {
+  /** Checks due now, interleaved across chapters. */
+  reviews: DueReview[];
+  /** When the next check that is not due yet comes back; null when none is scheduled. */
+  nextReviewAt: Date | null;
 }
 
 export class LearningService {
@@ -126,21 +134,30 @@ export class LearningService {
     });
   }
 
-  async listDueReviews(userId: string, now = new Date()): Promise<DueReview[]> {
-    const due = await this.repos.progress.listDue(userId, now);
+  /** The learner's review session: what is due now, and when the next check after that comes back. */
+  async getReviewQueue(userId: string, now = new Date()): Promise<ReviewQueue> {
+    const scheduled = (await this.repos.progress.listForUser(userId))
+      .filter((p) => p.completedAt && p.nextReviewAt)
+      .sort((a, b) => a.nextReviewAt!.getTime() - b.nextReviewAt!.getTime());
+    if (scheduled.length === 0) return { reviews: [], nextReviewAt: null };
+    const published = await this.publishedModules();
     const reviews: DueReview[] = [];
-    const chaptersByTrack = new Map<string, LearningChapter[]>();
-    for (const progress of due) {
-      const module = await this.repos.modules.findById(progress.moduleId);
-      if (!module || module.status !== "published") continue;
-      let chapters = chaptersByTrack.get(module.trackId);
-      if (!chapters) {
-        chapters = await this.repos.chapters.listByTrack(module.trackId);
-        chaptersByTrack.set(module.trackId, chapters);
+    let nextReviewAt: Date | null = null;
+    for (const progress of scheduled) {
+      const module = published.get(progress.moduleId);
+      if (!module) continue;
+      if (isReviewDue(progress, now)) {
+        reviews.push({ module, progress });
+      } else {
+        nextReviewAt = progress.nextReviewAt;
+        break;
       }
-      if (chapters.some((c) => c.id === module.chapterId)) reviews.push({ module, progress });
     }
-    return reviews;
+    return { reviews: interleaveChecks(reviews), nextReviewAt };
+  }
+
+  async listDueReviews(userId: string, now = new Date()): Promise<DueReview[]> {
+    return (await this.getReviewQueue(userId, now)).reviews;
   }
 
   async submitReview(
@@ -160,6 +177,13 @@ export class LearningService {
       }
       return applyModuleReview(progress, input.correct, input.attempts, now);
     });
+  }
+
+  /** Every module a learner can reach, by id: published, in a published chapter of a published track. */
+  private async publishedModules(): Promise<Map<string, LearningModule>> {
+    const tracks = await this.repos.tracks.listPublished();
+    const contents = await Promise.all(tracks.map((t) => this.publishedContent(t.id)));
+    return new Map(contents.flatMap((c) => c.modules).map((m) => [m.id, m]));
   }
 
   private async publishedContent(trackId: string) {

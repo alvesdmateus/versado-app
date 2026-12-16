@@ -33,7 +33,7 @@ Every module follows the 4-stage blueprint in `intuitive_interactive_learning.md
 - Stack: React 19 + React Router v7 + Tailwind v4 (`apps/web`), Hono API, PostgreSQL (local Docker in dev, pluggable provider in prod).
 - UI chrome is translated (en, pt, es, fr, de via react-i18next). Lesson content is authored **in English first**; translations come later.
 - Cognitive-load budget per scene: at most 2 manipulable variables, ~25 on-screen words, labels anchored to what they describe.
-- The legacy flashcard system (decks, SM-2 study, community/marketplace, exams) is preserved as "Flashcards (custom)" but is no longer the core loop.
+- The legacy flashcard system (decks, SM-2 study, community/marketplace, exams) is preserved as "Flashcards (custom)" but is no longer the core loop. It shares one visual system with the tracks, so changing tabs never feels like changing apps.
 - Undecided: how flashcards will feed track reviews; monetization of tracks.
 
 ## Brand Commitments
@@ -59,4 +59,5 @@ Every module follows the 4-stage blueprint in `intuitive_interactive_learning.md
 
 - Respect `prefers-reduced-motion`: anchoring animations must have a static, equally informative fallback.
 - Every manipulable control has a keyboard/screen-reader equivalent (native range inputs).
+- Text meets WCAG AA (4.5:1) and control outlines 3:1, in both light and dark; touch targets are 44px.
 - Color-coding is never the only cue: color-mapped symbols are also labelled or positioned.

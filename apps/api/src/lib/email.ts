@@ -1,9 +1,27 @@
 import { Resend } from "resend";
 import { env } from "../env";
 
-const resend = new Resend(env.RESEND_API_KEY);
+const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
-const FROM_EMAIL = "Versado <onboarding@resend.dev>";
+/**
+ * Send an account email. Resend reports failures in its result instead of throwing, so they
+ * are logged here; callers must not surface them, since that would tell strangers which
+ * addresses have an account.
+ */
+async function deliver(message: { to: string; subject: string; html: string; link: string }): Promise<void> {
+  const { to, subject, html, link } = message;
+  if (!resend) {
+    if (env.NODE_ENV === "development") console.log(`[email] ${subject}: ${link}`);
+    else console.error(`[email] "${subject}" not sent: RESEND_API_KEY is not set`);
+    return;
+  }
+  try {
+    const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to, subject, html });
+    if (error) console.error(`[email] "${subject}" not sent: ${error.name}: ${error.message}`);
+  } catch (err) {
+    console.error(`[email] "${subject}" not sent:`, err);
+  }
+}
 
 export async function sendPasswordResetEmail(
   email: string,
@@ -11,9 +29,9 @@ export async function sendPasswordResetEmail(
 ): Promise<void> {
   const resetUrl = `${env.WEB_URL}/auth/reset-password?token=${token}`;
 
-  await resend.emails.send({
-    from: FROM_EMAIL,
+  await deliver({
     to: email,
+    link: resetUrl,
     subject: "Reset your Versado password",
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
@@ -34,9 +52,9 @@ export async function sendVerificationEmail(
 ): Promise<void> {
   const verifyUrl = `${env.WEB_URL}/auth/verify-email?token=${token}`;
 
-  await resend.emails.send({
-    from: FROM_EMAIL,
+  await deliver({
     to: email,
+    link: verifyUrl,
     subject: "Verify your Versado email",
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
@@ -100,9 +118,9 @@ export async function sendAccountDeletionEmail(
   // In the fragment, so the token never reaches a server or proxy log.
   const confirmUrl = `${env.WEB_URL}/delete-account#token=${token}`;
 
-  const { error } = await resend.emails.send({
-    from: FROM_EMAIL,
+  await deliver({
     to: email,
+    link: confirmUrl,
     subject: copy.subject,
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
@@ -115,6 +133,4 @@ export async function sendAccountDeletionEmail(
       </div>
     `,
   });
-  // The Resend client returns errors instead of throwing them.
-  if (error) throw new Error(`Resend: ${error.message}`);
 }

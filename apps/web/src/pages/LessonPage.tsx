@@ -11,6 +11,7 @@ import { getInteractive, type Values, type Verdict } from "@/components/learning
 import { ControlStack, Formula, splitControls, unanswered, useAnchor } from "@/components/learning/controls";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
+import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 type LoadState =
@@ -122,20 +123,6 @@ function Shell({
       </div>
     </div>
   );
-}
-
-type Feedback = { onCommonMisconception: string; onSignError?: string; byKind?: Record<string, string> };
-
-/** The most specific diagnostic copy for a miss: per-kind, then sign, then the generic misconception. */
-function diagnosis(fb: Feedback, kind?: string): string {
-  if (kind && fb.byKind?.[kind]) return fb.byKind[kind]!;
-  if (kind === "sign" && fb.onSignError) return fb.onSignError;
-  return fb.onCommonMisconception;
-}
-
-/** Every diagnosis a miss can show, for reserving the prompt's height. */
-function allDiagnoses(fb: Feedback): string[] {
-  return [fb.onCommonMisconception, ...(fb.onSignError ? [fb.onSignError] : []), ...Object.values(fb.byKind ?? {})];
 }
 
 const PROMPT_TYPE = "col-start-1 row-start-1 text-[22px] font-bold leading-snug tracking-tight text-balance";
@@ -388,7 +375,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       : verdict
         ? verdict.correct
           ? t("practice.correct")
-          : diagnosis(s3.adaptiveFeedback, verdict.kind)
+          : diagnosis(s3.adaptiveFeedback, verdict)
         : item.prompt;
     const practiceActive = !guided && !verdict?.correct;
     const practiceControls = def.predictionControls(spec, item.target);
@@ -475,7 +462,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
           ? verdict
             ? verdict.correct
               ? s3.adaptiveFeedback.onSuccess
-              : diagnosis(s3.adaptiveFeedback, verdict.kind)
+              : diagnosis(s3.adaptiveFeedback, verdict)
             : s3.challengePrompt
           : spec.stage4Formalization.caption;
 

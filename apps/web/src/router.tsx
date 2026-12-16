@@ -43,6 +43,7 @@ export const router = createBrowserRouter([
       { path: "forgot-password", element: <ForgotPasswordPage /> },
       { path: "reset-password", element: <ResetPasswordPage /> },
       { path: "verify-email", element: <VerifyEmailPage /> },
+      { path: "callback", element: <AuthCallbackPage /> },
     ],
   },
   {
@@ -73,10 +74,6 @@ export const router = createBrowserRouter([
       { path: "not-found", element: <NotFoundPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
-  },
-  {
-    path: "/auth/callback",
-    element: <AuthCallbackPage />,
   },
   {
     path: "/privacy",

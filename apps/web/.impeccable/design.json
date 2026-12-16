@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-13T18:58:30.000Z",
+  "generatedAt": "2026-12-16T04:30:00.000Z",
   "title": "Design System: Versado",
   "extensions": {
     "colorMeta": {
@@ -211,6 +211,54 @@
           "#e9eff6"
         ],
         "purpose": "Neutral band for controls that name no coloured quantity. Dark: #9aa4b0."
+      },
+      "gb-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Well",
+        "canonical": "oklch(92.6% 0.008 254)",
+        "tonalRamp": [
+          "#070c11",
+          "#1e252c",
+          "#38414a",
+          "#555f6a",
+          "#78818b",
+          "#9da6af",
+          "#c4cbd3",
+          "#e9eff6"
+        ],
+        "purpose": "Segmented track, hover and pressed rows. Dark: #252a32."
+      },
+      "gb-soft": {
+        "role": "neutral",
+        "displayName": "Graphite Soft",
+        "canonical": "oklch(51.3% 0.023 253)",
+        "tonalRamp": [
+          "#070c11",
+          "#1e252c",
+          "#38414a",
+          "#555f6a",
+          "#78818b",
+          "#9da6af",
+          "#c4cbd3",
+          "#e9eff6"
+        ],
+        "purpose": "Quietest text allowed: placeholders, chart ticks. Dark: #949eaa."
+      },
+      "gb-edge": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "oklch(61.2% 0.024 253)",
+        "tonalRamp": [
+          "#070c11",
+          "#1e252c",
+          "#38414a",
+          "#555f6a",
+          "#78818b",
+          "#9da6af",
+          "#c4cbd3",
+          "#e9eff6"
+        ],
+        "purpose": "Outline of inputs and switches, 3:1 on every surface. Dark: #6c7682."
       }
     },
     "typographyMeta": {
@@ -253,6 +301,14 @@
       "board-tick": {
         "displayName": "Board Tick",
         "purpose": "Axis numbers in mute, 3px knockout, drawn last."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Nav labels and the due badge; one or two words."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "JetBrains Mono, code only."
       }
     },
     "shadows": [
@@ -316,7 +372,7 @@
       "refersTo": "button-primary",
       "description": "The one action per scene; full width, ink on ground, pinned at the bottom of the lesson.",
       "html": "<button class=\"ds-btn-primary\">Continue</button>",
-      "css": ".ds-btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;padding:0 20px;border:none;border-radius:5px;background:var(--color-gb-ink,#1b1e23);color:var(--color-gb-ground,#eef1f4);font:700 16px/1 Figtree,ui-sans-serif,system-ui,sans-serif;transition:transform 150ms,opacity 150ms;cursor:pointer}.ds-btn-primary:active{transform:scale(0.985)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}.ds-btn-primary:disabled{opacity:.35;cursor:not-allowed}"
+      "css": ".ds-btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;padding:0 20px;border:none;border-radius:5px;background:var(--color-gb-ink,#1b1e23);color:var(--color-gb-ground,#eef1f4);font:700 16px/1 Figtree,ui-sans-serif,system-ui,sans-serif;transition:transform 150ms,opacity 150ms;cursor:pointer}.ds-btn-primary:active{transform:scale(0.985)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}.ds-btn-primary:disabled{background:var(--color-gb-seam,#d3d9e0);color:var(--color-gb-mute,#56606b);cursor:not-allowed}"
     },
     {
       "name": "Secondary Button",
@@ -381,11 +437,43 @@
       "description": "A track on the Learn hub: band glyph on a 3×3 peg square, title, subtitle, progress caption and a 4px ink-on-seam rail; seam-divided, no card. The track in progress opens into the Current Module Panel instead.",
       "html": "<a class=\"ds-trow\" href=\"#\"><svg viewBox=\"0 0 48 48\" width=\"40\" height=\"40\" aria-hidden=\"true\"><g fill=\"#aeb8c3\"><circle cx=\"8\" cy=\"8\" r=\"2\"/><circle cx=\"24\" cy=\"8\" r=\"2\"/><circle cx=\"40\" cy=\"8\" r=\"2\"/><circle cx=\"8\" cy=\"24\" r=\"2\"/><circle cx=\"24\" cy=\"24\" r=\"2\"/><circle cx=\"40\" cy=\"24\" r=\"2\"/><circle cx=\"8\" cy=\"40\" r=\"2\"/><circle cx=\"24\" cy=\"40\" r=\"2\"/><circle cx=\"40\" cy=\"40\" r=\"2\"/></g><polyline points=\"8,40 24,8 40,24 8,40\" fill=\"none\" stroke=\"#3a6ea5\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/></svg><span class=\"ds-trow-body\"><b>Mathematics</b><span class=\"ds-trow-sub\">Learn mathematics by seeing, moving and predicting</span><small>5 of 15 modules</small><span class=\"ds-trow-rail\"><span style=\"width:33%\"></span></span></span><svg class=\"ds-trow-chev\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></a>",
       "css": ".ds-trow{display:flex;align-items:center;gap:16px;max-width:360px;padding:16px 0;border-top:1px solid var(--color-gb-seam,#d3d9e0);border-bottom:1px solid var(--color-gb-seam,#d3d9e0);color:var(--color-gb-ink,#1b1e23);text-decoration:none;font-family:Figtree,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-trow svg{flex-shrink:0}.ds-trow-body{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.ds-trow b{font-size:16px;font-weight:800;line-height:1.25}.ds-trow-sub{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--color-gb-mute,#56606b)}.ds-trow small{font-size:12px;font-weight:600;color:var(--color-gb-mute,#56606b)}.ds-trow-rail{position:relative;display:block;height:4px;margin-top:4px;overflow:hidden;border-radius:9999px;background:var(--color-gb-seam,#d3d9e0)}.ds-trow-rail span{position:absolute;inset:0 auto 0 0;border-radius:9999px;background:var(--color-gb-ink,#1b1e23)}.ds-trow-chev{color:var(--color-gb-mute,#56606b);transition:color 150ms}.ds-trow:hover b{text-decoration:underline;text-underline-offset:4px}.ds-trow:hover .ds-trow-chev{color:var(--color-gb-ink,#1b1e23)}.ds-trow:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirms what cannot be undone, only inside its dialog.",
+      "html": "<button class=\"ds-btn-danger\">Delete account</button>",
+      "css": ".ds-btn-danger{min-height:48px;padding:0 20px;border:none;border-radius:5px;background:var(--color-band-red,#c92a2e);color:var(--color-gb-ground,#eef1f4);font:700 16px/1 Figtree,ui-sans-serif,system-ui,sans-serif;cursor:pointer}.ds-btn-danger:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "48px field with a 3:1 edge and 16px text.",
+      "html": "<label class=\"ds-field\">Deck name<input class=\"ds-input\" placeholder=\"Cell biology\"></label>",
+      "css": ".ds-field{display:block;font:600 14px/1.5 Figtree,ui-sans-serif,system-ui,sans-serif;color:var(--color-gb-ink,#1b1e23)}.ds-input{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:6px;padding:0 14px;border:1px solid var(--color-gb-edge,#7a8592);border-radius:5px;background:var(--color-gb-panel,#f8fafb);color:var(--color-gb-ink,#1b1e23);font:400 16px/1.5 Figtree,ui-sans-serif,system-ui,sans-serif}.ds-input::placeholder{color:var(--color-gb-soft,#5e6874)}.ds-input:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A filter that is on or off.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Due</button>",
+      "css": ".ds-chip{min-height:40px;padding:0 14px;border:1px solid var(--color-gb-seam,#d3d9e0);border-radius:5px;background:transparent;color:var(--color-gb-mute,#56606b);font:600 14px/1 Figtree,ui-sans-serif,system-ui,sans-serif;cursor:pointer}.ds-chip[aria-pressed=true]{background:var(--color-gb-ink,#1b1e23);border-color:var(--color-gb-ink,#1b1e23);color:var(--color-gb-ground,#eef1f4)}.ds-chip:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "refersTo": "switch-on",
+      "description": "Ink-filled with the peg right when on; empty outline when off.",
+      "html": "<button class=\"ds-switch\" role=\"switch\" aria-checked=\"true\" aria-label=\"Sound\"><span></span></button>",
+      "css": ".ds-switch{position:relative;width:44px;height:24px;padding:0;border:1px solid var(--color-gb-ink,#1b1e23);border-radius:999px;background:var(--color-gb-ink,#1b1e23);cursor:pointer}.ds-switch span{position:absolute;top:2px;left:22px;width:18px;height:18px;border-radius:999px;background:var(--color-gb-ground,#eef1f4)}.ds-switch:focus-visible{outline:2px solid var(--color-band-blue,#3a6ea5);outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "Geoboard & Bands",
-    "overview": "Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The skill-track surfaces (Learn, Track, Lesson, Review, Track selection, and the app shell's bottom nav) sit on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, and for the single red peg that marks where you are.\n\nDensity is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.\n\nThis world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots. The legacy flashcard surfaces (`/flashcards`, Decks, Study, Community, Exams and the rest) still run on the older blue Nunito-era Tailwind scales (`primary-*`, `neutral-*`, `success-*`, `warning-*`, `error-*`, `--shadow-card*`). They are legacy, outside this world, and nothing in this document describes them.",
+    "overview": "Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The whole app sits on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, and for the single red peg that marks where you are.\n\nDensity is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.\n\nThis world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots. One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.",
     "keyCharacteristics": [
       "Frosted ground plus 28px peg lattice; graphite ink; 1px seams instead of shadows.",
       "Colour lives only on the board, in symbols mapped to the board, and in two chrome signals (the active red nav peg, blue for \"due\").",
@@ -396,7 +484,7 @@
     "rules": [
       {
         "name": "The Quarantine Rule",
-        "body": "Colour appears only on the board, in symbols mapped to a band on the board, and in the chrome's two signals (red = you are here or this is wrong; blue = due). Every other chrome element is ink, mute, seam, or ground.",
+        "body": "Colour appears only on the board, in symbols mapped to a band on the board, and in the chrome's two signals (red = you are here, this is wrong, or this cannot be undone; blue = due, and the focus ring). Every other chrome element is ink, mute, seam, sunk, or ground. Difficulty, price, plan and category labels are words in mute, not coloured pills.",
         "section": "colors"
       },
       {
@@ -428,10 +516,16 @@
         "name": "The Seam Rule",
         "body": "Separate with a 1px seam or a tone step, never a drop shadow.",
         "section": "elevation"
+      },
+      {
+        "name": "The Text-On-Tint Rule",
+        "body": "A band on its own 14% tint falls under 4.5:1. Text on a tint is the band pulled 20% to ink (`color-mix(in srgb, <band> 80%, gb-ink)`; the 700 step of the old scales).",
+        "section": "colors"
       }
     ],
     "dos": [
-      "Do set every skill-track surface inside `.gb-surface` so ground, ink, tabular figures, blue focus rings and blue selection come with it.",
+      "Do set every page inside `.gb-surface` for ground, ink and tabular figures; focus rings, selection and caret are app-wide.",
+      "Do reach for `packages/ui` first, and add a missing state there rather than in a page.",
       "Do draw anything that behaves like space on the 28px lattice, and make lengths mean something (minutes, units, values).",
       "Do give each variable one band colour from the spec and reuse it on its slider label, its board stroke, its tag and its formula symbol.",
       "Do show a wrong prediction as a shape: the missing or correct band dashed and marching in red, with the signed delta written on it, and the prompt turned red.",
@@ -444,7 +538,8 @@
       "Don't introduce a new hue for a state; tint the existing band with `color-mix` instead.",
       "Don't add streak flames, mascots, or a brand-blue progress path.",
       "Don't place a legend away from the board; label the shape itself.",
-      "Don't borrow the legacy flashcard tokens (`primary-*`, `neutral-*`, `--shadow-card*`) into skill-track surfaces."
+      "Don't use `primary-*`, `neutral-*`, `success-*`, `warning-*`, `error-*` or `shadow-card*` in new work; write the `gb-*` or `band-*` token they point at.",
+      "Don't add to `legacy-bridge.css` for a new screen; it only shrinks."
     ]
   }
 }

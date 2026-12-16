@@ -19,7 +19,7 @@ row with the user; "explicit" means the service deletes it. No migration was nee
 | `decks` | decks the user owns, including published ones: name, description, tags, cover image URL | explicit (the key is `SET NULL`) |
 | `flashcards` | card text and where it came from (the AI prompt field exists but is never written) | cascade from `decks` |
 | `card_progress` | SM-2 state per card | cascade |
-| `study_sessions` | dates, ratings, response times | explicit (the key is `SET NULL`) |
+| `study_sessions` | dates; per answer: card, rating, time, response time, whether it was practice | explicit (the key is `SET NULL`) |
 | `exam_sessions` | answers, score, time | cascade |
 | `purchases` | decks added from the marketplace, as buyer or seller. Prices are always 0: paid decks are rejected by the API | explicit, both sides |
 | `subscriptions` | Stripe subscription and price IDs, status, period dates | explicit |
@@ -72,9 +72,9 @@ Failed sign-ins are counted by email for up to 15 minutes after lockout, or unti
 | --- | --- | --- |
 | Cookie (HTTP-only, 7 days) | refresh token | its row is deleted, so it stops working; cleared on sign-out |
 | Cookie `oauth_state` (10 minutes) | random value during Google sign-in | expires |
-| IndexedDB `versado` | decks, cards, progress and pending changes for offline use (paid tier) | cleared on the device used to delete |
+| IndexedDB `versado` | decks, cards, progress and changes not yet sent, such as ratings given offline (paid tier) | cleared on the device used to delete |
 | Cache `api-cache` | deck, study and dashboard answers, up to 1 day | cleared on the device used to delete |
-| localStorage `versado:*` | dashboard stats, onboarding flags, session count | cleared on the device used to delete |
+| localStorage `versado*` | dashboard stats, onboarding flags, session count, unfinished sign-out, account ID during the first run | cleared on the device used to delete |
 | localStorage `theme`, `i18nextLng` | theme and language | kept |
 
 Other devices keep their offline copies until the app's data is cleared there.

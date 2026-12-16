@@ -42,6 +42,13 @@ describe("api-client", () => {
     }
   });
 
+  test("carries the API's own message", async () => {
+    fetchSpy = spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "Email already registered", code: "EMAIL_EXISTS" }), { status: 409 })
+    );
+    await expect(apiClient("/test")).rejects.toMatchObject({ message: "Email already registered", status: 409 });
+  });
+
   test("throws ApiError with status 0 on network failure", async () => {
     fetchSpy = spyOn(globalThis, "fetch").mockRejectedValueOnce(
       new TypeError("Failed to fetch")

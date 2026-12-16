@@ -19,9 +19,10 @@ function addDays(date: Date, days: number): Date {
  *
  * @param card - Current card state (easeFactor, interval, repetitions)
  * @param rating - User's rating (1=Again, 2=Hard, 3=Good, 4=Easy)
+ * @param now - When the learner answered; the next date counts from here
  * @returns New card state with next review date
  */
-export function calculateSM2(card: SM2Card, rating: ReviewRating): SM2Result {
+export function calculateSM2(card: SM2Card, rating: ReviewRating, now = new Date()): SM2Result {
   const quality = RATING_TO_QUALITY[rating];
 
   let { easeFactor, interval, repetitions } = card;
@@ -51,7 +52,7 @@ export function calculateSM2(card: SM2Card, rating: ReviewRating): SM2Result {
     easeFactor,
     interval,
     repetitions,
-    nextReviewDate: addDays(new Date(), interval),
+    nextReviewDate: addDays(now, interval),
   };
 }
 

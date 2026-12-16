@@ -15,6 +15,7 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  * brackets across the gap, reversed = flipped arrow, burnt = smoke, short = zigzag, floating =
  * dashed "?"), then powers the correct build beside it. Controls also exist as in-plane handles
  * (drag a wire end, tap an LED to flip it, turn a knob); toggles/sliders are the keyboard path.
+ * Where nothing flows, the dots stand still in the wires joined to +, up to the break.
  * Colours: supply +/HIGH rose, −/GND/LOW slate, wire/strip/switch blue, resistor amber,
  * LED emerald, current dots violet; fault marks use the board's fault red plus a shape.
  *
@@ -38,20 +39,30 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *
  * Chapter 1 (coin cell: supply { volts: 3, ohms: 50 } — internal resistance, a contract
  * request; columns 10–12, rails off). Tray parts listed per mode; everything else preset.
- * mode 0 loop: preset coin cell (bat.+/bat.-), red LED a5/a7 (anode a5). Tray: wire.
+ * The chapter's LED is green (fixed.color = 2): emerald matches the formulas, red stays for faults.
+ * Modes 0, 1 and 3 are framed close up (battery + top strips); mode 2 shows the whole board.
+ * target.turned = 1 turns the battery round (+ at the bottom) in modes 0 and 1.
+ * mode 0 loop: preset coin cell (bat.+/bat.-), LED a3/a4 (anode a3). Tray: wire.
  *   Controls outWire, backWire toggles (0 loose, 1 plugged in). Pick a board: options 0, 2, 1, 3.
- *   Kinds: oneWire, open, sameEnd.
- * mode 1 polarity: preset coin cell, both wires, LED. Tray: none. Control flip (0 long leg
- *   toward +, 1 toward −). Pick a board: options 0, 4, 3. Kinds: reversed, sameEnd.
- * mode 2 strips: preset coin cell, wire bat.- → e7, LED anode c5 / cathode c7, + wire from
- *   bat.+ with a free end. Controls column (x rail, 1..10) and row (y rail, 0..9 = a..j) move
+ *   Kinds: oneWire, open, sameEnd. Practice is the bench itself (build: 1, on these controls).
+ * mode 1 polarity: preset coin cell, both wires, LED a3/a4. Tray: none. Control flip (0 long leg
+ *   toward +, 1 toward −). Pick a board: options 0, 4, 3. Kinds: reversed, sameEnd. The legs carry
+ *   + / − tags in Stage 2 and the formula's names in Stage 4; practice turns the LED (build: 1,
+ *   choices named by side) and drops the tags unless target.legs = 1.
+ * mode 2 strips (8 columns): preset coin cell, wire bat.- → e6, LED anode c5 / cathode c6, + wire
+ *   from bat.+ with a free end. Controls column (x rail, 1..8) and row (y rail, 0..9 = a..j) move
  *   the free end; the strip under it glows. Pick a board: options 0, 6, 7, 8. Kinds: row, gap,
  *   bypass. Practice answers with column/row: pass when the end shares the LED leg's strip
- *   (stripKey); target.side = 1 moves the LED below the gap (rows f–j).
+ *   (stripKey) and starts across the gap from it; target.side = 1 moves the LED below the gap
+ *   (rows f–j). Row letters and column numbers are printed on the board; the clips show in
+ *   Stage 1 and on every gate board after the check.
  * mode 3 switch: preset coin cell, LED, wires. Tray: switch, wire. Controls closed (0 open,
  *   1 closed), side (0 before the LED, 1 after). Pick an outcome: answer key `brightness` after
- *   the switch state (target.closed defaults to 0 = opened); options 0 "Goes out", 1 "Stays
- *   lit", 0.5 "Dims". Kinds: plusOnly (1), usedUp (0.5). Build: switchInLoop = 1.
+ *   the switch state (target.closed defaults to 0 = opened); options 1 "Stays
+ *   lit", 0 "Goes out", 0.5 "Dims"; with closed = 1 the switch starts open and the words turn round
+ *   (Lights up, Stays dark, Glows dimly). Kinds: plusOnly (0 or 1), usedUp (0.5). An open loop's
+ *   dots stand still in both wires. Build: `side` is graded too; kinds unchanged (the LED is still
+ *   lit), swap (dark, but the switch sits on the other side).
  *
  * Chapter 2 (USB supply { volts: 5 }, rails on, columns 16–20).
  * mode 4 protect: preset supply on rails, red LED, wires. Tray: resistor, wire. Control resistor
@@ -113,7 +124,7 @@ export const electronicsTrack: LearningTrackInput = {
   icon: "CircuitBoard",
   colorToken: "amber",
   position: 2,
-  status: "draft",
+  status: "published",
 };
 
 export const loopsChapter: LearningChapterInput = {
@@ -123,7 +134,7 @@ export const loopsChapter: LearningChapterInput = {
   title: "Closed loops",
   subtitle: "Light only flows round a closed ring.",
   description: "Close a loop to light an LED, find its direction, discover the board's hidden strips and open the loop with a switch.",
-  status: "draft",
+  status: "published",
 };
 
 export const resistanceChapter: LearningChapterInput = {
@@ -167,7 +178,7 @@ export const loopsModules: LearningModuleInput[] = [
     title: "A loop lights the lamp",
     interactive: "breadboard",
     estimatedMinutes: 3,
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Current only flows round a closed loop: out of +, through the LED, back to −.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 20 },
@@ -180,7 +191,7 @@ export const loopsModules: LearningModuleInput[] = [
           { label: "Battery +", colorToken: "rose" },
           { label: "Battery −", colorToken: "slate" },
           { label: "Glowing dome", colorToken: "emerald" },
-          { label: "Wire", colorToken: "blue" },
+          { label: "Running light", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -194,7 +205,7 @@ export const loopsModules: LearningModuleInput[] = [
             max: 1,
             step: 1,
             initial: 1,
-            colorToken: "blue",
+            colorToken: "rose",
             stateLabels: ["Loose", "Plugged in"],
             visualSignaling: "The wire's free end seats in the LED's strip; violet dots start or stop round the loop at once.",
           },
@@ -206,12 +217,12 @@ export const loopsModules: LearningModuleInput[] = [
             max: 1,
             step: 1,
             initial: 0,
-            colorToken: "blue",
+            colorToken: "slate",
             stateLabels: ["Loose", "Plugged in"],
             visualSignaling: "The return end seats beside the LED's short leg; the LED glows only while both wires are in.",
           },
         ],
-        fixed: { mode: 0, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 0, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: [
           "Dots ride the wires themselves.",
           "A loose end shows a small gap mark at its tip.",
@@ -238,27 +249,31 @@ export const loopsModules: LearningModuleInput[] = [
         colorMapping: [
           { symbol: "+", matchesVisual: "Battery + terminal", colorToken: "rose" },
           { symbol: "▷|", matchesVisual: "The LED", colorToken: "emerald" },
-          { symbol: "→", matchesVisual: "Wires carrying the dots", colorToken: "blue" },
+          { symbol: "→", matchesVisual: "Dots running round the loop", colorToken: "violet" },
           { symbol: "−", matchesVisual: "Battery − terminal", colorToken: "slate" },
         ],
       },
       retentionHooks: {
-        interleavedVariation: "Mirrored board: battery on the right, LED near the left edge.",
-        spacedReviewPrompt: "Which of these boards lights?",
-        reviewTarget: { answer: 0, seed: 4 },
+        interleavedVariation: "Battery turned round: + is now at the bottom.",
+        spacedReviewPrompt: "Battery turned round. Which board lights?",
+        reviewTarget: { answer: 0, seed: 4, turned: 1 },
         reviewOnSuccess: "That board's ring closes, so dots flow round it.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the loop close and the LED light.", fade: "guided", target: { answer: 0, seed: 2 } },
+          { prompt: "Watch the loop close and the LED light.", fade: "guided", target: { build: 1, lit: 1, faults: 0 } },
           {
-            prompt: "The + wire is in. Which board lights?",
+            prompt: "The + wire is in. Close the loop.",
             fade: "assisted",
-            target: { answer: 0, seed: 3, outWire: 1 },
+            target: { build: 1, lit: 1, faults: 0 },
             presetControls: ["outWire"],
           },
-          { prompt: "Wire the loop so the LED lights.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          {
+            prompt: "Battery turned round. Wire the loop so the LED lights.",
+            fade: "autonomous",
+            target: { build: 1, lit: 1, faults: 0, turned: 1 },
+          },
         ],
       },
     },
@@ -272,7 +287,7 @@ export const loopsModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 3,
     prerequisites: ["el-loop-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "An LED lets current through one way only: long leg toward +, flat side toward −.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 20 },
@@ -302,7 +317,7 @@ export const loopsModules: LearningModuleInput[] = [
             visualSignaling: "The LED turns round in place; dots flow through it, or pile up at its shut door.",
           },
         ],
-        fixed: { mode: 1, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 1, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: ["Tag the long leg + and the flat rim − on the part itself."],
       },
       stage3Prediction: {
@@ -320,31 +335,35 @@ export const loopsModules: LearningModuleInput[] = [
         },
       },
       stage4Formalization: {
-        formalExpression: "anode (+, long leg) ▷| cathode (−, flat side)",
-        caption: "Current enters the anode and leaves the cathode. The bar marks the cathode.",
+        formalExpression: "anode (+) ▷| cathode (−)",
+        caption: "Current enters the anode. The bar marks the cathode.",
         colorMapping: [
-          { symbol: "anode", matchesVisual: "Long leg", colorToken: "rose" },
-          { symbol: "▷", matchesVisual: "The open door, pointing the way current flows", colorToken: "emerald" },
-          { symbol: "| cathode", matchesVisual: "Flat rim, short leg", colorToken: "slate" },
+          { symbol: "anode (+)", matchesVisual: "Long leg", colorToken: "rose" },
+          { symbol: "▷|", matchesVisual: "The LED: the arrow points the way current flows", colorToken: "emerald" },
+          { symbol: "cathode (−)", matchesVisual: "Flat rim, short leg", colorToken: "slate" },
         ],
       },
       retentionHooks: {
-        interleavedVariation: "Battery turned round: + is now on the right.",
+        interleavedVariation: "Battery turned round: + is now at the bottom.",
         spacedReviewPrompt: "Battery turned round. Which LED lights?",
-        reviewTarget: { answer: 0, seed: 4 },
+        reviewTarget: { answer: 0, seed: 4, turned: 1 },
         reviewOnSuccess: "Its long leg still faces +, wherever + sits.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the LED flip and light.", fade: "guided", target: { answer: 0, seed: 2 } },
+          { prompt: "Watch the LED flip and light.", fade: "guided", target: { build: 1, lit: 1, faults: 0 } },
           {
-            prompt: "The LED is set. Which board lights?",
+            prompt: "The legs are tagged. Turn the LED so it lights.",
             fade: "assisted",
-            target: { answer: 0, seed: 3, flip: 0 },
-            presetControls: ["flip"],
+            target: { build: 1, lit: 1, faults: 0, legs: 1 },
+            presetControls: ["legs"],
           },
-          { prompt: "Seat the LED so it lights.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          {
+            prompt: "Battery turned round. Which side does the long leg go?",
+            fade: "autonomous",
+            target: { build: 1, lit: 1, faults: 0, turned: 1 },
+          },
         ],
       },
     },
@@ -358,7 +377,7 @@ export const loopsModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-led-direction-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Holes a–e of one column are joined underneath, f–j are another strip; the centre gap splits them.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -380,7 +399,7 @@ export const loopsModules: LearningModuleInput[] = [
             variableName: "column",
             label: "Column",
             min: 1,
-            max: 10,
+            max: 8,
             step: 1,
             initial: 2,
             colorToken: "blue",
@@ -398,7 +417,7 @@ export const loopsModules: LearningModuleInput[] = [
             visualSignaling: "Rows a–j on a y rail; crossing the centre gap switches clips. The LED lights only on its own leg's clip.",
           },
         ],
-        fixed: { mode: 2, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 2, columns: 8, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: [
           "The joined clip glows under its own holes.",
           "Row letters and column numbers sit on the board edge.",
@@ -415,12 +434,12 @@ export const loopsModules: LearningModuleInput[] = [
           byKind: {
             row: "Holes along a lettered row are not joined. Clips run up and down.",
             gap: "The clip stops at the centre gap. The wire sits on the other clip.",
-            bypass: "Both LED legs grip one clip. Current takes the clip and skips the LED.",
+            bypass: "+ and − meet on one clip. Current takes the clip and skips the LED.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "strip = a–e of one column · f–j of the same column is another",
+        formalExpression: "column: a–e | gap | f–j",
         caption: "Each column has two strips of five, split by the centre gap.",
         colorMapping: [
           { symbol: "a–e", matchesVisual: "Upper clip", colorToken: "blue" },
@@ -458,7 +477,7 @@ export const loopsModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-strips-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A switch is a gap you can close; anywhere in the loop, opening it stops the whole loop.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
@@ -500,7 +519,7 @@ export const loopsModules: LearningModuleInput[] = [
             visualSignaling: "The switch slides to the return side of the LED; opening it still freezes every dot.",
           },
         ],
-        fixed: { mode: 3, columns: 12, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 3, columns: 12, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: ["The open gap is marked on the switch lever itself."],
       },
       stage3Prediction: {
@@ -509,20 +528,21 @@ export const loopsModules: LearningModuleInput[] = [
         userAction: "Choose Goes out, Stays lit or Dims before the switch opens.",
         target: { brightness: 0, side: 1 },
         adaptiveFeedback: {
-          onCommonMisconception: "Replay: every dot stops at once, before and after the LED.",
-          onSuccess: "One loop: opening it anywhere stops the current everywhere.",
+          onCommonMisconception: "Replay: every dot stops at once, on both sides.",
+          onSuccess: "Open it anywhere and the current stops everywhere.",
           byKind: {
-            plusOnly: "The switch after the LED still breaks the loop. Dots stop everywhere.",
-            usedUp: "The LED does not use current up. The same dots return to −.",
+            plusOnly: "On either side of the LED, it controls the whole loop.",
+            usedUp: "The LED uses no current up. The same dots return to −.",
+            unchanged: "The bridge is down, so the loop still runs.",
+            swap: "Dark, but the switch sits before the LED. Move it.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "+ → ▷| → ─/ ─ → − (open: I = 0 everywhere)",
-        caption: "An open switch breaks the loop. The current is zero all the way round.",
+        formalExpression: "open ─/ ─ : I = 0",
+        caption: "An open switch stops the current, I, all the way round.",
         colorMapping: [
           { symbol: "─/ ─", matchesVisual: "The switch lever", colorToken: "blue" },
-          { symbol: "▷|", matchesVisual: "The LED", colorToken: "emerald" },
           { symbol: "I = 0", matchesVisual: "Frozen dots", colorToken: "violet" },
         ],
       },
@@ -537,15 +557,15 @@ export const loopsModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch the switch open and the dots freeze.", fade: "guided", target: { brightness: 0, side: 0 } },
           {
-            prompt: "Switch closed, after the LED. What happens?",
+            prompt: "The switch is open. Close it. What happens?",
             fade: "assisted",
             target: { brightness: 1, side: 1, closed: 1 },
             presetControls: ["side"],
           },
           {
-            prompt: "Fit the switch so it turns the LED off.",
+            prompt: "Put the switch after the LED, then turn the LED off.",
             fade: "autonomous",
-            target: { build: 1, lit: 0, switchInLoop: 1, faults: 0 },
+            target: { build: 1, lit: 0, side: 1, faults: 0 },
           },
         ],
       },

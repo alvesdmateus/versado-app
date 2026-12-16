@@ -219,6 +219,47 @@ describe("DELETE /api/profile", () => {
     expect(await tablesMentioning(ownDeck.id)).toEqual([]);
   });
 
+  test("removes ratings saved by card study, and late ratings from another device store nothing", async () => {
+    const { user, token } = await createTestUser({ tier: "fluent" });
+    const deck = await createTestDeck(user.id);
+    const card = await createTestFlashcard(deck.id);
+    const [progress] = await db
+      .insert(cardProgress)
+      .values({ userId: user.id, cardId: card.id, deckId: deck.id })
+      .returning();
+    const rating = (version: number) => ({
+      rating: 3, version, reviewId: crypto.randomUUID(), sessionId: crypto.randomUUID(),
+      answeredAt: new Date().toISOString(),
+    });
+    const online = (version: number) =>
+      authRequest("/api/study/review", token, {
+        method: "POST",
+        body: JSON.stringify({ progressId: progress!.id, ...rating(version) }),
+      });
+    const offline = (version: number) =>
+      authRequest("/api/sync/push", token, {
+        method: "POST",
+        body: JSON.stringify({
+          changes: [{
+            id: crypto.randomUUID(), collection: "card-progress", entityId: progress!.id,
+            operation: "update", data: rating(version),
+          }],
+        }),
+      });
+
+    expect((await online(1)).status).toBe(200);
+    expect((await (await offline(2)).json()).results).toMatchObject([{ success: true }]);
+    expect(await count("study_sessions", sql`t.user_id = ${user.id}`)).toBe(2);
+
+    expect((await deleteInApp(token)).status).toBe(200);
+    // The access token outlives the account by up to 15 minutes.
+    expect((await online(3)).ok).toBe(false);
+    await offline(3);
+
+    for (const id of [user.id, card.id, progress!.id]) expect(await tablesMentioning(id)).toEqual([]);
+    expect(await count("study_sessions", sql`true`)).toBe(0);
+  });
+
   test("keeps other people's data and corrects the rating of decks the user had reviewed", async () => {
     const { token, other, otherDeck } = await createFullAccount();
     await deleteInApp(token);

@@ -25,8 +25,9 @@ async function removePushSubscription() {
   await subscription?.unsubscribe();
 }
 
+/** Every key the app writes about a person starts with "versado"; some hold the account's ID. */
 async function removeStoredFlags() {
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith("versado:")) localStorage.removeItem(key);
+    if (key.startsWith("versado")) localStorage.removeItem(key);
   }
 }

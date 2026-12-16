@@ -30,7 +30,7 @@ export function EmailVerificationBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="flex items-center gap-3 bg-amber-50 px-4 py-2.5 text-sm text-amber-800 border-b border-amber-200"
+      className="flex items-center gap-3 border-b border-gb-seam bg-gb-panel px-4 py-2.5 text-sm text-gb-ink"
     >
       <Mail className="h-4 w-4 shrink-0" />
       <span className="flex-1">
@@ -39,14 +39,14 @@ export function EmailVerificationBanner() {
       <button
         onClick={handleResend}
         disabled={resending}
-        className="shrink-0 font-medium text-amber-700 hover:text-amber-900 disabled:opacity-50"
+        className="min-h-11 shrink-0 font-semibold text-gb-ink underline decoration-gb-edge underline-offset-[3px] disabled:text-gb-mute disabled:no-underline"
       >
         {resending ? t("emailVerification.sending") : t("emailVerification.resend")}
       </button>
       <button
         onClick={() => setDismissed(true)}
         aria-label={t("emailVerification.dismissLabel")}
-        className="shrink-0 rounded p-0.5 text-amber-400 hover:text-amber-600"
+        className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gb-mute hover:bg-gb-sunk hover:text-gb-ink"
       >
         <X className="h-4 w-4" />
       </button>
