@@ -1,4 +1,5 @@
 import type { Context, Next } from "hono";
+import { env } from "../env";
 
 interface RateLimitWindow {
   count: number;
@@ -11,46 +12,85 @@ interface RateLimitOptions {
   keyExtractor?: (c: Context) => string;
 }
 
+/**
+ * Requests per minute, sized for a closed test: 20 people who may all share one Wi-Fi, and so
+ * one IP address. Opening the app and finishing one lesson takes 2 auth calls and about 27 API
+ * calls, so even if all 20 did it inside the same minute the address would send 540. See
+ * docs/runbook-production.md.
+ */
+export const RATE_LIMITS = {
+  /** All /api traffic from one address. */
+  apiPerIp: 1200,
+  /** All /api traffic from one account. This is the limit that stops a runaway client. */
+  apiPerUser: 200,
+  /** /auth/me, /refresh and /logout: two calls per app open. */
+  sessionPerIp: 240,
+  /** Every other /auth call, Google sign-in included (two calls each). */
+  authPerIp: 120,
+  /** Password and token guesses. See also LOCKOUT. */
+  credentialsPerIp: 30,
+  registerPerIp: 20,
+  /** Endpoints that send an email. */
+  emailPerIp: 10,
+} as const;
+
 const windows = new Map<string, RateLimitWindow>();
 let ipLimiterSeq = 0;
 
 // --- Account Lockout ---
 
-interface LockoutEntry {
-  failedAttempts: number;
-  lockedUntil: number | null;
+interface FailedLogins {
+  count: number;
+  expiresAt: number;
 }
 
-const lockouts = new Map<string, LockoutEntry>();
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+/**
+ * Wrong passwords per account and caller address. An address is stopped after 5, so nobody can
+ * lock the owner out from somewhere else. The total per account is a backstop for guessing
+ * spread over many addresses; one address cannot reach it alone.
+ */
+const failedLogins = new Map<string, Map<string, FailedLogins>>();
+export const LOCKOUT = {
+  perAddress: 5,
+  perAccount: 50,
+  durationMs: 15 * 60 * 1000,
+} as const;
 
-export function isAccountLocked(email: string): { locked: boolean; retryAfterSeconds?: number } {
-  const entry = lockouts.get(email.toLowerCase());
-  if (!entry?.lockedUntil) return { locked: false };
+export function isAccountLocked(
+  email: string,
+  ip: string
+): { locked: boolean; retryAfterSeconds?: number } {
   const now = Date.now();
-  if (entry.lockedUntil < now) {
-    lockouts.delete(email.toLowerCase());
-    return { locked: false };
+  const byAddress = failedLogins.get(email.toLowerCase());
+  const live = [...(byAddress?.values() ?? [])].filter((entry) => entry.expiresAt > now);
+  const own = byAddress?.get(ip);
+
+  let until: number | null = null;
+  if (own && own.expiresAt > now && own.count >= LOCKOUT.perAddress) {
+    until = own.expiresAt;
+  } else if (live.reduce((sum, entry) => sum + entry.count, 0) >= LOCKOUT.perAccount) {
+    until = Math.min(...live.map((entry) => entry.expiresAt));
   }
-  return {
-    locked: true,
-    retryAfterSeconds: Math.ceil((entry.lockedUntil - now) / 1000),
-  };
+  return until === null
+    ? { locked: false }
+    : { locked: true, retryAfterSeconds: Math.ceil((until - now) / 1000) };
 }
 
-export function recordFailedLogin(email: string): void {
+export function recordFailedLogin(email: string, ip: string): void {
   const key = email.toLowerCase();
-  const entry = lockouts.get(key) ?? { failedAttempts: 0, lockedUntil: null };
-  entry.failedAttempts += 1;
-  if (entry.failedAttempts >= MAX_FAILED_ATTEMPTS) {
-    entry.lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
-  }
-  lockouts.set(key, entry);
+  const now = Date.now();
+  const byAddress = failedLogins.get(key) ?? new Map<string, FailedLogins>();
+  const entry = byAddress.get(ip);
+  const count = entry && entry.expiresAt > now ? entry.count + 1 : 1;
+  byAddress.set(ip, { count, expiresAt: now + LOCKOUT.durationMs });
+  failedLogins.set(key, byAddress);
 }
 
-export function clearFailedLogins(email: string): void {
-  lockouts.delete(email.toLowerCase());
+/** Forgets the failures from one address, or from every address when none is given. */
+export function clearFailedLogins(email: string, ip?: string): void {
+  const key = email.toLowerCase();
+  if (ip === undefined) failedLogins.delete(key);
+  else failedLogins.get(key)?.delete(ip);
 }
 
 // Clean up expired entries periodically
@@ -61,15 +101,35 @@ setInterval(() => {
       windows.delete(key);
     }
   }
-  for (const [key, entry] of lockouts) {
-    if (entry.lockedUntil && entry.lockedUntil < now) {
-      lockouts.delete(key);
+  for (const [email, byAddress] of failedLogins) {
+    for (const [ip, entry] of byAddress) {
+      if (entry.expiresAt <= now) byAddress.delete(ip);
     }
+    if (byAddress.size === 0) failedLogins.delete(email);
   }
 }, 60_000);
 
-function getIp(c: Context): string {
-  return c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
+let warnedAboutFallback = false;
+
+/**
+ * The caller's own address. Render's traffic arrives through Cloudflare, which sets
+ * CF-Connecting-IP and answers 403 to a caller who sends their own (checked 2026-12-15).
+ * X-Forwarded-For is a fallback only: it gains a different proxy address from one request to
+ * the next, so the whole header is useless as a key, and a caller can forge its first entry.
+ */
+export function clientIp(c: Context): string {
+  const trusted = c.req.header("cf-connecting-ip")?.trim();
+  if (trusted) return trusted;
+
+  if (env.NODE_ENV === "production" && !warnedAboutFallback) {
+    warnedAboutFallback = true;
+    console.warn("[rate-limit] CF-Connecting-IP is missing: IP limits can be bypassed with a forged X-Forwarded-For");
+  }
+  return (
+    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
+    c.req.header("x-real-ip")?.trim() ||
+    "unknown"
+  );
 }
 
 export function rateLimitMiddleware(
@@ -85,11 +145,11 @@ export function rateLimitMiddleware(
   const windowMs = options.windowMs ?? 60_000;
   const keyExtractor = options.keyExtractor;
   // IP-keyed limiters share the `windows` map, so each instance needs its own
-  // namespace; otherwise e.g. API traffic counts against the 3/min register limit.
+  // namespace; otherwise e.g. API traffic counts against the register limit.
   const ipScope = `ip${++ipLimiterSeq}:`;
 
   return async (c: Context, next: Next) => {
-    const key = keyExtractor ? keyExtractor(c) : ipScope + getIp(c);
+    const key = keyExtractor ? keyExtractor(c) : ipScope + clientIp(c);
     const now = Date.now();
     const window = windows.get(key);
 
