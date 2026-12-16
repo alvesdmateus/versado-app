@@ -3,6 +3,7 @@ import { setAccessToken } from "./api-client";
 import { authApi } from "./auth-api";
 import { clearLocalData, leaveDeletedAccount } from "./clear-local-data";
 import { beginFirstRun } from "./first-run";
+import { savePracticeDone } from "./practice-position";
 import { setLogoutPending } from "./signed-out";
 import { configureTelemetry, getConsent, setConsent, trackEvent } from "./telemetry";
 
@@ -10,6 +11,7 @@ afterEach(() => localStorage.clear());
 
 test("a deleted account leaves nothing about the person in localStorage", async () => {
   beginFirstRun("user-1"); // Stores the account's ID.
+  savePracticeDone("user-1", "math-slope", 2); // Its key holds the ID too.
   setLogoutPending(true);
   localStorage.setItem("versado:dashboard-stats", "{}");
   localStorage.setItem("versado:study-session-count", "2");

@@ -5,10 +5,10 @@
  */
 
 /** The person or company named as developer and data controller. Must match the Play listing. */
-export const DEVELOPER_NAME = "[developer name]";
+export const DEVELOPER_NAME = "Mateus Alves";
 
 /** A monitored inbox: people use it to ask about their data when the app cannot help them. */
-export const PRIVACY_EMAIL = "[privacy contact]";
+export const PRIVACY_EMAIL = "contactmewsv@gmail.com";
 
 export const PRIVACY_UPDATED = "2026-12-16";
 

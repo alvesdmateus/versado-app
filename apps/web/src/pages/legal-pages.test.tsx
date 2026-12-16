@@ -40,6 +40,7 @@ describe("PrivacyPolicyPage", () => {
     for (const name of ["Versado", DEVELOPER_NAME, PRIVACY_EMAIL]) expect(text).toContain(name);
     for (const name of ["Google", "Stripe", "Resend", "Render", "Neon", "Vercel", "Sentry"]) expect(text).toContain(name);
     expect(text).not.toContain("{{");
+    expect(text).not.toMatch(/\[[^\]]+\]/); // A placeholder someone still has to fill in.
     expect(text).not.toContain("privacy.");
     expect(container.querySelector("#retention")).toBeTruthy();
     expect(container.querySelector("#deletion a[href='/delete-account']")).toBeTruthy();

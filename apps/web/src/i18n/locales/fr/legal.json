@@ -12,15 +12,15 @@
         "title": "Ce que nous conservons",
         "items": [
           { "id": "account", "term": "Votre compte", "text": "Adresse e-mail, nom affiché, photo de profil facultative et votre mot de passe sous forme de hachage irréversible que nous ne pouvons pas lire. Nous conservons aussi la date de votre inscription et de votre acceptation des conditions, et si votre e-mail est vérifié." },
-          { "id": "google", "term": "Profil Google", "text": "Si vous vous connectez avec Google, nous recevons l'identifiant de votre compte Google, votre nom, votre e-mail et votre photo de profil. Nous ne voyons jamais votre mot de passe Google et ne gardons aucun accès à votre compte Google." },
-          { "id": "learning", "term": "Progression", "text": "Les leçons que vous ouvrez et terminez, le nombre de prédictions faites et réussies, et la date de chaque révision. Également vos préférences : langue, thème, objectif quotidien, heures de rappel et cours suivi." },
+          { "id": "google", "term": "Profil Google", "text": "Si vous vous connectez avec Google, nous recevons l'identifiant de votre compte Google, votre nom, votre e-mail et votre photo de profil. Si un compte Versado utilise déjà cette adresse, nous associons les deux. Nous ne voyons jamais votre mot de passe Google et ne gardons aucun accès à votre compte Google." },
+          { "id": "learning", "term": "Progression", "text": "Les leçons que vous ouvrez et terminez, la dernière fois que vous avez travaillé sur chacune, le nombre de prédictions faites et réussies, et la date de chaque révision. Également vos préférences : langue, thème, objectif quotidien, heures de rappel et cours suivi." },
           { "id": "flashcards", "term": "Flashcards et communauté", "text": "Les paquets et cartes que vous créez, vos résultats d'étude et d'examen, les paquets que vous ajoutez, ainsi que vos avis, abonnements, blocages et signalements. Si vous publiez un paquet ou un avis, les autres personnes connectées peuvent le voir avec votre nom affiché et votre photo." },
           { "id": "payments", "term": "Paiements", "text": "Si vous vous abonnez, Stripe traite le paiement. Nous conservons les numéros de client et d'abonnement Stripe, la formule, son statut et ses dates. Votre numéro de carte ne nous parvient jamais." },
           { "id": "notifications", "term": "Notifications", "text": "Si vous activez les rappels, nous conservons l'adresse de livraison que votre navigateur ou téléphone crée pour eux." },
           { "id": "ai", "term": "Flashcards créées par IA", "text": "Si vous demandez des cartes à partir d'un sujet ou d'un texte, ce que vous saisissez est envoyé à OpenAI pour les rédiger. Nous conservons les cartes et le nombre d'utilisations. N'y mettez pas d'informations personnelles." },
           { "id": "technical", "term": "Données techniques", "text": "Nos serveurs et hébergeurs voient votre adresse IP et des détails de base sur chaque requête. Ils servent à fournir l'application, à la sécuriser et à limiter les abus. Nous ne les associons pas à votre compte." },
-          { "id": "usage", "term": "Étapes de leçon, si vous acceptez", "text": "Quand vous vous inscrivez, choisissez un cours, commencez ou terminez une leçon, répondez à une prédiction ou faites une révision : l'étape, si la réponse était juste, l'heure et la version de l'application. Nous l'enregistrons dans notre propre base de données, avec votre compte. Si vous acceptez, les étapes précédentes de la même visite sont incluses. Vous pouvez arrêter dans Profil ; les étapes déjà enregistrées restent jusqu'à la suppression de votre compte." },
-          { "id": "crash", "term": "Rapports de plantage, si vous acceptez", "text": "L'erreur, son emplacement dans le code, l'écran, l'heure et la version de l'application. Les rapports ne sont pas liés à votre compte. Avant l'envoi, l'application retire de l'erreur les adresses e-mail, les identifiants et les textes entre guillemets. Vous pouvez arrêter dans Profil." }
+          { "id": "usage", "term": "Étapes de leçon, si vous acceptez", "text": "Désactivé, sauf si l'application vous l'a demandé et que vous avez accepté. Quand vous vous inscrivez, choisissez un cours, commencez ou terminez une leçon, répondez à une prédiction ou faites une révision : l'étape, si la réponse était juste, l'heure et la version de l'application. Nous l'enregistrons dans notre propre base de données, avec votre compte. Si vous acceptez, les étapes précédentes de la même visite sont incluses. Vous pouvez arrêter dans Profil ; les étapes déjà enregistrées restent jusqu'à la suppression de votre compte." },
+          { "id": "crash", "term": "Rapports de plantage, si vous acceptez", "text": "Désactivé, sauf si l'application vous l'a demandé et que vous avez accepté. L'erreur, son emplacement dans le code, l'écran, l'heure et la version de l'application. Les rapports ne sont pas liés à votre compte. Avant l'envoi, l'application retire de l'erreur les adresses e-mail, les identifiants et les textes entre guillemets. Vous pouvez arrêter dans Profil." }
         ]
       },
       {
@@ -47,12 +47,12 @@
           { "id": "neon", "term": "Neon (Databricks)", "text": "Héberge la base de données où sont stockés votre compte et votre progression." },
           { "id": "render", "term": "Render", "text": "Fait fonctionner le serveur avec lequel l'application communique." },
           { "id": "vercel", "term": "Vercel", "text": "Fournit le site et les fichiers de l'application." },
-          { "id": "google", "term": "Google", "text": "Gère la connexion avec Google si vous la choisissez, fournit les polices de l'application et livre les notifications sur Chrome et Android." },
+          { "id": "google", "term": "Google", "text": "Gère la connexion avec Google si vous la choisissez, fournit les polices de l'application, livre les notifications sur Chrome et Android et héberge la boîte de réception de l'adresse de confidentialité ci-dessus." },
           { "id": "stripe", "term": "Stripe", "text": "Encaisse les paiements et gère les abonnements. Son script se charge avec l'application et peut utiliser des cookies pour prévenir la fraude." },
           { "id": "resend", "term": "Resend", "text": "Envoie nos e-mails de compte et reçoit donc votre adresse e-mail." },
           { "id": "openai", "term": "OpenAI", "text": "Rédige des flashcards à partir du texte que vous saisissez, si vous utilisez cette fonction." },
           { "id": "cloudflare", "term": "Cloudflare", "text": "Peut vérifier qu'une inscription ou une réinitialisation de mot de passe vient d'une personne et non d'un robot." },
-          { "id": "sentry", "term": "Sentry", "text": "Reçoit les rapports de plantage de l'application, seulement si vous acceptez, et les rapports d'erreur de notre propre serveur, qui n'identifient aucun compte. Les stocke dans l'Union européenne pendant 30 jours. Sentry peut voir l'adresse IP d'où vient un rapport de plantage, et l'application lui demande de ne pas l'enregistrer." }
+          { "id": "sentry", "term": "Sentry", "text": "Si l'envoi des erreurs est activé, reçoit les rapports de plantage de l'application, seulement si vous acceptez, et les rapports d'erreur de notre propre serveur, qui n'identifient aucun compte. Les stocke dans l'Union européenne pendant 30 jours. Sentry peut voir l'adresse IP d'où vient un rapport de plantage, et l'application lui demande de ne pas l'enregistrer." }
         ],
         "after": ["Certaines de ces entreprises traitent des données hors de votre pays, notamment aux États-Unis. Nous pouvons aussi communiquer des données si une loi ou une décision de justice l'exige."]
       },
@@ -72,7 +72,7 @@
           "Sauvegardes de la base de données : jusqu'à 30 jours, puis elles sont écrasées.",
           "Paiements passés : Stripe garde ses propres registres de transactions aussi longtemps que l'exigent les lois fiscales, comptables et de lutte contre la fraude. Versado n'en garde aucun.",
           "E-mails et requêtes : Resend et nos hébergeurs gardent des journaux d'envoi et de serveur pendant une durée limitée, selon leurs propres politiques.",
-          "Rapports de plantage : Sentry les supprime après 30 jours. Ils ne sont pas liés à votre compte, nous ne pouvons donc pas retrouver les vôtres pour les supprimer plus tôt."
+          "Rapports de plantage, si vous en avez partagé : Sentry les supprime après 30 jours. Ils ne sont pas liés à votre compte, nous ne pouvons donc pas retrouver les vôtres pour les supprimer plus tôt."
         ]
       },
       {
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "Sur votre appareil",
-        "paragraphs": ["Versado utilise un cookie pour maintenir votre connexion et un autre, de courte durée, pendant la connexion avec Google. Votre navigateur garde aussi votre langue, votre thème, si vous avez accepté de partager les rapports de plantage et les étapes de leçon et, pour l'usage hors ligne, des copies de vos paquets. Supprimer votre compte dans l'application efface cette réponse et ces copies de cet appareil."]
+        "paragraphs": ["Versado utilise un cookie pour maintenir votre connexion et un autre, de courte durée, pendant la connexion avec Google. Votre navigateur garde aussi votre langue, votre thème, l'endroit où vous en êtes dans les exercices d'une leçon, de petits enregistrements comme les conseils déjà vus et vos derniers chiffres d'étude, si vous avez accepté de partager les rapports de plantage et les étapes de leçon et, pour l'usage hors ligne, des copies de vos paquets. Certains de ces enregistrements contiennent l'identifiant de votre compte, et la déconnexion n'en efface qu'une partie. Supprimer votre compte dans l'application les efface tous de cet appareil, sauf la langue et le thème."]
       },
       {
         "id": "children",

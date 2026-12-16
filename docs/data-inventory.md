@@ -14,7 +14,7 @@ row with the user; "explicit" means the service deletes it. No migration was nee
 | --- | --- | --- |
 | `users` | email, bcrypt password hash, Google account ID, display name, avatar (URL or inline image), email-verified flag, tier, Stripe customer ID, Stripe Connect ID (never written), AI use count, terms acceptance date, created/updated dates | explicit |
 | `users.preferences` | theme, colour, daily goal, reminder times, card order, push/haptic/sound switches, favourite decks, language, active tracks | with `users` |
-| `module_progress` | lesson stage, prediction attempts and hits, completion, review schedule | cascade |
+| `module_progress` | lesson stage, prediction attempts and hits, completion, review schedule, and when each lesson was last worked on (picks the lesson "Continue" opens) | cascade |
 | `funnel_events` | only with consent: `sign_up` (email or Google), `track_selected`, `lesson_started`, `prediction_committed`, `lesson_completed`, `review_done`, with course or lesson ID, right or wrong, device time, app version | cascade |
 | `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens` | SHA-256 token hashes and dates | cascade |
 | `decks` | decks the user owns, including published ones: name, description, tags, cover image URL | explicit (the key is `SET NULL`) |
@@ -57,21 +57,29 @@ Failed sign-ins are counted by email and IP address for 15 minutes after the las
 | Neon | everything above | always | live rows go at once; history lasts up to the plan's restore window (30 days at most) |
 | Render | API traffic, IP addresses, request log (method, path, status), error logs | always | logs expire under Render's policy |
 | Vercel | page requests, IP addresses | always | logs expire under Vercel's policy |
-| Google sign-in | redirect; returns account ID, name, email, picture. Tokens are not stored | if chosen | nothing to revoke; the user can remove Versado in their Google account |
+| Google sign-in | redirect; returns account ID, name, email, whether Google verified it, picture. Tokens are not stored | if chosen | nothing to revoke; the user can remove Versado in their Google account |
 | Google Fonts | IP address, browser type | every page load (`index.html`) | not linked to an account |
 | Push services (Google FCM for Chrome and Android) | encrypted notification, endpoint | if reminders are on | endpoint deleted here and unsubscribed on the device used |
 | Stripe | email, user ID, card and payment details entered in Stripe's own form | if subscribing | customer deleted, which cancels subscriptions at once; Stripe keeps past transactions |
 | Stripe script | IP address, browser signals, possible cookies | every page load (`pricing-table.js` in `index.html`) | not linked to an account |
-| Resend | email address and message | verification, password reset, deletion link | delivery logs expire under Resend's policy |
+| Resend | email address and message, sent from `no-reply@versado.live` | verification, password reset, deletion link | delivery logs expire under Resend's policy |
+| Gmail (Google) | what people write to the privacy address in `apps/web/src/lib/legal.ts` | if they write | stays in the inbox until removed by hand |
 | OpenAI (`gpt-4o-mini`) | the topic or text typed for AI cards, with no user ID | if used | not linked to an account |
 | Cloudflare Turnstile | IP address, browser signals | sign-up and password reset, if a key is configured | not linked to an account |
 | Sentry, EU region, from the web app | error class, scrubbed message, code positions, screen path with IDs replaced, time, app version. The connection shows the IP address and browser type; the SDK sends `infer_ip: never` | after a crash, only with consent | no account in the report, so it cannot be found or deleted with the account; expires after 30 days |
 | Sentry, EU region, from the API | the same fields, with the endpoint path | server errors (5xx), without asking: they carry no account, request, header or body | expires after 30 days |
 
+### Signing in with Google
+
+Google sign-in links to an existing account with the same email. If that account never verified its email, the
+link removes its password hash and ends its open sessions and emailed links, since whoever registered it may not
+own the address. A verified account keeps them. An address that Google reports as unverified is refused.
+
 ### Crash reports and usage events
 
-- Off until `VITE_SENTRY_DSN`, `VITE_FUNNEL_EVENTS` (web) and `SENTRY_DSN` (API) are set. The policy already
-  describes them, so it must be live before they are.
+- Off until `VITE_SENTRY_DSN`, `VITE_FUNNEL_EVENTS` (web) and `SENTRY_DSN` (API) are set. On 2026-12-16 the
+  live site has none of the web ones, and no Turnstile key. The policy says "off unless the app has asked you and you
+  agreed", which holds before and after they are switched on; it must be live first.
 - The learner is asked once in the app and can change the answer in Profile. No answer counts as no. Until the
   answer, events and crashes wait in memory only; agreeing sends those of the current visit too, refusing drops them.
 - Switching off stops new events. Stored ones stay until the account is deleted.
@@ -88,11 +96,15 @@ Failed sign-ins are counted by email and IP address for 15 minutes after the las
 | Cookie `oauth_state` (10 minutes) | random value during Google sign-in | expires |
 | IndexedDB `versado` | decks, cards, progress and changes not yet sent, such as ratings given offline (paid tier) | cleared on the device used to delete |
 | Cache `api-cache` | deck, study and dashboard answers, up to 1 day | cleared on the device used to delete |
-| localStorage `versado*` | dashboard stats, onboarding flags, session count, unfinished sign-out, account ID during the first run | cleared on the device used to delete |
+| localStorage `versado*` | dashboard stats, onboarding flags, session count, unfinished sign-out, account ID during the first run | cleared on the device used to delete. Sign-out clears only the dashboard stats and its own mark |
+| localStorage `versado:practice:<user ID>` | per unfinished lesson: how many practice items are done | removed when the lesson is finished; cleared on the device used to delete, not on sign-out |
+| sessionStorage `versado:twa-session` | whether the page was opened by the Android app | not personal; ends with the tab |
 | localStorage `versado:telemetry-consent` | the answer about sharing | cleared on sign-out and on deletion; waiting events are dropped, not sent |
 | localStorage `theme`, `i18nextLng` | theme and language | kept |
 
-Other devices keep their offline copies until the app's data is cleared there.
+A lesson answer that could not be saved waits in memory only and goes out with the next save. Closing the page drops it.
+
+Other devices keep their offline copies and flags until the app's data is cleared there.
 
 ## Deletion paths
 

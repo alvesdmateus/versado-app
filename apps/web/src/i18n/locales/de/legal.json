@@ -12,15 +12,15 @@
         "title": "Was wir speichern",
         "items": [
           { "id": "account", "term": "Dein Konto", "text": "E-Mail-Adresse, Anzeigename, optionales Profilbild und dein Passwort als Einweg-Hash, den wir nicht lesen können. Außerdem das Datum deiner Registrierung und deiner Zustimmung zu den Bedingungen sowie ob deine E-Mail bestätigt ist." },
-          { "id": "google", "term": "Google-Profil", "text": "Wenn du dich mit Google anmeldest, erhalten wir deine Google-Konto-ID, deinen Namen, deine E-Mail-Adresse und dein Profilbild. Dein Google-Passwort sehen wir nie, und wir behalten keinen Zugriff auf dein Google-Konto." },
-          { "id": "learning", "term": "Lernfortschritt", "text": "Die Lektionen, die du öffnest und abschließt, wie viele Vorhersagen du gemacht hast und wie viele stimmten, und wann eine Wiederholung ansteht. Dazu deine Einstellungen wie Sprache, Design, Tagesziel, Erinnerungszeiten und aktueller Kurs." },
+          { "id": "google", "term": "Google-Profil", "text": "Wenn du dich mit Google anmeldest, erhalten wir deine Google-Konto-ID, deinen Namen, deine E-Mail-Adresse und dein Profilbild. Wenn ein Versado-Konto diese Adresse schon nutzt, verknüpfen wir beide. Dein Google-Passwort sehen wir nie, und wir behalten keinen Zugriff auf dein Google-Konto." },
+          { "id": "learning", "term": "Lernfortschritt", "text": "Die Lektionen, die du öffnest und abschließt, wann du zuletzt an jeder gearbeitet hast, wie viele Vorhersagen du gemacht hast und wie viele stimmten, und wann eine Wiederholung ansteht. Dazu deine Einstellungen wie Sprache, Design, Tagesziel, Erinnerungszeiten und aktueller Kurs." },
           { "id": "flashcards", "term": "Karteikarten und Community", "text": "Die Stapel und Karten, die du erstellst, deine Lern- und Prüfungsergebnisse, hinzugefügte Stapel sowie deine Bewertungen, gefolgte Personen, Blockierungen und Meldungen. Veröffentlichst du einen Stapel oder eine Bewertung, können andere angemeldete Personen sie mit deinem Anzeigenamen und Bild sehen." },
           { "id": "payments", "term": "Zahlungen", "text": "Wenn du ein Abo abschließt, wickelt Stripe die Zahlung ab. Wir speichern die Kunden- und Abonummer von Stripe, den Tarif, seinen Status und seine Laufzeit. Deine Kartennummer erreicht uns nie." },
           { "id": "notifications", "term": "Benachrichtigungen", "text": "Wenn du Erinnerungen einschaltest, speichern wir die Zustelladresse, die dein Browser oder Telefon dafür erzeugt." },
           { "id": "ai", "term": "Karteikarten von der KI", "text": "Wenn du Karten zu einem Thema oder Text anforderst, wird deine Eingabe an OpenAI gesendet. Wir speichern die Karten und wie oft du die Funktion genutzt hast. Gib dort bitte keine persönlichen Angaben ein." },
           { "id": "technical", "term": "Technische Daten", "text": "Unsere Server und Hosting-Anbieter sehen deine IP-Adresse und grundlegende Angaben zu jeder Anfrage. Sie dienen dazu, die App auszuliefern, zu schützen und Missbrauch zu begrenzen. Wir fügen sie deinem Konto nicht hinzu." },
-          { "id": "usage", "term": "Lektionsschritte, wenn du zustimmst", "text": "Wenn du dich registrierst, einen Kurs wählst, eine Lektion beginnst oder abschließt, eine Vorhersage abgibst oder eine Wiederholung machst: der Schritt, ob die Antwort richtig war, die Uhrzeit und die App-Version. Wir speichern das in unserer eigenen Datenbank bei deinem Konto. Wenn du zustimmst, gehören auch frühere Schritte desselben Besuchs dazu. Du kannst das Teilen im Profil beenden; bereits gespeicherte Schritte bleiben, bis du dein Konto löschst." },
-          { "id": "crash", "term": "Absturzberichte, wenn du zustimmst", "text": "Der Fehler, die Stelle im Code, der Bildschirm, die Uhrzeit und die App-Version. Die Berichte sind nicht mit deinem Konto verknüpft. Vor dem Senden entfernt die App E-Mail-Adressen, Kennungen und Text in Anführungszeichen aus dem Fehler. Du kannst das Teilen im Profil beenden." }
+          { "id": "usage", "term": "Lektionsschritte, wenn du zustimmst", "text": "Aus, es sei denn, die App hat dich gefragt und du hast zugestimmt. Wenn du dich registrierst, einen Kurs wählst, eine Lektion beginnst oder abschließt, eine Vorhersage abgibst oder eine Wiederholung machst: der Schritt, ob die Antwort richtig war, die Uhrzeit und die App-Version. Wir speichern das in unserer eigenen Datenbank bei deinem Konto. Wenn du zustimmst, gehören auch frühere Schritte desselben Besuchs dazu. Du kannst das Teilen im Profil beenden; bereits gespeicherte Schritte bleiben, bis du dein Konto löschst." },
+          { "id": "crash", "term": "Absturzberichte, wenn du zustimmst", "text": "Aus, es sei denn, die App hat dich gefragt und du hast zugestimmt. Der Fehler, die Stelle im Code, der Bildschirm, die Uhrzeit und die App-Version. Die Berichte sind nicht mit deinem Konto verknüpft. Vor dem Senden entfernt die App E-Mail-Adressen, Kennungen und Text in Anführungszeichen aus dem Fehler. Du kannst das Teilen im Profil beenden." }
         ]
       },
       {
@@ -47,12 +47,12 @@
           { "id": "neon", "term": "Neon (Databricks)", "text": "Betreibt die Datenbank, in der dein Konto und dein Fortschritt liegen." },
           { "id": "render", "term": "Render", "text": "Betreibt den Server, mit dem die App kommuniziert." },
           { "id": "vercel", "term": "Vercel", "text": "Liefert die Website und die Dateien der App aus." },
-          { "id": "google", "term": "Google", "text": "Übernimmt die Google-Anmeldung, falls du sie wählst, stellt die Schriften der App bereit und stellt Benachrichtigungen in Chrome und auf Android zu." },
+          { "id": "google", "term": "Google", "text": "Übernimmt die Google-Anmeldung, falls du sie wählst, stellt die Schriften der App bereit, stellt Benachrichtigungen in Chrome und auf Android zu und betreibt das Postfach der oben genannten Datenschutzadresse." },
           { "id": "stripe", "term": "Stripe", "text": "Nimmt Zahlungen entgegen und verwaltet Abos. Das Skript von Stripe wird mit der App geladen und kann Cookies zur Betrugsvorbeugung verwenden." },
           { "id": "resend", "term": "Resend", "text": "Stellt unsere Konto-E-Mails zu und erhält dafür deine E-Mail-Adresse." },
           { "id": "openai", "term": "OpenAI", "text": "Schreibt Karteikarten aus dem Text, den du eingibst, falls du diese Funktion nutzt." },
           { "id": "cloudflare", "term": "Cloudflare", "text": "Kann prüfen, ob eine Registrierung oder Passwortzurücksetzung von einem Menschen und nicht von einem Bot kommt." },
-          { "id": "sentry", "term": "Sentry", "text": "Erhält Absturzberichte der App, nur wenn du zustimmst, und Fehlerberichte unseres eigenen Servers, die kein Konto nennen. Speichert sie 30 Tage in der Europäischen Union. Sentry kann die IP-Adresse sehen, von der ein Absturzbericht kommt, und die App weist Sentry an, sie nicht zu speichern." }
+          { "id": "sentry", "term": "Sentry", "text": "Erhält, wenn die Fehlererfassung eingeschaltet ist, Absturzberichte der App, nur wenn du zustimmst, und Fehlerberichte unseres eigenen Servers, die kein Konto nennen. Speichert sie 30 Tage in der Europäischen Union. Sentry kann die IP-Adresse sehen, von der ein Absturzbericht kommt, und die App weist Sentry an, sie nicht zu speichern." }
         ],
         "after": ["Einige dieser Unternehmen verarbeiten Daten außerhalb deines Landes, auch in den USA. Wir können Daten außerdem weitergeben, wenn ein Gesetz oder Gerichtsbeschluss das verlangt."]
       },
@@ -72,7 +72,7 @@
           "Datenbank-Backups: bis zu 30 Tage, danach werden sie überschrieben.",
           "Frühere Zahlungen: Stripe bewahrt eigene Transaktionsdaten so lange auf, wie es Steuer-, Buchhaltungs- und Betrugsvorschriften verlangen. Versado behält keine.",
           "E-Mails und Anfragen: Resend und unsere Hosting-Anbieter bewahren Zustell- und Serverprotokolle für begrenzte Zeit nach ihren eigenen Richtlinien auf.",
-          "Absturzberichte: Sentry löscht sie nach 30 Tagen. Sie sind nicht mit deinem Konto verknüpft, daher können wir deine nicht finden, um sie früher zu löschen."
+          "Absturzberichte, falls du welche geteilt hast: Sentry löscht sie nach 30 Tagen. Sie sind nicht mit deinem Konto verknüpft, daher können wir deine nicht finden, um sie früher zu löschen."
         ]
       },
       {
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "Auf deinem Gerät",
-        "paragraphs": ["Versado verwendet ein Cookie, damit du angemeldet bleibst, und ein kurzlebiges während der Google-Anmeldung. Dein Browser speichert außerdem Sprache, Design, ob du dem Teilen von Absturzberichten und Lektionsschritten zugestimmt hast, und für die Offline-Nutzung Kopien deiner Stapel. Wenn du dein Konto in der App löschst, werden diese Antwort und diese Kopien von diesem Gerät entfernt."]
+        "paragraphs": ["Versado verwendet ein Cookie, damit du angemeldet bleibst, und ein kurzlebiges während der Google-Anmeldung. Dein Browser speichert außerdem Sprache, Design, wo du in der Übung einer Lektion stehst, kleine Einträge wie bereits gesehene Tipps und deine letzten Lernzahlen, ob du dem Teilen von Absturzberichten und Lektionsschritten zugestimmt hast, und für die Offline-Nutzung Kopien deiner Stapel. Einige dieser Einträge enthalten deine Konto-ID, und beim Abmelden wird nur ein Teil davon entfernt. Wenn du dein Konto in der App löschst, werden alle von diesem Gerät entfernt, außer Sprache und Design."]
       },
       {
         "id": "children",

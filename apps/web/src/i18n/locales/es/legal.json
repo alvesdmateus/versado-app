@@ -12,15 +12,15 @@
         "title": "Qué guardamos",
         "items": [
           { "id": "account", "term": "Tu cuenta", "text": "Correo electrónico, nombre visible, foto de perfil opcional y tu contraseña como hash irreversible que no podemos leer. También guardamos la fecha en que te registraste y aceptaste los términos, y si tu correo está verificado." },
-          { "id": "google", "term": "Perfil de Google", "text": "Si inicias sesión con Google, recibimos el ID de tu cuenta de Google, tu nombre, correo y foto de perfil. Nunca vemos tu contraseña de Google ni conservamos acceso a tu cuenta de Google." },
-          { "id": "learning", "term": "Progreso de aprendizaje", "text": "Las lecciones que abres y terminas, cuántas predicciones has hecho y acertado, y cuándo toca cada repaso. También tus preferencias, como idioma, tema, objetivo diario, horas de recordatorio y curso actual." },
+          { "id": "google", "term": "Perfil de Google", "text": "Si inicias sesión con Google, recibimos el ID de tu cuenta de Google, tu nombre, correo y foto de perfil. Si una cuenta de Versado ya usa ese correo, vinculamos las dos. Nunca vemos tu contraseña de Google ni conservamos acceso a tu cuenta de Google." },
+          { "id": "learning", "term": "Progreso de aprendizaje", "text": "Las lecciones que abres y terminas, cuándo trabajaste en cada una por última vez, cuántas predicciones has hecho y acertado, y cuándo toca cada repaso. También tus preferencias, como idioma, tema, objetivo diario, horas de recordatorio y curso actual." },
           { "id": "flashcards", "term": "Tarjetas y comunidad", "text": "Los mazos y tarjetas que creas, tus resultados de estudio y de exámenes, los mazos que añades y tus reseñas, seguimientos, bloqueos y denuncias. Si publicas un mazo o una reseña, otras personas con cuenta pueden verlos con tu nombre visible y tu foto." },
           { "id": "payments", "term": "Pagos", "text": "Si te suscribes, Stripe procesa el pago. Guardamos los números de cliente y de suscripción de Stripe, el plan, su estado y sus fechas. El número de tu tarjeta nunca nos llega." },
           { "id": "notifications", "term": "Notificaciones", "text": "Si activas los recordatorios, guardamos la dirección de entrega que tu navegador o teléfono crea para ellos." },
           { "id": "ai", "term": "Tarjetas creadas con IA", "text": "Si pides tarjetas a partir de un tema o un texto, lo que escribes se envía a OpenAI para crearlas. Guardamos las tarjetas y cuántas veces has usado la función. No incluyas datos personales en ese texto." },
           { "id": "technical", "term": "Datos técnicos", "text": "Nuestros servidores y proveedores de alojamiento ven tu dirección IP y detalles básicos de cada petición. Sirven para entregar la aplicación, mantenerla segura y limitar abusos. No los añadimos a tu cuenta." },
-          { "id": "usage", "term": "Pasos de las lecciones, si aceptas", "text": "Cuando te registras, eliges un curso, empiezas o terminas una lección, respondes a una predicción o haces un repaso: el paso, si la respuesta era correcta, la hora y la versión de la aplicación. Lo guardamos en nuestra propia base de datos, en tu cuenta. Si aceptas, se incluyen los pasos anteriores de la misma visita. Puedes dejar de compartir en Perfil; los pasos ya guardados se conservan hasta que elimines tu cuenta." },
-          { "id": "crash", "term": "Informes de fallos, si aceptas", "text": "El error, el punto del código, la pantalla, la hora y la versión de la aplicación. Los informes no se vinculan a tu cuenta. Antes de enviar uno, la aplicación quita del error las direcciones de correo, los identificadores y los textos entre comillas. Puedes dejar de compartir en Perfil." }
+          { "id": "usage", "term": "Pasos de las lecciones, si aceptas", "text": "Desactivado, salvo que la aplicación te haya preguntado y hayas aceptado. Cuando te registras, eliges un curso, empiezas o terminas una lección, respondes a una predicción o haces un repaso: el paso, si la respuesta era correcta, la hora y la versión de la aplicación. Lo guardamos en nuestra propia base de datos, en tu cuenta. Si aceptas, se incluyen los pasos anteriores de la misma visita. Puedes dejar de compartir en Perfil; los pasos ya guardados se conservan hasta que elimines tu cuenta." },
+          { "id": "crash", "term": "Informes de fallos, si aceptas", "text": "Desactivado, salvo que la aplicación te haya preguntado y hayas aceptado. El error, el punto del código, la pantalla, la hora y la versión de la aplicación. Los informes no se vinculan a tu cuenta. Antes de enviar uno, la aplicación quita del error las direcciones de correo, los identificadores y los textos entre comillas. Puedes dejar de compartir en Perfil." }
         ]
       },
       {
@@ -47,12 +47,12 @@
           { "id": "neon", "term": "Neon (Databricks)", "text": "Aloja la base de datos donde se guardan tu cuenta y tu progreso." },
           { "id": "render", "term": "Render", "text": "Ejecuta el servidor con el que se comunica la aplicación." },
           { "id": "vercel", "term": "Vercel", "text": "Entrega el sitio web y los archivos de la aplicación." },
-          { "id": "google", "term": "Google", "text": "Gestiona el inicio de sesión con Google si lo eliges, proporciona las fuentes de la aplicación y entrega las notificaciones en Chrome y Android." },
+          { "id": "google", "term": "Google", "text": "Gestiona el inicio de sesión con Google si lo eliges, proporciona las fuentes de la aplicación, entrega las notificaciones en Chrome y Android y aloja el buzón de la dirección de privacidad indicada arriba." },
           { "id": "stripe", "term": "Stripe", "text": "Cobra los pagos y gestiona las suscripciones. Su script se carga con la aplicación y puede usar cookies para prevenir el fraude." },
           { "id": "resend", "term": "Resend", "text": "Entrega nuestros correos de cuenta, por lo que recibe tu dirección de correo." },
           { "id": "openai", "term": "OpenAI", "text": "Crea tarjetas a partir del texto que escribes, si usas esa función." },
           { "id": "cloudflare", "term": "Cloudflare", "text": "Puede comprobar que un registro o un restablecimiento de contraseña viene de una persona y no de un bot." },
-          { "id": "sentry", "term": "Sentry", "text": "Recibe informes de fallos de la aplicación, solo si aceptas, e informes de errores de nuestro propio servidor, que no identifican ninguna cuenta. Los almacena en la Unión Europea durante 30 días. Puede ver la dirección IP de la que procede un informe de fallo, y la aplicación le indica que no la registre." }
+          { "id": "sentry", "term": "Sentry", "text": "Si el envío de errores está activado, recibe informes de fallos de la aplicación, solo si aceptas, e informes de errores de nuestro propio servidor, que no identifican ninguna cuenta. Los almacena en la Unión Europea durante 30 días. Puede ver la dirección IP de la que procede un informe de fallo, y la aplicación le indica que no la registre." }
         ],
         "after": ["Algunas de estas empresas tratan datos fuera de tu país, también en Estados Unidos. También podemos compartir datos si una ley o una orden judicial lo exige."]
       },
@@ -72,7 +72,7 @@
           "Copias de seguridad de la base de datos: hasta 30 días, después se sobrescriben.",
           "Pagos anteriores: Stripe conserva sus propios registros de transacciones durante el tiempo que exigen las leyes fiscales, contables y de prevención del fraude. Versado no conserva ninguno.",
           "Correos y peticiones: Resend y nuestros proveedores de alojamiento conservan registros de entrega y de servidor durante un tiempo limitado, según sus propias políticas.",
-          "Informes de fallos: Sentry los elimina a los 30 días. No están vinculados a tu cuenta, así que no podemos localizar los tuyos para eliminarlos antes."
+          "Informes de fallos, si compartiste alguno: Sentry los elimina a los 30 días. No están vinculados a tu cuenta, así que no podemos localizar los tuyos para eliminarlos antes."
         ]
       },
       {
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "En tu dispositivo",
-        "paragraphs": ["Versado usa una cookie para mantener tu sesión iniciada y otra de corta duración durante el inicio de sesión con Google. Tu navegador también guarda el idioma, el tema, si aceptaste compartir informes de fallos y pasos de las lecciones y, para usarlos sin conexión, copias de tus mazos. Eliminar tu cuenta en la aplicación borra esa respuesta y esas copias de ese dispositivo."]
+        "paragraphs": ["Versado usa una cookie para mantener tu sesión iniciada y otra de corta duración durante el inicio de sesión con Google. Tu navegador también guarda el idioma, el tema, el punto en que dejaste la práctica de una lección, pequeños registros como los consejos que ya has visto y tus últimas cifras de estudio, si aceptaste compartir informes de fallos y pasos de las lecciones y, para usarlos sin conexión, copias de tus mazos. Algunos de estos registros incluyen el ID de tu cuenta, y cerrar sesión solo borra una parte. Eliminar tu cuenta en la aplicación los borra todos de ese dispositivo, salvo el idioma y el tema."]
       },
       {
         "id": "children",

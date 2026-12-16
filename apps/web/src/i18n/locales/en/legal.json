@@ -12,15 +12,15 @@
         "title": "What we store",
         "items": [
           { "id": "account", "term": "Your account", "text": "Email address, display name, optional profile picture, and your password as a one-way hash that we cannot read. We also keep the date you signed up and accepted the terms, and whether your email is verified." },
-          { "id": "google", "term": "Google profile", "text": "If you sign in with Google, we receive your Google account ID, name, email address and profile picture. We never see your Google password and we keep no access to your Google account." },
-          { "id": "learning", "term": "Learning progress", "text": "The lessons you open and finish, how many predictions you made and got right, and when each review is due. Also your preferences, such as language, theme, daily goal, reminder times and current course." },
+          { "id": "google", "term": "Google profile", "text": "If you sign in with Google, we receive your Google account ID, name, email address and profile picture. If a Versado account already uses that address, we link the two. We never see your Google password and we keep no access to your Google account." },
+          { "id": "learning", "term": "Learning progress", "text": "The lessons you open and finish, when you last worked on each, how many predictions you made and got right, and when each review is due. Also your preferences, such as language, theme, daily goal, reminder times and current course." },
           { "id": "flashcards", "term": "Flashcards and community", "text": "The decks and cards you create, your study and exam results, the decks you add, and your reviews, follows, blocks and reports. If you publish a deck or a review, other signed-in people can see it with your display name and picture." },
           { "id": "payments", "term": "Payments", "text": "If you subscribe, Stripe takes the payment. We store the Stripe customer and subscription numbers, the plan, its status and its dates. Your card number never reaches us." },
           { "id": "notifications", "term": "Notifications", "text": "If you turn on reminders, we store the delivery address your browser or phone creates for them." },
           { "id": "ai", "term": "AI-made flashcards", "text": "If you ask for cards from a topic or a text, what you type is sent to OpenAI to write them. We store the cards and how many times you used the feature. Please leave personal details out of that text." },
           { "id": "technical", "term": "Technical data", "text": "Our servers and hosting providers see your IP address and basic request details. They are used to deliver the app, keep it secure and limit abuse. We don't add them to your account." },
-          { "id": "usage", "term": "Lesson steps, if you agree", "text": "When you sign up, choose a course, start or finish a lesson, answer a prediction or do a review: the step, whether the answer was right, the time and the app version. We save this in our own database with your account. If you agree, steps from earlier in the same visit are included. You can stop in Profile; steps already saved stay until you delete your account." },
-          { "id": "crash", "term": "Crash reports, if you agree", "text": "The error, its place in the code, the screen, the time and the app version. Reports are not linked to your account. Before sending one, the app removes email addresses, IDs and quoted text from the error. You can stop in Profile." }
+          { "id": "usage", "term": "Lesson steps, if you agree", "text": "Off unless the app has asked you and you agreed. When you sign up, choose a course, start or finish a lesson, answer a prediction or do a review: the step, whether the answer was right, the time and the app version. We save this in our own database with your account. If you agree, steps from earlier in the same visit are included. You can stop in Profile; steps already saved stay until you delete your account." },
+          { "id": "crash", "term": "Crash reports, if you agree", "text": "Off unless the app has asked you and you agreed. The error, its place in the code, the screen, the time and the app version. Reports are not linked to your account. Before sending one, the app removes email addresses, IDs and quoted text from the error. You can stop in Profile." }
         ]
       },
       {
@@ -47,12 +47,12 @@
           { "id": "neon", "term": "Neon (Databricks)", "text": "Hosts the database where your account and progress are stored." },
           { "id": "render", "term": "Render", "text": "Runs the server that the app talks to." },
           { "id": "vercel", "term": "Vercel", "text": "Delivers the website and the app's files." },
-          { "id": "google", "term": "Google", "text": "Handles Google sign-in if you choose it, supplies the app's fonts, and delivers notifications on Chrome and Android." },
+          { "id": "google", "term": "Google", "text": "Handles Google sign-in if you choose it, supplies the app's fonts, delivers notifications on Chrome and Android, and provides the inbox for the privacy address above." },
           { "id": "stripe", "term": "Stripe", "text": "Takes payments and manages subscriptions. Its script loads with the app and may use cookies to prevent fraud." },
           { "id": "resend", "term": "Resend", "text": "Delivers our account emails, so it receives your email address." },
           { "id": "openai", "term": "OpenAI", "text": "Writes flashcards from the text you enter, if you use that feature." },
           { "id": "cloudflare", "term": "Cloudflare", "text": "May check that a sign-up or password reset comes from a person and not a bot." },
-          { "id": "sentry", "term": "Sentry", "text": "Receives crash reports from the app, only if you agree, and error reports from our own server, which name no account. It stores them in the European Union for 30 days. It can see the IP address a crash report comes from, and the app tells it not to record it." }
+          { "id": "sentry", "term": "Sentry", "text": "If error reporting is switched on, receives crash reports from the app, only if you agree, and error reports from our own server, which name no account. It stores them in the European Union for 30 days. It can see the IP address a crash report comes from, and the app tells it not to record it." }
         ],
         "after": ["Some of these companies process data outside your country, including in the United States. We may also share data if a law or court order requires it."]
       },
@@ -72,7 +72,7 @@
           "Database backups: up to 30 days, then they are overwritten.",
           "Past payments: Stripe keeps its own transaction records for as long as tax, accounting and fraud-prevention laws require. Versado keeps none.",
           "Emails and requests: Resend and our hosting providers keep delivery and server logs for a limited time under their own policies.",
-          "Crash reports: Sentry deletes them after 30 days. They are not linked to your account, so we cannot find yours to delete them sooner."
+          "Crash reports, if you shared any: Sentry deletes them after 30 days. They are not linked to your account, so we cannot find yours to delete them sooner."
         ]
       },
       {
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "On your device",
-        "paragraphs": ["Versado uses one cookie to keep you signed in and a short-lived one during Google sign-in. Your browser also stores your language, your theme, whether you agreed to share crash reports and lesson steps and, for offline use, copies of your decks. Deleting your account in the app removes that answer and those copies from that device."]
+        "paragraphs": ["Versado uses one cookie to keep you signed in and a short-lived one during Google sign-in. Your browser also stores your language, your theme, your place in a lesson's practice, small records such as the tips you have seen and your latest study figures, whether you agreed to share crash reports and lesson steps and, for offline use, copies of your decks. Some of these records include your account ID, and signing out removes only some of them. Deleting your account in the app removes all of them from that device, except your language and theme."]
       },
       {
         "id": "children",

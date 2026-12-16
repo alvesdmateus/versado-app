@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
+import { PRIVACY_EMAIL } from "@/lib/legal";
 
 export function TermsOfServicePage() {
   const navigate = useNavigate();
@@ -222,10 +223,10 @@ export function TermsOfServicePage() {
             <p>
               If you have questions about these Terms, please contact us at{" "}
               <a
-                href="mailto:support@versado.app"
+                href={`mailto:${PRIVACY_EMAIL}`}
                 className="text-primary-500 hover:text-primary-600 underline"
               >
-                support@versado.app
+                {PRIVACY_EMAIL}
               </a>
               .
             </p>
