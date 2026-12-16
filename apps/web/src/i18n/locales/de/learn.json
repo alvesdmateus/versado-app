@@ -164,27 +164,25 @@
     "toLearn": "Zurück zu Lernen",
     "empty": {
       "title": "Nichts fällig",
-      "body": "Abgeschlossene Module kommen hier als kurze Vorhersagen zurück, nach einem Tag und dann nach einer Woche."
+      "body": "Schließe ein Modul ab, und es kommt am nächsten Tag als kurze Vorhersage hierher zurück."
     },
     "finished": {
-      "title": "Alle Checks erledigt",
-      "body": "Die nächsten kommen in größeren Abständen."
+      "title": "Alle Checks erledigt"
     },
-    "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal."
+    "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal.",
+    "nextDue": "Nächster Check: {{when}}",
+    "showAnswer": "Antwort zeigen"
   },
   "select": {
     "title": "Was willst du verstehen?",
-    "body": "Wähle einen Lernpfad. Du kannst jederzeit wechseln.",
+    "body": "Wähle einen Lernpfad und die erste Lektion beginnt. Du kannst jederzeit wechseln.",
     "chapters_one": "{{count}} Kapitel",
     "chapters_other": "{{count}} Kapitel",
     "modules_one": "{{count}} Modul",
     "modules_other": "{{count}} Module",
-    "error": "Die Lernpfade konnten nicht geladen werden. Deine Karteikarten sind weiter verfügbar.",
-    "more": "Weitere Lernpfade, zuerst Naturwissenschaft, sind in Arbeit.",
-    "flashcards": {
-      "title": "Karteikarten",
-      "body": "Erstelle und lerne deine eigenen Stapel."
-    }
+    "language": "Die Lektionen sind auf Englisch.",
+    "saveError": "„{{name}}“ konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+    "flashcards": "Lieber eigene Karteikarten lernen"
   },
   "practice": {
     "start": "Üben",
@@ -195,6 +193,46 @@
       "guided": "Zuschauen",
       "assisted": "Mit Hilfe",
       "autonomous": "Selbstständig"
+    }
+  },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Ein großes Quadrat, drei Streifen und zwei kleine Kacheln schieben sich zu einem Rechteck zusammen",
+      "explore": "Rechteck, rechts um {{p}} und oben um {{q}} verlängert, aus einem großen Quadrat, {{strips}} Streifen und {{tiles}} kleinen Kacheln",
+      "predict": "Leerer Rahmen, rechts um {{p}} und oben um {{q}} verlängert. Im losen Stapel liegen ein großes Quadrat, {{strips}} Streifen und {{tiles}} kleine Kacheln",
+      "revealed": "Der Stapel aus {{strips}} Streifen und {{tiles}} kleinen Kacheln liegt in einem Rahmen mit den Verlängerungen {{p}} und {{q}}",
+      "formal": "Ein großes Quadrat, {{strips}} Streifen und {{tiles}} kleine Kacheln ergeben ein Rechteck mit den Seiten x plus {{p}} und x plus {{q}}"
+    }
+  },
+  "lineRegion": {
+    "side": "Seite",
+    "edge": "Gerade",
+    "choice": {
+      "above": "Oberhalb",
+      "below": "Unterhalb",
+      "lineOut": "Ohne Gerade",
+      "lineIn": "Mit Gerade"
+    },
+    "aria": {
+      "anchor": "Eine Gerade neigt sich über ein Feld aus Stiften; die Stifte darüber leuchten auf",
+      "above": "Punkt bei {{x}} waagerecht, Höhe {{y}}. Die Gerade liegt dort bei {{line}}: Der Punkt liegt darüber",
+      "below": "Punkt bei {{x}} waagerecht, Höhe {{y}}. Die Gerade liegt dort bei {{line}}: Der Punkt liegt darunter",
+      "level": "Punkt bei {{x}} waagerecht, Höhe {{y}}. Die Gerade liegt dort bei {{line}}: Der Punkt liegt darauf",
+      "predict": "Die Gerade y = {{line}} in der Ebene; noch ist keine Seite schraffiert",
+      "shadedAbove": "Die Seite oberhalb der Geraden y = {{line}} ist schraffiert; {{edge}}",
+      "shadedBelow": "Die Seite unterhalb der Geraden y = {{line}} ist schraffiert; {{edge}}",
+      "edgeOpen": "über die Gerade selbst ist noch nicht entschieden",
+      "edgeIn": "die Gerade gehört dazu, durchgezogen gezeichnet",
+      "edgeOut": "die Gerade gehört nicht dazu, gestrichelt gezeichnet"
+    }
+  },
+  "differenceOfSquares": {
+    "long": "Lange Seite",
+    "short": "Kurze Seite",
+    "aria": {
+      "anchor": "Aus der Ecke eines großen Quadrats wird ein kleines ausgeschnitten; der Streifen daneben dreht sich und ergibt mit dem Rest ein Rechteck",
+      "predict": "Ein Quadrat mit Seite {{a}}, aus dessen Ecke ein Quadrat mit Seite {{b}} ausgeschnitten ist. Dein Rechteck ist {{long}} lang und {{short}} hoch",
+      "rebuilt": "Ein Quadrat mit Seite {{a}} ohne ein Eckquadrat mit Seite {{b}}, umgebaut zu einem Rechteck, {{long}} lang und {{short}} hoch"
     }
   },
   "breadboard": {

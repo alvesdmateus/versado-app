@@ -164,27 +164,25 @@
     "toLearn": "Back to Learn",
     "empty": {
       "title": "Nothing due",
-      "body": "Finished modules come back here as short prediction checks, a day and then a week later."
+      "body": "Finish a module and it comes back here the next day as a short prediction check."
     },
     "finished": {
-      "title": "All checks done",
-      "body": "The next ones are scheduled further apart."
+      "title": "All checks done"
     },
-    "saveError": "We couldn’t save this check. Your answer is kept; try again."
+    "saveError": "We couldn’t save this check. Your answer is kept; try again.",
+    "nextDue": "Next check: {{when}}",
+    "showAnswer": "Show the answer"
   },
   "select": {
     "title": "What do you want to understand?",
-    "body": "Pick a track. You can switch any time.",
+    "body": "Pick a track and its first lesson starts. You can switch any time.",
     "chapters_one": "{{count}} chapter",
     "chapters_other": "{{count}} chapters",
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
-    "error": "We couldn't load the tracks. Your flashcards are still available.",
-    "more": "More tracks, starting with science, are in the works.",
-    "flashcards": {
-      "title": "Flashcards",
-      "body": "Make and study your own decks."
-    }
+    "language": "Lessons are in English.",
+    "saveError": "We couldn't save “{{name}}”. Check your connection and try again.",
+    "flashcards": "Study your own flashcards instead"
   },
   "practice": {
     "start": "Practice",
@@ -195,6 +193,46 @@
       "guided": "Watch",
       "assisted": "With help",
       "autonomous": "On your own"
+    }
+  },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "A big square, three strips and two small tiles slide together into one rectangle",
+      "explore": "Rectangle with a right side extra of {{p}} and a top side extra of {{q}}, made of one big square, {{strips}} strips and {{tiles}} small tiles",
+      "predict": "Empty frame with a right side extra of {{p}} and a top side extra of {{q}}. The loose pile holds one big square, {{strips}} strips and {{tiles}} small tiles",
+      "revealed": "The pile of {{strips}} strips and {{tiles}} small tiles is laid in a frame with extras {{p}} and {{q}}",
+      "formal": "One big square, {{strips}} strips and {{tiles}} small tiles make a rectangle with sides x plus {{p}} and x plus {{q}}"
+    }
+  },
+  "lineRegion": {
+    "side": "Side",
+    "edge": "Line",
+    "choice": {
+      "above": "Above",
+      "below": "Below",
+      "lineOut": "Line left out",
+      "lineIn": "Line included"
+    },
+    "aria": {
+      "anchor": "A line tilts across a field of pegs; the pegs above it light up",
+      "above": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is above it",
+      "below": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is below it",
+      "level": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is on it",
+      "predict": "The line y = {{line}} on the plane; neither side is shaded yet",
+      "shadedAbove": "The side above the line y = {{line}} is shaded; {{edge}}",
+      "shadedBelow": "The side below the line y = {{line}} is shaded; {{edge}}",
+      "edgeOpen": "the line itself is undecided",
+      "edgeIn": "the line is included, drawn solid",
+      "edgeOut": "the line is left out, drawn dashed"
+    }
+  },
+  "differenceOfSquares": {
+    "long": "Long side",
+    "short": "Short side",
+    "aria": {
+      "anchor": "A small square is cut from a big square's corner; the strip left beside it turns and joins the rest as one rectangle",
+      "predict": "A square of side {{a}} with a square of side {{b}} cut from its corner. Your rectangle is {{long}} long and {{short}} tall",
+      "rebuilt": "A square of side {{a}} without a corner square of side {{b}}, rebuilt as a rectangle {{long}} long and {{short}} tall"
     }
   },
   "breadboard": {

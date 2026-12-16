@@ -5,11 +5,16 @@ import { X, Sparkles, Infinity, Zap, WifiOff } from "lucide-react";
 import { Button } from "@versado/ui";
 import { billingApi, type Price } from "@/lib/billing-api";
 import { getCurrencyFromLocale, formatPrice } from "@/lib/currency";
+import type { LimitKind } from "@/lib/error-messages";
+import { isTwaSession } from "@/lib/twa";
+import { LimitNoticeModal } from "./LimitNotice";
 
 interface GoFluentModalProps {
   isOpen: boolean;
   onClose: () => void;
   trigger?: "limit" | "session" | "feature";
+  /** The limit that opened the modal, named in the Android app instead of the upgrade offer. */
+  limit?: LimitKind;
 }
 
 const BENEFITS = [
@@ -18,7 +23,14 @@ const BENEFITS = [
   { icon: WifiOff, key: "offlineMode" },
 ] as const;
 
-export function GoFluentModal({ isOpen, onClose, trigger = "session" }: GoFluentModalProps) {
+export function GoFluentModal({ limit = "generic", ...props }: GoFluentModalProps) {
+  if (!isTwaSession()) return <UpgradeModal {...props} />;
+  // The "session" trigger is a pure upsell; the others must still explain why the action stopped.
+  if (!props.trigger || props.trigger === "session") return null;
+  return <LimitNoticeModal limit={limit} isOpen={props.isOpen} onClose={props.onClose} />;
+}
+
+function UpgradeModal({ isOpen, onClose, trigger = "session" }: Omit<GoFluentModalProps, "limit">) {
   const navigate = useNavigate();
   const { t } = useTranslation("billing");
   const [prices, setPrices] = useState<Price[]>([]);

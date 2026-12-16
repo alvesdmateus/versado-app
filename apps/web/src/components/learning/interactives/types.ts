@@ -9,6 +9,8 @@ export interface Verdict {
   correct: boolean;
   /** Signed difference between the learner's answer and the truth, in the board's own unit. */
   delta: number;
+  /** With kind "sign": the way the answer had to point, so feedback never names the wrong side. */
+  needed?: "up" | "down";
   /**
    * Named misconception the board can diagnose: "sign" (pointing the wrong way),
    * "height" (shape and axis right, vertical offset wrong), "axis" (axis of symmetry wrong),
@@ -87,6 +89,23 @@ export interface Verdict {
     | "coarse"
     | "total"
     | "curve_flat"
+    /** Algebra tiles: the extras add to the right number of strips but multiply to the wrong tiles. */
+    | "stripsOnly"
+    /** Algebra tiles: the extras multiply to the right number of tiles but add to the wrong strips. */
+    | "tilesOnly"
+    /** Line region: shaded the side that "less is left, more is right" gives on a rising line. */
+    | "leftRight"
+    /** Line region: right side, but the line itself was included where it is left out, or the reverse. */
+    | "edgeIn"
+    | "edgeOut"
+    /** Difference of squares: the moved strip was not added to the long side. */
+    | "unglued"
+    /** Difference of squares: the strip was added lengthwise, without its quarter turn. */
+    | "unturned"
+    /** Difference of squares: expected a² − b² to leave the square (a − b)². */
+    | "squared"
+    /** Difference of squares: the short side still has the big square's full height. */
+    | "uncut"
     /** Breadboard gate: picked a board whose loop never closes (a gap, or a switch left open). */
     | "open"
     /** Breadboard gate: picked a board whose supply is joined + to − with nothing in between. */

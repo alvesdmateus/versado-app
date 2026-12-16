@@ -1,100 +1,108 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Logo } from "@versado/ui";
+import { Button, Logo } from "@versado/ui";
 import { authApi } from "@/lib/auth-api";
+import { isTransient } from "@/lib/retry";
 import { useAuth } from "@/hooks/useAuth";
+import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
+
+type Status = "verifying" | "success" | "missing" | "invalid" | "unreachable";
 
 export function VerifyEmailPage() {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const [result, setResult] = useState<Status>(token ? "verifying" : "missing");
 
-  const [status, setStatus] = useState<"verifying" | "success" | "error">(
-    token ? "verifying" : "error"
-  );
-  const [errorMessage, setErrorMessage] = useState(
-    token ? "" : t("verifyEmail.noToken")
-  );
+  const verify = useCallback(async () => {
+    if (!token) return;
+    setResult("verifying");
+    try {
+      await authApi.verifyEmail(token);
+      setResult("success");
+      refreshUser().catch(() => {});
+    } catch (err) {
+      setResult(isTransient(err) ? "unreachable" : "invalid");
+    }
+  }, [token, refreshUser]);
 
   useEffect(() => {
-    if (!token) return;
+    void verify();
+  }, [verify]);
 
-    let cancelled = false;
-
-    async function verify() {
-      try {
-        await authApi.verifyEmail(token!);
-        if (!cancelled) {
-          setStatus("success");
-          refreshUser().catch(() => {});
-        }
-      } catch {
-        if (!cancelled) {
-          setStatus("error");
-          setErrorMessage(t("verifyEmail.invalidLink"));
-        }
-      }
-    }
-
-    verify();
-    return () => {
-      cancelled = true;
-    };
-  }, [token, refreshUser, t]);
+  // An old link for an account that is verified by now needs nothing from the learner.
+  const status =
+    user?.emailVerified && (result === "missing" || result === "invalid") ? "success" : result;
 
   return (
     <div className="flex flex-col items-center text-center">
       <Logo size="lg" className="mb-4" />
 
       {status === "verifying" && (
-        <>
-          <Loader2 className="mb-4 h-10 w-10 animate-spin text-primary-500" />
+        <div role="status" className="flex flex-col items-center">
+          <Loader2 aria-hidden className="mb-4 h-10 w-10 animate-spin text-primary-500 motion-reduce:animate-none" />
           <h1 className="text-2xl font-bold text-neutral-900">
             {t("verifyEmail.verifying")}
           </h1>
-          <p className="mt-2 text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-neutral-600">
             {t("verifyEmail.verifyingDescription")}
           </p>
-        </>
+        </div>
       )}
 
       {status === "success" && (
         <>
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-50">
-            <CheckCircle className="h-8 w-8 text-success-500" />
+            <CheckCircle aria-hidden className="h-8 w-8 text-success-500" />
           </div>
-          <h1 className="text-2xl font-bold text-neutral-900">
-            {t("verifyEmail.success")}
-          </h1>
-          <p className="mt-2 text-sm text-neutral-500">
-            {t("verifyEmail.successDescription")}
-          </p>
+          <div role="status">
+            <h1 className="text-2xl font-bold text-neutral-900">
+              {t("verifyEmail.success")}
+            </h1>
+            <p className="mt-2 text-sm text-neutral-600">
+              {t("verifyEmail.successDescription")}
+            </p>
+          </div>
           <Link
             to="/"
-            className="mt-6 text-sm font-medium text-primary-500 hover:text-primary-600"
+            replace
+            className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary-600 hover:text-primary-700"
           >
             {t("verifyEmail.continueToApp")}
           </Link>
         </>
       )}
 
-      {status === "error" && (
+      {(status === "missing" || status === "invalid" || status === "unreachable") && (
         <>
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-error-50">
-            <XCircle className="h-8 w-8 text-error-500" />
+            <XCircle aria-hidden className="h-8 w-8 text-error-500" />
           </div>
-          <h1 className="text-2xl font-bold text-neutral-900">
-            {t("verifyEmail.failed")}
-          </h1>
-          <p className="mt-2 text-sm text-neutral-500">{errorMessage}</p>
+          <div role="alert">
+            <h1 className="text-2xl font-bold text-neutral-900">
+              {t("verifyEmail.failed")}
+            </h1>
+            <p className="mt-2 text-sm text-neutral-600">
+              {status === "unreachable"
+                ? t("errors.network")
+                : t(status === "missing" ? "verifyEmail.noToken" : "verifyEmail.invalidLink")}
+            </p>
+          </div>
+          {status === "unreachable" ? (
+            <Button variant="primary" size="lg" fullWidth className="mt-6" onClick={() => void verify()}>
+              {t("callback.retry")}
+            </Button>
+          ) : (
+            <ResendVerificationForm defaultEmail={user?.email} />
+          )}
           <Link
-            to="/auth/login"
-            className="mt-6 text-sm font-medium text-primary-500 hover:text-primary-600"
+            to={user ? "/" : "/auth/login"}
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary-600 hover:text-primary-700"
           >
-            {t("verifyEmail.goToLogin")}
+            {user ? t("verifyEmail.continueToApp") : t("verifyEmail.goToLogin")}
           </Link>
         </>
       )}
