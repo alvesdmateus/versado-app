@@ -5,6 +5,8 @@ import { ChevronRight } from "lucide-react";
 import type { LearningDomain, TrackSummary } from "@versado/core";
 import { learningApi, type WireModule } from "@/lib/learning-api";
 import { profileApi } from "@/lib/profile-api";
+import { useFirstRun } from "@/lib/first-run";
+import { useAuth } from "@/hooks/useAuth";
 import { bandColor } from "@/components/learning/bands";
 import { LearnHeader, minutesToday } from "@/components/learning/session";
 import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail as Progress, Spinner, TrackGlyph } from "@/components/learning/ui";
@@ -98,6 +100,8 @@ function HubContent({
 }) {
   const { t } = useTranslation("learn");
   const { tracks, modules, activeId, due } = data;
+  const { user } = useAuth();
+  const firstRun = useFirstRun(user?.id);
 
   // The track to continue: the chosen one, else the first one already started.
   const current =
@@ -156,6 +160,15 @@ function HubContent({
             </section>
           );
         })}
+        {/* During the first run the Flashcards tab is hidden, so this link is the way there. */}
+        {firstRun && (
+          <Link
+            to="/flashcards"
+            className="flex min-h-11 items-center text-sm font-semibold text-gb-mute underline-offset-4 hover:text-gb-ink hover:underline"
+          >
+            {t("select.flashcards")}
+          </Link>
+        )}
       </div>
     </>
   );

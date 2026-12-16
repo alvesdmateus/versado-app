@@ -171,17 +171,14 @@
   },
   "select": {
     "title": "What do you want to understand?",
-    "body": "Pick a track. You can switch any time.",
+    "body": "Pick a track and its first lesson starts. You can switch any time.",
     "chapters_one": "{{count}} chapter",
     "chapters_other": "{{count}} chapters",
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
-    "error": "We couldn't load the tracks. Your flashcards are still available.",
-    "more": "More tracks, starting with science, are in the works.",
-    "flashcards": {
-      "title": "Flashcards",
-      "body": "Make and study your own decks."
-    }
+    "language": "Lessons are in English.",
+    "saveError": "We couldn't save “{{name}}”. Check your connection and try again.",
+    "flashcards": "Study your own flashcards instead"
   },
   "practice": {
     "start": "Practice",

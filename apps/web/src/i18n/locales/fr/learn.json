@@ -171,17 +171,14 @@
   },
   "select": {
     "title": "Que voulez-vous comprendre ?",
-    "body": "Choisissez un parcours. Vous pourrez en changer à tout moment.",
+    "body": "Choisissez un parcours et sa première leçon commence. Vous pourrez en changer à tout moment.",
     "chapters_one": "{{count}} chapitre",
     "chapters_other": "{{count}} chapitres",
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
-    "error": "Impossible de charger les parcours. Vos cartes restent disponibles.",
-    "more": "D'autres parcours, à commencer par les sciences, sont en préparation.",
-    "flashcards": {
-      "title": "Cartes",
-      "body": "Créez et étudiez vos propres paquets."
-    }
+    "language": "Les leçons sont en anglais.",
+    "saveError": "Impossible d'enregistrer « {{name}} ». Vérifiez votre connexion et réessayez.",
+    "flashcards": "Plutôt étudier mes propres cartes"
   },
   "practice": {
     "start": "S'exercer",

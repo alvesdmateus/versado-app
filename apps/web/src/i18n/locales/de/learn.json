@@ -171,17 +171,14 @@
   },
   "select": {
     "title": "Was willst du verstehen?",
-    "body": "Wähle einen Lernpfad. Du kannst jederzeit wechseln.",
+    "body": "Wähle einen Lernpfad und die erste Lektion beginnt. Du kannst jederzeit wechseln.",
     "chapters_one": "{{count}} Kapitel",
     "chapters_other": "{{count}} Kapitel",
     "modules_one": "{{count}} Modul",
     "modules_other": "{{count}} Module",
-    "error": "Die Lernpfade konnten nicht geladen werden. Deine Karteikarten sind weiter verfügbar.",
-    "more": "Weitere Lernpfade, zuerst Naturwissenschaft, sind in Arbeit.",
-    "flashcards": {
-      "title": "Karteikarten",
-      "body": "Erstelle und lerne deine eigenen Stapel."
-    }
+    "language": "Die Lektionen sind auf Englisch.",
+    "saveError": "„{{name}}“ konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+    "flashcards": "Lieber eigene Karteikarten lernen"
   },
   "practice": {
     "start": "Üben",

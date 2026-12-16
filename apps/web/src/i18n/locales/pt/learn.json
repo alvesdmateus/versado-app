@@ -171,17 +171,14 @@
   },
   "select": {
     "title": "O que você quer entender?",
-    "body": "Escolha uma trilha. Você pode trocar quando quiser.",
+    "body": "Escolha uma trilha e a primeira lição começa. Você pode trocar quando quiser.",
     "chapters_one": "{{count}} capítulo",
     "chapters_other": "{{count}} capítulos",
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
-    "error": "Não conseguimos carregar as trilhas. Seus flashcards continuam disponíveis.",
-    "more": "Mais trilhas, a começar por ciências, estão a caminho.",
-    "flashcards": {
-      "title": "Flashcards",
-      "body": "Crie e estude seus próprios baralhos."
-    }
+    "language": "As lições estão em inglês.",
+    "saveError": "Não conseguimos salvar “{{name}}”. Verifique sua conexão e tente de novo.",
+    "flashcards": "Prefiro estudar meus próprios flashcards"
   },
   "practice": {
     "start": "Praticar",
