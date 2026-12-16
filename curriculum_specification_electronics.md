@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 is published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -70,12 +70,12 @@ chapter 4 once the framework story lands.
 
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
-| 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (draft) |
+| 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
 | 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Draft |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
-**17 lessons, 1 board** (`breadboard`, 17 modes). Course, chapters and lessons are `draft`:
+**17 lessons, 1 board** (`breadboard`, 17 modes). Course and chapter 1 are `published`; chapters 2–4 and their lessons are `draft`:
 the API never lists them to learners until published.
 
 ### Shared visual vocabulary (all chapters)
@@ -134,13 +134,14 @@ working build.
 
 ## Chapter 1 · Closed loops
 **Tagline:** *Light only flows round a closed ring.*
-**Supply:** coin cell (`supply`, `volts: 3`, internal resistance ≈ 50 Ω → a red LED gets
-≈ 20 mA). **Layout:** 10–12 columns, no rails. **Tray:** wire only (≤ 1 kind) except 1.4
+**Supply:** coin cell (`supply`, `volts: 3`, internal resistance ≈ 50 Ω → a green LED gets
+≈ 16 mA). The chapter's LED is green, so emerald matches the formulas and red only ever marks a
+fault. **Layout:** 10–12 columns, no rails; 1.1, 1.2 and 1.4 are framed close up on the top strips. **Tray:** wire only (≤ 1 kind) except 1.4
 (switch + wire).
 
 Gates in this chapter: all four Stage-3 gates are **pick gates** and run on today's runner.
-Each lesson's autonomous practice item is **build to target** (`build: 1`) and waits for the
-build-gate story; until then the board shows it as a pick gate with a fresh seed.
+`build: 1` practice items are graded by simulating the lesson's own controls; placing parts freely
+waits for the build-gate story. `turned: 1` turns the battery round (+ at the bottom).
 
 ### Lesson 1.1 · A loop lights the lamp
 ```yaml
@@ -155,16 +156,16 @@ stage_1_anchoring:
     and the dome goes dark. The section drops back: light flows again."
   caption: "Light runs round the ring. Break it and everything stops."
   duration_seconds: 8
-  pretraining_elements: ["Battery (+ rose / − slate)", "Glowing dome (emerald)", "Wire (blue)"]
+  pretraining_elements: ["Battery (+ rose / − slate)", "Glowing dome (emerald)", "Running light (violet)"]
 stage_2_exploration:
   prompt: "Plug in both wires. Pull one out."
-  preset: ["coin cell off-board (bat.+, bat.-)", "red LED a5/a7, long leg a5"]
+  preset: ["coin cell off-board (bat.+, bat.-)", "green LED a3/a4, long leg a3"]
   tray: ["wire"]
   interactive_controls:
     - { control_type: toggle, variable_name: outWire, label: "Wire from +", states: ["Loose", "Plugged in"],
-        color: blue, visual_signaling: "The wire's free end seats in the LED's strip; dots start or stop at once" }
+        color: rose, visual_signaling: "The wire's free end seats in the LED's strip; dots start or stop at once" }
     - { control_type: toggle, variable_name: backWire, label: "Wire back to −", states: ["Loose", "Plugged in"],
-        color: blue, visual_signaling: "Same, on the return side; the LED glows only when both are in" }
+        color: slate, visual_signaling: "Same, on the return side; the LED glows only when both are in" }
   in_plane: "Drag either wire end; the toggle is its keyboard path"
   spatial_contiguity_rules: ["Dots ride the wires themselves", "A loose end shows a small gap mark at its tip"]
 stage_3_prediction_loop:
@@ -187,16 +188,16 @@ stage_4_formalization:
   color_mapping:
     - { symbol: "+", matches_visual: "Battery + terminal", color: rose }
     - { symbol: "▷|", matches_visual: "The LED", color: emerald }
-    - { symbol: "→", matches_visual: "Wires carrying the dots", color: blue }
+    - { symbol: "→", matches_visual: "Dots running round the loop", color: violet }
     - { symbol: "−", matches_visual: "Battery − terminal", color: slate }
 practice:
-  - { fade: guided, prompt: "Watch the loop close and the LED light.", target: { answer: 0, seed: 2 } }
-  - { fade: assisted, prompt: "The + wire is in. Which board lights?", target: { answer: 0, seed: 3 }, preset: [outWire] }
-  - { fade: autonomous, prompt: "Wire the loop so the LED lights.", target: { build: 1, lit: 1 } }
+  - { fade: guided, prompt: "Watch the loop close and the LED light.", target: { build: 1, lit: 1 } }
+  - { fade: assisted, prompt: "The + wire is in. Close the loop.", target: { build: 1, lit: 1 }, preset: [outWire] }
+  - { fade: autonomous, prompt: "Battery turned round. Wire the loop so the LED lights.", target: { build: 1, lit: 1, turned: 1 } }
 retention_hooks:
-  interleaved_variation: "Mirrored board: battery on the right, LED near the left edge."
-  spaced_review_prompt: "Which of these boards lights?"
-  review_target: { answer: 0, seed: 4 }
+  interleaved_variation: "Battery turned round: + is now at the bottom."
+  spaced_review_prompt: "Battery turned round. Which board lights?"
+  review_target: { answer: 0, seed: 4, turned: 1 }
   review_on_success: "That board's ring closes, so dots flow round it."
 ```
 
@@ -215,7 +216,7 @@ stage_1_anchoring:
   pretraining_elements: ["Long leg (rose side)", "Flat rim (slate side)"]
 stage_2_exploration:
   prompt: "Flip the LED. Watch which way lights it."
-  preset: ["coin cell", "both wires", "red LED a5/a7"]
+  preset: ["coin cell", "both wires", "green LED a3/a4"]
   tray: []                    # nothing to add: one variable, the LED's direction
   interactive_controls:
     - { control_type: toggle, variable_name: flip, label: "Long leg", states: ["Toward +", "Toward −"],
@@ -236,20 +237,21 @@ stage_3_prediction_loop:
       reversed: "Long leg faces −. The door is shut; dots stop at the LED."
       sameEnd: "Both legs reach +. Nothing pushes through the door."
 stage_4_formalization:
-  formal_expression: "anode (+, long leg) ▷| cathode (−, flat side)"
-  caption: "Current enters the anode and leaves the cathode. The bar marks the cathode."
+  formal_expression: "anode (+) ▷| cathode (−)"
+  caption: "Current enters the anode. The bar marks the cathode."
   color_mapping:
-    - { symbol: "anode", matches_visual: "Long leg", color: rose }
-    - { symbol: "▷", matches_visual: "The open door, pointing the way current flows", color: emerald }
-    - { symbol: "|", matches_visual: "Flat rim, short leg", color: slate }
+    - { symbol: "anode (+)", matches_visual: "Long leg", color: rose }
+    - { symbol: "▷|", matches_visual: "The LED: the arrow points the way current flows", color: emerald }
+    - { symbol: "cathode (−)", matches_visual: "Flat rim, short leg", color: slate }
+# practice choices name the side ("On the left" / "On the right"), never "toward +", which is the answer
 practice:
-  - { fade: guided, prompt: "Watch the LED flip and light.", target: { answer: 0, seed: 2 } }
-  - { fade: assisted, prompt: "The LED is set. Which board lights?", target: { answer: 0, seed: 3 }, preset: [flip] }
-  - { fade: autonomous, prompt: "Seat the LED so it lights.", target: { build: 1, lit: 1 } }
+  - { fade: guided, prompt: "Watch the LED flip and light.", target: { build: 1, lit: 1, faults: 0 } }
+  - { fade: assisted, prompt: "The legs are tagged. Turn the LED so it lights.", target: { build: 1, lit: 1, faults: 0, legs: 1 }, preset: [legs] }
+  - { fade: autonomous, prompt: "Battery turned round. Which side does the long leg go?", target: { build: 1, lit: 1, faults: 0, turned: 1 } }
 retention_hooks:
-  interleaved_variation: "Battery turned round: + is now on the right."
+  interleaved_variation: "Battery turned round: + is now at the bottom."
   spaced_review_prompt: "Battery turned round. Which LED lights?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, turned: 1 }
   review_on_success: "Its long leg still faces +, wherever + sits."
 ```
 
@@ -269,10 +271,10 @@ stage_1_anchoring:
   pretraining_elements: ["Metal clip (blue)", "Centre gap (slate)"]
 stage_2_exploration:
   prompt: "Move the wire end. Watch which holes join."
-  preset: ["coin cell", "+ wire into a3", "red LED long leg c5, short leg c7", "wire from bat.- to e7"]
+  preset: ["coin cell", "+ wire into a2", "green LED long leg c5, short leg c6", "wire from bat.- to e6"]
   tray: []
   interactive_controls:
-    - { control_type: drag_handle, variable_name: column, label: "Column", range: 1..10, axis: x, color: blue,
+    - { control_type: drag_handle, variable_name: column, label: "Column", range: 1..8, axis: x, color: blue,
         visual_signaling: "The wire end slides along the board; the clip under it lights up blue" }
     - { control_type: drag_handle, variable_name: row, label: "Row", range: 0..9 (a..j), axis: y, color: blue,
         visual_signaling: "Crossing the centre gap switches to the other clip; the LED lights only in column 5, rows a–e" }
@@ -291,9 +293,9 @@ stage_3_prediction_loop:
     misconceptions:
       row: "Holes along a lettered row are not joined. Clips run up and down."
       gap: "The clip stops at the centre gap. The wire sits on the other clip."
-      bypass: "Both LED legs grip one clip. Current takes the clip and skips the LED."
+      bypass: "+ and − meet on one clip. Current takes the clip and skips the LED."
 stage_4_formalization:
-  formal_expression: "strip = a–e of one column · f–j of the same column is another"
+  formal_expression: "column: a–e | gap | f–j"
   caption: "Each column has two strips of five, split by the centre gap."
   color_mapping:
     - { symbol: "a–e", matches_visual: "Upper clip", color: blue }
@@ -302,16 +304,17 @@ stage_4_formalization:
 practice:
   - { fade: guided, prompt: "Watch the wire end find the LED's clip.", target: { column: 5, row: 0 } }
   - { fade: assisted, prompt: "Column is set. Pick the row that lights it.", target: { column: 5, row: 3 }, preset: [column] }
-  - { fade: autonomous, prompt: "Join the wire to the LED's lower leg.", target: { column: 7, row: 8, side: 1 } }
+  - { fade: autonomous, prompt: "LED below the gap. Join the wire to its clip.", target: { column: 5, row: 7, side: 1 } }
 retention_hooks:
   interleaved_variation: "LED moved below the gap: rows f–j now carry it."
   spaced_review_prompt: "LED below the gap. Which board lights?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, side: 1 }
   review_on_success: "Wire and leg share the lower clip, f to j."
 ```
 
 Note: 1.3's practice uses the Stage-2 controls (`column`, `row`) as the answer (a set gate,
-today's runner); `side: 1` in the autonomous item moves the LED below the gap.
+today's runner); `side: 1` in the autonomous item moves the LED below the gap. Every practice item starts with the
+wire across the gap from the LED, so none of them passes untouched.
 
 ### Lesson 1.4 · A switch opens the loop
 ```yaml
@@ -328,7 +331,7 @@ stage_1_anchoring:
   pretraining_elements: ["Drawbridge switch (blue)", "Ring of light (violet)"]
 stage_2_exploration:
   prompt: "Open the switch. Move it to the other side."
-  preset: ["coin cell", "red LED", "wires"]
+  preset: ["coin cell", "green LED", "wires"]
   tray: ["switch", "wire"]
   interactive_controls:
     - { control_type: toggle, variable_name: closed, label: "Switch", states: ["Open", "Closed"], color: blue,
@@ -342,24 +345,25 @@ stage_3_prediction_loop:
   challenge_prompt: "Switch after the LED. Open it. What happens?"
   user_action: "Choose Goes out, Stays lit or Dims before the switch opens."
   target: { brightness: 0, side: 1 }
-  choices: { 0: "Goes out", 1: "Stays lit", 0.5: "Dims" }
+  choices: { 1: "Stays lit", 0: "Goes out", 0.5: "Dims" }
   adaptive_feedback:
-    on_common_misconception: "Replay: every dot stops at once, before and after the LED."
-    on_success: "One loop: opening it anywhere stops the current everywhere."
+    on_common_misconception: "Replay: every dot stops at once, on both sides."
+    on_success: "Open it anywhere and the current stops everywhere."
     misconceptions:
-      plusOnly: "The switch after the LED still breaks the loop. Dots stop everywhere."
-      usedUp: "The LED does not use current up. The same dots return to −."
+      plusOnly: "On either side of the LED, it controls the whole loop."
+      usedUp: "The LED uses no current up. The same dots return to −."
+      unchanged: "The bridge is down, so the loop still runs."
+      swap: "Dark, but the switch sits before the LED. Move it."
 stage_4_formalization:
-  formal_expression: "+ → ▷| → ─/ ─ → −   (open: I = 0 everywhere)"
-  caption: "An open switch breaks the loop. The current is zero all the way round."
+  formal_expression: "open ─/ ─ : I = 0"
+  caption: "An open switch stops the current, I, all the way round."
   color_mapping:
     - { symbol: "─/ ─", matches_visual: "The switch lever", color: blue }
-    - { symbol: "▷|", matches_visual: "The LED", color: emerald }
     - { symbol: "I = 0", matches_visual: "Frozen dots", color: violet }
 practice:
   - { fade: guided, prompt: "Watch the switch open and the dots freeze.", target: { brightness: 0, side: 0 } }
-  - { fade: assisted, prompt: "Switch closed, after the LED. What happens?", target: { brightness: 1, side: 1, closed: 1 }, preset: [side] }
-  - { fade: autonomous, prompt: "Fit the switch so it turns the LED off.", target: { build: 1, lit: 0, switchInLoop: 1 } }
+  - { fade: assisted, prompt: "The switch is open. Close it. What happens?", target: { brightness: 1, side: 1, closed: 1 }, preset: [side] }
+  - { fade: autonomous, prompt: "Put the switch after the LED, then turn the LED off.", target: { build: 1, lit: 0, side: 1, faults: 0 } }
 retention_hooks:
   interleaved_variation: "Switch moved before the LED; same question."
   spaced_review_prompt: "Switch before the LED. Open it. What happens?"

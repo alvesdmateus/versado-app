@@ -1,3 +1,4 @@
+import type { ReviewRating } from "@versado/algorithms";
 import { apiClient } from "./api-client";
 import type { FlashcardResponse } from "./deck-api";
 
@@ -12,6 +13,7 @@ export interface CardProgressResponse {
   status: string;
   dueDate: string;
   lastReviewedAt: string | null;
+  version: number;
 }
 
 export interface DueCard {
@@ -25,7 +27,27 @@ export interface DeckStudyStats {
   learning: number;
   review: number;
   mastered: number;
+  /** Cards due now: the same cards the due queue serves. */
   dueToday: number;
+  /** When the next card that is not due yet comes back. */
+  nextDueAt: string | null;
+}
+
+/** What the study screen needs to know about a deck besides its queue. */
+export type DeckSchedule = Pick<DeckStudyStats, "total" | "dueToday" | "nextDueAt">;
+
+export interface ReviewInput {
+  progressId: string;
+  /** The card's version when it was shown, so the server applies a rating once. */
+  version: number;
+  /** Names this answer: sending it again changes nothing. Kept in the session. */
+  reviewId: string;
+  sessionId: string;
+  rating: ReviewRating;
+  responseTimeMs: number;
+  forceMaster?: boolean;
+  /** Logged in the session; the card's schedule stays untouched. */
+  practice?: boolean;
 }
 
 export interface ReviewResult {
@@ -79,33 +101,31 @@ export interface DetailedStats {
   totalSessions: number;
 }
 
+const REVIEW_TIMEOUT_MS = 15_000;
+
 export const studyApi = {
-  getDueCards(deckId: string, limit?: number) {
-    const query = limit ? `?limit=${limit}` : "";
-    return apiClient<DueCard[]>(`/api/study/decks/${deckId}/due${query}`);
+  /** The cards due now, or for practice the ones that are not. */
+  getStudyCards(deckId: string, queue: "due" | "practice") {
+    return apiClient<DueCard[]>(`/api/study/decks/${deckId}/${queue}`);
   },
 
   getDeckStats(deckId: string) {
     return apiClient<DeckStudyStats>(`/api/study/decks/${deckId}/stats`);
   },
 
-  submitReview(
-    progressId: string,
-    rating: number,
-    responseTimeMs?: number,
-    sessionId?: string,
-    forceMaster?: boolean
-  ) {
+  submitReview(review: ReviewInput) {
     return apiClient<ReviewResult>("/api/study/review", {
       method: "POST",
-      body: JSON.stringify({ progressId, rating, responseTimeMs, sessionId, forceMaster }),
+      body: JSON.stringify(review),
+      // Safe to give up on: a rating the server did store is recognized when it is sent again
+      signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS),
     });
   },
 
-  startSession(deckId: string) {
+  startSession(deckId: string, id?: string) {
     return apiClient<SessionResponse>("/api/study/sessions", {
       method: "POST",
-      body: JSON.stringify({ deckId }),
+      body: JSON.stringify({ id, deckId }),
     });
   },
 

@@ -209,10 +209,11 @@ export const algebraModules: LearningModuleInput[] = [
     chapterId: "math-algebra",
     position: 2,
     title: "Factoring is un-multiplying",
-    // New board: algebra tiles (big square, strips, small tiles), built on the area-product board.
+    // `algebra-tiles`: the same tiles loose in a pile (the sum) and laid in a rectangle (the product).
+    // Positive extras only (1–5); p and q in either order are the same rectangle.
     interactive: "algebra-tiles",
-    estimatedMinutes: 4,
-    status: "draft",
+    estimatedMinutes: 5,
+    status: "published",
     spec: {
       targetSkill:
         "Factoring finds the two sides of the rectangle a set of tiles already makes: strips add the extras, small tiles multiply them.",
@@ -234,7 +235,7 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "slider",
             variableName: "p",
-            label: "Right side extra",
+            label: "Right extra",
             min: 1,
             max: 5,
             step: 1,
@@ -245,35 +246,35 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "slider",
             variableName: "q",
-            label: "Bottom side extra",
+            label: "Top extra",
             min: 1,
             max: 5,
             step: 1,
             initial: 3,
             colorToken: "violet",
-            visualSignaling: "A row of strips and small tiles grows on the bottom edge",
+            visualSignaling: "A row of strips and small tiles grows on the top edge",
           },
         ],
         spatialContiguityRules: [
           "Each side's extra is written on the edge it lengthens",
-          "The strip count and the small-tile count sit inside their own groups",
+          "The loose pile shows the same tiles, each kind counted right under it",
         ],
       },
       stage3Prediction: {
         icapTarget: "constructive",
-        challengePrompt: "Build one rectangle from these tiles.",
+        challengePrompt: "Set both sides so every loose tile fits.",
         userAction:
           "Given 1 big square, 5 strips and 6 small tiles, set both side extras so every tile fits, then reveal",
-        // The board lays out the tiles of (x + p)(x + q); p and q in either order are correct.
+        // The pile holds p + q strips and p·q small tiles; p and q in either order are correct.
         target: { p: 2, q: 3 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "Dashed tiles show what your rectangle is missing; red ones are extra.",
-          onSuccess: "Five strips, six small tiles: extras 2 and 3 fit exactly.",
+          onCommonMisconception: "Dashed places have no tile to fill them; red tiles found no place.",
+          onSuccess: "Extras 2 and 3: they add to 5 strips and multiply to 6 tiles.",
           byKind: {
-            swapped: "Your sides make 6 strips and 5 tiles: strips add the extras, tiles multiply them.",
-            stripsOnly: "The strips fit, but the corner needs a different number of small tiles.",
-            tilesOnly: "The small tiles fit, but the strips no longer cover both sides.",
+            swapped: "The other way round: extras add up to the strips and multiply to the tiles.",
+            stripsOnly: "Every strip fits, but your corner holds a different number of small tiles.",
+            tilesOnly: "The corner fits, but your sides use a different number of strips.",
           },
         },
       },
@@ -285,7 +286,7 @@ export const algebraModules: LearningModuleInput[] = [
           { symbol: "5x", matchesVisual: "Five long strips", colorToken: "amber" },
           { symbol: "6", matchesVisual: "Six small tiles", colorToken: "emerald" },
           { symbol: "+ 2", matchesVisual: "Right side extra", colorToken: "rose" },
-          { symbol: "+ 3", matchesVisual: "Bottom side extra", colorToken: "violet" },
+          { symbol: "+ 3", matchesVisual: "Top side extra", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -297,12 +298,18 @@ export const algebraModules: LearningModuleInput[] = [
       },
       practice: {
         items: [
-          { prompt: "Watch the tiles find their sides.", fade: "guided", target: { p: 1, q: 3 }, presetControls: [] },
-          { prompt: "One side is set. Find the other.", fade: "assisted", target: { p: 2, q: 4 }, presetControls: ["p"] },
           {
-            prompt: "Build the rectangle from 7 strips and 10 tiles.",
+            prompt: "Watch: 2 and 4 add to 6 strips, multiply to 8.",
+            fade: "guided",
+            target: { p: 2, q: 4 },
+            presetControls: [],
+          },
+          { prompt: "One side is set. Find the other.", fade: "assisted", target: { p: 5, q: 2 }, presetControls: ["p"] },
+          {
+            // Five strips again, as in the lesson, but another corner; 2 and 2 also make four tiles.
+            prompt: "On your own: 5 strips, 4 small tiles.",
             fade: "autonomous",
-            target: { p: 2, q: 5 },
+            target: { p: 1, q: 4 },
             presetControls: [],
           },
         ],
@@ -568,10 +575,11 @@ export const algebraModules: LearningModuleInput[] = [
     chapterId: "math-algebra",
     position: 6,
     title: "Inequalities are regions",
-    // New board: a fixed line on the plane, a draggable test point and a shaded side.
+    // `line-region`: one test point compared with a line, then a whole side shaded.
+    // Targets: side 1 = above, -1 = below; edge 1 = the line counts (solid), 0 = left out (dashed).
     interactive: "line-region",
-    estimatedMinutes: 4,
-    status: "draft",
+    estimatedMinutes: 5,
+    status: "published",
     spec: {
       targetSkill:
         "An inequality is a whole side of a line: every point there is higher (or lower) than the line at its own x.",
@@ -587,12 +595,12 @@ export const algebraModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Drag the point. Watch when it rises above the line.",
+        prompt: "Drag the point above, below and onto the line.",
         controls: [
           {
             controlType: "drag_handle",
             variableName: "px",
-            label: "Point x",
+            label: "Across",
             min: -4,
             max: 4,
             step: 1,
@@ -603,50 +611,75 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "drag_handle",
             variableName: "py",
-            label: "Point height",
+            label: "Height",
             min: -4,
-            max: 6,
+            max: 5,
             step: 1,
             initial: 3,
             colorToken: "violet",
-            visualSignaling: "The gap turns emerald above the line and stays mute below it",
+            visualSignaling: "The gap arrow turns emerald and solid above the line, mute and dashed below; a ring marks level",
           },
         ],
-        // Building block: a gentle rising line first; the prediction uses a falling one.
+        // Building block: a gentle rising line first; the prediction uses a steeper one.
         fixed: { m: 1, c: 1 },
         spatialContiguityRules: [
           "The point's height and the line's height at the same x sit at the two ends of the gap",
+          "Every peg tested keeps its result: filled above, hollow below, blue ring on the line",
         ],
       },
       stage3Prediction: {
         icapTarget: "interactive",
-        challengePrompt: "Shade the side where points sit lower than the line.",
-        userAction: "Pick the side (above or below the falling line) to shade, then reveal test points",
-        // side: 1 = above, -1 = below. The line falls (m < 0), so "lower" is not "to the left".
-        target: { m: -2, c: 3, side: -1 },
+        challengePrompt: "Shade where points sit lower than the line, never level with it.",
+        userAction: "Pick the side to shade and whether the line itself counts, then reveal three test points",
+        // The line rises, so "lower" is to the right: reading "less" as "left" picks the wrong side.
+        target: { m: 2, c: -1, side: -1, edge: 0 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "Each dashed gap shows a point on your side that rises above the line.",
-          onSuccess: "Every point below the line is lower than it at its own x.",
+          onCommonMisconception: "The dashed gaps show your points sit on the other side of the line.",
+          onSuccess: "Every point below is lower than the line straight above it.",
           byKind: {
-            leftRight: "Lower means below the line at the same x, not to its left.",
+            leftRight: "Higher and lower are read straight up and down, not left and right.",
+            edgeIn: "Points on the line are level with it: here the line stays out.",
+            edgeOut: "Points on the line count too here: keep the line in.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "y < −2x + 3",
-        caption: "An inequality is a whole region, bounded by its line.",
+        formalExpression: "y < 2x − 1",
+        caption: "An inequality is a whole region. Dashed: the line is left out.",
         colorMapping: [
           { symbol: "y", matchesVisual: "The point's height", colorToken: "violet" },
-          { symbol: "−2x + 3", matchesVisual: "The line's height at the same x", colorToken: "blue" },
+          { symbol: "2x − 1", matchesVisual: "The line's height at the same x", colorToken: "blue" },
           { symbol: "<", matchesVisual: "The shaded side below the line", colorToken: "emerald" },
         ],
       },
+      practice: {
+        items: [
+          {
+            prompt: "Watch: y ≥ −x + 2 keeps its line.",
+            fade: "guided",
+            target: { m: -1, c: 2, side: 1, edge: 1 },
+            presetControls: [],
+          },
+          {
+            prompt: "The line counts. Shade y ≤ 2x − 2.",
+            fade: "assisted",
+            target: { m: 2, c: -2, side: -1, edge: 1 },
+            presetControls: ["edge"],
+          },
+          {
+            prompt: "On your own: shade y > −2x + 1.",
+            fade: "autonomous",
+            target: { m: -2, c: 1, side: 1, edge: 0 },
+            presetControls: [],
+          },
+        ],
+      },
       retentionHooks: {
-        interleavedVariation: "A rising line with the upper side asked for, mixed with where-the-line-starts checks.",
-        spacedReviewPrompt: "Shade the side where points sit higher than the line.",
-        reviewOnSuccess: "Above the line: every point there is higher than it.",
-        reviewTarget: { m: 1, c: -1, side: 1 },
+        interleavedVariation: "The other side of another rising line, with the line itself included.",
+        spacedReviewPrompt: "Shade where points sit higher than the line or level with it.",
+        reviewOnSuccess: "Above the line or on it: every point is at least as high.",
+        reviewTarget: { m: 1, c: -1, side: 1, edge: 1 },
         reviewIntervalsDays: [1, 7],
       },
     },
@@ -1271,9 +1304,11 @@ export const algebraModules: LearningModuleInput[] = [
     chapterId: "math-algebra",
     position: 14,
     title: "Cutting a square out",
+    // `difference-of-squares`: the strip under the cut turns a quarter and docks on the right.
+    // Targets a (big side) and b (cut side); the learner answers with `long` and `short`.
     interactive: "difference-of-squares",
-    estimatedMinutes: 4,
-    status: "draft",
+    estimatedMinutes: 5,
+    status: "published",
     spec: {
       targetSkill: "a² − b² rearranges into an (a + b) by (a − b) rectangle.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 25 },
@@ -1293,37 +1328,47 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "slider",
             variableName: "a",
-            label: "a",
-            min: 3,
+            label: "Big side a",
+            min: 5,
             max: 9,
             step: 1,
             initial: 6,
             colorToken: "blue",
-            visualSignaling: "The rebuilt rectangle's long side pulses",
+            visualSignaling: "The big square grows and the rebuilt rectangle pulses on both sides",
           },
           {
             controlType: "slider",
             variableName: "b",
-            label: "b",
+            label: "Cut b",
             min: 1,
-            max: 2,
+            // Always smaller than a, so there is a rectangle left to rebuild.
+            max: 4,
             step: 1,
             initial: 2,
             colorToken: "rose",
-            visualSignaling: "The cut square and the short side pulse",
+            visualSignaling: "The cut square grows; the rebuilt rectangle pulses, longer and flatter",
           },
         ],
-        spatialContiguityRules: ["Side lengths sit on the rectangle edges they measure"],
+        spatialContiguityRules: [
+          "Side lengths sit on the rectangle edges they measure",
+          "Dashed outlines keep the cut square and the strip's old place on the board",
+        ],
       },
       stage3Prediction: {
         icapTarget: "constructive",
         challengePrompt: "Predict the rectangle's sides before it rebuilds.",
-        userAction: "Set the long and short side of the rebuilt rectangle",
+        userAction: "Set the long and short side of the rebuilt rectangle, then reveal the strip moving into place",
         target: { a: 7, b: 3 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The overlap shows where your rectangle and the L-shape differ.",
-          onSuccess: "Same area, new shape: (a + b) by (a − b).",
+          onCommonMisconception: "The red areas show where your rectangle and the rebuilt one differ.",
+          onSuccess: "Same tiles, new shape: 7 + 3 long, 7 − 3 tall.",
+          byKind: {
+            unglued: "The strip lands beside the rest, so the long side grows past the big square.",
+            unturned: "The strip turns as it moves: it adds the cut's width, not its length.",
+            squared: "Cutting a square out does not leave a square: the strip still needs its place.",
+            uncut: "The cut shortened this side: it no longer reaches the big square's height.",
+          },
         },
       },
       stage4Formalization: {
@@ -1333,6 +1378,19 @@ export const algebraModules: LearningModuleInput[] = [
           { symbol: "a²", matchesVisual: "Big square", colorToken: "blue" },
           { symbol: "b²", matchesVisual: "Cut corner", colorToken: "rose" },
           { symbol: "(a + b)(a − b)", matchesVisual: "Rebuilt rectangle", colorToken: "emerald" },
+        ],
+      },
+      practice: {
+        items: [
+          { prompt: "Watch: 6² − 2² turns into 8 by 4.", fade: "guided", target: { a: 6, b: 2 }, presetControls: [] },
+          {
+            prompt: "9² − 2²: the short side is set. Find the long one.",
+            fade: "assisted",
+            // `short` is the answer 9 − 2, listed so the preset has something to lock.
+            target: { a: 9, b: 2, short: 7 },
+            presetControls: ["short"],
+          },
+          { prompt: "On your own: the sides for 9² − 4².", fade: "autonomous", target: { a: 9, b: 4 }, presetControls: [] },
         ],
       },
       retentionHooks: {

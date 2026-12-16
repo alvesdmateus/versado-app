@@ -1,44 +1,42 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost";
+  /** primary: the screen's one main action. secondary: beside it. ghost: quiet text action. danger: confirms what cannot be undone. */
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   children: ReactNode;
 }
 
-export function Button({
-  variant = "primary",
-  size = "md",
-  fullWidth = false,
-  children,
-  className,
-  disabled,
-  ...props
-}: ButtonProps) {
-  return (
+/** Graphite, 5px corners. Focus comes from the app-wide `:focus-visible` rule. */
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ variant = "primary", size = "md", fullWidth = false, children, className, ...props }, ref) => (
     <button
+      ref={ref}
       className={cn(
-        "inline-flex items-center justify-center font-medium rounded-lg transition-colors cursor-pointer",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex cursor-pointer select-none items-center justify-center rounded-control border border-transparent text-center",
+        "transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.985] motion-reduce:active:scale-100",
+        "disabled:cursor-not-allowed disabled:active:scale-100",
         variant === "primary" &&
-          "bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700 focus-visible:ring-primary-500",
+          "bg-gb-ink font-bold text-gb-ground hover:bg-primary-600 disabled:bg-gb-seam disabled:text-gb-mute",
         variant === "secondary" &&
-          "bg-neutral-100 text-neutral-800 hover:bg-neutral-200 active:bg-neutral-300 focus-visible:ring-neutral-500",
+          "border-gb-seam font-semibold text-gb-ink hover:border-gb-mute active:bg-gb-sunk disabled:border-dashed disabled:border-gb-seam disabled:bg-transparent disabled:text-gb-mute",
         variant === "ghost" &&
-          "text-neutral-600 hover:bg-neutral-100 active:bg-neutral-200 focus-visible:ring-neutral-500",
-        size === "sm" && "h-8 px-3 text-sm gap-1.5",
-        size === "md" && "h-10 px-4 text-sm gap-2",
-        size === "lg" && "h-12 px-6 text-base gap-2.5",
+          "font-semibold text-gb-mute hover:text-gb-ink active:bg-gb-sunk disabled:bg-transparent disabled:text-gb-mute disabled:opacity-60",
+        variant === "danger" &&
+          "bg-band-red font-bold text-gb-ground hover:bg-error-600 disabled:bg-gb-seam disabled:text-gb-mute",
+        size === "sm" && "min-h-10 gap-1.5 px-3.5 text-sm",
+        size === "md" && "min-h-11 gap-2 px-4 text-sm",
+        size === "lg" && "min-h-12 gap-2 px-5 text-base",
         fullWidth && "w-full",
         className
       )}
-      disabled={disabled}
       {...props}
     >
       {children}
     </button>
-  );
-}
+  )
+);
+
+Button.displayName = "Button";

@@ -89,12 +89,50 @@ export interface Verdict {
     | "coarse"
     | "total"
     | "curve_flat"
+    /** Algebra tiles: the extras add to the right number of strips but multiply to the wrong tiles. */
+    | "stripsOnly"
+    /** Algebra tiles: the extras multiply to the right number of tiles but add to the wrong strips. */
+    | "tilesOnly"
+    /** Line region: shaded the side that "less is left, more is right" gives on a rising line. */
+    | "leftRight"
+    /** Line region: right side, but the line itself was included where it is left out, or the reverse. */
+    | "edgeIn"
+    | "edgeOut"
+    /** Difference of squares: the moved strip was not added to the long side. */
+    | "unglued"
+    /** Difference of squares: the strip was added lengthwise, without its quarter turn. */
+    | "unturned"
+    /** Difference of squares: expected a² − b² to leave the square (a − b)². */
+    | "squared"
+    /** Difference of squares: the short side still has the big square's full height. */
+    | "uncut"
     /** Breadboard gate: picked a board whose loop never closes (a gap, or a switch left open). */
     | "open"
     /** Breadboard gate: picked a board whose supply is joined + to − with nothing in between. */
     | "short"
     /** Breadboard gate: picked a board whose LED takes too much current (no resistor). */
     | "burnt"
+    // Breadboard lessons (miss codes and outcomes): see the header of apps/api/src/content/electronics.ts.
+    /** No return wire: current leaves + with no way back. */
+    | "oneWire"
+    /** Both wires on one supply terminal. */
+    | "sameEnd"
+    /** Wire end on the LED leg's lettered row but in another column (rows are not joined). */
+    | "row"
+    /** Right column, but across the centre gap (the other strip). */
+    | "gap"
+    /** Both legs of a part in one strip: current takes the strip and skips the part. */
+    | "bypass"
+    | "parallel"
+    | "bare"
+    | "outerLegs"
+    | "wiperOnly"
+    | "wrongPin"
+    | "noGround"
+    /** Expected a switch after the LED to leave it lit (only the + side matters). */
+    | "plusOnly"
+    /** Expected the LED to use current up (dims instead of going out). */
+    | "usedUp"
     // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
     | "first"
     | "added"

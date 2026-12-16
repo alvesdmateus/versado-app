@@ -1,75 +1,17 @@
 @import "tailwindcss";
+@import "./legacy-bridge.css";
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 
 @theme static {
-  /* Primary brand — actions, links, focus states */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
-
-  /* Success — correct answers, achievements */
-  --color-success-50: #f0fdf4;
-  --color-success-100: #dcfce7;
-  --color-success-200: #bbf7d0;
-  --color-success-300: #86efac;
-  --color-success-400: #4ade80;
-  --color-success-500: #22c55e;
-  --color-success-600: #16a34a;
-  --color-success-700: #15803d;
-  --color-success-800: #166534;
-  --color-success-900: #14532d;
-
-  /* Warning — hard cards, attention needed */
-  --color-warning-50: #fffbeb;
-  --color-warning-100: #fef3c7;
-  --color-warning-200: #fde68a;
-  --color-warning-300: #fcd34d;
-  --color-warning-400: #fbbf24;
-  --color-warning-500: #f59e0b;
-  --color-warning-600: #d97706;
-  --color-warning-700: #b45309;
-  --color-warning-800: #92400e;
-  --color-warning-900: #78350f;
-
-  /* Error — wrong answers, destructive actions */
-  --color-error-50: #fef2f2;
-  --color-error-100: #fee2e2;
-  --color-error-200: #fecaca;
-  --color-error-300: #fca5a5;
-  --color-error-400: #f87171;
-  --color-error-500: #ef4444;
-  --color-error-600: #dc2626;
-  --color-error-700: #b91c1c;
-  --color-error-800: #991b1b;
-  --color-error-900: #7f1d1d;
-
-  /* Neutral — UI chrome, text, backgrounds */
-  --color-neutral-0: #ffffff;
-  --color-neutral-50: #f9fafb;
-  --color-neutral-100: #f3f4f6;
-  --color-neutral-200: #e5e7eb;
-  --color-neutral-300: #d1d5db;
-  --color-neutral-400: #9ca3af;
-  --color-neutral-500: #6b7280;
-  --color-neutral-600: #4b5563;
-  --color-neutral-700: #374151;
-  --color-neutral-800: #1f2937;
-  --color-neutral-900: #111827;
-  --color-neutral-950: #030712;
-
-  /* Geoboard world (skill-track surfaces): frosted board, graphite ink, hairline seams */
+  /* Geoboard world: frosted board, graphite ink, hairline seams. The whole app's chrome runs on these. */
   --color-gb-ground: #eef1f4;
   --color-gb-panel: #f8fafb;
+  --color-gb-sunk: #e3e7ec; /* wells: pressed rows, segmented tracks, unselected fills */
   --color-gb-ink: #1b1e23;
   --color-gb-mute: #56606b;
+  --color-gb-soft: #5e6874; /* quietest text that still reads at 4.5:1 on ground, panel and sunk */
   --color-gb-seam: #d3d9e0;
+  --color-gb-edge: #7a8592; /* boundary of a control you type in or switch: 3:1 on every surface */
   --color-gb-peg: #aeb8c3;
 
   /* Bands: colour lives only on the board and in symbols mapped to it */
@@ -81,29 +23,116 @@
   --color-band-rose: #b83466;
   --color-band-slate: #5d6773;
 
-  /* Typography */
+  /*
+   * Scales kept for existing screens. They hold no colour of their own: every step is a graphite
+   * or band value, so both themes follow the tokens above. New work uses gb-* and band-* directly.
+   */
+  --color-neutral-0: var(--color-gb-panel);
+  --color-neutral-50: var(--color-gb-ground);
+  --color-neutral-100: var(--color-gb-sunk);
+  --color-neutral-200: var(--color-gb-seam);
+  --color-neutral-300: var(--color-gb-edge);
+  --color-neutral-400: var(--color-gb-soft);
+  --color-neutral-500: var(--color-gb-mute);
+  --color-neutral-600: color-mix(in srgb, var(--color-gb-ink) 45%, var(--color-gb-mute));
+  --color-neutral-700: color-mix(in srgb, var(--color-gb-ink) 75%, var(--color-gb-mute));
+  --color-neutral-800: color-mix(in srgb, var(--color-gb-ink) 90%, var(--color-gb-mute));
+  --color-neutral-900: var(--color-gb-ink);
+  --color-neutral-950: var(--color-gb-ink);
+
+  --color-primary-50: var(--color-gb-sunk);
+  --color-primary-100: var(--color-gb-seam);
+  --color-primary-200: var(--color-gb-peg);
+  --color-primary-300: var(--color-gb-edge);
+  --color-primary-400: var(--color-gb-mute);
+  --color-primary-500: var(--color-gb-ink);
+  --color-primary-600: color-mix(in srgb, var(--color-gb-ink) 85%, var(--color-gb-ground));
+  --color-primary-700: color-mix(in srgb, var(--color-gb-ink) 78%, var(--color-gb-ground));
+  --color-primary-800: var(--color-gb-ink);
+  --color-primary-900: var(--color-gb-ink);
+
+  /* Tints: 50–200 are fills, 500–600 the band itself, 700+ the band pulled to ink for text on a tint */
+  --color-success-50: color-mix(in srgb, var(--color-band-emerald) 8%, var(--color-gb-panel));
+  --color-success-100: color-mix(in srgb, var(--color-band-emerald) 14%, var(--color-gb-panel));
+  --color-success-200: color-mix(in srgb, var(--color-band-emerald) 28%, var(--color-gb-panel));
+  --color-success-300: color-mix(in srgb, var(--color-band-emerald) 50%, var(--color-gb-panel));
+  --color-success-400: color-mix(in srgb, var(--color-band-emerald) 80%, var(--color-gb-panel));
+  --color-success-500: var(--color-band-emerald);
+  --color-success-600: var(--color-band-emerald);
+  --color-success-700: color-mix(in srgb, var(--color-band-emerald) 80%, var(--color-gb-ink));
+  --color-success-800: color-mix(in srgb, var(--color-band-emerald) 60%, var(--color-gb-ink));
+  --color-success-900: color-mix(in srgb, var(--color-band-emerald) 40%, var(--color-gb-ink));
+
+  --color-warning-50: color-mix(in srgb, var(--color-band-amber) 8%, var(--color-gb-panel));
+  --color-warning-100: color-mix(in srgb, var(--color-band-amber) 14%, var(--color-gb-panel));
+  --color-warning-200: color-mix(in srgb, var(--color-band-amber) 28%, var(--color-gb-panel));
+  --color-warning-300: color-mix(in srgb, var(--color-band-amber) 50%, var(--color-gb-panel));
+  --color-warning-400: color-mix(in srgb, var(--color-band-amber) 80%, var(--color-gb-panel));
+  --color-warning-500: var(--color-band-amber);
+  --color-warning-600: var(--color-band-amber);
+  --color-warning-700: color-mix(in srgb, var(--color-band-amber) 80%, var(--color-gb-ink));
+  --color-warning-800: color-mix(in srgb, var(--color-band-amber) 60%, var(--color-gb-ink));
+  --color-warning-900: color-mix(in srgb, var(--color-band-amber) 40%, var(--color-gb-ink));
+
+  --color-error-50: color-mix(in srgb, var(--color-band-red) 8%, var(--color-gb-panel));
+  --color-error-100: color-mix(in srgb, var(--color-band-red) 14%, var(--color-gb-panel));
+  --color-error-200: color-mix(in srgb, var(--color-band-red) 28%, var(--color-gb-panel));
+  --color-error-300: color-mix(in srgb, var(--color-band-red) 50%, var(--color-gb-panel));
+  --color-error-400: color-mix(in srgb, var(--color-band-red) 80%, var(--color-gb-panel));
+  --color-error-500: var(--color-band-red);
+  --color-error-600: color-mix(in srgb, var(--color-band-red) 88%, var(--color-gb-ink));
+  --color-error-700: color-mix(in srgb, var(--color-band-red) 80%, var(--color-gb-ink));
+  --color-error-800: color-mix(in srgb, var(--color-band-red) 60%, var(--color-gb-ink));
+  --color-error-900: color-mix(in srgb, var(--color-band-red) 40%, var(--color-gb-ink));
+
+  /* Typography: 11 · 12 · 14 · 16 · 18 · 22 · 28. text-2xl (24) is for numerals and choices only. */
   --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, "Liberation Mono", "Courier New", monospace;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2rem;
+  --text-display: 1.75rem;
+  --text-display--line-height: 2rem;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 800;
 
-  /* Shadows */
-  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1),
-    0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-card-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1),
-    0 4px 6px -4px rgb(0 0 0 / 0.1);
+  /* Shape: controls 5px, panels 6px. Pegs, rails and status pills are fully round. */
+  --radius-control: 5px;
+  --radius-panel: 6px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-panel);
+  --radius-2xl: var(--radius-panel);
+  --radius-3xl: var(--radius-panel);
+
+  /* Depth is a seam, never a lift: the old shadow names draw the hairline around a panel. */
+  --shadow-card: 0 0 0 1px var(--color-gb-seam);
+  --shadow-card-hover: 0 0 0 1px var(--color-gb-mute);
+  --shadow-card-lg: 0 0 0 1px var(--color-gb-seam);
+  --shadow-sm: 0 0 0 1px var(--color-gb-seam);
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 0 1px var(--color-gb-seam);
 }
 
-/* ---------- Dark mode variable overrides ---------- */
+/* ---------- Dark mode: the same tokens on dark graphite ---------- */
 .dark {
   color-scheme: dark;
 
   --color-gb-ground: #14171c;
   --color-gb-panel: #1b1f25;
+  --color-gb-sunk: #252a32;
   --color-gb-ink: #e8ecf0;
   --color-gb-mute: #9aa4b0;
+  --color-gb-soft: #949eaa;
   --color-gb-seam: #2b313a;
+  --color-gb-edge: #6c7682;
   --color-gb-peg: #3d444e;
   --color-band-red: #ff5d5f;
   --color-band-amber: #f4a259;
@@ -112,104 +141,60 @@
   --color-band-violet: #a98ad9;
   --color-band-rose: #f0709e;
   --color-band-slate: #9aa4b0;
-
-  /* Neutral — inverted for dark surfaces */
-  --color-neutral-0:   #1e293b;
-  --color-neutral-50:  #0f172a;
-  --color-neutral-100: #243346;
-  --color-neutral-200: #334155;
-  --color-neutral-300: #475569;
-  --color-neutral-400: #64748b;
-  --color-neutral-500: #94a3b8;
-  --color-neutral-600: #b4c0d0;
-  --color-neutral-700: #cbd5e1;
-  --color-neutral-800: #e2e8f0;
-  --color-neutral-900: #f1f5f9;
-  --color-neutral-950: #ffffff;
-
-  /* Primary — brighter on dark backgrounds */
-  --color-primary-50:  #0c1d36;
-  --color-primary-100: #0f2647;
-  --color-primary-200: #1a3a6b;
-  --color-primary-300: #2563eb;
-  --color-primary-400: #3b82f6;
-  --color-primary-500: #60a5fa;
-  --color-primary-600: #93c5fd;
-  --color-primary-700: #bfdbfe;
-  --color-primary-800: #dbeafe;
-  --color-primary-900: #eff6ff;
-
-  /* Success — brighter greens */
-  --color-success-50:  #052e16;
-  --color-success-100: #064e3b;
-  --color-success-200: #065f46;
-  --color-success-300: #059669;
-  --color-success-400: #10b981;
-  --color-success-500: #34d399;
-  --color-success-600: #6ee7b7;
-  --color-success-700: #a7f3d0;
-  --color-success-800: #d1fae5;
-  --color-success-900: #ecfdf5;
-
-  /* Warning — brighter ambers */
-  --color-warning-50:  #451a03;
-  --color-warning-100: #78350f;
-  --color-warning-200: #92400e;
-  --color-warning-300: #b45309;
-  --color-warning-400: #d97706;
-  --color-warning-500: #f59e0b;
-  --color-warning-600: #fbbf24;
-  --color-warning-700: #fcd34d;
-  --color-warning-800: #fde68a;
-  --color-warning-900: #fef3c7;
-
-  /* Error — brighter reds */
-  --color-error-50:  #450a0a;
-  --color-error-100: #7f1d1d;
-  --color-error-200: #991b1b;
-  --color-error-300: #b91c1c;
-  --color-error-400: #dc2626;
-  --color-error-500: #f87171;
-  --color-error-600: #fca5a5;
-  --color-error-700: #fecaca;
-  --color-error-800: #fee2e2;
-  --color-error-900: #fef2f2;
-
-  /* Shadows — ring + deeper shadow for dark surfaces */
-  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 3px 0 rgb(0 0 0 / 0.4);
-  --shadow-card-hover: 0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 6px -1px rgb(0 0 0 / 0.5);
-  --shadow-card-lg: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 15px -3px rgb(0 0 0 / 0.6);
 }
 
 /* Base styles */
 body {
   font-family: var(--font-sans);
   background-color: var(--color-gb-ground);
+  color: var(--color-gb-ink);
+  caret-color: var(--color-gb-ink);
+  scrollbar-color: var(--color-gb-peg) transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-
-/* ---------- Geoboard world ---------- */
-.gb-surface {
-  background-color: var(--color-gb-ground);
-  color: var(--color-gb-ink);
-  font-variant-numeric: tabular-nums;
-}
-.gb-surface ::selection {
+::selection {
   background: color-mix(in srgb, var(--color-band-blue) 28%, transparent);
   color: inherit;
 }
-.gb-surface :focus-visible {
+
+/* Already blue before focus, so `transition-colors` never fades the ring in from the text colour */
+@layer base {
+  * {
+    outline-color: var(--color-band-blue);
+  }
+}
+
+/*
+ * One focus indicator for the whole app. Unlayered on purpose: it wins over `outline-none` and the
+ * `focus:ring-*` utilities older screens carry, so a control can never lose its ring.
+ */
+:focus-visible {
   outline: 2px solid var(--color-band-blue);
   outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+/* Programmatic focus targets (dialog shells, the skip-link target) are not controls */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+/* Rows inside a clipped panel draw the ring inward, where it stays visible */
+.overflow-hidden > :is(button, a):focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- Geoboard world ---------- */
+@layer components {
+  .gb-surface {
+    background-color: var(--color-gb-ground);
+    color: var(--color-gb-ink);
+    font-variant-numeric: tabular-nums;
+  }
 }
 .gb-lattice {
   background-image: radial-gradient(circle, var(--color-gb-peg) 1.6px, transparent 2.1px);
   background-size: 28px 28px;
   background-position: 14px 14px;
-}
-.gb-surface {
-  scrollbar-color: var(--color-gb-peg) transparent;
 }
 
 /* Stage-1 anchoring shows pure motion and shape: no numbers, labels or notation */
@@ -437,43 +422,16 @@ body {
   opacity: 0;
 }
 
-/* Subtle bounce for "tap to reveal" hint */
-@keyframes bounce-subtle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-.animate-bounce-subtle {
-  animation: bounce-subtle 2s ease-in-out infinite;
-}
-
-/* Staggered fade-in-up for lists */
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in-up {
-  animation: fade-in-up 0.3s ease-out both;
-}
-
-/* Fire burning/waving animation for streak icon */
-@keyframes fire-wave {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  25% { transform: scale(1.15) rotate(-4deg); }
-  50% { transform: scale(1.05) rotate(2deg); }
-  75% { transform: scale(1.12) rotate(-2deg); }
-}
-.animate-fire {
-  display: inline-block;
-  animation: fire-wave 1.2s ease-in-out infinite;
-  transform-origin: bottom center;
-}
-
-/* Pop animation for counters */
-@keyframes pop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); }
-}
-.animate-pop {
-  animation: pop 0.3s ease-out;
+/* Reduced motion: the card swaps faces in place and leaves by fading, loaders hold still */
+@media (prefers-reduced-motion: reduce) {
+  .flip-card-inner {
+    transition: none;
+  }
+  .flip-card:is(.swipe-exit-left, .swipe-exit-right, .swipe-exit-up) {
+    transition: opacity 0.15s linear;
+    transform: none !important;
+  }
+  .animate-pulse {
+    animation: none;
+  }
 }

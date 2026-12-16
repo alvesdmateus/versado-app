@@ -1,84 +1,35 @@
-# @flashcard/ui
+# @versado/ui
 
-Shared React UI components library with design tokens.
-
-## Structure
-
-```
-src/
-  components/    # Reusable UI components
-  tokens/        # Design system tokens
-```
-
-## Design Tokens
-
-```typescript
-import { colors, spacing, fontSize } from "@flashcard/ui/tokens";
-
-// Colors (semantic scales)
-colors.primary[500]  // #3b82f6 - actions, links
-colors.success[500]  // #22c55e - correct answers
-colors.warning[500]  // #f59e0b - hard cards
-colors.error[500]    // #ef4444 - wrong answers
-colors.neutral[500]  // #6b7280 - text, chrome
-
-// Spacing (4px base)
-spacing[4]   // 1rem (16px)
-spacing[8]   // 2rem (32px)
-
-// Typography
-fontFamily.sans  // Inter
-fontSize.base    // ["1rem", { lineHeight: "1.5rem" }]
-
-// Other tokens
-radii.md         // 0.5rem (8px)
-shadows.md       // medium shadow
-breakpoints.md   // 768px (tablet)
-```
-
-## Component Pattern
-
-```typescript
-import type { HTMLAttributes, ReactNode } from "react";
-
-export interface ButtonProps extends HTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary";
-  children: ReactNode;
-}
-
-export function Button({ variant = "primary", children, ...props }: ButtonProps) {
-  return (
-    <button className={`btn btn-${variant}`} {...props}>
-      {children}
-    </button>
-  );
-}
-```
+Shared React components for the Geoboard & Bands world. The design rules live in `apps/web/DESIGN.md`;
+the values live in `apps/web/src/index.css`.
 
 ## Rules
 
-- Named exports only (no default exports)
-- Extend native HTML attributes for flexibility
-- Props interface named `<Component>Props`
-- Sensible defaults for optional props
-- Spread remaining props to root element
-- No business logic; pure presentation
+- Style with the `gb-*` and `band-*` token utilities (`bg-gb-panel`, `text-gb-mute`, `rounded-control`), never a
+  hex value or the old `primary-*` / `neutral-*` scales. Both themes then work without `dark:` variants.
+- No focus styles in components: one `:focus-visible` rule in `index.css` covers the app.
+- Disabled changes shape (seam fill or dashed border) and keeps the label readable; it does not just fade.
+- Text is passed in by the caller, already translated. `IconButton` requires `aria-label`.
+- Named exports, props named `<Component>Props`, native attributes extended and spread on the root element,
+  `className` merged last through `cn`. New custom token utilities must be added to `src/lib/cn.ts`, or
+  tailwind-merge will drop them.
+- Pure presentation, no business logic.
 
-## Token Files
-
-| File | Contains |
-|------|----------|
-| `colors.ts` | Semantic color scales (primary, success, warning, error, neutral) |
-| `spacing.ts` | Spacing scale based on 4px increments |
-| `typography.ts` | Font families, sizes, weights |
-| `radii.ts` | Border radius values |
-| `shadows.ts` | Box shadow definitions |
-| `transitions.ts` | Animation timing |
-| `breakpoints.ts` | Responsive breakpoints, touch targets |
-
-## Current Components
+## Components
 
 | Component | Purpose |
 |-----------|---------|
-| `Button` | Action trigger with variants |
-| `Card`, `CardHeader`, `CardContent` | Content container |
+| `Button` | `primary` (one per screen), `secondary`, `ghost`, `danger` (confirms something irreversible); `sm` `md` `lg` |
+| `IconButton` | 44px icon target: back, close, more |
+| `Input` | Field with label, error, `leftElement`, `rightElement` |
+| `Chip` | A filter that is on or off |
+| `SegmentedControl` | Two to four exclusive choices, native radios |
+| `Switch` | A setting that is on or off |
+| `Card`, `CardHeader`, `CardContent` | Panel; `current` gives the ink border of the screen's next step |
+| `ProgressBar` | 4px ink band on a seam rail |
+| `CircularProgress`, `StatCard`, `StreakBadge`, `SocialButton`, `Divider` | Used by older screens |
+| `BottomNav`, `Logo` | App shell |
+
+## Tokens
+
+`src/tokens/*.ts` mirrors the CSS variables for code that needs a value in JavaScript. `index.css` is the source.

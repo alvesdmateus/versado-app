@@ -8,7 +8,10 @@ import type {
 } from "./types";
 
 const SYNC_INTERVAL_MS = 30_000; // 30 seconds
+/** How often the server may turn a change down before it is dropped. Ratings are never dropped. */
 const MAX_RETRIES = 5;
+/** The server takes at most this many changes at once. */
+const PUSH_BATCH = 100;
 
 type SyncListener = (event: SyncEvent) => void;
 
@@ -119,44 +122,29 @@ export class SyncEngine {
 
   // --- Push ---
 
+  /** Throws when the server cannot be reached; the outbox is then left as it was. */
   private async push(): Promise<void> {
     const outbox = await this.storage.getOutbox();
-    if (outbox.length === 0) return;
 
-    // Filter out entries that exceeded max retries
-    const eligible = outbox.filter((e) => e.retries < MAX_RETRIES);
-    if (eligible.length === 0) {
-      // Remove stale entries
-      await this.storage.removeFromOutboxMany(outbox.map((e) => e.id));
-      return;
-    }
-
-    try {
-      const response = await this.client.push(eligible);
-      const toRemove: string[] = [];
+    for (let start = 0; start < outbox.length; start += PUSH_BATCH) {
+      const batch = outbox.slice(start, start + PUSH_BATCH);
+      const response = await this.client.push(batch);
+      const done: string[] = [];
 
       for (const result of response.results) {
-        if (result.success) {
-          toRemove.push(result.outboxId);
-        } else if (result.conflict) {
-          // Server wins — remove from outbox, server data will come via pull
-          toRemove.push(result.outboxId);
+        const entry = batch.find((e) => e.id === result.outboxId);
+        if (!entry) continue;
+        const expired = entry.collection !== "card-progress" && entry.retries + 1 >= MAX_RETRIES;
+        // On a conflict the server wins: its data comes back with the next pull
+        if (result.success || result.conflict || result.rejected || expired) {
+          done.push(entry.id);
         } else {
-          // Transient failure — increment retry
-          await this.storage.incrementRetry(result.outboxId);
+          await this.storage.incrementRetry(entry.id);
         }
       }
 
-      if (toRemove.length > 0) {
-        await this.storage.removeFromOutboxMany(toRemove);
-      }
-
+      await this.storage.removeFromOutboxMany(done);
       await this.storage.setMetadata({ lastPushedAt: response.serverTime });
-    } catch {
-      // Increment retries for all entries on network failure
-      for (const entry of eligible) {
-        await this.storage.incrementRetry(entry.id);
-      }
     }
   }
 

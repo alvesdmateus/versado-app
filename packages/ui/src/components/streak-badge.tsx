@@ -10,13 +10,10 @@ export interface StreakBadgeProps {
 export function StreakBadge({ count, icon, className }: StreakBadgeProps) {
   return (
     <div
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1.5",
-        className
-      )}
+      className={cn("inline-flex items-center gap-1.5 rounded-full border border-gb-seam bg-gb-panel px-3 py-1.5", className)}
     >
       {icon}
-      <span className="text-sm font-bold text-success-700">{count}</span>
+      <span className="text-sm font-bold tabular-nums text-gb-ink">{count}</span>
     </div>
   );
 }

@@ -75,11 +75,17 @@ describe("learning content", () => {
     }
   });
 
-  it("keeps the Electronics course, its 4 chapters and 17 lessons as hidden drafts on the breadboard board", () => {
+  it("publishes the Electronics course lesson by lesson, the rest of its 17 breadboard lessons hidden as drafts", () => {
+    // One PR per lesson, in course order; a chapter goes live with its first lesson.
+    const published = ["el-loop-01", "el-led-direction-01", "el-strips-01", "el-switch-01"];
     const electronics = content.find((c) => c.track.id === "electronics")!;
-    expect(electronics.track).toMatchObject({ title: "Electronics", domain: "engineering", status: "draft" });
-    expect(electronics.chapters.map((c) => c.id)).toEqual(["el-loops", "el-resistance", "el-devboards", "el-builds"]);
-    expect(electronics.chapters.every((c) => c.status === "draft")).toBe(true);
+    expect(electronics.track).toMatchObject({ title: "Electronics", domain: "engineering", status: "published" });
+    expect(electronics.chapters.map((c) => [c.id, c.status])).toEqual([
+      ["el-loops", "published"],
+      ["el-resistance", "draft"],
+      ["el-devboards", "draft"],
+      ["el-builds", "draft"],
+    ]);
     const counts = electronics.chapters.map((ch) => electronics.modules.filter((m) => m.chapterId === ch.id).length);
     expect(counts).toEqual([4, 5, 5, 3]);
     expect(electronics.modules.filter((m) => m.chapterId === "el-loops").map((m) => m.id)).toEqual([
@@ -89,7 +95,7 @@ describe("learning content", () => {
       "el-switch-01",
     ]);
     for (const m of electronics.modules) {
-      expect(m.status).toBe("draft");
+      expect({ lesson: m.id, status: m.status }).toEqual({ lesson: m.id, status: published.includes(m.id) ? "published" : "draft" });
       expect(m.interactive).toBe("breadboard");
       expect(m.spec.stage3Prediction.adaptiveFeedback.byKind).toBeDefined();
     }
@@ -120,14 +126,16 @@ describe("learning content", () => {
     }
   });
 
-  it("keeps published Algebra lessons in their teaching order while drafts slot between them", () => {
+  it("publishes every Algebra lesson in teaching order", () => {
     const algebra = content[0]!.modules.filter((m) => m.chapterId === "math-algebra");
     expect(algebra.filter((m) => m.status === "published").map((m) => m.id)).toEqual([
       "math-area-product-01",
       "math-binomial-square-01",
+      "math-factoring-01",
       "math-linear-slope-01",
       "math-linear-intercept-01",
       "math-slope-intercept-01",
+      "math-linear-inequality-01",
       "math-quad-shape-01",
       "math-quad-vertex-01",
       "math-quad-general-01",
@@ -135,12 +143,9 @@ describe("learning content", () => {
       "math-quad-roots-01",
       "math-equation-intersection-01",
       "math-system-parallel-01",
-    ]);
-    expect(algebra.filter((m) => m.status === "draft").map((m) => m.id)).toEqual([
-      "math-factoring-01",
-      "math-linear-inequality-01",
       "math-difference-of-squares-01",
     ]);
+    expect(algebra.filter((m) => m.status === "draft")).toEqual([]);
   });
 
   it("adds Programming (software) with its published Values & names chapter in teaching order", () => {

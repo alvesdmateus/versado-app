@@ -143,7 +143,16 @@
       "breadboard": {
         "a": "A",
         "b": "B",
-        "c": "C"
+        "c": "C",
+        "d": "D",
+        "left": "A la izquierda",
+        "right": "A la derecha",
+        "out": "Se apaga",
+        "lit": "Sigue encendida",
+        "dim": "Se atenúa",
+        "lights": "Se enciende",
+        "staysDark": "Sigue apagado",
+        "dimly": "Brilla poco"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -191,6 +200,46 @@
       "autonomous": "Por tu cuenta"
     }
   },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Un cuadrado grande, tres tiras y dos fichas pequeñas se juntan en un solo rectángulo",
+      "explore": "Rectángulo con un extra de {{p}} en el lado derecho y de {{q}} en el lado superior, hecho de un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas",
+      "predict": "Marco vacío con un extra de {{p}} en el lado derecho y de {{q}} en el lado superior. El montón suelto tiene un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas",
+      "revealed": "El montón de {{strips}} tiras y {{tiles}} fichas pequeñas está colocado en un marco con extras {{p}} y {{q}}",
+      "formal": "Un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas forman un rectángulo de lados x más {{p}} y x más {{q}}"
+    }
+  },
+  "lineRegion": {
+    "side": "Lado",
+    "edge": "Recta",
+    "choice": {
+      "above": "Arriba",
+      "below": "Abajo",
+      "lineOut": "Recta fuera",
+      "lineIn": "Recta incluida"
+    },
+    "aria": {
+      "anchor": "Una recta se inclina sobre un campo de clavijas; las clavijas por encima se encienden",
+      "above": "Punto en {{x}} en horizontal, altura {{y}}. Allí la recta está en {{line}}: el punto está por encima",
+      "below": "Punto en {{x}} en horizontal, altura {{y}}. Allí la recta está en {{line}}: el punto está por debajo",
+      "level": "Punto en {{x}} en horizontal, altura {{y}}. Allí la recta está en {{line}}: el punto está sobre ella",
+      "predict": "La recta y = {{line}} en el plano; ningún lado está sombreado todavía",
+      "shadedAbove": "El lado por encima de la recta y = {{line}} está sombreado; {{edge}}",
+      "shadedBelow": "El lado por debajo de la recta y = {{line}} está sombreado; {{edge}}",
+      "edgeOpen": "falta decidir sobre la propia recta",
+      "edgeIn": "la recta está incluida, con trazo continuo",
+      "edgeOut": "la recta queda fuera, con trazo discontinuo"
+    }
+  },
+  "differenceOfSquares": {
+    "long": "Lado largo",
+    "short": "Lado corto",
+    "aria": {
+      "anchor": "Se recorta un cuadrado pequeño de la esquina de uno grande; la tira que queda al lado gira y se une al resto en un solo rectángulo",
+      "predict": "Un cuadrado de lado {{a}} con un cuadrado de lado {{b}} recortado de la esquina. Tu rectángulo mide {{long}} de largo y {{short}} de alto",
+      "rebuilt": "Un cuadrado de lado {{a}} sin un cuadrado de lado {{b}} en la esquina, rearmado como un rectángulo de {{long}} de largo y {{short}} de alto"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de piezas",
@@ -217,7 +266,9 @@
       "removed": "{{part}} quitado",
       "blocked": "No cabe ahí",
       "wireFrom": "Cable desde {{hole}}",
-      "wirePlaced": "Cable de {{from}} a {{to}}"
+      "wirePlaced": "Cable de {{from}} a {{to}}",
+      "lit": "LED encendido",
+      "dark": "LED apagado"
     },
     "describe": {
       "board": "Placa {{letter}}: {{parts}}",

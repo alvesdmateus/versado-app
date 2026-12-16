@@ -60,6 +60,8 @@ const GMIN = 1e-9;
 const FALLBACK_GMIN = 1e-6;
 const G_SOURCE = 1 / SOURCE_OHMS;
 const G_LED = 1 / LED_SERIES_OHMS;
+/** A supply's internal resistance: `props.ohms` when given (a coin cell's 50 Ω), else `SOURCE_OHMS`. */
+const supplyConductance = (ohms: number | undefined) => 1 / Math.max(num(ohms, SOURCE_OHMS), MIN_OHMS);
 /** LED state hysteresis (V): on needs a real forward current, off needs a clear excess over vf. */
 const ON_MARGIN = 1e-10;
 const OFF_MARGIN = 1e-9;
@@ -88,6 +90,8 @@ interface SourceElement {
   a: Terminal;
   b: Terminal;
   volts: number;
+  /** Conductance of the internal resistance (1 / ohms). */
+  g: number;
   duty?: number;
   partId: string;
 }
@@ -181,7 +185,7 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
     const props = part.props ?? {};
     switch (part.kind) {
       case "supply":
-        add({ type: "V", a: at("-"), b: at("+"), volts: num(props.volts, 0), partId: part.id });
+        add({ type: "V", a: at("-"), b: at("+"), volts: num(props.volts, 0), g: supplyConductance(props.ohms), partId: part.id });
         break;
       case "resistor": {
         const ohms = num(props.ohms, Number.NaN);
@@ -210,12 +214,12 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
       case "mcu": {
         const gnd = at("GND");
         mcu3v3.set(part.id, elements.length);
-        add({ type: "V", a: gnd, b: at("3V3"), volts: MCU_VOLTS, partId: part.id });
+        add({ type: "V", a: gnd, b: at("3V3"), volts: MCU_VOLTS, g: G_SOURCE, partId: part.id });
         for (const pin of MCU_SIGNAL_PINS) {
           const mode = pinModes[`${part.id}.${pin}`];
           if (!mode) continue;
-          if (mode.mode === "output") add({ type: "V", a: gnd, b: at(pin), volts: mode.level ? MCU_VOLTS : 0, partId: part.id });
-          else if (mode.mode === "pwm") add({ type: "V", a: gnd, b: at(pin), volts: MCU_VOLTS, duty: clamp(num(mode.duty, 0), 0, 1), partId: part.id });
+          if (mode.mode === "output") add({ type: "V", a: gnd, b: at(pin), volts: mode.level ? MCU_VOLTS : 0, g: G_SOURCE, partId: part.id });
+          else if (mode.mode === "pwm") add({ type: "V", a: gnd, b: at(pin), volts: MCU_VOLTS, duty: clamp(num(mode.duty, 0), 0, 1), g: G_SOURCE, partId: part.id });
           else if (mode.mode === "input") {
             const pulled = mode.pull === "up" || mode.pull === "down";
             if (pulled) add({ type: "R", a: at(pin), b: mode.pull === "up" ? at("3V3") : gnd, g: 1 / PULL_OHMS, partId: part.id, internal: true });
@@ -263,9 +267,9 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
       if (el.type === "R") conduct(el.a.node, el.b.node, el.g);
       else if (el.type === "V") {
         const volts = sourceVolts(el, mid);
-        conduct(el.a.node, el.b.node, G_SOURCE);
-        inject(el.b.node, volts * G_SOURCE);
-        inject(el.a.node, -volts * G_SOURCE);
+        conduct(el.a.node, el.b.node, el.g);
+        inject(el.b.node, volts * el.g);
+        inject(el.a.node, -volts * el.g);
       } else if (on[k] && !burnt[k]) {
         conduct(el.a.node, el.b.node, G_LED);
         inject(el.a.node, el.vf * G_LED);
@@ -355,7 +359,7 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
   const currentIn = (el: Element, k: number, s: PhaseSolution): number => {
     const vd = s.v[el.a.node]! - s.v[el.b.node]!;
     if (el.type === "R") return el.g * vd;
-    if (el.type === "V") return G_SOURCE * (sourceVolts(el, s.mid) + vd);
+    if (el.type === "V") return el.g * (sourceVolts(el, s.mid) + vd);
     return s.on[k] && !burnt[k] ? Math.max(0, (vd - el.vf) / LED_SERIES_OHMS) : 0;
   };
   const avgI = new Float64Array(elements.length);
@@ -580,7 +584,20 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
         const kind = kindOf.get(e.partId);
         if (allBridged.get(e.partId) && (e.role === "load" || (e.role === "source" && kind === "supply"))) ids.add(e.partId);
       }
-      if (![...ids].some((id) => LOAD_KINDS.has(kindOf.get(id) ?? ""))) continue;
+      if (![...ids].some((id) => LOAD_KINDS.has(kindOf.get(id) ?? ""))) {
+        // A supply hanging by one terminal while its loads sit on the other side only (both leads of
+        // a loop on +): no load is a bridge, yet nothing can flow. Name the dangling terminal.
+        const supply = [...ids].find((id) => kindOf.get(id) === "supply");
+        if (!supply) continue;
+        const root = component.find(anyNodeOf(groupEdges));
+        const loads = edges.filter((e) => e.role === "load" && LOAD_KINDS.has(kindOf.get(e.partId) ?? "") && component.find(e.u) === root);
+        if (loads.length === 0) continue;
+        const leafHoles = holesOf([...nodes].filter((n) => degree[n] === 1));
+        const gap = closestPair(leafHoles, holesOf(loads.flatMap((e) => [e.u, e.v])));
+        const partIds = [supply, ...new Set(loads.map((e) => e.partId))].sort((x, y) => (partOrder.get(x) ?? 0) - (partOrder.get(y) ?? 0));
+        out.push(gap ? { kind: "open", partIds, gap } : { kind: "open", partIds });
+        continue;
+      }
       const leaves = [...nodes].filter((n) => degree[n] === 1);
       const leafHoles = holesOf(leaves);
       const anyNode = groupEdges[0]!.u;
@@ -608,6 +625,10 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
       out.push(gap ? { kind: "open", partIds, gap } : { kind: "open", partIds });
     }
     return out;
+  }
+
+  function anyNodeOf(list: { u: number }[]): number {
+    return list[0]!.u;
   }
 
   /** The two holes, on different nets, nearest each other on the board (off-board pins last). */

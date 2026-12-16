@@ -143,7 +143,16 @@
       "breadboard": {
         "a": "A",
         "b": "B",
-        "c": "C"
+        "c": "C",
+        "d": "D",
+        "left": "On the left",
+        "right": "On the right",
+        "out": "Goes out",
+        "lit": "Stays lit",
+        "dim": "Dims",
+        "lights": "Lights up",
+        "staysDark": "Stays dark",
+        "dimly": "Glows dimly"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -191,6 +200,46 @@
       "autonomous": "On your own"
     }
   },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "A big square, three strips and two small tiles slide together into one rectangle",
+      "explore": "Rectangle with a right side extra of {{p}} and a top side extra of {{q}}, made of one big square, {{strips}} strips and {{tiles}} small tiles",
+      "predict": "Empty frame with a right side extra of {{p}} and a top side extra of {{q}}. The loose pile holds one big square, {{strips}} strips and {{tiles}} small tiles",
+      "revealed": "The pile of {{strips}} strips and {{tiles}} small tiles is laid in a frame with extras {{p}} and {{q}}",
+      "formal": "One big square, {{strips}} strips and {{tiles}} small tiles make a rectangle with sides x plus {{p}} and x plus {{q}}"
+    }
+  },
+  "lineRegion": {
+    "side": "Side",
+    "edge": "Line",
+    "choice": {
+      "above": "Above",
+      "below": "Below",
+      "lineOut": "Line left out",
+      "lineIn": "Line included"
+    },
+    "aria": {
+      "anchor": "A line tilts across a field of pegs; the pegs above it light up",
+      "above": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is above it",
+      "below": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is below it",
+      "level": "Point at {{x}} across, height {{y}}. The line there is at {{line}}: the point is on it",
+      "predict": "The line y = {{line}} on the plane; neither side is shaded yet",
+      "shadedAbove": "The side above the line y = {{line}} is shaded; {{edge}}",
+      "shadedBelow": "The side below the line y = {{line}} is shaded; {{edge}}",
+      "edgeOpen": "the line itself is undecided",
+      "edgeIn": "the line is included, drawn solid",
+      "edgeOut": "the line is left out, drawn dashed"
+    }
+  },
+  "differenceOfSquares": {
+    "long": "Long side",
+    "short": "Short side",
+    "aria": {
+      "anchor": "A small square is cut from a big square's corner; the strip left beside it turns and joins the rest as one rectangle",
+      "predict": "A square of side {{a}} with a square of side {{b}} cut from its corner. Your rectangle is {{long}} long and {{short}} tall",
+      "rebuilt": "A square of side {{a}} without a corner square of side {{b}}, rebuilt as a rectangle {{long}} long and {{short}} tall"
+    }
+  },
   "breadboard": {
     "board": "breadboard",
     "tray": "Parts tray",
@@ -217,7 +266,9 @@
       "removed": "{{part}} removed",
       "blocked": "No room there",
       "wireFrom": "Wire from {{hole}}",
-      "wirePlaced": "Wire from {{from}} to {{to}}"
+      "wirePlaced": "Wire from {{from}} to {{to}}",
+      "lit": "LED lit",
+      "dark": "LED dark"
     },
     "describe": {
       "board": "Board {{letter}}: {{parts}}",

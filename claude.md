@@ -80,6 +80,8 @@ Principles for the refactor:
   shadows | tangent wall | identity squares), `circle-wave` (amplitude rail + spin speed), `growth-race`, `exponent-ribbon`,
   `compound-growth` (e as a ceiling), `doubling-machine` (log as step count), `log-ruler`, `calculus-slope` (secant →
   tangent | derivative trail | extrema), `calculus-area` (Riemann strips | accumulation rate).
+  Electronics (`electronics.ts`; chapter 1 is published, chapters 2–4 are draft): one board,
+  `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
 - **Control pattern (axis rails, app-wide):** a variable that moves something along a board axis is a
   rail drawn by the board in its own coordinates — horizontal for x, vertical for y — with the thumb
@@ -101,6 +103,7 @@ Principles for the refactor:
 - **Visual world:** "Geoboard & Bands" — see `apps/web/PRODUCT.md`, `apps/web/DESIGN.md` and the
   direction contract in `apps/web/.impeccable/surfaces/`. Tokens: `--color-gb-*`, `--color-band-*`, `.gb-*`
   classes in `apps/web/src/index.css`. Colour lives only on the board; chrome is graphite on frosted white.
+  It covers the whole app: build screens from `@versado/ui`; `legacy-bridge.css` restyles older pages until they are rebuilt.
 
 ## Skills for this project
 
@@ -198,6 +201,14 @@ Kept working and untouched unless a task says otherwise; to be repurposed later.
   `purchases`, `subscriptions`, `marketplace_reviews`.
 - **SM-2:** `calculateSM2({ easeFactor, interval, repetitions }, rating)` from `@versado/algorithms`
   (1=Again, 2=Hard, 3=Good, 4=Easy) — candidate engine for the bible's spaced-review hooks.
+- **Schedule:** `scheduleReview` (`@versado/algorithms`) gives both the interval shown on a rating button and the one
+  the server stores. A card is due when its date has passed, whatever its status (`apps/api/src/lib/due-cards.ts`);
+  the dashboard, the deck stats and the queue all count with it.
+- **Ratings:** live and synced ratings take one path, `applyReview` (`apps/api/src/services/review.service.ts`):
+  version lock plus a `reviewId`, so a rating sent twice counts once. Clients never write schedule fields.
+- **Practice (`/study/:deckId?mode=practice`):** rehearses cards that are not due; never changes a date.
+- **Study screen:** `StudySessionPage` + `components/study/`. Space/Enter turns the card only when no control has the
+  focus, 1–4 rate, M marks as mastered; swipes are shortcuts for the same ratings.
 - Favorites: `favoriteDeckIds: string[]` in user preferences.
 
 ## Environment

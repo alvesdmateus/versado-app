@@ -25,7 +25,7 @@ export function BottomNav({
     <nav
       aria-label="Main navigation"
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-50 border-t border-neutral-200 bg-neutral-0",
+        "fixed bottom-0 left-0 right-0 z-50 border-t border-gb-seam bg-gb-panel",
         className
       )}
     >
@@ -38,12 +38,12 @@ export function BottomNav({
               onClick={() => onNavigate(item.href)}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex h-full flex-1 flex-col items-center justify-center gap-0.5 transition-colors",
-                isActive ? "text-primary-500" : "text-neutral-400"
+                "flex h-full flex-1 flex-col items-center justify-center gap-1 text-2xs transition-colors",
+                isActive ? "font-bold text-gb-ink" : "font-semibold text-gb-mute"
               )}
             >
               {item.icon}
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span>{item.label}</span>
             </button>
           );
         })}

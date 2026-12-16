@@ -4,9 +4,12 @@ description: Skill tracks taught on a peg board, where every idea is a coloured 
 colors:
   gb-ground: "#eef1f4"
   gb-panel: "#f8fafb"
+  gb-sunk: "#e3e7ec"
   gb-ink: "#1b1e23"
   gb-mute: "#56606b"
+  gb-soft: "#5e6874"
   gb-seam: "#d3d9e0"
+  gb-edge: "#7a8592"
   gb-peg: "#aeb8c3"
   band-red: "#c92a2e"
   band-amber: "#985107"
@@ -15,6 +18,9 @@ colors:
   band-violet: "#7b5ea7"
   band-rose: "#b83466"
   band-slate: "#5d6773"
+  gb-ground-dark: "#14171c"
+  gb-panel-dark: "#1b1f25"
+  gb-ink-dark: "#e8ecf0"
 typography:
   display:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
@@ -68,6 +74,15 @@ typography:
     fontSize: "11px"
     fontWeight: 400
     fontFeature: "\"tnum\" 1"
+  micro:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 600
+    lineHeight: 1.27
+  code:
+    fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "14px"
+    fontWeight: 400
 rounded:
   control: "5px"
   panel: "6px"
@@ -96,6 +111,43 @@ components:
     rounded: "{rounded.control}"
     padding: "0 20px"
     height: "48px"
+  button-danger:
+    backgroundColor: "{colors.band-red}"
+    textColor: "{colors.gb-ground}"
+    rounded: "{rounded.control}"
+    padding: "0 20px"
+    height: "48px"
+  icon-button:
+    backgroundColor: "transparent"
+    textColor: "{colors.gb-ink}"
+    rounded: "{rounded.control}"
+    size: "44px"
+  input:
+    backgroundColor: "{colors.gb-panel}"
+    textColor: "{colors.gb-ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    padding: "0 14px"
+    height: "48px"
+  chip:
+    backgroundColor: "transparent"
+    textColor: "{colors.gb-mute}"
+    rounded: "{rounded.control}"
+    padding: "0 14px"
+    height: "40px"
+  chip-selected:
+    backgroundColor: "{colors.gb-ink}"
+    textColor: "{colors.gb-ground}"
+  segmented-control:
+    backgroundColor: "{colors.gb-sunk}"
+    textColor: "{colors.gb-mute}"
+    rounded: "{rounded.control}"
+    padding: "2px"
+  switch-on:
+    backgroundColor: "{colors.gb-ink}"
+    rounded: "{rounded.peg}"
+    width: "44px"
+    height: "24px"
   button-stepper:
     backgroundColor: "transparent"
     textColor: "{colors.gb-ink}"
@@ -136,11 +188,11 @@ components:
 
 **Creative North Star: "Geoboard & Bands"**
 
-Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The skill-track surfaces (Learn, Track, Lesson, Review, Track selection, and the app shell's bottom nav) sit on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, and for the single red peg that marks where you are.
+Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The whole app sits on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, and for the single red peg that marks where you are.
 
 Density is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.
 
-This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots. The legacy flashcard surfaces (`/flashcards`, Decks, Study, Community, Exams and the rest) still run on the older blue Nunito-era Tailwind scales (`primary-*`, `neutral-*`, `success-*`, `warning-*`, `error-*`, `--shadow-card*`). They are legacy, outside this world, and nothing in this document describes them.
+This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots. One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.
 
 **Key Characteristics:**
 - Frosted ground plus 28px peg lattice; graphite ink; 1px seams instead of shadows.
@@ -166,27 +218,34 @@ A graphite-on-acrylic neutral set carrying a quarantined family of seven band co
 ### Neutral
 - **Frosted Ground** (gb-ground): page and board ground, also the knockout stroke behind board labels.
 - **Acrylic Panel** (gb-panel): raised-by-tone surfaces: bottom nav, the current-module panel, slider thumbs.
+- **Sunk** (gb-sunk): wells one tone under the ground: segmented-control track, hover and pressed rows. Never a page ground.
 - **Graphite Ink** (gb-ink): text, primary button fill, done pegs and the done path band, rectangle outlines.
 - **Graphite Mute** (gb-mute): secondary text, meta lines, tick labels, guide dashes, inactive nav.
+- **Graphite Soft** (gb-soft): the quietest text allowed (placeholders, chart ticks, fine print). 4.5:1 on ground, panel and sunk in both themes; nothing lighter may carry text.
+- **Control Edge** (gb-edge): the outline of something you type in or switch (inputs, an off switch). 3:1 on every surface, which the seam is not.
 - **Hairline Seam** (gb-seam): every border and divider, axes, empty rail segments, slider track.
 - **Peg Grey** (gb-peg): lattice dots, locked-peg strokes, scrollbar thumb.
 
-Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, ink #e8ecf0, mute #9aa4b0, seam #2b313a, peg #3d444e, and brighter bands (red #ff5d5f, amber #f4a259, emerald #45c79c, blue #74a6e6, violet #a98ad9, rose #f0709e, slate #9aa4b0).
+Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, sunk #252a32, ink #e8ecf0, mute #9aa4b0, soft #949eaa, seam #2b313a, edge #6c7682, peg #3d444e, and brighter bands (red #ff5d5f, amber #f4a259, emerald #45c79c, blue #74a6e6, violet #a98ad9, rose #f0709e, slate #9aa4b0).
 
 ### Named Rules
-**The Quarantine Rule.** Colour appears only on the board, in symbols mapped to a band on the board, and in the chrome's two signals (red = you are here or this is wrong; blue = due). Every other chrome element is ink, mute, seam, or ground.
+**The Quarantine Rule.** Colour appears only on the board, in symbols mapped to a band on the board, and in the chrome's two signals (red = you are here, this is wrong, or this cannot be undone; blue = due, and the focus ring). Every other chrome element is ink, mute, seam, sunk, or ground. Difficulty, price, plan and category labels are words in mute, not coloured pills.
 
 **The Same Band Rule.** A quantity keeps one band colour across all four stages: its slider label, its board stroke, its board tag, and its symbol in the formula. Stage 4 colours symbols exactly like the bands the learner pulled.
 
 **The Never-Only-Colour Rule.** A band colour is always paired with a position or a label on the board (knockout tags, dashed vs solid, peg size), so colour is never the sole cue.
 
+**The Text-On-Tint Rule.** A band on its own 14% tint falls under 4.5:1. Text on a tint is the band pulled 20% to ink (`color-mix(in srgb, <band> 80%, gb-ink)`; the 700 step of the old scales).
+
 ## Typography
 
 **Display Font:** Figtree (with ui-sans-serif, system-ui)
 **Body Font:** Figtree
-**Label/Mono Font:** Figtree with tabular figures (`--font-mono` exists but is not used in this world)
+**Label/Mono Font:** Figtree with tabular figures ; JetBrains Mono (`--font-mono`) only for code
 
 **Character:** One friendly geometric sans in weights 400 to 800. Heavy 800 titles with tight tracking give the board a confident caption; everything else stays at 400 to 600 so the bands carry the emphasis.
+
+**Scale.** 11 (`text-2xs`), 12 (`text-xs`), 14 (`text-sm`), 16 (`text-base`), 18 (`text-lg`), 22 (`text-xl`), 28 (`text-display`; `text-3xl` is the same size). 24 (`text-2xl`) is for numerals and choice tiles only. Nothing is set below 11px. The 13px label and 19px wordmark still appear in the Learn and Review headers; new work uses 12 or 14, and 18.
 
 ### Hierarchy
 - **Display** (800, 28px, 1.08, tracking -0.025em, balanced): track title, completion title, track-selection title, and the Stage 4 formula.
@@ -199,7 +258,8 @@ Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, in
 - **Caption** (600, 12px): stage name beside the rail, module status under a peg.
 - **Board Tag** (700, 13px scaled by crop factor k, tabular): values written on shapes, with a 4px ground-coloured knockout stroke.
 - **Board Tick** (400, 11px, tabular, mute): axis numbers, knocked out 3px.
-- **Nav** (11px; 700 active, 600 inactive).
+- **Micro** (`text-2xs`, 11px; nav labels 700 active, 600 inactive; the due badge). One or two words, never a sentence.
+- **Labels are sentence case.** No uppercase, no letterspaced captions; a section is named by a Peg Divider.
 
 ### Named Rules
 **The Tabular Rule.** Every number (values, ticks, minutes, counts) sets in tabular figures; `.gb-surface` turns them on for the whole world.
@@ -219,14 +279,14 @@ The Lesson player is full-screen (`min-h-dvh`, safe-area padding top and bottom)
 
 ## Elevation & Depth
 
-Flat. Depth is tonal and linear: panel tone over ground tone, and 1px seams. The current-module panel is distinguished by a 1px ink border rather than lift. The only `box-shadow` in the world is the slider thumb's focus halo (3px band-blue at 45%), which is a focus ring, not elevation.
+Flat. Depth is tonal and linear: panel tone over ground tone, and 1px seams. The current-module panel is distinguished by a 1px ink border rather than lift. The only real `box-shadow` in the world is the slider thumb's focus halo (3px band-blue at 45%), which is a focus ring, not elevation. The old names `shadow-card`, `shadow-sm` and `shadow-xl` draw a 1px seam ring; `shadow-md` and `shadow-lg` draw nothing.
 
 ### Named Rules
 **The Seam Rule.** Separate with a 1px seam or a tone step, never a drop shadow.
 
 ## Shapes
 
-Square-ish and engineered: 5px on controls (buttons, steppers, close button), 6px on panels (board panel, path frame, current-module panel). Everything that is a peg or a rail is fully round: lattice dots (1.6 to 1.8px radius), path pegs (7px, current 9px with a 14px red halo at 18%), the nav peg (6px dot), rail segments and meters (4px tall, round caps).
+Square-ish and engineered: 5px on controls (buttons, steppers, close button), 6px on panels (board panel, path frame, current-module panel, dialogs). In code: `rounded-control` and `rounded-panel`; `rounded-lg` resolves to the first and `rounded-xl` and up to the second. Fully round is reserved for pegs, rails, switches, avatars and status pills, so a round button is always a mistake: lattice dots (1.6 to 1.8px radius), path pegs (7px, current 9px with a 14px red halo at 18%), the nav peg (6px dot), rail segments and meters (4px tall, round caps).
 
 Bands are drawn as round-capped strokes: 5px for primary bands (path progress, dimension bands), 2px for future path and outlines, 1.5px for rectangle outlines and axes. Tiles inset 2px from their cell with a 3px radius.
 
@@ -234,12 +294,39 @@ Dash grammar is semantic: dashed blue ring (4 3) = due review; dashed red, march
 
 ## Components
 
+The shared controls live in `packages/ui` (`import { Button, Input } from "@versado/ui"`). A screen composes them; it does not draw its own. `PegDivider`, `DuePill`, `BoardPanel` and the stage rail live in `apps/web/src/components/learning/ui.tsx`.
+
+### States (every control)
+- **Focus:** one app-wide rule in `index.css`: 2px band-blue outline, 2px offset, drawn inward on full-width rows that would clip it. Components add no ring of their own. It appears at once, without fading in from the text colour.
+- **Disabled:** shape, not fade. A filled control becomes a seam fill with mute text; an outlined one gets a dashed seam. The label stays readable, because it says what will be possible.
+- **Press:** scales to 0.985 over 150ms; no scale under reduced motion.
+- **Error:** a band-red edge plus a message in band-red under the field, tied by `aria-describedby` and announced. Never red alone.
+
 ### Buttons
-Solid and tactile, never coloured.
-- **Shape:** gently squared (5px), 48px tall.
-- **Primary:** graphite ink fill, ground-coloured text, 16px bold, full width, 20px side padding. Press scales to 0.985 over 150ms. Disabled drops to 35% opacity.
-- **Secondary:** transparent with a 1px seam border, ink text, 600 weight; hover darkens the border to mute. Used icon-only (48px square) for Replay.
-- **Focus:** 2px band-blue outline, 2px offset, across the world.
+Solid and tactile. Four variants, three sizes (`sm` 40px, `md` 44px, `lg` 48px, as minimum heights so long translations wrap instead of clipping).
+- **Primary:** ink fill, ground text, 700. One per screen, full width when it is the next step.
+- **Secondary:** transparent, 1px seam, ink text, 600; hover darkens the border to mute.
+- **Ghost:** mute text, no border, for the quiet way out (Cancel, Import a file).
+- **Danger:** band-red fill, ground text. Only the button that confirms something irreversible, inside its dialog. The button that opens the dialog stays secondary.
+- **IconButton:** 44px square, 5px corners, requires `aria-label`; `bordered` when it stands beside other bordered controls.
+
+### Form controls
+- **Input:** 48px, panel fill, 1px gb-edge, 16px text (smaller makes iOS zoom the page), label above at 14px 600. `leftElement` holds a decorative icon, `rightElement` a button.
+- **Chip:** a filter that is on or off (`aria-pressed`), 40px, squared; selected is ink-filled.
+- **SegmentedControl:** two to four exclusive choices in a sunk well; the chosen segment is a panel with an ink border. Built on native radios, so arrow keys work.
+- **Switch:** 44x24px track in a 44px target. On is ink-filled with the peg right, off an empty outline with the peg left.
+
+### Progress
+- **ProgressBar:** a 4px ink band on a seam rail. Text beside it states the same numbers ("5 of 14 mastered"); pass `label` when no text does.
+- **CircularProgress:** older screens only; new screens use the bar.
+
+### Loading screen
+The square-root block mark (the app icon) on the ground colour in either theme, drawn by `index.html` before the script loads and by `LoadingScreen` after. The mark is still under reduced motion.
+
+### Compatibility Layer
+Older screens spell their look out in utilities. Two things translate them, and neither is for new work:
+- **Aliased scales** (`index.css`): `primary-*`, `neutral-*`, `success-*`, `warning-*` and `error-*` hold no colour of their own; each step is a graphite or band value that follows the theme.
+- **`legacy-bridge.css`:** rules for patterns tokens cannot reach: gradient banners become panels, other gradients a patch of lattice, pill buttons are squared, wrapped search boxes look like `Input`, label pills turn neutral. When a screen moves to the shared components, delete the rules it no longer needs; the file goes when the last one does.
 
 ### Band Slider (signature control)
 A band on a track with a peg for a thumb, built on a native range input. The 4px track fills with the variable's band colour up to the value and seam after it; the thumb is a panel-coloured circle (24px WebKit, 18px Firefox) with a 3px band-coloured ring that scales to 1.15 while dragged. The label (14px, 600) is set in the same band colour. Flanking 44px stepper buttons (5px radius, seam border, Lucide minus/plus) step by the control's increment, with the value between them in 16px bold tabular figures.
@@ -247,6 +334,7 @@ A band on a track with a peg for a thumb, built on a native range input. The 4px
 **Locked state** (assisted completion presets): the track fills fully with the band at 45%, the thumb shrinks to a small solid band-coloured dot with no panel ring, the cursor is default and the steppers dim. The value still reads at full strength, as a resolved figure. No lock glyph.
 
 ### Cards / Containers
+- **Card:** panel fill, 1px seam, 6px radius, no padding of its own. `current` swaps the seam for the 1px ink border and marks the one panel holding the screen's next step. Never nest cards; lists are seam-divided rows.
 - **Board Panel:** 6px radius, 1px seam border, ground fill, 8px padding, clips its SVG board.
 - **Current-Module Panel:** 6px radius, 1px ink border, panel fill, 16px padding, title + stage/minutes caption + full-width primary button.
 - **Lists:** Track selection uses seam-divided rows between seam top and bottom rules, no cards.
@@ -270,7 +358,7 @@ The track drawn as one band hooked peg to peg down the lattice. Done segments ar
 - **Lesson card (disclosure):** panel fill, 1px seam border that darkens to mute on hover and while open, 6px radius, no shadow. The current lesson's card has the 1px ink border, carries `aria-current="step"`, and opens by default; only one card is open at a time. Closed: the title owns the full width (16px bold; current 18px 800; locked in mute; 24px line box) with its status on the line below (blue **Due Pill**, or "Done" as a 12px mute caption), and a chevron on the first title line that turns 180° on open. The peg sits level with the first title line, and the peg column sits on the 28px lattice.
 - **Open:** one 12px tabular mute line of facts (stage and minutes, last and next check, as relative days), then one action: graphite primary "Review now" when a check is due (to `/review`), primary Start/Continue for the current or an open lesson, secondary "Practice again" when done, and for a locked lesson the lesson that opens it instead of a button. The card never shows the lesson's `targetSkill`: it is the conclusion, and showing it would spoil the prediction gate and the spaced check.
 - **Motion:** the body eases open by animating grid rows from 0fr to 1fr over 200ms ease-out; under reduced motion it snaps. Closed content is `inert`.
-- **Due Pill:** band-blue text on band-blue at 14% (`color-mix`), full round, 12px 600 tabular. Used wherever "due" is a status (lesson cards, chapter cards), matching the dashed ring and the blue due links. Blue stays a status colour: action buttons remain graphite.
+- **Due Pill:** band-blue pulled 20% to ink, on band-blue at 14% (`color-mix`), full round, 12px 600 tabular. Used wherever "due" is a status (lesson cards, chapter cards), matching the dashed ring and the blue due links. Blue stays a status colour: action buttons remain graphite.
 - **Chapter cards (track page):** the chapter rows are cards too: panel fill, seam border darkening to mute on hover, title, subtitle, progress caption with a Due Pill, a 4px rail, and a chevron. Locked chapters have no fill, link or rail.
 
 ### Boards (interactives)
@@ -306,6 +394,7 @@ SVG boards built from shared parts: a viewBox crop that fits the figure (with a 
 - **Code panel (programming boards, `code-kit.tsx`):** real Python in JetBrains Mono on the board's left, never a screenshot of code. Names take their box's band (blue `a`/`x`, violet `b`, slate spare `t`), values are amber, an added amount is emerald. The line pointer is a red peg left of the code with a faint red band on the current line; the step rail runs beside it and its thumb sits level with the line. A number the learner may change carries a dashed underline in its control's band and scrubs sideways (16 units per step). Unwritten lines in a write task are dashed seam slots.
 - **Name-box board:** each name is an open-top tray (band stroke, name tag on the rim) on the right; a value is an amber token that flies from its literal or from another box into the tray (`gb-arrive`, the band spring) while an overwritten value drops through the floor (`gb-depart`). Output lands in a tray under the code. A miss outlines the line that made the difference in red, marching, and writes "you picked …" in the tray. Stage 1 shows trays and tokens only, centred and 1.3× larger, narrow amber vs wide emerald tokens standing for two different values.
 - **Value-kinds board:** a number is an amber circle, text a violet tile with quotes. Two numbers merge into one circle, two tiles join edge to edge, a mix cracks in red with "TypeError". Colour means kind here, so the left/right kind toggles are neutral slate. Choices show what print shows (text without quotes); the stage-4 tag shows the value (with quotes), beside the formula.
+- **Breadboard (`breadboard`, electronics):** one board for every electronics lesson, judged by simulating its nets. Chapter 1 frames the battery and the top strips close up, so holes are big enough to read on a phone. The battery carries rose + and slate −; turned round, + sits at the bottom. The LED is an emerald dome leaning over its short leg with the rim cut flat on that side, so the silhouette tells its direction without colour. The LED lesson also paints the long leg rose and the flat edge slate and names them on the part (+ and −, then the formula's anode and cathode); gates and the last practice item drop the names. An LED turns round edge on, in place. The strips lesson shows the whole board with row letters and column numbers in the plate's margin; its clips are blue bars under the holes that appear column by column in Stage 1 and on every gate board after the check, and the formula names them on the board (a–e, gap, f–j). A switch is a blue drawbridge between two posts: down, the dots cross it; up, the gap shows, and the dots stand still in both wires. Current is violet beads with a light casing that run from + to −; when the loop is open they stand still in the wires still joined to + and wait at the break. A loose wire hangs next to its hole, with the red marching gap mark between tip and hole, never across the board. Red only ever marks a fault, so no lit LED in chapter 1 is red. Gates show small boards in a grid, cropped to the part that differs. Guided practice plugs the parts in one at a time.
 - **Confirmation (feedback layer, `components/learning/feedback/`):** a correct prediction or a passed practice item bursts ≤24 short-lived particles in band colours from the element that confirmed it (the board marks it with `data-burst`; the printed value, the joined result); a finished lesson bursts from the completion mark. Particles live ≤600ms on one fixed canvas, never loop and never appear under reduced motion. Sounds (`place`, `snap`, `step`, `run`, `correct`, `miss`, `complete`) are short, quiet (−18 dBFS peak, ×0.7 master) and throttled per cue; a speaker toggle in the lesson header persists `soundFeedback`, and haptics follow `hapticFeedback`.
 
 **Motion grammar.** Snap: 240ms `cubic-bezier(0.34, 1.56, 0.64, 1)` on position and size; opacity on marks at most 200ms ease-out. Pulse: 320ms `cubic-bezier(0.16, 1, 0.3, 1)`. March: dashes travel 16 units per 900ms, linear, only on diagnostic outlines. Arrive: a value token travels from its source over 320ms on the snap curve; depart: an overwritten token falls 34 units and fades over 300ms, ease-in. Stage 1 anchoring is a scripted 0-to-1 drive. Under `prefers-reduced-motion`, snap, pulse, march and thumb transitions are removed and anchoring jumps to its final frame.
@@ -313,7 +402,8 @@ SVG boards built from shared parts: a viewBox crop that fits the figure (with a 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** set every skill-track surface inside `.gb-surface` so ground, ink, tabular figures, blue focus rings and blue selection come with it.
+- **Do** set every page inside `.gb-surface` for ground, ink and tabular figures; focus rings, selection and caret are app-wide.
+- **Do** reach for `packages/ui` first, and add a missing state there rather than in a page.
 - **Do** draw anything that behaves like space on the 28px lattice, and make lengths mean something (minutes, units, values).
 - **Do** give each variable one band colour from the spec and reuse it on its slider label, its board stroke, its tag and its formula symbol.
 - **Do** show a wrong prediction as a shape: the missing or correct band dashed and marching in red, with the signed delta written on it, and the prompt turned red.
@@ -326,4 +416,5 @@ SVG boards built from shared parts: a viewBox crop that fits the figure (with a 
 - **Don't** introduce a new hue for a state; tint the existing band with `color-mix` instead.
 - **Don't** add streak flames, mascots, or a brand-blue progress path.
 - **Don't** place a legend away from the board; label the shape itself.
-- **Don't** borrow the legacy flashcard tokens (`primary-*`, `neutral-*`, `--shadow-card*`) into skill-track surfaces.
+- **Don't** use `primary-*`, `neutral-*`, `success-*`, `warning-*`, `error-*` or `shadow-card*` in new work; write the `gb-*` or `band-*` token they point at.
+- **Don't** add to `legacy-bridge.css` for a new screen; it only shrinks.

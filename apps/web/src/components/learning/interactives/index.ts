@@ -1,10 +1,13 @@
 import type { InteractiveDefinition } from "./types";
 import { areaProduct } from "./AreaProduct";
 import { binomialSquare } from "./BinomialSquare";
+import { algebraTiles } from "./AlgebraTiles";
+import { differenceOfSquares } from "./DifferenceOfSquares";
 import { completeSquare } from "./CompleteSquare";
 import { slopeIntercept } from "./SlopeIntercept";
 import { lineIntersection } from "./LineIntersection";
 import { linePair } from "./LinePair";
+import { lineRegion } from "./LineRegion";
 import { parabola } from "./Parabola";
 import { planePoint } from "./PlanePoint";
 import { vectorMove } from "./VectorMove";
@@ -33,10 +36,13 @@ import { breadboard } from "./breadboard";
 export const INTERACTIVES: Record<string, InteractiveDefinition> = {
   "area-product": areaProduct,
   "binomial-square": binomialSquare,
+  "algebra-tiles": algebraTiles,
+  "difference-of-squares": differenceOfSquares,
   "complete-square": completeSquare,
   "slope-intercept": slopeIntercept,
   "line-intersection": lineIntersection,
   "line-pair": linePair,
+  "line-region": lineRegion,
   parabola,
   "plane-point": planePoint,
   "vector-move": vectorMove,

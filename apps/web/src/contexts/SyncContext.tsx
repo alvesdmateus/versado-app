@@ -15,11 +15,9 @@ import {
   type SyncEvent,
 } from "@versado/sync";
 import { useAuth } from "@/hooks/useAuth";
-import { getAccessToken } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { setSyncInstances } from "@/lib/sync-aware-api";
 import { TIER_LIMITS } from "@/lib/feature-limits";
-
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 export interface SyncContextValue {
   syncStatus: SyncStatus;
@@ -58,10 +56,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     // Initialize sync (Fluent only)
     const adapter = new IndexedDBAdapter();
     const storage = new SyncStorage(adapter);
-    const client = new SyncClient({
-      baseUrl: API_BASE,
-      getToken: () => getAccessToken(),
-    });
+    // The app's own client, so an expired session is renewed before ratings are sent
+    const client = new SyncClient(apiClient);
     const engine = new SyncEngine(storage, client);
 
     engineRef.current = engine;

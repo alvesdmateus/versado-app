@@ -1,25 +1,40 @@
-import { Hono } from "hono";
-import { eq, and, gte, sql, desc } from "drizzle-orm";
-import { submitReviewSchema, startSessionSchema, idSchema } from "@versado/validation";
-import { calculateSM2 } from "@versado/algorithms";
-import type { ReviewRating } from "@versado/algorithms";
+import { Hono, type Context } from "hono";
+import { eq, and, gte, sql, asc, desc, type SQL } from "drizzle-orm";
+import {
+  submitReviewSchema,
+  startSessionSchema,
+  idSchema,
+} from "@versado/validation";
 import { db } from "../db";
 import { cardProgress, flashcards, decks, studySessions } from "../db/schema";
 import { AppError } from "../middleware/error-handler";
 import { validate } from "../lib/validate";
-import { getLimits, checkTrackCardLimit } from "../lib/feature-gates";
-import { getTrack, isValidTrackId } from "@versado/core";
-import { users } from "../db/schema";
+import { countDueCards, isDue, isNotDue } from "../lib/due-cards";
+import { applyReview, sessionStats } from "../services/review.service";
 
 export const studyRoutes = new Hono();
 
-// Get cards available for study (all non-mastered cards)
+// Cards due now, oldest first
 studyRoutes.get("/decks/:deckId/due", async (c) => {
-  const user = c.get("user");
-  const deckId = validate(idSchema, c.req.param("deckId"));
-  const limit = Math.min(Number(c.req.query("limit") ?? 20), 100);
+  const { deckId, limit } = queueParams(c);
+  return c.json(await cardsInDeck(c.get("user").id, deckId, limit, isDue(new Date()), asc(cardProgress.dueDate)));
+});
 
-  const dueCards = await db
+// Cards not due yet, in random order, for learners who want to practice ahead of their schedule
+studyRoutes.get("/decks/:deckId/practice", async (c) => {
+  const { deckId, limit } = queueParams(c);
+  return c.json(await cardsInDeck(c.get("user").id, deckId, limit, isNotDue(new Date()), sql`random()`));
+});
+
+function queueParams(c: Context) {
+  return {
+    deckId: validate(idSchema, c.req.param("deckId")),
+    limit: Math.min(Number(c.req.query("limit") ?? 20), 100),
+  };
+}
+
+function cardsInDeck(userId: string, deckId: string, limit: number, which: SQL, order: SQL) {
+  return db
     .select({
       progress: cardProgress,
       flashcard: flashcards,
@@ -29,17 +44,15 @@ studyRoutes.get("/decks/:deckId/due", async (c) => {
     .where(
       and(
         eq(cardProgress.deckId, deckId),
-        eq(cardProgress.userId, user.id),
+        eq(cardProgress.userId, userId),
         eq(cardProgress.tombstone, false),
         eq(flashcards.tombstone, false),
-        sql`${cardProgress.status} != 'mastered'`
+        which
       )
     )
-    .orderBy(cardProgress.dueDate)
+    .orderBy(order)
     .limit(limit);
-
-  return c.json(dueCards);
-});
+}
 
 // Get deck study stats
 studyRoutes.get("/decks/:deckId/stats", async (c) => {
@@ -62,6 +75,13 @@ studyRoutes.get("/decks/:deckId/stats", async (c) => {
     .from(flashcards)
     .where(and(eq(flashcards.deckId, deckId), eq(flashcards.tombstone, false)));
 
+  const now = new Date();
+  const due = await countDueCards(user.id, [deckId], now);
+  const liveCards = new Set(totalCards.map((card) => card.id));
+  const upcoming = allProgress
+    .filter((p) => p.dueDate > now && liveCards.has(p.cardId))
+    .map((p) => p.dueDate.getTime());
+
   const stats = {
     total: totalCards.length,
     new: totalCards.length - allProgress.length,
@@ -70,7 +90,8 @@ studyRoutes.get("/decks/:deckId/stats", async (c) => {
     ).length,
     review: allProgress.filter((p) => p.status === "review").length,
     mastered: allProgress.filter((p) => p.status === "mastered").length,
-    dueToday: totalCards.length - allProgress.filter((p) => p.status === "mastered").length,
+    dueToday: due.get(deckId) ?? 0,
+    nextDueAt: upcoming.length > 0 ? new Date(Math.min(...upcoming)).toISOString() : null,
   };
 
   return c.json(stats);
@@ -78,168 +99,8 @@ studyRoutes.get("/decks/:deckId/stats", async (c) => {
 
 // Submit a review
 studyRoutes.post("/review", async (c) => {
-  const user = c.get("user");
-  const body = await c.req.json();
-  const data = validate(submitReviewSchema, body);
-
-  // Check daily review limit
-  const limits = getLimits(user.tier);
-  if (limits.dailyReviewLimit !== Infinity) {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-
-    const [result] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(cardProgress)
-      .where(
-        and(
-          eq(cardProgress.userId, user.id),
-          gte(cardProgress.lastReviewedAt, todayStart)
-        )
-      );
-
-    if ((result?.count ?? 0) >= limits.dailyReviewLimit) {
-      throw new AppError(
-        403,
-        `Free plan is limited to ${limits.dailyReviewLimit} reviews per day. Go Fluent for unlimited reviews.`,
-        "REVIEW_LIMIT_REACHED"
-      );
-    }
-  }
-
-  // Check track-based card limit
-  const [userRow] = await db
-    .select({ preferences: users.preferences })
-    .from(users)
-    .where(eq(users.id, user.id));
-  const activeTrackId = userRow?.preferences?.activeTrackId;
-  if (activeTrackId && isValidTrackId(activeTrackId)) {
-    const track = getTrack(activeTrackId);
-    await checkTrackCardLimit(user.id, user.tier, track.freeCardLimit);
-  }
-
-  const results = await db
-    .select()
-    .from(cardProgress)
-    .where(
-      and(
-        eq(cardProgress.id, data.progressId),
-        eq(cardProgress.userId, user.id)
-      )
-    )
-    .limit(1);
-  const progress = results[0];
-
-  if (!progress) {
-    throw new AppError(404, "Card progress not found", "NOT_FOUND");
-  }
-
-  const previousStatus = progress.status;
-  let status: string;
-  let updateSet: Record<string, unknown>;
-
-  if (data.forceMaster) {
-    // Instant master: bypass SM-2, set interval to 21+ days
-    const masteredDate = new Date();
-    masteredDate.setDate(masteredDate.getDate() + 21);
-    status = "mastered";
-    updateSet = {
-      easeFactor: Math.max(progress.easeFactor, 2.5),
-      interval: 21,
-      repetitions: Math.max(progress.repetitions + 1, 4),
-      status,
-      dueDate: masteredDate,
-      lastReviewedAt: new Date(),
-      version: progress.version + 1,
-    };
-  } else {
-    const sm2Result = calculateSM2(
-      {
-        easeFactor: progress.easeFactor,
-        interval: progress.interval,
-        repetitions: progress.repetitions,
-      },
-      data.rating as ReviewRating
-    );
-
-    // Determine status from SM-2 values
-    if (sm2Result.repetitions === 0) {
-      status = "relearning";
-    } else if (sm2Result.interval >= 21) {
-      status = "mastered";
-    } else if (sm2Result.repetitions <= 2) {
-      status = "learning";
-    } else {
-      status = "review";
-    }
-
-    updateSet = {
-      easeFactor: sm2Result.easeFactor,
-      interval: sm2Result.interval,
-      repetitions: sm2Result.repetitions,
-      status,
-      dueDate: sm2Result.nextReviewDate,
-      lastReviewedAt: new Date(),
-      version: progress.version + 1,
-    };
-  }
-
-  // Optimistic lock: only apply if nobody reviewed this card since we read it. Two
-  // overlapping submits (double tap, retry) would otherwise both apply SM-2 from the same
-  // state and both append to the session and adjust the deck's mastered count.
-  const rows = await db
-    .update(cardProgress)
-    .set(updateSet)
-    .where(and(eq(cardProgress.id, progress.id), eq(cardProgress.version, progress.version)))
-    .returning();
-
-  if (rows.length === 0) {
-    throw new AppError(409, "This card was just reviewed", "REVIEW_CONFLICT");
-  }
-
-  // Append review to session (if sessionId provided)
-  if (data.sessionId) {
-    const review = {
-      id: crypto.randomUUID(),
-      cardId: progress.cardId,
-      rating: data.rating,
-      responseTimeMs: data.responseTimeMs ?? 0,
-      reviewedAt: new Date().toISOString(),
-    };
-    await db
-      .update(studySessions)
-      .set({
-        reviews: sql`${studySessions.reviews} || ${JSON.stringify([review])}::jsonb`,
-      })
-      .where(
-        and(
-          eq(studySessions.id, data.sessionId),
-          eq(studySessions.userId, user.id)
-        )
-      );
-  }
-
-  // Update deck stats when mastered status changes
-  if (status === "mastered" && previousStatus !== "mastered") {
-    await db
-      .update(decks)
-      .set({
-        stats: sql`jsonb_set(${decks.stats}, '{masteredCards}', to_jsonb((${decks.stats}->>'masteredCards')::int + 1))`,
-      })
-      .where(eq(decks.id, progress.deckId));
-  } else if (status !== "mastered" && previousStatus === "mastered") {
-    await db
-      .update(decks)
-      .set({
-        stats: sql`jsonb_set(${decks.stats}, '{masteredCards}', to_jsonb(GREATEST(0, (${decks.stats}->>'masteredCards')::int - 1)))`,
-      })
-      .where(eq(decks.id, progress.deckId));
-  }
-
-  return c.json({
-    updatedProgress: rows[0]!,
-    nextReviewDate: updateSet.dueDate,
-  });
+  const data = validate(submitReviewSchema, await c.req.json());
+  return c.json(await applyReview(c.get("user"), data));
 });
 
 // Start a new study session
@@ -258,15 +119,22 @@ studyRoutes.post("/sessions", async (c) => {
     throw new AppError(404, "Deck not found", "NOT_FOUND");
   }
 
-  const rows = await db
+  const [created] = await db
     .insert(studySessions)
-    .values({
-      userId: user.id,
-      deckId: data.deckId,
-    })
+    .values({ id: data.id, userId: user.id, deckId: data.deckId })
+    .onConflictDoNothing()
     .returning();
+  if (created) return c.json(created, 201);
 
-  return c.json(rows[0]!, 201);
+  // The session's first answer got here before this request
+  const [existing] = await db
+    .select()
+    .from(studySessions)
+    .where(and(eq(studySessions.id, data.id!), eq(studySessions.userId, user.id)));
+  if (!existing) {
+    throw new AppError(404, "Session not found", "NOT_FOUND");
+  }
+  return c.json(existing);
 });
 
 // End a study session
@@ -285,22 +153,11 @@ studyRoutes.patch("/sessions/:id/end", async (c) => {
     throw new AppError(404, "Session not found", "NOT_FOUND");
   }
 
-  // Compute stats from accumulated reviews
-  const reviews = (session.reviews ?? []) as Array<{
-    rating: number;
-    responseTimeMs: number;
-  }>;
-  const cardsStudied = reviews.length;
-  const correctCount = reviews.filter((r) => r.rating >= 3).length;
-  const incorrectCount = cardsStudied - correctCount;
-  const totalTimeMs = reviews.reduce((sum, r) => sum + (r.responseTimeMs ?? 0), 0);
-  const averageTimeMs = cardsStudied > 0 ? Math.round(totalTimeMs / cardsStudied) : 0;
-
   const rows = await db
     .update(studySessions)
     .set({
       endedAt: new Date(),
-      stats: { cardsStudied, correctCount, incorrectCount, averageTimeMs },
+      stats: sessionStats(session.reviews),
     })
     .where(eq(studySessions.id, id))
     .returning();

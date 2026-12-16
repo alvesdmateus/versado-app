@@ -3,7 +3,7 @@
  * on the parts themselves. Pure: from a `SimResult`, the build and the geometry to positions.
  * Unit-tested with hand-made `SimResult` fixtures in `marks.test.ts`.
  */
-import { LED_RATED_AMPS, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
+import { LED_RATED_AMPS, stripKey, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
 import { FOOTPRINTS, isPlaceable, P, wirePath, type Geometry, type Pt } from "./geometry";
 
 export type FaultMark =
@@ -111,10 +111,19 @@ export function domeFrom(a: Pt, b: Pt, lift = 0.95 * P): Pt {
   return { x: mid.x + nx * lift, y: mid.y + ny * lift };
 }
 
+/**
+ * Centre of an LED's dome from its legs (anode, cathode): over the short leg, so the long leg visibly
+ * reaches sideways and the part's silhouette alone tells which way round it sits, even on a small board.
+ */
+export function ledBody(anode: Pt, cathode: Pt): Pt {
+  const c = domeFrom(anode, cathode);
+  return { x: c.x + (cathode.x - anode.x) * 0.45, y: c.y + (cathode.y - anode.y) * 0.45 };
+}
+
 export function ledDome(part: Part, geo: Geometry): Pt | null {
   const pts = pinPoints(part, geo);
   if (pts.length < 2) return bodyPoint(part, geo);
-  return domeFrom(pts[0]!, pts[pts.length - 1]!);
+  return ledBody(pts[0]!, pts[pts.length - 1]!);
 }
 
 export interface Flow {
@@ -130,7 +139,7 @@ export interface Flow {
 }
 
 /** Spacing between current dots along a path, world units. */
-export const DOT_GAP = 9;
+export const DOT_GAP = 13;
 /** Minimum current (A) drawn as flow. */
 const FLOW_MIN = 1e-5;
 
@@ -148,12 +157,76 @@ export function flows(sim: SimResult, build: Build, geo: Geometry): Flow[] {
     if (!r || Math.abs(r.current) < FLOW_MIN || r.state === "unplaced" || part.kind === "supply") continue;
     const pts = pinPoints(part, geo);
     if (pts.length < 2) continue;
-    const a = pts[0]!;
-    const b = pts[pts.length - 1]!;
-    const d = part.kind === "wire" ? wirePath(a, b) : `M${a.x} ${a.y} L${b.x} ${b.y}`;
-    const straight = Math.hypot(b.x - a.x, b.y - a.y);
-    const length = part.kind === "wire" ? straight * 1.08 : straight;
-    out.push({ partId: part.id, d, reverse: r.current < 0, seconds: DOT_GAP / flowSpeed(r.current), length });
+    out.push({ partId: part.id, ...pathOf(part, pts), reverse: r.current < 0, seconds: DOT_GAP / flowSpeed(r.current) });
+  }
+  return out;
+}
+
+/** Tops of a switch's two posts, where its lever hinges (a) and rests (b): off the legs, like an LED's dome. */
+export function switchPosts(a: Pt, b: Pt): [Pt, Pt] {
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const top = domeFrom(a, b, 0.7 * P);
+  return [
+    { x: a.x + top.x - mid.x, y: a.y + top.y - mid.y },
+    { x: b.x + top.x - mid.x, y: b.y + top.y - mid.y },
+  ];
+}
+
+function pathOf(part: Part, pts: Pt[]): { d: string; length: number } {
+  const a = pts[0]!;
+  const b = pts[pts.length - 1]!;
+  const straight = Math.hypot(b.x - a.x, b.y - a.y);
+  if (part.kind === "switch") {
+    // Up one post, over the lever, down the other.
+    const [p, q] = switchPosts(a, b);
+    return { d: `M${a.x} ${a.y} L${p.x} ${p.y} L${q.x} ${q.y} L${b.x} ${b.y}`, length: straight + 1.4 * P };
+  }
+  return part.kind === "wire" ? { d: wirePath(a, b), length: straight * 1.08 } : { d: `M${a.x} ${a.y} L${b.x} ${b.y}`, length: straight };
+}
+
+/** Whether a part lets current on from its first pin to its last (`back`: the other way). */
+function passes(part: Part, back: boolean): boolean {
+  if (part.kind === "led" || part.kind === "buzzer") return !back;
+  if (part.kind === "switch") return part.props.closed === 1;
+  if (part.kind === "button") return part.props.pressed === 1;
+  return part.kind === "wire" || part.kind === "resistor";
+}
+
+/**
+ * Powered, but nothing moves: the dots stand still in every wire joined to +, up to where the loop
+ * is broken (a loose end, a gap, an LED's shut door). Empty while any current runs.
+ */
+export function stalledFlows(sim: SimResult, build: Build, geo: Geometry, everywhere = false): Flow[] {
+  const supply = build.parts.find((p) => p.kind === "supply");
+  if (!supply || Object.values(sim.parts).some((r) => Math.abs(r.current) >= FLOW_MIN)) return [];
+  if (everywhere) {
+    return build.parts.flatMap((part) => {
+      const pts = part.kind === "wire" ? pinPoints(part, geo) : [];
+      return pts.length < 2 ? [] : [{ partId: part.id, ...pathOf(part, pts), reverse: false, seconds: 0 }];
+    });
+  }
+  const out: Flow[] = [];
+  const start = stripKey(supply.pins["+"] ?? "");
+  const seen = new Set([start]);
+  const queue = [start];
+  const used = new Set<string>();
+  for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
+    for (const part of build.parts) {
+      if (part.kind === "supply" || part.kind === "mcu" || used.has(part.id)) continue;
+      const pins = Object.values(part.pins);
+      const ends = [pins[0], pins[pins.length - 1]];
+      const from = ends.findIndex((h) => !!h && stripKey(h) === key);
+      if (from < 0 || !passes(part, from === 1)) continue;
+      used.add(part.id);
+      const pts = pinPoints(part, geo);
+      // A dark LED stays empty: the dots standing in it would read as light.
+      if (part.kind !== "led" && pts.length >= 2) out.push({ partId: part.id, ...pathOf(part, pts), reverse: from === 1, seconds: 0 });
+      const to = ends[1 - from];
+      if (to && !seen.has(stripKey(to))) {
+        seen.add(stripKey(to));
+        queue.push(stripKey(to));
+      }
+    }
   }
   return out;
 }
@@ -167,4 +240,9 @@ export function liveHoles(sim: SimResult, build: Build): HoleId[] {
     for (const h of Object.values(part.pins)) if (h) holes.add(h);
   }
   return [...holes];
+}
+
+/** How many LEDs glow. */
+export function litLeds(sim: SimResult, build: Build): number {
+  return build.parts.filter((p) => p.kind === "led" && sim.parts[p.id]?.state === "ok").length;
 }
