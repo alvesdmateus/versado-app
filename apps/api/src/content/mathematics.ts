@@ -782,7 +782,7 @@ export const algebraModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Slide h and k. The vertex carries the whole curve.",
+        prompt: "Slide h and k. The lowest point carries the whole curve.",
         controls: [
           {
             controlType: "slider",
@@ -821,10 +821,10 @@ export const algebraModules: LearningModuleInput[] = [
         tolerance: 0,
         adaptiveFeedback: {
           onCommonMisconception: "Dashed gaps show how far each point sits from your curve.",
-          onSuccess: "Vertex at (2, −1): the curve just slid there.",
+          onSuccess: "Lowest point at (2, −1): the curve just slid there.",
           byKind: {
-            height: "Both points sit the same distance off: the axis is right. Move k.",
-            axis: "The gaps differ: the axis of symmetry is off. Move h.",
+            height: "Both points sit the same distance off: the dashed line is right. Move k.",
+            axis: "The gaps differ: the dashed middle line is off. Move h.",
           },
         },
       },
@@ -849,7 +849,8 @@ export const algebraModules: LearningModuleInput[] = [
           {
             prompt: "h is set for you. Find the height k.",
             fade: "assisted",
-            target: { x1: -1, y1: 4, x2: 3, y2: 4, a: 1 },
+            // The curve starts at k = 0, so the answer has to be another height.
+            target: { x1: 0, y1: 4, x2: 2, y2: 4, a: 1 },
             presetControls: ["h"],
           },
           {

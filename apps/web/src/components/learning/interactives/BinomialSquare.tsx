@@ -26,18 +26,17 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
   const blue = bandColor("blue");
   const emerald = bandColor("emerald");
   const red = bandColor("red");
-  // The plane only needs to hold the square plus room for the readout below it.
-  const rows = stage >= 3 ? Math.min(MAX, a + b + 1) : MAX;
-  const H = OY + rows * U + 52;
+  const H = OY + MAX * U + 52;
   // Once the square is fixed (prediction, formalization) the board crops to the figure so it is
-  // the hero of the scene; k keeps labels and strokes at the same on-screen size.
+  // the hero of the scene; k keeps labels and strokes at the same on-screen size. The crop has the
+  // exploring board's proportions, so the board itself never changes size.
   const fit = stage >= 3;
   const n = a + b;
   const m = Math.max(1, Math.round((n / 0.66 - n) / 2)); // whole-peg margin on every side
   const span = (n + 2 * m + 1) * U; // half a peg of air beyond the outer pegs
   const k = fit ? span / W : 1;
   const box = fit
-    ? { x: OX - m * U - U / 2, y: OY - m * U - U / 2, w: span, h: span + U }
+    ? { x: OX - m * U - U / 2, y: OY - m * U - U / 2, w: span, h: (span * H) / W }
     : undefined;
   const tick = (name: string) => (changed?.name === name ? changed.tick : 0);
 
@@ -53,9 +52,9 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
   return (
     <Svg anchoring={stage === 1} width={W} height={H} box={box} label={tr("pictures.splitSquare", { a, b })}>
       {fit ? (
-        <Lattice cols={n + 2 * m} rows={n + 2 * m + 1} unit={U} ox={OX - m * U} oy={OY - m * U} r={1.6 * k} />
+        <Lattice cols={n + 2 * m} rows={n + 2 * m} unit={U} ox={OX - m * U} oy={OY - m * U} r={1.6 * k} />
       ) : (
-        <Lattice cols={MAX} rows={rows} unit={U} ox={OX} oy={OY} />
+        <Lattice cols={MAX} rows={MAX} unit={U} ox={OX} oy={OY} />
       )}
 
       {pieces.map((p) => {

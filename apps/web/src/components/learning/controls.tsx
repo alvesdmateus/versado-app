@@ -347,7 +347,7 @@ export function Formula({ expression, mapping }: { expression: string; mapping: 
   return (
     <figure className="flex flex-col gap-3">
       <p
-        className={`text-[28px] font-extrabold leading-tight tracking-tight ${expression.includes("\n") ? "mx-auto w-fit whitespace-pre-line" : "text-center"}`}
+        className={`text-[28px] font-extrabold leading-tight tracking-tight short:text-[22px] ${expression.includes("\n") ? "mx-auto w-fit whitespace-pre-line" : "text-center"}`}
         aria-label={spokenLines(expression)}
       >
         {parts.map((p, i) => {

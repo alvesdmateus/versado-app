@@ -88,6 +88,11 @@ export interface Verdict {
     | "intercept"
     | "flat"
     | "shelf"
+    /** Surfer: what the hill does at a misplaced pin (a turn the other way, or no turn at all). */
+    | "valley"
+    | "hilltop"
+    | "climbing"
+    | "falling"
     | "coarse"
     | "total"
     | "curve_flat"
@@ -171,6 +176,8 @@ export interface BoardProps {
   changed: { name: string; tick: number } | null;
   /** 0 → 1 progress of a guided demonstration (practice), or null/undefined otherwise. */
   guide?: number | null;
+  /** A spaced-review check: no other stage shares this board's place, so it may leave out room it has no use for. */
+  alone?: boolean;
   /**
    * Every control the learner may move right now (absent otherwise). The board draws rails for the
    * ones bound in `axes` and in-plane handles (vertices, lines, curves) for any of them; see `rail.tsx`.
@@ -225,6 +232,11 @@ export interface InteractiveDefinition {
   evaluate(values: Values, target: Values, tolerance: number, spec?: ModuleSpec): Verdict;
   /** Short diagnostic delta drawn on the board, e.g. "+6 tiles". */
   formatDelta(verdict: Verdict): string;
+  /**
+   * For a board that lays out some of its controls itself, under its drawing in an `OwnControls`:
+   * which ones. The lesson counts their height when it sizes the board.
+   */
+  ownsBelow?(name: string, spec: ModuleSpec): boolean;
   /**
    * Feedback-layer opt-in (see `components/learning/feedback`): the sound a control change makes on
    * this board, from the value before and after (null: silent). Boards without it make no control
