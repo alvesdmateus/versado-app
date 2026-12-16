@@ -6,6 +6,7 @@ import { completeSquare } from "./CompleteSquare";
 import { slopeIntercept } from "./SlopeIntercept";
 import { lineIntersection } from "./LineIntersection";
 import { linePair } from "./LinePair";
+import { lineRegion } from "./LineRegion";
 import { parabola } from "./Parabola";
 import { planePoint } from "./PlanePoint";
 import { vectorMove } from "./VectorMove";
@@ -39,6 +40,7 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = {
   "slope-intercept": slopeIntercept,
   "line-intersection": lineIntersection,
   "line-pair": linePair,
+  "line-region": lineRegion,
   parabola,
   "plane-point": planePoint,
   "vector-move": vectorMove,

@@ -129,6 +129,7 @@ describe("learning content", () => {
       "math-linear-slope-01",
       "math-linear-intercept-01",
       "math-slope-intercept-01",
+      "math-linear-inequality-01",
       "math-quad-shape-01",
       "math-quad-vertex-01",
       "math-quad-general-01",
@@ -138,7 +139,6 @@ describe("learning content", () => {
       "math-system-parallel-01",
     ]);
     expect(algebra.filter((m) => m.status === "draft").map((m) => m.id)).toEqual([
-      "math-linear-inequality-01",
       "math-difference-of-squares-01",
     ]);
   });

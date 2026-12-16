@@ -200,6 +200,28 @@
       "formal": "Un cuadrado grande, {{strips}} tiras y {{tiles}} fichas pequeñas forman un rectángulo de lados x más {{p}} y x más {{q}}"
     }
   },
+  "lineRegion": {
+    "side": "Lado",
+    "edge": "Recta",
+    "choice": {
+      "above": "Arriba",
+      "below": "Abajo",
+      "lineOut": "Recta fuera",
+      "lineIn": "Recta incluida"
+    },
+    "aria": {
+      "anchor": "Una recta se inclina sobre un campo de clavijas; las clavijas por encima se encienden",
+      "above": "Punto en {{x}} en horizontal, altura {{y}}. Allí la recta está en {{line}}: el punto está por encima",
+      "below": "Punto en {{x}} en horizontal, altura {{y}}. Allí la recta está en {{line}}: el punto está por debajo",
+      "level": "Punto en {{x}} en horizontal, altura {{y}}. Allí la recta está en {{line}}: el punto está sobre ella",
+      "predict": "La recta y = {{line}} en el plano; ningún lado está sombreado todavía",
+      "shadedAbove": "El lado por encima de la recta y = {{line}} está sombreado; {{edge}}",
+      "shadedBelow": "El lado por debajo de la recta y = {{line}} está sombreado; {{edge}}",
+      "edgeOpen": "falta decidir sobre la propia recta",
+      "edgeIn": "la recta está incluida, con trazo continuo",
+      "edgeOut": "la recta queda fuera, con trazo discontinuo"
+    }
+  },
   "breadboard": {
     "board": "protoboard",
     "tray": "Bandeja de piezas",
