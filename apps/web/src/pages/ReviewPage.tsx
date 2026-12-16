@@ -318,7 +318,12 @@ function ReviewCheck({
             anchorT={1}
             changed={changed}
             guide={correcting ? correctionT : null}
-            input={!finished ? { controls: reviewControls, onChange: onControl } : undefined}
+            input={{
+              controls: reviewControls,
+              onChange: onControl,
+              // Over: the board keeps its own controls too, locked, so nothing under it moves up.
+              locked: finished ? reviewControls.map((c) => c.variableName) : undefined,
+            }}
           />
         </div>
       </BoardPanel>

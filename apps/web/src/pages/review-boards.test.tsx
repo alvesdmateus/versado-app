@@ -37,9 +37,27 @@ describe("published lessons as review checks", () => {
           <def.Board spec={spec} stage={3} values={values} target={target} anchorT={1} changed={null} guide={guide}
             verdict={done ? def.evaluate(answer, target, tolerance, spec) : null} />
         );
-      for (const t of [0, 0.37, 1]) {
-        expect(draw(correctionValues(start, answer, t, controls), t, t === 1)).not.toMatch(/NaN|undefined|Infinity/);
+      for (const t of [0, 0.37, 0.71, 1]) {
+        const html = draw(correctionValues(start, answer, t, controls), t, t === 1);
+        expect(html).not.toMatch(/NaN|undefined|Infinity/);
+        // What the learner reads or hears on the way: never a raw in-between value like 4.1095599.
+        const said = [...html.matchAll(/>([^<]+)<|aria-(?:label|valuetext)="([^"]*)"/g)].map((m) => m[1] ?? m[2]);
+        expect(said.filter((text) => /\d\.\d{4,}/.test(text ?? ""))).toEqual([]);
       }
+
+      // A decided check keeps the board's own controls, locked: they never vanish from under the button.
+      const board = (values: Values, locked: string[], decided: boolean) =>
+        renderToStaticMarkup(
+          <def.Board spec={spec} stage={3} values={values} target={target} anchorT={1} changed={null} guide={null}
+            input={{ controls, onChange: () => {}, locked }}
+            verdict={decided ? def.evaluate(answer, target, tolerance, spec) : null} />
+        );
+      const open = board(start, [], false);
+      const over = board(answer, controls.map((c) => c.variableName), true);
+      const count = (html: string, what: RegExp) => html.match(what)?.length ?? 0;
+      for (const role of [/role="radiogroup"/g, /role="slider"/g, /type="range"/g]) expect(count(over, role)).toBe(count(open, role));
+      for (const tag of over.match(/<[a-z]+[^>]*(?:role="radio"|type="range")[^>]*>/g) ?? []) expect(tag).toContain("disabled");
+      for (const tag of over.match(/<g[^>]*role="slider"[^>]*>/g) ?? []) expect(tag).toContain('tabindex="-1"');
     });
   }
 });

@@ -139,11 +139,12 @@ export class LearningService {
     const scheduled = (await this.repos.progress.listForUser(userId))
       .filter((p) => p.completedAt && p.nextReviewAt)
       .sort((a, b) => a.nextReviewAt!.getTime() - b.nextReviewAt!.getTime());
-    const published = this.publishedModuleFinder();
+    if (scheduled.length === 0) return { reviews: [], nextReviewAt: null };
+    const published = await this.publishedModules();
     const reviews: DueReview[] = [];
     let nextReviewAt: Date | null = null;
     for (const progress of scheduled) {
-      const module = await published(progress.moduleId);
+      const module = published.get(progress.moduleId);
       if (!module) continue;
       if (isReviewDue(progress, now)) {
         reviews.push({ module, progress });
@@ -178,19 +179,11 @@ export class LearningService {
     });
   }
 
-  /** Looks up modules a learner can reach: published, in a published chapter. */
-  private publishedModuleFinder() {
-    const chaptersByTrack = new Map<string, Set<string>>();
-    return async (moduleId: string): Promise<LearningModule | null> => {
-      const module = await this.repos.modules.findById(moduleId);
-      if (!module || module.status !== "published") return null;
-      let chapters = chaptersByTrack.get(module.trackId);
-      if (!chapters) {
-        chapters = new Set((await this.repos.chapters.listByTrack(module.trackId)).map((c) => c.id));
-        chaptersByTrack.set(module.trackId, chapters);
-      }
-      return chapters.has(module.chapterId) ? module : null;
-    };
+  /** Every module a learner can reach, by id: published, in a published chapter of a published track. */
+  private async publishedModules(): Promise<Map<string, LearningModule>> {
+    const tracks = await this.repos.tracks.listPublished();
+    const contents = await Promise.all(tracks.map((t) => this.publishedContent(t.id)));
+    return new Map(contents.flatMap((c) => c.modules).map((m) => [m.id, m]));
   }
 
   private async publishedContent(trackId: string) {

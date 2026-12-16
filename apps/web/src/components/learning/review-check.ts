@@ -1,5 +1,6 @@
 import type { ModuleSpec } from "@versado/core";
 import type { ControlDef, InteractiveDefinition, Values } from "./interactives";
+import { snapTo } from "./interactives/rail";
 import { unanswered } from "./controls";
 
 /**
@@ -21,14 +22,16 @@ export function startValues(def: InteractiveDefinition, spec: ModuleSpec, target
 
 /**
  * Values on the way from the learner's answer to the right one, for the worked correction.
+ * They move in the control's own steps, the only values the boards write as labels.
  * A picked option has no halfway: it switches at once.
  */
 export function correctionValues(from: Values, to: Values, t: number, controls: ControlDef[]): Values {
   const out: Values = { ...from, ...to };
+  if (t >= 1) return out;
   for (const c of controls) {
     const a = from[c.variableName];
     const b = to[c.variableName];
-    if (!c.choices && a !== undefined && b !== undefined) out[c.variableName] = a + (b - a) * t;
+    if (!c.choices && a !== undefined && b !== undefined) out[c.variableName] = snapTo(c, a + (b - a) * t);
   }
   return out;
 }
