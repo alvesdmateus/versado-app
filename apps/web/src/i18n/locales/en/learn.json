@@ -177,6 +177,7 @@
       "title": "All checks done"
     },
     "saveError": "We couldn’t save this check. Your answer is kept; try again.",
+    "saved": "Saved.",
     "nextDue": "Next check: {{when}}",
     "showAnswer": "Show the answer"
   },

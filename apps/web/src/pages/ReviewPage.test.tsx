@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { TrackProvider } from "@/contexts/TrackContext";
 import { AppLayout } from "@/layouts/AppLayout";
+import { plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
 import { ReviewPage } from "./ReviewPage";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -37,6 +38,7 @@ let repos: ReturnType<typeof createMemoryLearningRepositories>;
 /** How the next review submissions fail; "lost" stores the review but never answers. */
 let faults: Fault[];
 let submissions: number;
+let preferences: { soundFeedback?: boolean; hapticFeedback?: boolean };
 
 const stored = (id: string) => repos.progress.find("u", id) as Promise<ModuleProgress>;
 
@@ -54,7 +56,10 @@ const hang = (signal?: AbortSignal | null) =>
   new Promise<Response>((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason)));
 
 async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const path = new URL(String(input)).pathname;
+  const path = new URL(String(input), "http://localhost").pathname;
+  const file = sfxFile(path);
+  if (file) return file;
+  if (path === "/api/profile/preferences") return json(200, { onboardingCompleted: true, ...preferences });
   if (path === "/api/learn/reviews/due") return json(200, await service.getReviewQueue("u"));
   const review = path.match(/^\/api\/learn\/modules\/(.+)\/review$/);
   if (review) {
@@ -106,6 +111,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   faults = [];
   submissions = 0;
+  preferences = {};
   globalThis.fetch = server as typeof fetch;
   AbortSignal.timeout = () => {
     const c = new AbortController();
@@ -273,5 +279,103 @@ describe("ReviewPage", () => {
     open();
     await screen.findByText("Nothing due");
     expect(screen.getByText(/Finish a module and it comes back/)).toBeTruthy();
+  });
+});
+
+describe("ReviewPage: sound and haptics", () => {
+  beforeEach(async () => {
+    await new Promise((r) => setTimeout(r, 500)); // the last test's save may still owe its cue
+    plugIn();
+  });
+  afterEach(() => {
+    cleanup();
+    unplug();
+  });
+  const wait = (ms: number) => act(() => new Promise<void>((r) => void setTimeout(r, ms)));
+  const ready = async () => {
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    await wait(50);
+    fireEvent.pointerDown(document.body);
+    await wait(20);
+  };
+  const check = (steps: number) => {
+    move("Increase", "m", steps);
+    sounds.length = vibrations.length = 0;
+    fireEvent.click(button(/^Check/));
+  };
+
+  it("tells a right answer, then its confirmed save, once each", async () => {
+    setup([SLOPE]);
+    open();
+    await ready();
+    check(3);
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    expect(sounds).toEqual(["correct"]);
+    fireEvent.click(button("Next")); // moving on does not swallow the save's cue
+    await wait(600);
+    expect(sounds).toEqual(["correct", "snap"]);
+    expect(vibrations).toEqual([[10, 50, 20], [10]]);
+  });
+
+  it("never signals a rejected save, and signals the retry that worked once", async () => {
+    setup([SLOPE]);
+    faults = ["500", "500"];
+    open();
+    await ready();
+    check(3);
+    await screen.findByRole("alert");
+    await wait(600);
+    expect(sounds).toEqual(["correct"]);
+    fireEvent.click(button("Try again"));
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    await wait(600);
+    expect(sounds).toEqual(["correct", "snap"]);
+    expect(vibrations).toHaveLength(2);
+  });
+
+  it("gives every miss one cue, and the correction none of its own", async () => {
+    setup([SLOPE]);
+    open();
+    await ready();
+    for (const turn of [1, 2, 3]) {
+      check(1);
+      await wait(20);
+      expect(sounds).toEqual(["miss"]);
+      expect(vibrations).toEqual([[20]]);
+      if (turn < 3) move("Decrease", "m", 1);
+    }
+    await wait(600);
+    expect(sounds).toEqual(["miss", "snap"]);
+    fireEvent.click(button("Show the answer"));
+    await wait(50);
+    expect(sounds).toEqual(["miss", "snap"]);
+  });
+
+  it("respects sound and haptics separately", async () => {
+    for (const [sound, motor] of [[true, false], [false, true], [false, false]] as const) {
+      plugIn();
+      preferences = { soundFeedback: sound, hapticFeedback: motor };
+      setup([SLOPE]);
+      open();
+      await ready();
+      check(3);
+      await waitFor(() => expect(button("Next").disabled).toBe(false));
+      await wait(600);
+      expect([sounds.length, vibrations.length]).toEqual([sound ? 2 : 0, motor ? 2 : 0]);
+      expect(screen.getByRole("status").textContent).toContain("Next check:");
+      cleanup();
+    }
+  });
+
+  it("says Saved when the next date is not known", async () => {
+    setup([SLOPE]);
+    faults = ["lost"]; // stored; the retry gets a 409 and the lesson's own date cannot be read
+    const answer = globalThis.fetch;
+    globalThis.fetch = ((url: string, init?: RequestInit) =>
+      /modules\/[^/]+$/.test(String(url)) ? Promise.resolve(json(500, {})) : answer(url, init)) as typeof fetch;
+    open();
+    await answerSlope();
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    expect(screen.getByRole("status").textContent).toBe("Saved.");
   });
 });

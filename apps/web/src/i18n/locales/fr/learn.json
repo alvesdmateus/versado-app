@@ -177,6 +177,7 @@
       "title": "Révisions terminées"
     },
     "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez.",
+    "saved": "Enregistré.",
     "nextDue": "Prochaine révision : {{when}}",
     "showAnswer": "Voir la réponse"
   },

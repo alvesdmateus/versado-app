@@ -177,6 +177,7 @@
       "title": "Revisões concluídas"
     },
     "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo.",
+    "saved": "Salvo.",
     "nextDue": "Próxima revisão: {{when}}",
     "showAnswer": "Mostrar a resposta"
   },

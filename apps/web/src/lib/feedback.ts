@@ -3,8 +3,9 @@
 // Uses Web APIs only — no external libraries
 // ---------------------------------------------------------------------------
 
-let hapticEnabled = true;
-let soundEnabled = true;
+// Silent until a screen has read the learner's preferences.
+let hapticEnabled = false;
+let soundEnabled = false;
 
 export function setHapticEnabled(v: boolean) {
   hapticEnabled = v;
@@ -23,6 +24,7 @@ const HAPTIC_PATTERNS = {
   medium: [20],
   heavy: [30],
   success: [10, 50, 20],
+  complete: [10, 60, 10, 60, 30],
   error: [30, 50, 30],
 } as const;
 
@@ -51,7 +53,7 @@ function getAudioContext(): AudioContext | null {
     }
     // Resume if suspended (browser autoplay policy)
     if (audioCtx.state === "suspended") {
-      audioCtx.resume();
+      audioCtx.resume().catch(() => {}); // refused without a gesture: the next sound tries again
     }
     return audioCtx;
   } catch {
@@ -68,20 +70,24 @@ function playTone(
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
+  try {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
-  osc.type = type;
-  osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, ctx.currentTime);
 
-  gain.gain.setValueAtTime(volume, ctx.currentTime);
-  // Quick fade out to avoid click
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    // Quick fade out to avoid click
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + duration);
+  } catch {
+    // Audio is a courtesy: never let it break the screen
+  }
 }
 
 export type SoundType =
