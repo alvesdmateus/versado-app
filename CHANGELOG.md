@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.36](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.35...versado-v0.1.36) (2026-12-16)
+
+
+### Features
+
+* **web,api:** fluent checkout with ori and reliable stripe access ([#186](https://github.com/alvesdmateus/versado-app/issues/186)) ([11bd79c](https://github.com/alvesdmateus/versado-app/commit/11bd79c7a433d9eabe93fee7b37e77dd945eea65))
+
+
+### Bug Fixes
+
+* **web,api:** explain the program on screen and write code one line at a time ([#189](https://github.com/alvesdmateus/versado-app/issues/189)) ([3f06027](https://github.com/alvesdmateus/versado-app/commit/3f0602704e52cae6ddfd169f1c56b29e3aaaffa0))
+* **web,api:** keep the board still and match calculus feedback to the hill ([#190](https://github.com/alvesdmateus/versado-app/issues/190)) ([2f35df5](https://github.com/alvesdmateus/versado-app/commit/2f35df5b53a4761747d064687eb4ba8d1174d0d0))
+* **web,api:** let a finger place the growth answers and match feedback to the exercise ([#187](https://github.com/alvesdmateus/versado-app/issues/187)) ([3ca585a](https://github.com/alvesdmateus/versado-app/commit/3ca585aad713e6588bce2dd4e1ea3b60a77ff4f4))
+
 ## [0.1.35](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.34...versado-v0.1.35) (2026-12-16)
 
 
