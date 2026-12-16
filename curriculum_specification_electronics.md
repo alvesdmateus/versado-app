@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 goes live lesson by lesson, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -70,12 +70,12 @@ chapter 4 once the framework story lands.
 
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
-| 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (draft) |
+| 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live from 1.1) |
 | 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Draft |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
-**17 lessons, 1 board** (`breadboard`, 17 modes). Course, chapters and lessons are `draft`:
+**17 lessons, 1 board** (`breadboard`, 17 modes). Course and chapter 1 are `published`; chapters 2–4 and their lessons are `draft`:
 the API never lists them to learners until published.
 
 ### Shared visual vocabulary (all chapters)
@@ -134,13 +134,14 @@ working build.
 
 ## Chapter 1 · Closed loops
 **Tagline:** *Light only flows round a closed ring.*
-**Supply:** coin cell (`supply`, `volts: 3`, internal resistance ≈ 50 Ω → a red LED gets
-≈ 20 mA). **Layout:** 10–12 columns, no rails. **Tray:** wire only (≤ 1 kind) except 1.4
+**Supply:** coin cell (`supply`, `volts: 3`, internal resistance ≈ 50 Ω → a green LED gets
+≈ 16 mA). The chapter's LED is green, so emerald matches the formulas and red only ever marks a
+fault. **Layout:** 10–12 columns, no rails; 1.1, 1.2 and 1.4 are framed close up on the top strips. **Tray:** wire only (≤ 1 kind) except 1.4
 (switch + wire).
 
 Gates in this chapter: all four Stage-3 gates are **pick gates** and run on today's runner.
-Each lesson's autonomous practice item is **build to target** (`build: 1`) and waits for the
-build-gate story; until then the board shows it as a pick gate with a fresh seed.
+`build: 1` practice items are graded by simulating the lesson's own controls; placing parts freely
+waits for the build-gate story. `turned: 1` turns the battery round (+ at the bottom).
 
 ### Lesson 1.1 · A loop lights the lamp
 ```yaml
@@ -155,16 +156,16 @@ stage_1_anchoring:
     and the dome goes dark. The section drops back: light flows again."
   caption: "Light runs round the ring. Break it and everything stops."
   duration_seconds: 8
-  pretraining_elements: ["Battery (+ rose / − slate)", "Glowing dome (emerald)", "Wire (blue)"]
+  pretraining_elements: ["Battery (+ rose / − slate)", "Glowing dome (emerald)", "Running light (violet)"]
 stage_2_exploration:
   prompt: "Plug in both wires. Pull one out."
-  preset: ["coin cell off-board (bat.+, bat.-)", "red LED a5/a7, long leg a5"]
+  preset: ["coin cell off-board (bat.+, bat.-)", "green LED a3/a4, long leg a3"]
   tray: ["wire"]
   interactive_controls:
     - { control_type: toggle, variable_name: outWire, label: "Wire from +", states: ["Loose", "Plugged in"],
-        color: blue, visual_signaling: "The wire's free end seats in the LED's strip; dots start or stop at once" }
+        color: rose, visual_signaling: "The wire's free end seats in the LED's strip; dots start or stop at once" }
     - { control_type: toggle, variable_name: backWire, label: "Wire back to −", states: ["Loose", "Plugged in"],
-        color: blue, visual_signaling: "Same, on the return side; the LED glows only when both are in" }
+        color: slate, visual_signaling: "Same, on the return side; the LED glows only when both are in" }
   in_plane: "Drag either wire end; the toggle is its keyboard path"
   spatial_contiguity_rules: ["Dots ride the wires themselves", "A loose end shows a small gap mark at its tip"]
 stage_3_prediction_loop:
@@ -187,16 +188,16 @@ stage_4_formalization:
   color_mapping:
     - { symbol: "+", matches_visual: "Battery + terminal", color: rose }
     - { symbol: "▷|", matches_visual: "The LED", color: emerald }
-    - { symbol: "→", matches_visual: "Wires carrying the dots", color: blue }
+    - { symbol: "→", matches_visual: "Dots running round the loop", color: violet }
     - { symbol: "−", matches_visual: "Battery − terminal", color: slate }
 practice:
-  - { fade: guided, prompt: "Watch the loop close and the LED light.", target: { answer: 0, seed: 2 } }
-  - { fade: assisted, prompt: "The + wire is in. Which board lights?", target: { answer: 0, seed: 3 }, preset: [outWire] }
-  - { fade: autonomous, prompt: "Wire the loop so the LED lights.", target: { build: 1, lit: 1 } }
+  - { fade: guided, prompt: "Watch the loop close and the LED light.", target: { build: 1, lit: 1 } }
+  - { fade: assisted, prompt: "The + wire is in. Close the loop.", target: { build: 1, lit: 1 }, preset: [outWire] }
+  - { fade: autonomous, prompt: "Battery turned round. Wire the loop so the LED lights.", target: { build: 1, lit: 1, turned: 1 } }
 retention_hooks:
-  interleaved_variation: "Mirrored board: battery on the right, LED near the left edge."
-  spaced_review_prompt: "Which of these boards lights?"
-  review_target: { answer: 0, seed: 4 }
+  interleaved_variation: "Battery turned round: + is now at the bottom."
+  spaced_review_prompt: "Battery turned round. Which board lights?"
+  review_target: { answer: 0, seed: 4, turned: 1 }
   review_on_success: "That board's ring closes, so dots flow round it."
 ```
 

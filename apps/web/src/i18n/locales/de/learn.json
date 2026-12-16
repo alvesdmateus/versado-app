@@ -261,7 +261,9 @@
       "removed": "{{part}} entfernt",
       "blocked": "Dort ist kein Platz",
       "wireFrom": "Kabel ab {{hole}}",
-      "wirePlaced": "Kabel von {{from}} nach {{to}}"
+      "wirePlaced": "Kabel von {{from}} nach {{to}}",
+      "lit": "LED leuchtet",
+      "dark": "LED dunkel"
     },
     "describe": {
       "board": "Brett {{letter}}: {{parts}}",

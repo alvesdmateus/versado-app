@@ -261,7 +261,9 @@
       "removed": "{{part}} quitado",
       "blocked": "No cabe ahí",
       "wireFrom": "Cable desde {{hole}}",
-      "wirePlaced": "Cable de {{from}} a {{to}}"
+      "wirePlaced": "Cable de {{from}} a {{to}}",
+      "lit": "LED encendido",
+      "dark": "LED apagado"
     },
     "describe": {
       "board": "Placa {{letter}}: {{parts}}",

@@ -10,14 +10,15 @@
  *
  * Chapter 1 (modes 0–3) runs on a coin cell: `supply { volts: fixed.volts ?? 3, ohms: fixed.cellOhms ?? 50 }`.
  * Its internal resistance is what keeps a bare LED alive, so chapter 1 needs no resistor yet.
- * LED legs sit one hole apart (the workbench footprint): the content's anode hole is kept (a5, c5) and
- * the cathode takes the next column.
+ * LED legs sit one hole apart (the workbench footprint). `target.turned = 1` turns the battery round
+ * (+ at the bottom), the reviews' and the last practice item's variation.
  *
  * Modes 4–16 (chapters 2–4) are not built yet: `modeDef` returns undefined and the board draws an
  * empty bench.
  */
 import type { BoardLayout, Build, HoleId, Part } from "@/lib/circuit";
-import type { PlaceableKind } from "./geometry";
+import { closeUp, type PlaceableKind } from "./geometry";
+import type { Frame } from "./Workbench";
 import type { Values, Verdict } from "../types";
 
 /** Tray kind codes (`KIND_CODES[i]`), kept for the open-workbench story. */
@@ -50,8 +51,6 @@ export interface Scene {
   build: Build;
   /** Wires drawn lifted off the board and left out of the circuit (a loose end). */
   loose: string[];
-  /** Wire that swings into place during Stage 1, closing the loop. */
-  closing?: string;
   /** Holes whose strip glows (the free end the learner is moving). */
   glow: HoleId[];
   expect: Expect;
@@ -63,7 +62,20 @@ export interface Ctx {
   target: Values;
 }
 
+/** One frame of a demonstration (Stage 1, or a guided build): the scene and how far each wire is in. */
+export interface Moment {
+  scene: Scene;
+  /** Wires on their way in or out: 0 hanging, 1 seated. */
+  loose?: { wireId: string; t: number }[];
+}
+
 export interface ModeDef {
+  /** What the camera frames on every stage of the lesson; absent: the whole board at full height. */
+  frame?: Frame;
+  /** Stage 1's silent film, 0 → 1: it has to show what the caption says. */
+  anchor(t: number, ctx: Ctx): Moment;
+  /** Guided build (practice), 0 → 1: the system does it, ending on the solved bench. */
+  demo?(t: number, ctx: Ctx): Moment;
   /** The gate's kind for a target that names `answer` (or `build`). */
   gate: "board" | "outcome";
   /** Pick-a-board: miss codes in content order. Pick-an-outcome: the outcome values. */
@@ -87,12 +99,20 @@ export interface ModeDef {
 // ── Parts ───────────────────────────────────────────────────────────────
 
 /** The coin cell (chapter 1): 3 V behind 50 Ω of internal resistance unless the lesson says otherwise. */
-function cell(fixed: Record<string, number>): Part {
-  return { id: "bat", kind: "supply", pins: { "+": "bat.+", "-": "bat.-" }, props: { volts: fixed.volts ?? 3, ohms: fixed.cellOhms ?? 50 } };
+function cell({ fixed, target }: Ctx): Part {
+  const props: Record<string, number> = { volts: fixed.volts ?? 3, ohms: fixed.cellOhms ?? 50 };
+  if (target.turned === 1) props.turned = 1;
+  return { id: "bat", kind: "supply", pins: { "+": "bat.+", "-": "bat.-" }, props };
 }
+
+/** Progress of one beat of a demonstration: 0 before `from`, 1 after `to`, eased between. */
+const beat = (t: number, from: number, to: number) => {
+  const k = Math.min(1, Math.max(0, (t - from) / (to - from)));
+  return k * k * (3 - 2 * k);
+};
 /** A jumper from a battery terminal (end a) to a hole (end b): Stage 1 and loose ends lift end b. */
 const lead = (id: string, terminal: "bat.+" | "bat.-", hole: HoleId): Part => ({ id, kind: "wire", pins: { a: terminal, b: hole }, props: {} });
-const led = (anode: HoleId, cathode: HoleId, color = 0): Part => ({ id: "led1", kind: "led", pins: { anode, cathode }, props: { color } });
+const led = (anode: HoleId, cathode: HoleId): Part => ({ id: "led1", kind: "led", pins: { anode, cathode }, props: {} });
 const toggle = (a: HoleId, b: HoleId, closed: number): Part => ({ id: "sw1", kind: "switch", pins: { a, b }, props: { closed: closed ? 1 : 0 } });
 
 function layoutOf(fixed: Record<string, number>, columns: number): BoardLayout {
@@ -100,27 +120,38 @@ function layoutOf(fixed: Record<string, number>, columns: number): BoardLayout {
 }
 
 function scene(ctx: Ctx, columns: number, parts: Part[], expect: Expect, extra: Partial<Scene> = {}): Scene {
-  return { layout: layoutOf(ctx.fixed, columns), build: { parts: [cell(ctx.fixed), ...parts] }, loose: [], glow: [], expect, ...extra };
+  return { layout: layoutOf(ctx.fixed, columns), build: { parts: [cell(ctx), ...parts.map((p) => (p.kind === "led" ? { ...p, props: { color: ctx.fixed.color ?? 0 } } : p))] }, loose: [], glow: [], expect, ...extra };
 }
 
 // ── Mode 0 · loop / mode 1 · polarity ───────────────────────────────────
-// LED a5 (anode) / a6; + lead to c5, return lead from e6 to −. Both modes share the board.
+// LED a3 / a4; the battery's top terminal goes to c3, its bottom one to e4. With the battery the usual
+// way up the anode is a3; turned round (+ at the bottom) it is a4. Both modes share the board.
 
 const LOOP_COLUMNS = 10;
+/** Outer height of the close-up lessons: the camera frames the battery and the top strips only. */
+const CLOSE_UP: Frame = { height: 256, focus: closeUp(7) };
 
 function loopScene(ctx: Ctx, opts: { out?: boolean; back?: boolean; flip?: boolean; code?: number }): Scene {
   const { out = true, back = true, flip = false, code = 0 } = opts;
-  const parts: Part[] = [code === 4 || flip ? led("a6", "a5") : led("a5", "a6"), lead("w+", "bat.+", "c5")];
-  if (code === 1) parts.push(lead("w-", "bat.-", "e9")); // return end in a dead strip
-  else if (code === 3) parts.push(lead("w-", "bat.+", "e6")); // both leads on +
-  else if (code !== 2) parts.push(lead("w-", "bat.-", "e6")); // 2: no return lead
+  const turned = ctx.target.turned === 1;
+  const anodeLeft = turned === (code === 4 || flip);
+  const [plus, minus, dead] = turned ? ["e4", "c3", "c6"] : ["c3", "e4", "e6"];
+  const parts: Part[] = [anodeLeft ? led("a3", "a4") : led("a4", "a3"), lead("w+", "bat.+", plus!)];
+  if (code === 1) parts.push(lead("w-", "bat.-", dead!)); // return end in a dead strip
+  else if (code === 3) parts.push(lead("w-", "bat.+", minus!)); // both leads on +
+  else if (code !== 2) parts.push(lead("w-", "bat.-", minus!)); // 2: no return lead
   const loose = [...(out ? [] : ["w+"]), ...(back || code === 2 ? [] : ["w-"])];
   const expect: Expect =
     loose.length > 0 || code === 1 || code === 2 || code === 3 ? "open" : code === 4 || flip ? "reversed" : "lit";
-  return scene(ctx, LOOP_COLUMNS, parts, expect, { loose, closing: code === 0 && loose.length === 0 ? "w-" : undefined });
+  return scene(ctx, LOOP_COLUMNS, parts, expect, { loose });
 }
 
 const loopMode: ModeDef = {
+  frame: CLOSE_UP,
+  // The loop runs, the return wire lifts out (dots stop, LED dark), then it goes back in.
+  anchor: (t, ctx) => ({ scene: loopScene(ctx, {}), loose: [{ wireId: "w-", t: t < 0.6 ? 1 - beat(t, 0.3, 0.42) : beat(t, 0.68, 0.8) }] }),
+  // One wire, then the other.
+  demo: (t, ctx) => ({ scene: loopScene(ctx, {}), loose: [{ wireId: "w+", t: beat(t, 0.08, 0.35) }, { wireId: "w-", t: beat(t, 0.45, 0.75) }] }),
   gate: "board",
   options: [0, 2, 1, 3],
   bench: (v, ctx) => loopScene(ctx, { out: v.outWire !== 0, back: v.backWire === 1 }),
@@ -128,7 +159,12 @@ const loopMode: ModeDef = {
   board: (code, ctx) => ([0, 1, 2, 3].includes(code) ? loopScene(ctx, { code }) : undefined),
 };
 
+/** Stage 1 of the lessons whose own film comes with them: the return wire closes the loop. */
+const closing = (scene: Scene) => (t: number): Moment => ({ scene, loose: [{ wireId: "w-", t: beat(t, 0.1, 0.6) }] });
+
 const polarityMode: ModeDef = {
+  frame: CLOSE_UP,
+  anchor: (t, ctx) => closing(loopScene(ctx, {}))(t),
   gate: "board",
   options: [0, 4, 3],
   bench: (v, ctx) => loopScene(ctx, { flip: v.flip === 1 }),
@@ -182,6 +218,7 @@ export function stripTarget(target: Values): HoleId {
 }
 
 const stripsMode: ModeDef = {
+  anchor: (t, ctx) => closing(stripScene(ctx, `a${STRIP_COLUMN}`))(t),
   gate: "board",
   options: [0, 6, 7, 8],
   bench: (v, ctx) => stripScene(ctx, endHole(v.column ?? 2, v.row ?? 0, ctx.fixed.columns), { glow: true }),
@@ -207,10 +244,12 @@ function switchScene(ctx: Ctx, side: number, closed: number): Scene {
       ? [led("c3", "c4"), toggle("a4", "a6", closed)]
       : [toggle("a3", "a5", closed), led("c5", "c6")];
   parts.push(lead("w+", "bat.+", "b3"), lead("w-", "bat.-", "e6"));
-  return scene(ctx, 12, parts, closed ? "lit" : "off", { closing: closed ? "w-" : undefined });
+  return scene(ctx, 12, parts, closed ? "lit" : "off");
 }
 
 const switchMode: ModeDef = {
+  frame: CLOSE_UP,
+  anchor: (t, ctx) => closing(switchScene(ctx, 0, 1))(t),
   gate: "outcome",
   options: [0, 1, 0.5],
   answerKey: "brightness",

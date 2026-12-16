@@ -15,6 +15,7 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  * brackets across the gap, reversed = flipped arrow, burnt = smoke, short = zigzag, floating =
  * dashed "?"), then powers the correct build beside it. Controls also exist as in-plane handles
  * (drag a wire end, tap an LED to flip it, turn a knob); toggles/sliders are the keyboard path.
+ * Where nothing flows, the dots stand still in the wires joined to +, up to the break.
  * Colours: supply +/HIGH rose, −/GND/LOW slate, wire/strip/switch blue, resistor amber,
  * LED emerald, current dots violet; fault marks use the board's fault red plus a shape.
  *
@@ -38,9 +39,12 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *
  * Chapter 1 (coin cell: supply { volts: 3, ohms: 50 } — internal resistance, a contract
  * request; columns 10–12, rails off). Tray parts listed per mode; everything else preset.
- * mode 0 loop: preset coin cell (bat.+/bat.-), red LED a5/a7 (anode a5). Tray: wire.
+ * The chapter's LED is green (fixed.color = 2): emerald matches the formulas, red stays for faults.
+ * Modes 0, 1 and 3 are framed close up (battery + top strips); mode 2 shows the whole board.
+ * target.turned = 1 turns the battery round (+ at the bottom) in modes 0 and 1.
+ * mode 0 loop: preset coin cell (bat.+/bat.-), LED a3/a4 (anode a3). Tray: wire.
  *   Controls outWire, backWire toggles (0 loose, 1 plugged in). Pick a board: options 0, 2, 1, 3.
- *   Kinds: oneWire, open, sameEnd.
+ *   Kinds: oneWire, open, sameEnd. Practice is the bench itself (build: 1, on these controls).
  * mode 1 polarity: preset coin cell, both wires, LED. Tray: none. Control flip (0 long leg
  *   toward +, 1 toward −). Pick a board: options 0, 4, 3. Kinds: reversed, sameEnd.
  * mode 2 strips: preset coin cell, wire bat.- → e7, LED anode c5 / cathode c7, + wire from
@@ -113,7 +117,7 @@ export const electronicsTrack: LearningTrackInput = {
   icon: "CircuitBoard",
   colorToken: "amber",
   position: 2,
-  status: "draft",
+  status: "published",
 };
 
 export const loopsChapter: LearningChapterInput = {
@@ -123,7 +127,7 @@ export const loopsChapter: LearningChapterInput = {
   title: "Closed loops",
   subtitle: "Light only flows round a closed ring.",
   description: "Close a loop to light an LED, find its direction, discover the board's hidden strips and open the loop with a switch.",
-  status: "draft",
+  status: "published",
 };
 
 export const resistanceChapter: LearningChapterInput = {
@@ -167,7 +171,7 @@ export const loopsModules: LearningModuleInput[] = [
     title: "A loop lights the lamp",
     interactive: "breadboard",
     estimatedMinutes: 3,
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Current only flows round a closed loop: out of +, through the LED, back to −.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 20 },
@@ -180,7 +184,7 @@ export const loopsModules: LearningModuleInput[] = [
           { label: "Battery +", colorToken: "rose" },
           { label: "Battery −", colorToken: "slate" },
           { label: "Glowing dome", colorToken: "emerald" },
-          { label: "Wire", colorToken: "blue" },
+          { label: "Running light", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -194,7 +198,7 @@ export const loopsModules: LearningModuleInput[] = [
             max: 1,
             step: 1,
             initial: 1,
-            colorToken: "blue",
+            colorToken: "rose",
             stateLabels: ["Loose", "Plugged in"],
             visualSignaling: "The wire's free end seats in the LED's strip; violet dots start or stop round the loop at once.",
           },
@@ -206,12 +210,12 @@ export const loopsModules: LearningModuleInput[] = [
             max: 1,
             step: 1,
             initial: 0,
-            colorToken: "blue",
+            colorToken: "slate",
             stateLabels: ["Loose", "Plugged in"],
             visualSignaling: "The return end seats beside the LED's short leg; the LED glows only while both wires are in.",
           },
         ],
-        fixed: { mode: 0, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 0 },
+        fixed: { mode: 0, columns: 10, rails: 0, volts: 3, cellOhms: 50, color: 2 },
         spatialContiguityRules: [
           "Dots ride the wires themselves.",
           "A loose end shows a small gap mark at its tip.",
@@ -238,27 +242,31 @@ export const loopsModules: LearningModuleInput[] = [
         colorMapping: [
           { symbol: "+", matchesVisual: "Battery + terminal", colorToken: "rose" },
           { symbol: "▷|", matchesVisual: "The LED", colorToken: "emerald" },
-          { symbol: "→", matchesVisual: "Wires carrying the dots", colorToken: "blue" },
+          { symbol: "→", matchesVisual: "Dots running round the loop", colorToken: "violet" },
           { symbol: "−", matchesVisual: "Battery − terminal", colorToken: "slate" },
         ],
       },
       retentionHooks: {
-        interleavedVariation: "Mirrored board: battery on the right, LED near the left edge.",
-        spacedReviewPrompt: "Which of these boards lights?",
-        reviewTarget: { answer: 0, seed: 4 },
+        interleavedVariation: "Battery turned round: + is now at the bottom.",
+        spacedReviewPrompt: "Battery turned round. Which board lights?",
+        reviewTarget: { answer: 0, seed: 4, turned: 1 },
         reviewOnSuccess: "That board's ring closes, so dots flow round it.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the loop close and the LED light.", fade: "guided", target: { answer: 0, seed: 2 } },
+          { prompt: "Watch the loop close and the LED light.", fade: "guided", target: { build: 1, lit: 1, faults: 0 } },
           {
-            prompt: "The + wire is in. Which board lights?",
+            prompt: "The + wire is in. Close the loop.",
             fade: "assisted",
-            target: { answer: 0, seed: 3, outWire: 1 },
+            target: { build: 1, lit: 1, faults: 0 },
             presetControls: ["outWire"],
           },
-          { prompt: "Wire the loop so the LED lights.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          {
+            prompt: "Battery turned round. Wire the loop so the LED lights.",
+            fade: "autonomous",
+            target: { build: 1, lit: 1, faults: 0, turned: 1 },
+          },
         ],
       },
     },
