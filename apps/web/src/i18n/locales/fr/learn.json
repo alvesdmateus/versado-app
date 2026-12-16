@@ -160,27 +160,25 @@
     "toLearn": "Retour à Apprendre",
     "empty": {
       "title": "Rien en attente",
-      "body": "Les modules terminés reviennent ici sous forme de courtes prédictions, un jour puis une semaine plus tard."
+      "body": "Terminez un module et il reviendra ici le lendemain sous forme de courte prédiction."
     },
     "finished": {
-      "title": "Révisions terminées",
-      "body": "Les prochaines seront plus espacées."
+      "title": "Révisions terminées"
     },
-    "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez."
+    "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez.",
+    "nextDue": "Prochaine révision : {{when}}",
+    "showAnswer": "Voir la réponse"
   },
   "select": {
     "title": "Que voulez-vous comprendre ?",
-    "body": "Choisissez un parcours. Vous pourrez en changer à tout moment.",
+    "body": "Choisissez un parcours et sa première leçon commence. Vous pourrez en changer à tout moment.",
     "chapters_one": "{{count}} chapitre",
     "chapters_other": "{{count}} chapitres",
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
-    "error": "Impossible de charger les parcours. Vos cartes restent disponibles.",
-    "more": "D'autres parcours, à commencer par les sciences, sont en préparation.",
-    "flashcards": {
-      "title": "Cartes",
-      "body": "Créez et étudiez vos propres paquets."
-    }
+    "language": "Les leçons sont en anglais.",
+    "saveError": "Impossible d'enregistrer « {{name}} ». Vérifiez votre connexion et réessayez.",
+    "flashcards": "Plutôt étudier mes propres cartes"
   },
   "practice": {
     "start": "S'exercer",

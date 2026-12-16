@@ -160,27 +160,25 @@
     "toLearn": "Volver a Aprender",
     "empty": {
       "title": "Nada pendiente",
-      "body": "Los módulos terminados vuelven aquí como predicciones breves, al día siguiente y una semana después."
+      "body": "Termina un módulo y volverá aquí al día siguiente como una predicción breve."
     },
     "finished": {
-      "title": "Repasos terminados",
-      "body": "Los siguientes llegarán más espaciados."
+      "title": "Repasos terminados"
     },
-    "saveError": "No pudimos guardar esta revisión. Tu respuesta se conserva; inténtalo de nuevo."
+    "saveError": "No pudimos guardar esta revisión. Tu respuesta se conserva; inténtalo de nuevo.",
+    "nextDue": "Próximo repaso: {{when}}",
+    "showAnswer": "Mostrar la respuesta"
   },
   "select": {
     "title": "¿Qué quieres entender?",
-    "body": "Elige una ruta. Puedes cambiarla cuando quieras.",
+    "body": "Elige una ruta y empieza su primera lección. Puedes cambiarla cuando quieras.",
     "chapters_one": "{{count}} capítulo",
     "chapters_other": "{{count}} capítulos",
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
-    "error": "No pudimos cargar las rutas. Tus tarjetas siguen disponibles.",
-    "more": "Más rutas, empezando por ciencias, están en preparación.",
-    "flashcards": {
-      "title": "Tarjetas",
-      "body": "Crea y estudia tus propios mazos."
-    }
+    "language": "Las lecciones están en inglés.",
+    "saveError": "No pudimos guardar “{{name}}”. Revisa tu conexión e inténtalo de nuevo.",
+    "flashcards": "Prefiero estudiar mis propias tarjetas"
   },
   "practice": {
     "start": "Practicar",

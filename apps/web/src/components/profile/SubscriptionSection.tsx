@@ -10,11 +10,17 @@ import {
 import { SettingsSection } from "./SettingsSection";
 import { SettingRow } from "./SettingRow";
 import { billingApi, type Subscription } from "@/lib/billing-api";
+import { isTwaSession } from "@/lib/twa";
 import { useToast } from "@/contexts/ToastContext";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
 import { ConfirmDialog } from "@/components/shared";
 
+/** Subscribers keep their plan in the Android app, but manage it in a browser (Stripe portal). */
 export function SubscriptionSection() {
+  return isTwaSession() ? null : <SubscriptionSettings />;
+}
+
+function SubscriptionSettings() {
   const { t } = useTranslation("profile");
   const { showToast } = useToast();
   const { showErrorNotification } = useErrorNotification();

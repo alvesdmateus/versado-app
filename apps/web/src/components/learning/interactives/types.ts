@@ -9,6 +9,8 @@ export interface Verdict {
   correct: boolean;
   /** Signed difference between the learner's answer and the truth, in the board's own unit. */
   delta: number;
+  /** With kind "sign": the way the answer had to point, so feedback never names the wrong side. */
+  needed?: "up" | "down";
   /**
    * Named misconception the board can diagnose: "sign" (pointing the wrong way),
    * "height" (shape and axis right, vertical offset wrong), "axis" (axis of symmetry wrong),

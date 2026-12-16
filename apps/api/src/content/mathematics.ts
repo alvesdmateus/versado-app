@@ -368,7 +368,12 @@ export const algebraModules: LearningModuleInput[] = [
         adaptiveFeedback: {
           onCommonMisconception: "The dashed gap shows how far the point is from your line.",
           onSuccess: "Down 3 over 2 steps: m is −1.5.",
-          onSignError: "Your line climbs, but the point lies downhill. Flip the sign of m.",
+          onSignError: "Your line tilts the opposite way. Flip the sign of m.",
+          // signUp / signDown name the way the target needs; the lesson falls, its review climbs.
+          byKind: {
+            signUp: "Your line falls to the right. The ring is above the origin. Try a positive slope.",
+            signDown: "Your line climbs to the right. The ring is below the origin. Try a negative slope.",
+          },
         },
       },
       stage4Formalization: {
@@ -702,7 +707,12 @@ export const algebraModules: LearningModuleInput[] = [
         adaptiveFeedback: {
           onCommonMisconception: "The dashed gap shows how far the point is from your curve.",
           onSuccess: "One step out it drops half a step: a is −0.5.",
-          onSignError: "Your curve opens up, but the point lies below. Flip the sign of a.",
+          onSignError: "Your curve opens the opposite way. Flip the sign of a.",
+          // signUp / signDown name the way the target needs; the lesson opens down, its review up.
+          byKind: {
+            signUp: "Your curve opens down, but the ring lies above the vertex. Flip the sign of a.",
+            signDown: "Your curve opens up, but the ring lies below the vertex. Flip the sign of a.",
+          },
         },
       },
       stage4Formalization: {

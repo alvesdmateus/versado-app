@@ -100,6 +100,19 @@ describe("progress transitions", () => {
     expect(missed.repetitions).toBe(0);
   });
 
+  it("brings on-time first-try checks back on days 1, 2 and 8, then further apart", () => {
+    const start = new Date("2026-01-01T10:00:00Z");
+    const day = (d: Date) => Math.round((d.getTime() - start.getTime()) / 86_400_000);
+    let p = completeModule(createModuleProgress("u", "a"), start);
+    const days = [day(p.nextReviewAt!)];
+    for (let i = 0; i < 3; i++) {
+      p = applyModuleReview(p, true, 1, p.nextReviewAt!);
+      days.push(day(p.nextReviewAt!));
+    }
+    expect(days.slice(0, 3)).toEqual([1, 2, 8]);
+    expect(days[3]! - days[2]!).toBeGreaterThan(days[2]! - days[1]!);
+  });
+
   it("maps review outcomes to SM-2 ratings", () => {
     expect(reviewRating(false, 1)).toBe(1);
     expect(reviewRating(true, 1)).toBe(4);

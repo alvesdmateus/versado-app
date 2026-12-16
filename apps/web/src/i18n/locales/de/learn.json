@@ -160,27 +160,25 @@
     "toLearn": "Zurück zu Lernen",
     "empty": {
       "title": "Nichts fällig",
-      "body": "Abgeschlossene Module kommen hier als kurze Vorhersagen zurück, nach einem Tag und dann nach einer Woche."
+      "body": "Schließe ein Modul ab, und es kommt am nächsten Tag als kurze Vorhersage hierher zurück."
     },
     "finished": {
-      "title": "Alle Checks erledigt",
-      "body": "Die nächsten kommen in größeren Abständen."
+      "title": "Alle Checks erledigt"
     },
-    "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal."
+    "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal.",
+    "nextDue": "Nächster Check: {{when}}",
+    "showAnswer": "Antwort zeigen"
   },
   "select": {
     "title": "Was willst du verstehen?",
-    "body": "Wähle einen Lernpfad. Du kannst jederzeit wechseln.",
+    "body": "Wähle einen Lernpfad und die erste Lektion beginnt. Du kannst jederzeit wechseln.",
     "chapters_one": "{{count}} Kapitel",
     "chapters_other": "{{count}} Kapitel",
     "modules_one": "{{count}} Modul",
     "modules_other": "{{count}} Module",
-    "error": "Die Lernpfade konnten nicht geladen werden. Deine Karteikarten sind weiter verfügbar.",
-    "more": "Weitere Lernpfade, zuerst Naturwissenschaft, sind in Arbeit.",
-    "flashcards": {
-      "title": "Karteikarten",
-      "body": "Erstelle und lerne deine eigenen Stapel."
-    }
+    "language": "Die Lektionen sind auf Englisch.",
+    "saveError": "„{{name}}“ konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+    "flashcards": "Lieber eigene Karteikarten lernen"
   },
   "practice": {
     "start": "Üben",

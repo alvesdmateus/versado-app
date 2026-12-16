@@ -160,27 +160,25 @@
     "toLearn": "Voltar para Aprender",
     "empty": {
       "title": "Nada pendente",
-      "body": "Módulos concluídos voltam aqui como previsões rápidas, um dia e depois uma semana depois."
+      "body": "Conclua um módulo e ele volta aqui no dia seguinte como uma previsão rápida."
     },
     "finished": {
-      "title": "Revisões concluídas",
-      "body": "As próximas ficam mais espaçadas."
+      "title": "Revisões concluídas"
     },
-    "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo."
+    "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo.",
+    "nextDue": "Próxima revisão: {{when}}",
+    "showAnswer": "Mostrar a resposta"
   },
   "select": {
     "title": "O que você quer entender?",
-    "body": "Escolha uma trilha. Você pode trocar quando quiser.",
+    "body": "Escolha uma trilha e a primeira lição começa. Você pode trocar quando quiser.",
     "chapters_one": "{{count}} capítulo",
     "chapters_other": "{{count}} capítulos",
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
-    "error": "Não conseguimos carregar as trilhas. Seus flashcards continuam disponíveis.",
-    "more": "Mais trilhas, a começar por ciências, estão a caminho.",
-    "flashcards": {
-      "title": "Flashcards",
-      "body": "Crie e estude seus próprios baralhos."
-    }
+    "language": "As lições estão em inglês.",
+    "saveError": "Não conseguimos salvar “{{name}}”. Verifique sua conexão e tente de novo.",
+    "flashcards": "Prefiro estudar meus próprios flashcards"
   },
   "practice": {
     "start": "Praticar",
