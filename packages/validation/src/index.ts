@@ -132,3 +132,17 @@ export {
   type Fade,
   type PracticeItem,
 } from "./learning";
+
+export {
+  FUNNEL_STEPS,
+  funnelBatchSchema,
+  funnelEventSchema,
+  toFunnelEvent,
+  scrubMessage,
+  scrubPath,
+  stripCrashEvent,
+  toError,
+  type FunnelBatch,
+  type FunnelEvent,
+  type FunnelRecord,
+} from "./telemetry";

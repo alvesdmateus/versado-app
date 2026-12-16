@@ -35,6 +35,8 @@
     "pushDenied": "Push-Benachrichtigungen nicht verfügbar oder Berechtigung verweigert",
     "hapticFeedback": "Haptisches Feedback",
     "soundFeedback": "Soundeffekte",
+    "notSaved": "Nicht gespeichert. Die Einstellung ist wieder wie vorher.",
+    "tryAgain": "Erneut versuchen",
     "changePassword": "Passwort ändern",
     "exportData": "Daten exportieren",
     "deleteAccount": "Konto löschen",
@@ -132,6 +134,13 @@
     "cancelConfirm": "Abonnement kündigen",
     "resumed": "Abonnement fortgesetzt!",
     "canceled": "Abonnement wird zum Ende des Abrechnungszeitraums gekündigt"
+  },
+  "telemetry": {
+    "title": "Hilfst du uns, Fehler zu beheben?",
+    "body": "Teile Absturzberichte und deine erreichten Lektionsschritte. Absturzberichte enthalten nie deinen Namen oder deine E-Mail. Die Schritte werden in deinem Konto gespeichert.",
+    "accept": "Teilen",
+    "decline": "Nicht teilen",
+    "setting": "Abstürze und Nutzung teilen"
   },
   "footer": {
     "terms": "AGB",

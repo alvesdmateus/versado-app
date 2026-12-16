@@ -20,6 +20,7 @@ const OPTIONAL_FEATURES = [
   { feature: "CAPTCHA on sign-up", keys: ["TURNSTILE_SECRET_KEY"] },
   { feature: "Email to anyone but the Resend account owner", keys: ["EMAIL_FROM"] },
   { feature: "Push reminders", keys: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] },
+  { feature: "Crash reports", keys: ["SENTRY_DSN"] },
 ] as const;
 
 const envSchema = z.object({
@@ -43,6 +44,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   API_URL: z.string().url("must be a valid URL").optional().default("http://localhost:3000"),
+  /** Sentry project address for crash reports. Empty means no reporting. */
+  SENTRY_DSN: z.union([z.string().url(), z.literal("")]).default(""),
   VAPID_PUBLIC_KEY: z.string().optional().default(""),
   VAPID_PRIVATE_KEY: z.string().optional().default(""),
   VAPID_SUBJECT: z.string().optional().default(""),

@@ -1,5 +1,6 @@
 import type { PublicProfile } from "@versado/auth";
 import { apiClient } from "./api-client";
+import { trackEvent } from "./telemetry";
 
 export interface UserPreferences {
   darkMode: boolean;
@@ -46,6 +47,9 @@ export const profileApi = {
     return apiClient<UserPreferences>("/api/profile/preferences", {
       method: "PATCH",
       body: JSON.stringify(data),
+    }).then((prefs) => {
+      if (data.activeLearningTrackId) trackEvent({ name: "track_selected", trackId: data.activeLearningTrackId });
+      return prefs;
     });
   },
 

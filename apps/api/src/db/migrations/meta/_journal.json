@@ -92,6 +92,13 @@
       "when": 1794523026535,
       "tag": "0012_course_chapters",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797390447157,
+      "tag": "0013_funnel_events",
+      "breakpoints": true
     }
   ]
 }

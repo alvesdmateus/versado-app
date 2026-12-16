@@ -4,6 +4,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { logger } from "hono/logger";
 import { env } from "./env";
 import { errorHandler } from "./middleware/error-handler";
+import { withErrorReporting } from "./lib/error-reporting";
 import { RATE_LIMITS, rateLimitMiddleware } from "./middleware/rate-limit";
 import { createReadinessCheck } from "./lib/readiness";
 import { authMiddleware } from "./middleware/auth";
@@ -26,6 +27,7 @@ import { blocksRoutes } from "./routes/blocks.routes";
 import { moderationRoutes } from "./routes/moderation.routes";
 import { examRoutes } from "./routes/exam.routes";
 import { learningRoutes } from "./routes/learning.routes";
+import { eventRoutes } from "./routes/events.routes";
 
 export function createApp() {
   const app = new Hono();
@@ -43,7 +45,7 @@ export function createApp() {
     })
   );
   app.use("*", secureHeaders());
-  app.onError(errorHandler);
+  app.onError(withErrorReporting(errorHandler));
 
   // Liveness: Render probes this every few seconds and restarts the instance when it fails,
   // so it must not touch the database (that would also keep Neon awake around the clock).
@@ -88,6 +90,7 @@ export function createApp() {
   api.route("/moderation", moderationRoutes);
   api.route("/exam", examRoutes);
   api.route("/learn", learningRoutes);
+  api.route("/events", eventRoutes);
 
   app.route("/api", api);
 

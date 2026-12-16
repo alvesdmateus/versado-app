@@ -12,6 +12,7 @@ import {
   index,
   primaryKey,
 } from "drizzle-orm/pg-core";
+import type { FunnelEvent } from "@versado/validation";
 
 // Enums
 export const userTierEnum = pgEnum("user_tier", ["free", "fluent"]);
@@ -542,4 +543,25 @@ export const moduleProgress = pgTable(
     primaryKey({ columns: [table.userId, table.moduleId] }),
     index("module_progress_due_idx").on(table.userId, table.nextReviewAt),
   ]
+);
+
+/**
+ * Steps of the learning funnel, kept only for learners who agreed to share them (see
+ * `funnelEventSchema`). Deleted with the account. Read with `funnel-report.sql`.
+ */
+export const funnelEvents = pgTable(
+  "funnel_events",
+  {
+    /** Made on the device, so a batch sent twice is stored once. */
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").$type<FunnelEvent["name"]>().notNull(),
+    /** The event's other fields: a track or module slug, the sign-up method, whether it was correct. */
+    details: jsonb("details").$type<Record<string, string | boolean>>().notNull(),
+    release: text("release").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("funnel_events_user_idx").on(table.userId)]
 );

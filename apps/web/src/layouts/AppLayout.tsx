@@ -7,6 +7,7 @@ import { SyncStatusIndicator } from "@/components/shared/SyncStatusIndicator";
 import { UpdatePrompt } from "@/components/shared/UpdatePrompt";
 import { OfflineBanner } from "@/components/shared/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/shared/EmailVerificationBanner";
+import { TelemetryConsentPrompt } from "@/components/telemetry/TelemetryConsent";
 import { useAuth } from "@/hooks/useAuth";
 import { useTrack } from "@/hooks/useTrack";
 import { useOnResume } from "@/hooks/useOnResume";
@@ -122,6 +123,8 @@ export function AppLayout() {
       <OfflineBanner />
       {/* Verification is never required to learn, so it waits until the first lesson is done. */}
       {!firstRun && <EmailVerificationBanner />}
+      {/* Asked during the first run too: whoever leaves the first lesson is who we need to hear from. */}
+      <TelemetryConsentPrompt />
       {showSync && active === "flashcards" && (
         <div className="flex justify-end px-4 pt-2">
           <SyncStatusIndicator />
