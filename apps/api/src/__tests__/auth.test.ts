@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach } from "bun:test";
 import { testRequest, cleanDatabase } from "./setup";
+import { RATE_LIMITS } from "../middleware/rate-limit";
 
 describe("Auth Routes", () => {
   beforeEach(async () => {
@@ -178,13 +179,12 @@ describe("Auth Routes", () => {
   });
 
   describe("Rate limiting on auth routes", () => {
-    test("returns 429 after exceeding 5 requests per minute", async () => {
+    test("returns 429 once one address exceeds the credential limit", async () => {
       const ip = `rl-${crypto.randomUUID()}`;
       const headers = { "Content-Type": "application/json", "x-forwarded-for": ip };
 
-      // Send 5 requests (should all succeed or fail with non-429)
-      for (let i = 0; i < 5; i++) {
-        await testRequest("/auth/login", {
+      for (let i = 0; i < RATE_LIMITS.credentialsPerIp; i++) {
+        const allowed = await testRequest("/auth/login", {
           method: "POST",
           headers,
           body: JSON.stringify({
@@ -192,9 +192,9 @@ describe("Auth Routes", () => {
             password: "pass",
           }),
         });
+        expect(allowed.status).not.toBe(429);
       }
 
-      // 6th request should be rate limited
       const res = await testRequest("/auth/login", {
         method: "POST",
         headers,

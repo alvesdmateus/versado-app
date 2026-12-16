@@ -1,17 +1,8 @@
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import bcrypt from "bcrypt";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { users, decks, flashcards } from "./schema";
-
-const DATABASE_URL = process.env.DATABASE_URL;
-if (!DATABASE_URL) {
-  console.error("DATABASE_URL environment variable is required");
-  process.exit(1);
-}
-
-const client = postgres(DATABASE_URL, { max: 1 });
-const db = drizzle(client);
 
 const SYSTEM_EMAIL = "system@versado.app";
 const SYSTEM_DISPLAY_NAME = "Versado";
@@ -298,68 +289,53 @@ const STARTER_DECKS: StarterDeck[] = [
   },
 ];
 
-async function seedStarterDecks() {
-  console.log("Seeding starter decks...\n");
-
-  // 1. Upsert system user
-  const passwordHash = await bcrypt.hash("SystemUser!2024#Versado", 4);
-
-  await db
-    .insert(users)
-    .values({
-      email: SYSTEM_EMAIL,
-      passwordHash,
-      displayName: SYSTEM_DISPLAY_NAME,
-      emailVerified: true,
-      tier: "fluent",
-      preferences: {
-        darkMode: false,
-        themeColor: "sky",
-        dailyGoal: 0,
-        reminderTimes: [],
-        cardSortingLogic: "due_first",
-        pushAlerts: false,
-        favoriteDeckIds: [],
-      },
-    })
-    .onConflictDoNothing({ target: users.email });
-
-  const [systemUser] = await db
+async function findSystemUser(db: PostgresJsDatabase) {
+  const [user] = await db
     .select({ id: users.id })
     .from(users)
     .where(eq(users.email, SYSTEM_EMAIL))
     .limit(1);
+  return user;
+}
 
+/** Creates the starter decks that are missing. Runs on every boot: two reads when none are. */
+export async function seedStarterDecks(db: PostgresJsDatabase): Promise<void> {
+  // 1. Find or create the system user
+  let systemUser = await findSystemUser(db);
   if (!systemUser) {
-    console.error("Failed to create or find system user");
-    process.exit(1);
+    await db
+      .insert(users)
+      .values({
+        email: SYSTEM_EMAIL,
+        passwordHash: await bcrypt.hash("SystemUser!2024#Versado", 4),
+        displayName: SYSTEM_DISPLAY_NAME,
+        emailVerified: true,
+        tier: "fluent",
+        preferences: {
+          darkMode: false,
+          themeColor: "sky",
+          dailyGoal: 0,
+          reminderTimes: [],
+          cardSortingLogic: "due_first",
+          pushAlerts: false,
+          favoriteDeckIds: [],
+        },
+      })
+      .onConflictDoNothing({ target: users.email });
+    systemUser = await findSystemUser(db);
   }
-
-  console.log(`System user: ${SYSTEM_EMAIL} (${systemUser.id})`);
+  if (!systemUser) throw new Error("Failed to create or find system user");
 
   // 2. Create starter decks
+  const existing = await db
+    .select({ tags: decks.tags })
+    .from(decks)
+    .where(and(eq(decks.ownerId, systemUser.id), eq(decks.tombstone, false)));
+  const seededTags = new Set(existing.flatMap((deck) => deck.tags));
+
   let created = 0;
-  let skipped = 0;
-
   for (const starter of STARTER_DECKS) {
-    // Check if deck already exists for this system user with this tag
-    const [existing] = await db
-      .select({ id: decks.id })
-      .from(decks)
-      .where(
-        and(
-          eq(decks.ownerId, systemUser.id),
-          sql`${decks.tags} @> ${JSON.stringify([starter.tag])}::jsonb`,
-          eq(decks.tombstone, false),
-        ),
-      )
-      .limit(1);
-
-    if (existing) {
-      console.log(`  ⏭ ${starter.name} (${starter.tag}) — already exists`);
-      skipped++;
-      continue;
-    }
+    if (seededTags.has(starter.tag)) continue;
 
     // Create deck
     const [deck] = await db
@@ -397,23 +373,23 @@ async function seedStarterDecks() {
       })),
     );
 
-    console.log(`  ✓ ${starter.name} (${starter.tag}) — ${starter.cards.length} cards`);
     created++;
   }
 
-  console.log(`\n========================================`);
-  console.log(`  Starter decks seeded!`);
-  console.log(`  Created: ${created}, Skipped: ${skipped}`);
-  console.log(`  Total: ${STARTER_DECKS.length} decks, ${STARTER_DECKS.length * 10} cards`);
-  console.log(`========================================\n`);
+  console.log(`Starter decks: ${STARTER_DECKS.length} in place, ${created} created`);
 }
 
-async function main() {
-  await seedStarterDecks();
-  await client.end();
-}
+if (import.meta.main) {
+  const DATABASE_URL = process.env.DATABASE_URL;
+  if (!DATABASE_URL) {
+    console.error("DATABASE_URL environment variable is required");
+    process.exit(1);
+  }
 
-main().catch((err) => {
-  console.error("Seed failed:", err);
-  process.exit(1);
-});
+  const client = postgres(DATABASE_URL, { max: 1 });
+  try {
+    await seedStarterDecks(drizzle(client));
+  } finally {
+    await client.end();
+  }
+}

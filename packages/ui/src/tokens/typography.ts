@@ -1,19 +1,18 @@
 export const fontFamily = {
-  sans: 'Nunito, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  sans: 'Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   mono: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
 } as const;
 
+/** The seven sizes of the app's chrome. `2xl` is for numerals and answer choices only. */
 export const fontSize = {
-  xs: ["0.75rem", { lineHeight: "1rem" }], // 12px
-  sm: ["0.875rem", { lineHeight: "1.25rem" }], // 14px
-  base: ["1rem", { lineHeight: "1.5rem" }], // 16px
-  lg: ["1.125rem", { lineHeight: "1.75rem" }], // 18px
-  xl: ["1.25rem", { lineHeight: "1.75rem" }], // 20px
+  "2xs": ["0.6875rem", { lineHeight: "0.875rem" }], // 11px: nav, count badges
+  xs: ["0.75rem", { lineHeight: "1rem" }], // 12px: captions
+  sm: ["0.875rem", { lineHeight: "1.25rem" }], // 14px: meta, compact buttons
+  base: ["1rem", { lineHeight: "1.5rem" }], // 16px: body, buttons, inputs
+  lg: ["1.125rem", { lineHeight: "1.75rem" }], // 18px: titles
+  xl: ["1.375rem", { lineHeight: "1.75rem" }], // 22px: headlines, stat values
   "2xl": ["1.5rem", { lineHeight: "2rem" }], // 24px
-  "3xl": ["1.875rem", { lineHeight: "2.25rem" }], // 30px
-  "4xl": ["2.25rem", { lineHeight: "2.5rem" }], // 36px
-  "5xl": ["3rem", { lineHeight: "1" }], // 48px
-  "6xl": ["3.75rem", { lineHeight: "1" }], // 60px
+  display: ["1.75rem", { lineHeight: "2rem" }], // 28px: page titles
 } as const;
 
 export const fontWeight = {

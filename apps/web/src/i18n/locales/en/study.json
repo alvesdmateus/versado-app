@@ -7,21 +7,31 @@
   },
   "loading": "Loading cards...",
   "empty": {
-    "heading": "No Cards Due",
-    "message": "All caught up! Come back later for more reviews.",
-    "backHome": "Back to Home"
+    "heading": "Nothing is due",
+    "message": "You have reviewed every card that is due in this deck.",
+    "backHome": "Back to Home",
+    "nextDue": "Next card: {{date}}",
+    "practice": "Practice anyway",
+    "practiceNote": "Practice does not change your review dates.",
+    "allDueHeading": "Every card is due",
+    "allDueMessage": "There is nothing to practice ahead. Review the due cards first.",
+    "studyDue": "Review due cards",
+    "noCardsHeading": "This deck has no cards",
+    "noCardsMessage": "Add a card to start studying."
   },
   "session": {
     "closeSession": "Close study session",
-    "moreOptions": "More options",
-    "practice": "Practice"
+    "practice": "Practice",
+    "practiceNote": "Practice: your review dates stay the same"
   },
   "card": {
     "question": "Question",
     "answerRevealed": "Answer Revealed",
-    "tapToReveal": "Tap to reveal answer",
     "howWell": "How well did you know this?",
-    "masteryProgress": "{{percent}}% mastered"
+    "masteryProgress": "{{percent}}% mastered",
+    "howWellPractice": "Did you know it?",
+    "answer": "Answer",
+    "showAnswer": "Show answer"
   },
   "status": {
     "new": "New",
@@ -32,23 +42,29 @@
   "ratings": {
     "hard": "Hard",
     "good": "Good",
-    "easy": "Easy"
+    "easy": "Easy",
+    "again": "Again",
+    "missed": "Not yet",
+    "gotIt": "Got it",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
   },
   "complete": {
     "heading": "Session Complete!",
-    "reviewed": "You reviewed {{count}} card(s)",
     "accuracy": "Accuracy",
     "avgTime": "Avg. Time",
     "ratingBreakdown": "Rating Breakdown",
-    "studyAgain": "Study Again",
     "backToDeck": "Back to Deck",
     "viewHistory": "View History",
-    "backHome": "Back to Home"
-  },
-  "swipe": {
-    "easy": "EASY",
-    "hard": "HARD",
-    "mastered": "MASTERED"
+    "backHome": "Back to Home",
+    "reviewed_one": "You reviewed {{count}} card",
+    "reviewed_other": "You reviewed {{count}} cards",
+    "practiceHeading": "Practice complete",
+    "practiced_one": "You practiced {{count}} card. Your review dates did not change.",
+    "practiced_other": "You practiced {{count}} cards. Your review dates did not change.",
+    "continueDue_one": "Review {{count}} more due card",
+    "continueDue_other": "Review {{count}} more due cards",
+    "practiceAgain": "Practice again"
   },
   "onboard": {
     "tapToFlip": "Tap to Flip",
@@ -90,5 +106,17 @@
     "goFluent": "Go Fluent",
     "maybeLater": "Maybe Later",
     "socialProof": "Join other fluent learners"
+  },
+  "saving": {
+    "offlineHeading": "You are offline",
+    "offlineMessage": "This deck is not saved on this device. Reconnect to study it.",
+    "errorHeading": "The cards did not load",
+    "errorMessage": "Something went wrong on our side. Your schedule has not changed.",
+    "tryAgain": "Try again",
+    "unsaved": "Your rating was not saved.",
+    "unsavedOffline": "You are offline. Your rating is not saved yet.",
+    "elsewhere": "You already reviewed that card on another device. That review was kept.",
+    "waiting_one": "{{count}} change saved on this device. It syncs when you are online.",
+    "waiting_other": "{{count}} changes saved on this device. They sync when you are online."
   }
 }
