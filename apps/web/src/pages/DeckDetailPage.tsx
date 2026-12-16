@@ -1,15 +1,15 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Plus, X, BookOpen, Layers, Pencil, Trash2, Share2, Sparkles, Download, FileText } from "lucide-react";
+import { MoreVertical, Pencil, Trash2, Share2, Sparkles, Download, FileText, Heart } from "lucide-react";
 import type { DeckResponse, FlashcardResponse } from "@/lib/deck-api";
+import type { DeckSchedule } from "@/lib/study-api";
 import { ApiError } from "@/lib/api-client";
 import { syncAwareApi } from "@/lib/sync-aware-api";
 import { marketplaceApi } from "@/lib/marketplace-api";
+import { profileApi } from "@/lib/profile-api";
 import { useToast } from "@/contexts/ToastContext";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
-import { DeckDetailHeader } from "@/components/decks/DeckDetailHeader";
-import { CardListItem } from "@/components/decks/CardListItem";
 import { AddCardModal } from "@/components/decks/AddCardModal";
 import { EditDeckModal } from "@/components/decks/EditDeckModal";
 import { EditCardModal } from "@/components/decks/EditCardModal";
@@ -17,15 +17,19 @@ import { ShareDeckModal } from "@/components/marketplace/ShareDeckModal";
 import { AIGenerateModal } from "@/components/decks/AIGenerateModal";
 import { TextExtractModal } from "@/components/decks/TextExtractModal";
 import { ExportDeckModal } from "@/components/decks/ExportDeckModal";
-import { CardFilters } from "@/components/decks/CardFilters";
-import { EmptyState, ConfirmDialog, CardListSkeleton, GoFluentModal } from "@/components/shared";
+import { DeckCards } from "@/components/flashcards/DeckCards";
+import { DeckStudyPanel } from "@/components/flashcards/DeckStudyPanel";
+import { PageBody, PageHeader, useCameFrom } from "@/components/flashcards/PageHeader";
+import { LoadingRows, StartPanel } from "@/components/flashcards/page-states";
+import { ConfirmDialog, DropdownMenu, GoFluentModal } from "@/components/shared";
 import { Button } from "@versado/ui";
 
 export function DeckDetailPage() {
   const { deckId } = useParams<{ deckId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { t } = useTranslation("decks");
+  const { t } = useTranslation(["decks", "flashcards"]);
+  const cameFrom = useCameFrom();
   const { showToast } = useToast();
   const { showErrorNotification } = useErrorNotification();
 
@@ -43,60 +47,26 @@ export function DeckDetailPage() {
   const [isAIGenerateOpen, setIsAIGenerateOpen] = useState(false);
   const [isTextExtractOpen, setIsTextExtractOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [isFabOpen, setIsFabOpen] = useState(false);
-  const fabRef = useRef<HTMLButtonElement>(null);
   const [isGoFluentOpen, setIsGoFluentOpen] = useState(false);
 
-  // Card filter state
-  const [cardSearch, setCardSearch] = useState("");
-  const [cardDifficulty, setCardDifficulty] = useState("all");
-  const [cardSort, setCardSort] = useState("newest");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  /** What is due here. Null while unknown: the page still works, its button just names no number. */
+  const [schedule, setSchedule] = useState<DeckSchedule | null>(null);
+  const [favoriteIds, setFavoriteIds] = useState<string[] | null>(null);
+  const isFavorite = favoriteIds?.includes(deckId ?? "") ?? false;
+  const dueIds = useMemo(() => new Set(schedule?.dueCardIds), [schedule]);
 
-  const allTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    cards.forEach((c) => c.tags.forEach((t) => tagSet.add(t)));
-    return Array.from(tagSet).sort();
-  }, [cards]);
-
-  const filteredCards = useMemo(() => {
-    let result = cards;
-
-    if (cardSearch.trim()) {
-      const q = cardSearch.toLowerCase();
-      result = result.filter(
-        (c) => c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q)
-      );
-    }
-
-    if (cardDifficulty !== "all") {
-      result = result.filter((c) => c.difficulty === cardDifficulty);
-    }
-
-    if (selectedTags.length > 0) {
-      result = result.filter((c) =>
-        selectedTags.some((tag) => c.tags.includes(tag))
-      );
-    }
-
-    result = [...result].sort((a, b) => {
-      if (cardSort === "oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      if (cardSort === "a-z") return a.front.localeCompare(b.front);
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-
-    return result;
-  }, [cards, cardSearch, cardDifficulty, cardSort, selectedTags]);
-
-  function handleTagToggle(tag: string) {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
-  }
+  const loadSchedule = useCallback(async () => {
+    if (!deckId) return;
+    setSchedule(await syncAwareApi.getDeckSchedule(deckId).catch(() => null));
+  }, [deckId]);
 
   useEffect(() => {
     if (!deckId) return;
-    Promise.all([syncAwareApi.getDeck(deckId), syncAwareApi.getCards(deckId)])
+    profileApi
+      .getPreferences()
+      .then((prefs) => setFavoriteIds(prefs.favoriteDeckIds ?? []))
+      .catch(() => {});
+    Promise.all([syncAwareApi.getDeck(deckId), syncAwareApi.getCards(deckId), loadSchedule()])
       .then(([d, c]) => {
         setDeck(d);
         setCards(c);
@@ -105,11 +75,11 @@ export function DeckDetailPage() {
         if (err instanceof ApiError && err.status === 404) {
           navigate("/not-found", { replace: true });
         } else {
-          navigate("/decks", { replace: true });
+          navigate("/flashcards", { replace: true });
         }
       })
       .finally(() => setIsLoading(false));
-  }, [deckId, navigate]);
+  }, [deckId, navigate, loadSchedule]);
 
   useEffect(() => {
     if (searchParams.get("addCards") === "true") {
@@ -125,7 +95,7 @@ export function DeckDetailPage() {
     try {
       await syncAwareApi.deleteDeck(deckId);
       showToast(t("detail.deckDeleted"));
-      navigate("/decks", { replace: true });
+      navigate("/flashcards", { replace: true });
     } catch (err) {
       showErrorNotification(err, { onRetry: handleDeleteDeck });
     } finally {
@@ -139,6 +109,8 @@ export function DeckDetailPage() {
     try {
       await syncAwareApi.deleteCard(deleteCardId);
       setCards((prev) => prev.filter((c) => c.id !== deleteCardId));
+      setEditingCard(null);
+      void loadSchedule();
       showToast(t("detail.cardDeleted"));
     } catch (err) {
       showErrorNotification(err);
@@ -158,227 +130,130 @@ export function DeckDetailPage() {
     }
   }
 
+  async function toggleFavorite() {
+    if (!deckId || !favoriteIds) return;
+    const next = isFavorite ? favoriteIds.filter((id) => id !== deckId) : [...favoriteIds, deckId];
+    setFavoriteIds(next);
+    try {
+      await profileApi.updatePreferences({ favoriteDeckIds: next });
+    } catch {
+      setFavoriteIds(favoriteIds);
+      showToast(t("flashcards:deck.favoriteFailed"), "error");
+    }
+  }
+
+  function handleCardsAdded(added: FlashcardResponse[]) {
+    setCards((prev) => [...prev, ...added]);
+    void loadSchedule(); // new cards are due at once
+  }
+
   const isShared = deck?.visibility === "marketplace";
 
   if (isLoading) {
     return (
-      <div className="pb-4">
-        <div className="px-5 pt-4 pb-2">
-          <div className="h-6 w-40 animate-pulse rounded bg-neutral-200" />
-        </div>
-        <CardListSkeleton />
+      <div className="gb-surface">
+        <PageHeader backTo={cameFrom} />
+        <PageBody>
+          <LoadingRows panel rows={5} />
+        </PageBody>
       </div>
     );
   }
 
   if (!deck) return null;
 
-  const total = deck.stats.totalCards;
-  const mastered = deck.stats.masteredCards;
-  const progress = total > 0 ? Math.round((mastered / total) * 100) : 0;
+  const addItems = [
+    { label: t("flashcards:deck.write"), icon: <Pencil className="h-4 w-4" />, onClick: () => setIsAddCardOpen(true) },
+    {
+      label: t("flashcards:deck.generate"),
+      icon: <Sparkles className="h-4 w-4" />,
+      onClick: () => setIsAIGenerateOpen(true),
+    },
+    {
+      label: t("flashcards:deck.extract"),
+      icon: <FileText className="h-4 w-4" />,
+      onClick: () => setIsTextExtractOpen(true),
+    },
+  ];
+
+  const favoriteItem = {
+    label: t(isFavorite ? "grid.removeFavorite" : "grid.addFavorite"),
+    icon: <Heart className={isFavorite ? "h-4 w-4 fill-current" : "h-4 w-4"} />,
+    onClick: () => void toggleFavorite(),
+  };
 
   return (
-    <div className="pb-32">
-      <DeckDetailHeader
-        title={deck.name}
-        onBack={() => navigate("/decks")}
-        menuItems={[
-          {
-            label: t("detail.edit"),
-            icon: <Pencil className="h-4 w-4" />,
-            onClick: () => setIsEditDeckOpen(true),
-          },
-          isShared
-            ? {
-                label: t("detail.unshareCommunity"),
+    <div className="gb-surface">
+      <PageHeader
+        backTo={cameFrom}
+        action={
+          <DropdownMenu
+            label={t("flashcards:deck.menu")}
+            triggerClassName="flex h-11 w-11 items-center justify-center rounded-control text-gb-ink transition-colors hover:bg-gb-sunk active:bg-gb-seam"
+            trigger={<MoreVertical className="h-5 w-5" aria-hidden />}
+            items={[
+              { label: t("detail.edit"), icon: <Pencil className="h-4 w-4" />, onClick: () => setIsEditDeckOpen(true) },
+              ...(favoriteIds ? [favoriteItem] : []),
+              {
+                label: t(isShared ? "detail.unshareCommunity" : "detail.shareCommunity"),
                 icon: <Share2 className="h-4 w-4" />,
-                onClick: handleUnshare,
-              }
-            : {
-                label: t("detail.shareCommunity"),
-                icon: <Share2 className="h-4 w-4" />,
-                onClick: () => setIsListModalOpen(true),
+                onClick: () => (isShared ? void handleUnshare() : setIsListModalOpen(true)),
               },
-          {
-            label: t("detail.exportDeck"),
-            icon: <Download className="h-4 w-4" />,
-            onClick: () => setIsExportOpen(true),
-          },
-          {
-            label: t("detail.delete"),
-            icon: <Trash2 className="h-4 w-4" />,
-            onClick: () => setIsDeleteDeckOpen(true),
-            variant: "danger",
-          },
-        ]}
+              {
+                label: t("detail.exportDeck"),
+                icon: <Download className="h-4 w-4" />,
+                onClick: () => setIsExportOpen(true),
+              },
+              {
+                label: t("detail.delete"),
+                icon: <Trash2 className="h-4 w-4" />,
+                onClick: () => setIsDeleteDeckOpen(true),
+                variant: "danger",
+              },
+            ]}
+          />
+        }
       />
 
-      {/* Deck info */}
-      <div className="mx-5 rounded-xl bg-neutral-0 p-4 shadow-card">
-        {deck.description && (
-          <p className="mb-3 text-sm text-neutral-600">{deck.description}</p>
-        )}
-        <div className="flex items-center justify-between text-xs text-neutral-500">
-          <div className="flex items-center gap-1.5">
-            <Layers className="h-4 w-4" />
-            <span>{total} {t("detail.cards")}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span>{mastered} {t("detail.mastered")}</span>
-            <span className="text-neutral-300">|</span>
-            <span>{progress}% {t("detail.complete")}</span>
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100">
-          <div
-            className="h-full rounded-full bg-primary-500 transition-all"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Fixed Study Now bar */}
-      <div className="fixed bottom-16 left-0 right-0 z-30 border-t border-neutral-100 bg-neutral-0/95 px-5 py-3 backdrop-blur-sm">
-        <Button
-          fullWidth
-          onClick={() => navigate(`/study/${deckId}`)}
-          disabled={total === 0}
-        >
-          <BookOpen className="h-4 w-4" />
-          {t("detail.studyNow")}
-        </Button>
-      </div>
-
-      {/* FAB overlay */}
-      {isFabOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
-          onClick={() => setIsFabOpen(false)}
-        />
-      )}
-
-      {/* FAB menu items */}
-      <div
-        className={`fixed bottom-52 right-5 z-50 flex flex-col gap-3 transition-all duration-200 ${
-          isFabOpen
-            ? "pointer-events-auto visible translate-y-0 opacity-100"
-            : "pointer-events-none invisible translate-y-4 opacity-0"
-        }`}
-      >
-        {[
-          { label: t("detail.addCards"), icon: <Plus className="h-5 w-5" />, onClick: () => { setIsFabOpen(false); setIsAddCardOpen(true); } },
-          { label: t("detail.aiGenerate"), icon: <Sparkles className="h-5 w-5" />, onClick: () => { setIsFabOpen(false); setIsAIGenerateOpen(true); } },
-          { label: t("detail.textExtract"), icon: <FileText className="h-5 w-5" />, onClick: () => { setIsFabOpen(false); setIsTextExtractOpen(true); } },
-        ].map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            onClick={() => {
-              fabRef.current?.focus(); // this menu hides, so dialogs give focus back to its button
-              item.onClick();
-            }}
-            className="flex items-center gap-3 self-end"
-          >
-            <span className="rounded-lg bg-neutral-0 px-3 py-1.5 text-sm font-medium text-neutral-700 shadow-card">
-              {item.label}
-            </span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-0 text-primary-500 shadow-card">
-              {item.icon}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* FAB button */}
-      <button
-        ref={fabRef}
-        type="button"
-        aria-label={t("detail.addMenu")}
-        aria-expanded={isFabOpen}
-        onClick={() => setIsFabOpen((prev) => !prev)}
-        className={`fixed bottom-36 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-card-lg transition-all active:scale-90 ${
-          isFabOpen
-            ? "bg-neutral-700 text-white rotate-0"
-            : "bg-primary-500 text-white"
-        }`}
-      >
-        {isFabOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
-      </button>
-
-      {/* Card list */}
-      <div className="mt-6 px-5">
-        <h2 className="mb-3 text-sm font-semibold text-neutral-700">
-          {t("detail.cardsHeading")}{" "}
-          {filteredCards.length !== cards.length
-            ? `(${filteredCards.length} of ${cards.length})`
-            : `(${cards.length})`}
-        </h2>
+      <PageBody>
+        <h1 className="mt-6 text-display font-extrabold text-balance wrap-anywhere">{deck.name}</h1>
+        {deck.description && <p className="mt-2 text-sm text-gb-mute wrap-anywhere">{deck.description}</p>}
 
         {cards.length === 0 ? (
-          <EmptyState
-            icon={<Layers className="h-10 w-10" />}
-            title={t("detail.noCards")}
-            description={t("detail.noCardsDesc")}
-            action={{
-              label: t("detail.addCards"),
-              onClick: () => setIsAddCardOpen(true),
-            }}
-          />
+          <StartPanel title={t("flashcards:deck.emptyTitle")} body={t("flashcards:deck.emptyBody")}>
+            <Button size="lg" fullWidth onClick={() => setIsAddCardOpen(true)}>
+              {t("flashcards:deck.write")}
+            </Button>
+            {addItems.slice(1).map((item) => (
+              <Button key={item.label} variant="ghost" fullWidth onClick={item.onClick}>
+                {item.label}
+              </Button>
+            ))}
+          </StartPanel>
         ) : (
           <>
-            <CardFilters
-              search={cardSearch}
-              onSearchChange={setCardSearch}
-              difficulty={cardDifficulty}
-              onDifficultyChange={setCardDifficulty}
-              sort={cardSort}
-              onSortChange={setCardSort}
-              allTags={allTags}
-              selectedTags={selectedTags}
-              onTagToggle={handleTagToggle}
+            <DeckStudyPanel
+              deckId={deck.id}
+              total={cards.length}
+              mastered={schedule?.mastered ?? deck.stats.masteredCards}
+              schedule={schedule}
             />
-            <div className="mt-3 flex flex-col gap-2">
-              {filteredCards.length === 0 ? (
-                <p className="py-6 text-center text-sm text-neutral-400">
-                  {t("detail.noCardsMatch")}
-                </p>
-              ) : (
-                filteredCards.map((card) => (
-                  <CardListItem
-                    key={card.id}
-                    card={card}
-                    onEdit={(card) => setEditingCard(card)}
-                    onDelete={(id) => setDeleteCardId(id)}
-                  />
-                ))
-              )}
-            </div>
+            <DeckCards
+              cards={cards}
+              dueIds={dueIds}
+              onOpen={setEditingCard}
+              addItems={addItems}
+            />
           </>
         )}
-      </div>
+      </PageBody>
 
       {/* Add Card Modal */}
       <AddCardModal
         isOpen={isAddCardOpen}
         onClose={() => setIsAddCardOpen(false)}
         deckId={deckId!}
-        onAdded={(newCards) => {
-          setCards((prev) => [...prev, ...newCards]);
-          setDeck((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  stats: {
-                    ...prev.stats,
-                    totalCards: prev.stats.totalCards + newCards.length,
-                    newCards: prev.stats.newCards + newCards.length,
-                  },
-                }
-              : prev
-          );
-        }}
+        onAdded={handleCardsAdded}
         onLimitReached={() => setIsGoFluentOpen(true)}
       />
 
@@ -388,19 +263,7 @@ export function DeckDetailPage() {
         onClose={() => setIsAIGenerateOpen(false)}
         deckId={deckId!}
         onGenerated={(newCards) => {
-          setCards((prev) => [...prev, ...newCards]);
-          setDeck((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  stats: {
-                    ...prev.stats,
-                    totalCards: prev.stats.totalCards + newCards.length,
-                    newCards: prev.stats.newCards + newCards.length,
-                  },
-                }
-              : prev
-          );
+          handleCardsAdded(newCards);
           setIsAIGenerateOpen(false);
         }}
       />
@@ -411,19 +274,7 @@ export function DeckDetailPage() {
         onClose={() => setIsTextExtractOpen(false)}
         deckId={deckId!}
         onGenerated={(newCards) => {
-          setCards((prev) => [...prev, ...newCards]);
-          setDeck((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  stats: {
-                    ...prev.stats,
-                    totalCards: prev.stats.totalCards + newCards.length,
-                    newCards: prev.stats.newCards + newCards.length,
-                  },
-                }
-              : prev
-          );
+          handleCardsAdded(newCards);
           setIsTextExtractOpen(false);
         }}
       />
@@ -447,6 +298,7 @@ export function DeckDetailPage() {
           isOpen={true}
           onClose={() => setEditingCard(null)}
           card={editingCard}
+          onDelete={() => setDeleteCardId(editingCard.id)}
           onUpdated={(updated) => {
             setCards((prev) =>
               prev.map((c) => (c.id === updated.id ? updated : c))

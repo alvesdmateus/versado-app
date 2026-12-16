@@ -180,7 +180,8 @@ export function ImportDeckModal({
         {!parsed ? (
           /* Step 1: File Selection */
           <>
-            <div
+            <button
+              type="button"
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -194,23 +195,23 @@ export function ImportDeckModal({
               <Upload
                 className={`h-8 w-8 ${isDragOver ? "text-primary-500" : "text-neutral-400"}`}
               />
-              <div className="text-center">
-                <p className="text-sm font-medium text-neutral-700">
+              <span className="text-center">
+                <span className="block text-sm font-medium text-neutral-700">
                   {t("importModal.dropPrompt")}
-                </p>
-                <p className="mt-1 text-xs text-neutral-500">
+                </span>
+                <span className="mt-1 block text-xs text-neutral-500">
                   {t("importModal.supportedFormats")}
-                </p>
-              </div>
-              <div className="flex gap-2">
+                </span>
+              </span>
+              <span className="flex gap-2">
                 <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">
                   <FileJson className="h-3 w-3" /> {t("importModal.json")}
                 </span>
                 <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">
                   <FileSpreadsheet className="h-3 w-3" /> {t("importModal.csv")}
                 </span>
-              </div>
-            </div>
+              </span>
+            </button>
 
             <input
               ref={fileInputRef}
@@ -220,7 +221,7 @@ export function ImportDeckModal({
               className="hidden"
             />
 
-            {error && <p className="text-sm text-error-500">{error}</p>}
+            {error && <p role="alert" className="text-sm text-error-500">{error}</p>}
           </>
         ) : (
           /* Step 2: Preview & Import */
@@ -271,7 +272,7 @@ export function ImportDeckModal({
               )}
             </div>
 
-            {error && <p className="text-sm text-error-500">{error}</p>}
+            {error && <p role="alert" className="text-sm text-error-500">{error}</p>}
 
             {isImporting && importProgress.total > 100 && (
               <div className="flex items-center gap-2">

@@ -25,6 +25,8 @@ interface Sent {
 }
 
 let cards: DueCard[];
+/** The other decks, as the dashboard counts them. */
+let decks: Array<{ id: string; name: string; cardCount: number; dueCount: number }>;
 let sent: Sent[];
 /** Replaces the answer of a path, e.g. to fail it. */
 let override: Record<string, (body: string) => Response | Promise<Response>>;
@@ -66,6 +68,7 @@ function applyReview(review: Sent): Response {
 }
 
 function answer(path: string, body: string | undefined): Response {
+  if (path === "/api/dashboard") return json({ decks });
   if (path.endsWith("/due")) return json(cards.filter(isDue));
   if (path.endsWith("/practice")) return json(cards.filter((c) => !isDue(c)));
   if (path.endsWith("/stats")) {
@@ -81,6 +84,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   localStorage.setItem("versado:study-onboard-seen", "true");
   sent = [];
+  decks = [];
   override = {};
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input)).pathname;
@@ -164,6 +168,19 @@ describe("due study", () => {
     open();
     fireEvent.click(within(await reveal()).getByText("Good"));
     expect(await screen.findByText("Review 4 more due cards")).toBeTruthy();
+  });
+
+  test("once this deck is done, the summary leads to the next one that is due", async () => {
+    cards = [card("a", -1)];
+    decks = [
+      { id: "d1", name: "This", cardCount: 1, dueCount: 1 },
+      { id: "d2", name: "Rivers", cardCount: 9, dueCount: 2 },
+      { id: "d3", name: "Bones", cardCount: 9, dueCount: 5 },
+    ];
+    const router = open();
+    fireEvent.click(within(await reveal()).getByText("Good"));
+    fireEvent.click(await screen.findByText("Study Bones next"));
+    expect(router.state.location.pathname).toBe("/study/d3");
   });
 });
 

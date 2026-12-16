@@ -12,6 +12,8 @@ interface EditCardModalProps {
   onClose: () => void;
   card: FlashcardResponse;
   onUpdated: (card: FlashcardResponse) => void;
+  /** Asks for confirmation itself; the dialog only offers the button. */
+  onDelete?: () => void;
 }
 
 export function EditCardModal({
@@ -19,8 +21,9 @@ export function EditCardModal({
   onClose,
   card,
   onUpdated,
+  onDelete,
 }: EditCardModalProps) {
-  const { t } = useTranslation("decks");
+  const { t } = useTranslation(["decks", "flashcards"]);
   const { showToast } = useToast();
   const [front, setFront] = useState(card.front);
   const [back, setBack] = useState(card.back);
@@ -59,6 +62,12 @@ export function EditCardModal({
     }
   }
 
+  const level = ["easy", "medium", "hard"].includes(card.difficulty) ? t(`cardFilters.${card.difficulty}`) : null;
+  const details = [
+    level && `${t("flashcards:list.difficulty")}: ${level}`,
+    card.tags.length > 0 && card.tags.map((tag) => `#${tag}`).join(" "),
+  ].filter(Boolean);
+
   return (
     <DraftModal
       isOpen={isOpen}
@@ -82,10 +91,18 @@ export function EditCardModal({
           rows={3}
           readOnly={isSubmitting}
         />
+        {details.length > 0 && (
+          <p className="text-sm text-gb-mute wrap-anywhere">{details.join(" · ")}</p>
+        )}
         {error && <p role="alert" className="text-sm text-error-600">{error}</p>}
         <Button type="submit" fullWidth disabled={isSubmitting}>
           {isSubmitting ? t("editCardModal.saving") : t("editCardModal.save")}
         </Button>
+        {onDelete && (
+          <Button type="button" variant="ghost" fullWidth className="-mt-3" disabled={isSubmitting} onClick={onDelete}>
+            {t("deleteCard.ariaLabel")}
+          </Button>
+        )}
       </form>
     </DraftModal>
   );

@@ -68,7 +68,8 @@
     "continueDue_one": "Réviser encore {{count}} carte",
     "continueDue_many": "Réviser encore {{count}} cartes",
     "continueDue_other": "Réviser encore {{count}} cartes",
-    "practiceAgain": "S'entraîner encore"
+    "practiceAgain": "S'entraîner encore",
+    "nextDeck": "Continuer avec {{name}}"
   },
   "onboard": {
     "tapToFlip": "Appuyez pour Retourner",

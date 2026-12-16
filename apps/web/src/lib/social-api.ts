@@ -32,6 +32,8 @@ export interface PopularDeck {
   description: string;
   coverImageUrl: string | null;
   tags: string[];
+  /** Only `/popular` sends it. */
+  cardCount?: number;
   creator: { id: string; displayName: string };
   price: number;
   rating: number;

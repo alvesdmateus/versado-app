@@ -68,7 +68,8 @@
     "continueDue_one": "Revisar mais {{count}} cartão pendente",
     "continueDue_many": "Revisar mais {{count}} cartões pendentes",
     "continueDue_other": "Revisar mais {{count}} cartões pendentes",
-    "practiceAgain": "Praticar de novo"
+    "practiceAgain": "Praticar de novo",
+    "nextDeck": "Estudar {{name}} agora"
   },
   "onboard": {
     "tapToFlip": "Toque para Virar",

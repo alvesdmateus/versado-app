@@ -64,7 +64,8 @@
     "practiced_other": "You practiced {{count}} cards. Your review dates did not change.",
     "continueDue_one": "Review {{count}} more due card",
     "continueDue_other": "Review {{count}} more due cards",
-    "practiceAgain": "Practice again"
+    "practiceAgain": "Practice again",
+    "nextDeck": "Study {{name}} next"
   },
   "onboard": {
     "tapToFlip": "Tap to Flip",
