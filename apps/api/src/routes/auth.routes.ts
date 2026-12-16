@@ -10,6 +10,8 @@ import {
 } from "@versado/validation";
 import { REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_EXPIRY } from "@versado/auth";
 import {
+  RATE_LIMITS,
+  clientIp,
   rateLimitMiddleware,
   isAccountLocked,
   recordFailedLogin,
@@ -30,13 +32,13 @@ export const authRoutes = new Hono();
 // (a school or office network), so they get a separate, larger budget; tripping it would
 // otherwise look like an expired session to the app.
 const SESSION_PATHS = new Set(["me", "refresh", "logout"]);
-const sessionLimit = rateLimitMiddleware(240, 60_000);
-const generalLimit = rateLimitMiddleware(30, 60_000);
+const sessionLimit = rateLimitMiddleware(RATE_LIMITS.sessionPerIp, 60_000);
+const generalLimit = rateLimitMiddleware(RATE_LIMITS.authPerIp, 60_000);
 authRoutes.use("*", (c, next) => {
   const last = c.req.path.replace(/\/+$/, "").split("/").pop() ?? "";
   return (SESSION_PATHS.has(last) ? sessionLimit : generalLimit)(c, next);
 });
-const credentialLimit = rateLimitMiddleware(5, 60_000);
+const credentialLimit = rateLimitMiddleware(RATE_LIMITS.credentialsPerIp, 60_000);
 authRoutes.use("/login", credentialLimit);
 authRoutes.use("/reset-password", credentialLimit);
 authRoutes.use("/verify-email", credentialLimit);
@@ -80,9 +82,7 @@ async function requireTurnstile(c: any, body: any): Promise<void> {
     throw new AppError(400, "CAPTCHA verification required", "TURNSTILE_REQUIRED");
   }
 
-  const ip =
-    c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
-  const valid = await verifyTurnstile(turnstileToken, ip);
+  const valid = await verifyTurnstile(turnstileToken, clientIp(c));
   if (!valid) {
     throw new AppError(400, "CAPTCHA verification failed", "TURNSTILE_FAILED");
   }
@@ -90,7 +90,7 @@ async function requireTurnstile(c: any, body: any): Promise<void> {
 
 authRoutes.post(
   "/register",
-  rateLimitMiddleware(3, 60_000),
+  rateLimitMiddleware(RATE_LIMITS.registerPerIp, 60_000),
   async (c) => {
     const body = await c.req.json();
     const { email, password, displayName } = validate(registerSchema, body);
@@ -163,7 +163,7 @@ authRoutes.post("/logout", async (c) => {
 
 authRoutes.post(
   "/forgot-password",
-  rateLimitMiddleware(3, 60_000),
+  rateLimitMiddleware(RATE_LIMITS.emailPerIp, 60_000),
   async (c) => {
     const body = await c.req.json();
     const { email } = validate(forgotPasswordSchema, body);
@@ -191,7 +191,7 @@ authRoutes.post("/verify-email", async (c) => {
 
 authRoutes.post(
   "/resend-verification",
-  rateLimitMiddleware(3, 60_000),
+  rateLimitMiddleware(RATE_LIMITS.emailPerIp, 60_000),
   async (c) => {
     const body = await c.req.json();
     const { email } = validate(resendVerificationSchema, body);

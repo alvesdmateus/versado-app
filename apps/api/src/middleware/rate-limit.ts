@@ -11,6 +11,28 @@ interface RateLimitOptions {
   keyExtractor?: (c: Context) => string;
 }
 
+/**
+ * Requests per minute, sized for a closed test: 20 people who may all share one Wi-Fi, and so
+ * one IP address. Opening the app and finishing one lesson takes 2 auth calls and about 27 API
+ * calls, so even if all 20 did it inside the same minute the address would send 540. See
+ * docs/runbook-production.md.
+ */
+export const RATE_LIMITS = {
+  /** All /api traffic from one address. */
+  apiPerIp: 1200,
+  /** All /api traffic from one account. This is the limit that stops a runaway client. */
+  apiPerUser: 200,
+  /** /auth/me, /refresh and /logout: two calls per app open. */
+  sessionPerIp: 240,
+  /** Every other /auth call, Google sign-in included (two calls each). */
+  authPerIp: 120,
+  /** Password and token guesses. Each account also locks after 5 failed logins. */
+  credentialsPerIp: 30,
+  registerPerIp: 20,
+  /** Endpoints that send an email. */
+  emailPerIp: 10,
+} as const;
+
 const windows = new Map<string, RateLimitWindow>();
 let ipLimiterSeq = 0;
 
@@ -68,8 +90,19 @@ setInterval(() => {
   }
 }, 60_000);
 
-function getIp(c: Context): string {
-  return c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
+/**
+ * The caller's own address. Render sits behind Cloudflare, which sets CF-Connecting-IP itself
+ * and discards any value the caller sends. X-Forwarded-For is only a fallback: it is a list
+ * that gains a different proxy address from one request to the next, so the whole header must
+ * never be used as a key, and its first entry can be forged by the caller.
+ */
+export function clientIp(c: Context): string {
+  return (
+    c.req.header("cf-connecting-ip")?.trim() ||
+    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
+    c.req.header("x-real-ip")?.trim() ||
+    "unknown"
+  );
 }
 
 export function rateLimitMiddleware(
@@ -89,7 +122,7 @@ export function rateLimitMiddleware(
   const ipScope = `ip${++ipLimiterSeq}:`;
 
   return async (c: Context, next: Next) => {
-    const key = keyExtractor ? keyExtractor(c) : ipScope + getIp(c);
+    const key = keyExtractor ? keyExtractor(c) : ipScope + clientIp(c);
     const now = Date.now();
     const window = windows.get(key);
 
