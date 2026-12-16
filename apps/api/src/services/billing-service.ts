@@ -107,17 +107,18 @@ export async function createCheckoutSession(
     .where(eq(users.id, userId))
     .limit(1);
   if (!user) throw new AppError(404, "Account not found", "NOT_FOUND");
+
+  // Before the plan check: a failed renewal keeps Fluent for a while, and what helps is a new card.
+  const current = await getSubscription(userId);
+  if (current && COLLECTING.includes(current.status) && user.stripeCustomerId) {
+    return createBillingPortalSession(user.stripeCustomerId);
+  }
   // The token can be older than the purchase, so the database decides.
   if (user.tier === "fluent") {
     throw new AppError(409, "Already on Fluent plan", "ALREADY_FLUENT");
   }
 
   const customerId = await getOrCreateStripeCustomer(userId, email, user.stripeCustomerId);
-
-  const current = await getSubscription(userId);
-  if (current && COLLECTING.includes(current.status)) {
-    return createBillingPortalSession(customerId);
-  }
 
   // On a return visit, reopen the learner's own session for this exact plan.
   if (resume) {
@@ -190,7 +191,10 @@ export async function syncSubscription(subscriptionId: string, buyerId?: string)
 
   const metadataOwner = sub.metadata?.userId;
   const owner = buyerId ?? (metadataOwner && UUID.test(metadataOwner) ? metadataOwner : undefined);
-  const hasAccess = sub.status === "active" || sub.status === "trialing";
+  const inGoodStanding = sub.status === "active" || sub.status === "trialing";
+  // `past_due` means Stripe is still retrying a failed renewal. Fluent ends when Stripe gives up, and
+  // the subscription becomes `unpaid` or `canceled`.
+  const hasAccess = inGoodStanding || sub.status === "past_due";
 
   await db.transaction(async (tx) => {
     const byStripeId = eq(subscriptions.stripeSubscriptionId, sub.id);
@@ -215,7 +219,7 @@ export async function syncSubscription(subscriptionId: string, buyerId?: string)
     if (record?.stripeSubscriptionId !== sub.id) {
       // A new subscription replaces the stored one only when it is Fluent and paid for.
       const invoice = sub.latest_invoice as Stripe.Invoice | null;
-      if (!hasAccess || invoice?.status !== "paid") return;
+      if (!inGoodStanding || invoice?.status !== "paid") return;
       if (!fluentProductIds().includes(String(item.price.product))) {
         console.error(`Subscription ${sub.id} is for product ${item.price.product}, not in STRIPE_PRODUCT_ID_FLUENT`);
         return;
