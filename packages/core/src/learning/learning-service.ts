@@ -13,6 +13,7 @@ import {
   applyModuleReview,
   completeModule,
   isReviewDue,
+  nextModule,
   recordPrediction,
   resolveModuleStatuses,
 } from "./progress";
@@ -130,7 +131,7 @@ export class LearningService {
         }
         progress = completeModule(progress, now);
       }
-      return progress;
+      return { ...progress, updatedAt: now };
     });
   }
 
@@ -204,15 +205,12 @@ export class LearningService {
     dueIds: Set<string>,
     chapterCount: number
   ): TrackSummary {
-    const next = modules.find(
-      (m) => m.progressStatus === "in_progress" || m.progressStatus === "available"
-    );
     return {
       ...track,
       chapterCount,
       moduleCount: modules.length,
       completedCount: modules.filter((m) => m.progressStatus === "completed").length,
-      nextModuleId: next?.id ?? null,
+      nextModuleId: nextModule(modules)?.id ?? null,
       dueReviewCount: modules.filter((m) => dueIds.has(m.id)).length,
     };
   }

@@ -102,6 +102,62 @@ describe("LearningService", () => {
     expect(await repos.chapters.listByTrack("math", { includeDrafts: true })).toHaveLength(2);
   });
 
+  describe("what Continue opens", () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 2, 1, hour));
+    const finish = (id: string, hour: number) =>
+      service.updateProgress("u", id, { stage: 4, predictionAttempt: { correct: true }, completed: true }, at(hour));
+    const next = async () => {
+      const listed = (await service.listTracks("u"))[0]!.nextModuleId;
+      expect((await service.getTrack("u", "math")).track.nextModuleId).toBe(listed); // hub and course page agree
+      return listed;
+    };
+
+    beforeEach(() => {
+      // Like the real course: the second chapter opens after the first lesson.
+      service = new LearningService(
+        createMemoryLearningRepositories({
+          tracks: [track],
+          chapters: [chapter, { ...chapter, id: "vectors", position: 1 }],
+          modules: [
+            mod("area", 0), mod("square", 1), mod("slope", 2),
+            { ...mod("point", 3), chapterId: "vectors", prerequisites: ["area"] },
+            { ...mod("vector", 4), chapterId: "vectors" },
+          ],
+        })
+      );
+    });
+
+    it("resumes the lesson under way over an earlier one that is only available", async () => {
+      await finish("area", 1);
+      expect(await next()).toBe("square");
+      await service.updateProgress("u", "point", { stage: 2 }, at(2));
+      expect(await next()).toBe("point");
+      expect((await service.getModule("u", "point")).progress).toMatchObject({ stage: 2, updatedAt: at(2) });
+    });
+
+    it("follows the learner between chapters: the lesson touched last wins", async () => {
+      await finish("area", 1);
+      await service.updateProgress("u", "point", { stage: 2 }, at(2));
+      await service.updateProgress("u", "square", { stage: 2 }, at(3));
+      expect(await next()).toBe("square");
+      await service.updateProgress("u", "point", { stage: 3, predictionAttempt: { correct: false } }, at(4));
+      expect(await next()).toBe("point");
+      await finish("point", 5);
+      expect(await next()).toBe("square"); // still unfinished
+    });
+
+    it("with nothing under way, stays in the chapter of the last finished lesson", async () => {
+      await finish("area", 1);
+      await finish("point", 2);
+      expect(await next()).toBe("vector");
+      // A spaced check on an old lesson is not work in that chapter.
+      await service.submitReview("u", "area", { correct: true, attempts: 1 }, at(26));
+      expect(await next()).toBe("vector");
+      await finish("vector", 27);
+      expect(await next()).toBe("square"); // chapter done: back to the first lesson open
+    });
+  });
+
   it("refuses locked modules", async () => {
     await expect(service.getModule("u", "b")).rejects.toBeInstanceOf(LearningError);
   });

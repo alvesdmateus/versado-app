@@ -67,6 +67,7 @@ const toProgress = (r: ProgressRow): ModuleProgress => ({
   repetitions: r.repetitions,
   nextReviewAt: r.nextReviewAt,
   lastReviewedAt: r.lastReviewedAt,
+  updatedAt: r.updatedAt,
 });
 
 /** PostgreSQL (Drizzle) adapter for the learning ports defined in @versado/core. */
