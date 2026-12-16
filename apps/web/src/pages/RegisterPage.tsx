@@ -1,36 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
-import { Turnstile } from "@marsidev/react-turnstile";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { useTranslation, Trans } from "react-i18next";
 import { registerSchema } from "@versado/validation";
 import { Button, Input, Logo, Divider, SocialButton } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError } from "@/lib/api-client";
-import { authApi } from "@/lib/auth-api";
-
-function GoogleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-      <path
-        d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z"
-        fill="#4285F4"
-      />
-      <path
-        d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z"
-        fill="#34A853"
-      />
-      <path
-        d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.997 8.997 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z"
-        fill="#FBBC05"
-      />
-      <path
-        d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z"
-        fill="#EA4335"
-      />
-    </svg>
-  );
-}
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
+import { authErrorMessage } from "@/lib/auth-errors";
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
 
@@ -45,6 +23,7 @@ interface FormErrors {
 export function RegisterPage() {
   const navigate = useNavigate();
   const { register } = useAuth();
+  const google = useGoogleSignIn();
   const { t } = useTranslation("auth");
 
   const [displayName, setDisplayName] = useState("");
@@ -55,22 +34,16 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileInstance>(null);
 
   async function handleGoogleSignIn() {
     if (!acceptedTerms) {
       setErrors({ general: t("register.acceptTermsRequired") });
       return;
     }
-    setIsGoogleLoading(true);
-    try {
-      const { url } = await authApi.getGoogleAuthUrl();
-      window.location.href = url;
-    } catch {
-      setErrors({ general: t("register.googleUnavailable") });
-      setIsGoogleLoading(false);
-    }
+    setErrors({});
+    if (!(await google.start())) setErrors({ general: t("register.googleUnavailable") });
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -99,13 +72,12 @@ export function RegisterPage() {
 
     try {
       await register(result.data.email, result.data.password, result.data.displayName, true, turnstileToken ?? undefined);
-      navigate("/select-track");
+      navigate("/select-track", { replace: true });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrors({ general: err.message });
-      } else {
-        setErrors({ general: t("register.genericError") });
-      }
+      setErrors({ general: authErrorMessage(t, err) });
+      // A captcha answer is valid for one request only.
+      setTurnstileToken(null);
+      turnstileRef.current?.reset();
     } finally {
       setIsSubmitting(false);
     }
@@ -121,7 +93,7 @@ export function RegisterPage() {
       </p>
 
       {errors.general && (
-        <div className="mt-4 w-full rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600">
+        <div role="alert" className="mt-4 w-full rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700">
           {errors.general}
         </div>
       )}
@@ -184,6 +156,7 @@ export function RegisterPage() {
 
         {TURNSTILE_SITE_KEY && (
           <Turnstile
+            ref={turnstileRef}
             siteKey={TURNSTILE_SITE_KEY}
             onSuccess={(token) => setTurnstileToken(token)}
             onExpire={() => setTurnstileToken(null)}
@@ -218,9 +191,9 @@ export function RegisterPage() {
       <SocialButton
         icon={<GoogleIcon />}
         onClick={handleGoogleSignIn}
-        disabled={isGoogleLoading || isSubmitting}
+        disabled={google.isLeaving || isSubmitting}
       >
-        {isGoogleLoading ? t("register.redirecting") : t("register.signUpGoogle")}
+        {google.isLeaving ? t("register.redirecting") : t("register.signUpGoogle")}
       </SocialButton>
 
       <div className="self-stretch -mx-8 -mb-8 mt-8 rounded-b-2xl border-t border-neutral-200 bg-neutral-50/40 px-8 py-5 text-center">
