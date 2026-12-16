@@ -143,7 +143,11 @@
       "breadboard": {
         "a": "A",
         "b": "B",
-        "c": "C"
+        "c": "C",
+        "d": "D",
+        "out": "Apaga",
+        "lit": "Continua acesa",
+        "dim": "Fica fraca"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -160,27 +164,25 @@
     "toLearn": "Voltar para Aprender",
     "empty": {
       "title": "Nada pendente",
-      "body": "Módulos concluídos voltam aqui como previsões rápidas, um dia e depois uma semana depois."
+      "body": "Conclua um módulo e ele volta aqui no dia seguinte como uma previsão rápida."
     },
     "finished": {
-      "title": "Revisões concluídas",
-      "body": "As próximas ficam mais espaçadas."
+      "title": "Revisões concluídas"
     },
-    "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo."
+    "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo.",
+    "nextDue": "Próxima revisão: {{when}}",
+    "showAnswer": "Mostrar a resposta"
   },
   "select": {
     "title": "O que você quer entender?",
-    "body": "Escolha uma trilha. Você pode trocar quando quiser.",
+    "body": "Escolha uma trilha e a primeira lição começa. Você pode trocar quando quiser.",
     "chapters_one": "{{count}} capítulo",
     "chapters_other": "{{count}} capítulos",
     "modules_one": "{{count}} módulo",
     "modules_other": "{{count}} módulos",
-    "error": "Não conseguimos carregar as trilhas. Seus flashcards continuam disponíveis.",
-    "more": "Mais trilhas, a começar por ciências, estão a caminho.",
-    "flashcards": {
-      "title": "Flashcards",
-      "body": "Crie e estude seus próprios baralhos."
-    }
+    "language": "As lições estão em inglês.",
+    "saveError": "Não conseguimos salvar “{{name}}”. Verifique sua conexão e tente de novo.",
+    "flashcards": "Prefiro estudar meus próprios flashcards"
   },
   "practice": {
     "start": "Praticar",
@@ -191,6 +193,46 @@
       "guided": "Observe",
       "assisted": "Com ajuda",
       "autonomous": "Sozinho"
+    }
+  },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Um quadrado grande, três tiras e duas peças pequenas se juntam em um só retângulo",
+      "explore": "Retângulo com extra de {{p}} no lado direito e de {{q}} no lado de cima, feito de um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas",
+      "predict": "Moldura vazia com extra de {{p}} no lado direito e de {{q}} no lado de cima. A pilha solta tem um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas",
+      "revealed": "A pilha de {{strips}} tiras e {{tiles}} peças pequenas está colocada em uma moldura com extras {{p}} e {{q}}",
+      "formal": "Um quadrado grande, {{strips}} tiras e {{tiles}} peças pequenas formam um retângulo de lados x mais {{p}} e x mais {{q}}"
+    }
+  },
+  "lineRegion": {
+    "side": "Lado",
+    "edge": "Reta",
+    "choice": {
+      "above": "Acima",
+      "below": "Abaixo",
+      "lineOut": "Reta fora",
+      "lineIn": "Reta incluída"
+    },
+    "aria": {
+      "anchor": "Uma reta se inclina sobre um campo de pinos; os pinos acima dela se acendem",
+      "above": "Ponto em {{x}} na horizontal, altura {{y}}. Ali a reta está em {{line}}: o ponto está acima dela",
+      "below": "Ponto em {{x}} na horizontal, altura {{y}}. Ali a reta está em {{line}}: o ponto está abaixo dela",
+      "level": "Ponto em {{x}} na horizontal, altura {{y}}. Ali a reta está em {{line}}: o ponto está sobre ela",
+      "predict": "A reta y = {{line}} no plano; nenhum lado está pintado ainda",
+      "shadedAbove": "O lado acima da reta y = {{line}} está pintado; {{edge}}",
+      "shadedBelow": "O lado abaixo da reta y = {{line}} está pintado; {{edge}}",
+      "edgeOpen": "falta decidir sobre a própria reta",
+      "edgeIn": "a reta está incluída, com traço contínuo",
+      "edgeOut": "a reta fica de fora, com traço tracejado"
+    }
+  },
+  "differenceOfSquares": {
+    "long": "Lado longo",
+    "short": "Lado curto",
+    "aria": {
+      "anchor": "Um quadrado pequeno é recortado do canto de um grande; a tira que sobra ao lado gira e se junta ao resto em um só retângulo",
+      "predict": "Um quadrado de lado {{a}} com um quadrado de lado {{b}} recortado do canto. Seu retângulo tem {{long}} de comprimento e {{short}} de altura",
+      "rebuilt": "Um quadrado de lado {{a}} sem um quadrado de lado {{b}} no canto, remontado em um retângulo de {{long}} de comprimento e {{short}} de altura"
     }
   },
   "breadboard": {

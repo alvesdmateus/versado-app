@@ -1,8 +1,25 @@
 import { describe, expect, it } from "bun:test";
-import type { PartResult, SimResult } from "@/lib/circuit";
+import type { BoardLayout, Build, Part, PartResult, SimResult } from "@/lib/circuit";
 import { geometry, P } from "./geometry";
 import { faultMarks, flows, flowSpeed, ledDome, liveHoles } from "./marks";
-import { scene } from "./scenes";
+
+/** Fixture loops on a small 5 V board (the marks layer is lesson-independent): + → resistor → LED → −. */
+const battery: Part = { id: "bat", kind: "supply", pins: { "+": "bat.+", "-": "bat.-" }, props: { volts: 5 } };
+const wire = (id: string, a: string, b: string): Part => ({ id, kind: "wire", pins: { a, b }, props: {} });
+const led = (anode: string, cathode: string): Part => ({ id: "led1", kind: "led", pins: { anode, cathode }, props: { color: 0 } });
+const resistor: Part = { id: "r1", kind: "resistor", pins: { a: "b2", b: "b5" }, props: { ohms: 330 } };
+const SMALL: BoardLayout = { columns: 8, rails: false };
+
+/** 1 working, 2 reversed LED, 3 LED off by a column (gap), 4 no resistor, 5 short across the loop. */
+function scene(n: 1 | 2 | 3 | 4 | 5): { layout: BoardLayout; build: Build } {
+  if (n === 4) return { layout: SMALL, build: { parts: [battery, wire("w1", "bat.+", "a5"), led("c5", "c6"), wire("w2", "e6", "bat.-")] } };
+  const tail =
+    n === 2 ? [led("d6", "d5"), wire("w2", "e6", "bat.-")]
+    : n === 3 ? [led("d6", "d7"), wire("w2", "e7", "bat.-")]
+    : n === 5 ? [led("d5", "d6"), wire("w2", "e6", "bat.-"), wire("w3", "c2", "c6")]
+    : [led("d5", "d6"), wire("w2", "e6", "bat.-")];
+  return { layout: SMALL, build: { parts: [battery, wire("w1", "bat.+", "a2"), resistor, ...tail] } };
+}
 
 const ok = (current: number, extra: Partial<PartResult> = {}): PartResult => ({ current, voltage: 0, state: "ok", ...extra });
 const off: PartResult = { current: 0, voltage: 0, state: "off" };

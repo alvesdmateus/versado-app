@@ -30,9 +30,11 @@ export const authApi = {
     return inFlightRefresh;
   },
 
+  /** Gives up after a few seconds: signing out must not hang on a slow connection. */
   logout() {
     return apiClient<{ success: boolean }>("/auth/logout", {
       method: "POST",
+      signal: AbortSignal.timeout(5_000),
     });
   },
 

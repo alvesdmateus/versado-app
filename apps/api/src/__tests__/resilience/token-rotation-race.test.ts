@@ -6,7 +6,7 @@ describe("Token Rotation Race Condition", () => {
     await cleanDatabase();
   });
 
-  test("concurrent refresh with same token: one succeeds, others fail", async () => {
+  test("concurrent refresh with same token: all keep the session", async () => {
     // Register a user first
     const ip1 = `race-reg-${crypto.randomUUID()}`;
     const regRes = await testRequest("/auth/register", {
@@ -45,17 +45,13 @@ describe("Token Rotation Race Condition", () => {
       )
     );
 
-    const statuses = results.map((r) => r.status);
-    const successCount = statuses.filter((s) => s === 200).length;
-
-    // NOTE: Due to non-atomic read+revoke, multiple concurrent refreshes
-    // may all succeed. This test validates no crashes/data corruption occur.
-    // Ideally, only 1 should succeed (requires SELECT FOR UPDATE or similar).
-    // For now, we assert no crashes and all responses are valid HTTP statuses.
-    for (const status of statuses) {
-      expect([200, 401, 429]).toContain(status);
-    }
-    // At least one should succeed
-    expect(successCount).toBeGreaterThanOrEqual(1);
+    // Rotation is idempotent: every request gets the same successor, so no window of the
+    // app is signed out and no orphan session is left behind.
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+    const successors = results.map(
+      (r) => (r.headers.get("set-cookie") ?? "").match(/versado_refresh_token=([^;]+)/)?.[1]
+    );
+    expect(successors[0]).toBeDefined();
+    expect(new Set(successors).size).toBe(1);
   });
 });

@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@versado/ui";
+import { isTwaSession } from "@/lib/twa";
 
 const FLUENT_BENEFITS = [
   {
@@ -70,6 +71,10 @@ const TOTAL_STEPS = 3;
 const SWIPE_THRESHOLD = 50;
 
 export function FluentPage() {
+  return isTwaSession() ? <Navigate to="/" replace /> : <FluentContent />;
+}
+
+function FluentContent() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [step, setStep] = useState(0);

@@ -64,10 +64,11 @@ export async function apiClient<T>(
   }
 
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: "Request failed" }));
+    // The API sends its message as `error`.
+    const error = await res.json().catch(() => ({}));
     throw new ApiError(
       res.status,
-      error.message ?? "Request failed",
+      error.error ?? error.message ?? "Request failed",
       error.code
     );
   }

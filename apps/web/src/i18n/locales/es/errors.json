@@ -33,6 +33,32 @@
       "description": "El servicio de IA está actualmente sobrecargado. Por favor, espera un momento e inténtalo de nuevo."
     }
   },
+  "limits": {
+    "ai": {
+      "title": "No te quedan generaciones con IA",
+      "description": "Has usado todas tus generaciones con IA. Aún puedes escribir tarjetas por tu cuenta."
+    },
+    "review": {
+      "title": "Esas fueron las revisiones de tarjetas de hoy",
+      "description": "Vuelve mañana para repasar más tarjetas. Las lecciones siguen abiertas."
+    },
+    "deck": {
+      "title": "Has alcanzado el límite de mazos",
+      "description": "Elimina un mazo que ya no necesites para hacer sitio a uno nuevo."
+    },
+    "card": {
+      "title": "Este mazo está lleno",
+      "description": "Crea otro mazo para añadir más tarjetas."
+    },
+    "exam": {
+      "title": "No te quedan simulacros de examen",
+      "description": "Has usado todos tus simulacros. Puedes seguir estudiando las tarjetas."
+    },
+    "generic": {
+      "title": "Has alcanzado un límite",
+      "description": "Esto no está disponible en tu cuenta. Todo lo demás sigue funcionando."
+    }
+  },
   "statuses": {
     "network": {
       "title": "Conexión fallida",

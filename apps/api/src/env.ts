@@ -11,6 +11,9 @@ const envSchema = z.object({
   STRIPE_PRODUCT_ID_FLUENT: z.union([z.string().startsWith("prod_"), z.literal("")]).default(""),
   OPENAI_API_KEY: z.union([z.string().startsWith("sk-"), z.literal("")]).default(""),
   RESEND_API_KEY: z.union([z.string().startsWith("re_"), z.literal("")]).default(""),
+  // Sender of account emails. The default is Resend's shared test sender, which only delivers
+  // to the Resend account owner; production needs an address on a domain verified in Resend.
+  EMAIL_FROM: z.string().min(1).default("Versado <onboarding@resend.dev>"),
   TURNSTILE_SECRET_KEY: z.string().optional().default(""),
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),

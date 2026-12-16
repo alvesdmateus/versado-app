@@ -258,3 +258,42 @@ describe("simulate", () => {
     expect((performance.now() - start) / rounds).toBeLessThan(2);
   });
 });
+
+describe("supply internal resistance", () => {
+  const coinCell = (ohms?: number) => part("bat", "supply", { "+": "bat.+", "-": "bat.-" }, ohms === undefined ? { volts: 3 } : { volts: 3, ohms });
+
+  it("limits a bare LED on a 3 V / 50 Ω coin cell to a safe glow", () => {
+    const res = run([coinCell(50), wire("w1", "bat.+", "a5"), led("led1", "c5", "c7"), wire("w2", "e7", "bat.-")]);
+    const amps = (3 - 2) / (50 + LED_SERIES_OHMS);
+    expect(res.parts.led1!.state).toBe("ok");
+    expect(res.parts.led1!.current).toBeCloseTo(amps, 6);
+    expect(res.parts.led1!.brightness).toBeCloseTo(amps / 0.02, 4);
+    expect(res.faults).toEqual([]);
+  });
+
+  it("defaults to SOURCE_OHMS, so the same bare LED burns on a stiff 3 V supply", () => {
+    const res = run([coinCell(), wire("w1", "bat.+", "a5"), led("led1", "c5", "c7"), wire("w2", "e7", "bat.-")]);
+    expect(res.parts.led1!.state).toBe("burnt");
+    expect(ofKind(res.faults, "overcurrent")).toHaveLength(1);
+  });
+
+  it("sags the terminal voltage under load and caps a wire across the cell at volts / ohms", () => {
+    const res = run([coinCell(50), wire("w1", "bat.+", "a3"), wire("w2", "e3", "bat.-")]);
+    expect(res.parts.bat!.current).toBeCloseTo(-3 / 50, 6);
+    expect(Math.abs(res.parts.bat!.voltage)).toBeLessThan(0.01);
+    // 60 mA is far below SHORT_AMPS: a coin cell cannot be shorted the way a USB supply can.
+    expect(ofKind(res.faults, "short")).toHaveLength(0);
+  });
+
+  it("reports an open loop at the dangling terminal when both leads sit on +", () => {
+    const res = run([coinCell(50), wire("w1", "bat.+", "c5"), led("led1", "a5", "a6"), wire("w2", "bat.+", "e6")]);
+    expect(res.parts.led1!.state).toBe("off");
+    const [open] = ofKind(res.faults, "open");
+    expect(open?.partIds).toEqual(["bat", "led1"]);
+    expect(open?.gap?.[0]).toBe("bat.-");
+  });
+
+  it("keeps a battery wired to empty rails fault-free", () => {
+    expect(run([coinCell(50), wire("w1", "bat.+", "+T1"), wire("w2", "bat.-", "-T2")]).faults).toEqual([]);
+  });
+});

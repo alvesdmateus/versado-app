@@ -129,6 +129,7 @@ export function ExamPage() {
           isOpen
           onClose={() => navigate("/flashcards")}
           trigger="limit"
+          limit="exam"
         />
       </div>
     );

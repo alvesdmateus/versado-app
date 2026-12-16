@@ -143,7 +143,11 @@
       "breadboard": {
         "a": "A",
         "b": "B",
-        "c": "C"
+        "c": "C",
+        "d": "D",
+        "out": "S'éteint",
+        "lit": "Reste allumée",
+        "dim": "Faiblit"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -160,27 +164,25 @@
     "toLearn": "Retour à Apprendre",
     "empty": {
       "title": "Rien en attente",
-      "body": "Les modules terminés reviennent ici sous forme de courtes prédictions, un jour puis une semaine plus tard."
+      "body": "Terminez un module et il reviendra ici le lendemain sous forme de courte prédiction."
     },
     "finished": {
-      "title": "Révisions terminées",
-      "body": "Les prochaines seront plus espacées."
+      "title": "Révisions terminées"
     },
-    "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez."
+    "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez.",
+    "nextDue": "Prochaine révision : {{when}}",
+    "showAnswer": "Voir la réponse"
   },
   "select": {
     "title": "Que voulez-vous comprendre ?",
-    "body": "Choisissez un parcours. Vous pourrez en changer à tout moment.",
+    "body": "Choisissez un parcours et sa première leçon commence. Vous pourrez en changer à tout moment.",
     "chapters_one": "{{count}} chapitre",
     "chapters_other": "{{count}} chapitres",
     "modules_one": "{{count}} module",
     "modules_other": "{{count}} modules",
-    "error": "Impossible de charger les parcours. Vos cartes restent disponibles.",
-    "more": "D'autres parcours, à commencer par les sciences, sont en préparation.",
-    "flashcards": {
-      "title": "Cartes",
-      "body": "Créez et étudiez vos propres paquets."
-    }
+    "language": "Les leçons sont en anglais.",
+    "saveError": "Impossible d'enregistrer « {{name}} ». Vérifiez votre connexion et réessayez.",
+    "flashcards": "Plutôt étudier mes propres cartes"
   },
   "practice": {
     "start": "S'exercer",
@@ -191,6 +193,46 @@
       "guided": "Observez",
       "assisted": "Avec aide",
       "autonomous": "En autonomie"
+    }
+  },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Un grand carré, trois bandes et deux petites tuiles s’assemblent en un seul rectangle",
+      "explore": "Rectangle prolongé de {{p}} à droite et de {{q}} en haut, fait d’un grand carré, de {{strips}} bandes et de {{tiles}} petites tuiles",
+      "predict": "Cadre vide prolongé de {{p}} à droite et de {{q}} en haut. Le tas contient un grand carré, {{strips}} bandes et {{tiles}} petites tuiles",
+      "revealed": "Le tas de {{strips}} bandes et {{tiles}} petites tuiles est posé dans un cadre prolongé de {{p}} et {{q}}",
+      "formal": "Un grand carré, {{strips}} bandes et {{tiles}} petites tuiles forment un rectangle de côtés x plus {{p}} et x plus {{q}}"
+    }
+  },
+  "lineRegion": {
+    "side": "Côté",
+    "edge": "Droite",
+    "choice": {
+      "above": "Au-dessus",
+      "below": "En dessous",
+      "lineOut": "Droite exclue",
+      "lineIn": "Droite incluse"
+    },
+    "aria": {
+      "anchor": "Une droite s’incline sur un champ de picots ; les picots au-dessus s’allument",
+      "above": "Point à {{x}} à l’horizontale, hauteur {{y}}. La droite y est à {{line}} : le point est au-dessus",
+      "below": "Point à {{x}} à l’horizontale, hauteur {{y}}. La droite y est à {{line}} : le point est en dessous",
+      "level": "Point à {{x}} à l’horizontale, hauteur {{y}}. La droite y est à {{line}} : le point est dessus",
+      "predict": "La droite y = {{line}} dans le plan ; aucun côté n’est encore hachuré",
+      "shadedAbove": "Le côté au-dessus de la droite y = {{line}} est hachuré ; {{edge}}",
+      "shadedBelow": "Le côté en dessous de la droite y = {{line}} est hachuré ; {{edge}}",
+      "edgeOpen": "la droite elle-même reste à décider",
+      "edgeIn": "la droite est incluse, en trait plein",
+      "edgeOut": "la droite est exclue, en pointillés"
+    }
+  },
+  "differenceOfSquares": {
+    "long": "Côté long",
+    "short": "Côté court",
+    "aria": {
+      "anchor": "Un petit carré est découpé dans le coin d’un grand ; la bande restée à côté tourne et rejoint le reste en un seul rectangle",
+      "predict": "Un carré de côté {{a}} dont le coin a perdu un carré de côté {{b}}. Votre rectangle mesure {{long}} de long et {{short}} de haut",
+      "rebuilt": "Un carré de côté {{a}} sans un carré de côté {{b}} dans le coin, reconstruit en un rectangle de {{long}} de long et {{short}} de haut"
     }
   },
   "breadboard": {
