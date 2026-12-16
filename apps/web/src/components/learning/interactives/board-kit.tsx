@@ -141,23 +141,28 @@ export function PlaneTicks({
   s,
   yStep = 1,
   avoid = [],
+  clear = [],
 }: {
   s: PlaneScale;
   yStep?: number;
   /** Plane points carrying marks (targets, start dots): tick labels next to them step aside. */
   avoid?: { x: number; y: number }[];
+  /** Labels already placed: an axis number under one of them steps aside, so two numbers never mix. */
+  clear?: Box[];
 }) {
+  const covered = (v: number, x: number, y: number, anchor: Spot["anchor"]) =>
+    clear.some((box) => overlap(box, pad(labelBox(String(v), { x, y, anchor }, 11), 3)) > 0);
   const near = (px: number, py: number) => avoid.some((a) => Math.hypot(s.x(a.x) - px, s.y(a.y) - py) < 16);
   const xs: number[] = [];
   // On a tight plane the "-1" label (left-aligned after its peg) runs into the origin "0" (right-aligned
   // before the axis) and the pair reads as "-10". Rough 11px tabular widths are enough to tell.
   const intoOrigin = (v: number) => v < 0 && s.x(v) + 5 + String(v).length * 6.5 > s.x(0) - 7 - 6.5 - 2;
-  for (let v = Math.ceil(s.xMin); v <= s.xMax; v++) if (v !== 0 && !intoOrigin(v) && !near(s.x(v) + 9, s.y(0) + 11)) xs.push(v);
+  for (let v = Math.ceil(s.xMin); v <= s.xMax; v++) if (v !== 0 && !intoOrigin(v) && !near(s.x(v) + 9, s.y(0) + 11) && !covered(v, s.x(v) + 5, s.y(0) + 15, "start")) xs.push(v);
   const ys: number[] = [];
   // On a squat plane a y label just below the axis lands on the x-label row (baseline y0 + 15).
   const onXRow = (v: number) => Math.abs(s.y(v) - 5 - (s.y(0) + 15)) < 12;
   for (let v = Math.ceil(s.yMin); v <= s.yMax; v++)
-    if (v !== 0 && v % yStep === 0 && !onXRow(v) && !near(s.x(0) - 11, s.y(v) - 9)) ys.push(v);
+    if (v !== 0 && v % yStep === 0 && !onXRow(v) && !near(s.x(0) - 11, s.y(v) - 9) && !covered(v, s.x(0) - 7, s.y(v) - 5, "end")) ys.push(v);
   const x0 = s.x(0);
   const y0 = s.y(0);
   return (
@@ -172,9 +177,11 @@ export function PlaneTicks({
           {v}
         </text>
       ))}
-      <text x={x0 - 7} y={y0 + 15} fontSize={11} fill={MUTE} textAnchor="end" {...KNOCKOUT}>
-        0
-      </text>
+      {!covered(0, x0 - 7, y0 + 15, "end") && (
+        <text x={x0 - 7} y={y0 + 15} fontSize={11} fill={MUTE} textAnchor="end" {...KNOCKOUT}>
+          0
+        </text>
+      )}
     </g>
   );
 }
@@ -206,6 +213,106 @@ export function PlaneGrid({ s }: { s: PlaneScale; yStep?: number }) {
       <line x1={x0} x2={x0} y1={s.y(s.yMin)} y2={s.y(s.yMax)} stroke={SEAM} strokeWidth={1.5} />
     </g>
   );
+}
+
+/** A rectangle in board units, used to keep labels off strokes, marks and each other. */
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Where a label may sit: its text anchor point, as `Tag` takes it. */
+export interface Spot {
+  x: number;
+  y: number;
+  anchor: "start" | "middle" | "end";
+}
+
+function overlap(a: Box, b: Box): number {
+  return Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+}
+
+const pad = (b: Box, by: number): Box => ({ x0: b.x0 - by, x1: b.x1 + by, y0: b.y0, y1: b.y1 });
+
+/** The room a label takes. Tabular bold digits run about 0.56em wide, which is close enough to place them. */
+export function labelBox(text: string, { x, y, anchor }: Spot, size: number): Box {
+  const w = text.length * size * 0.56;
+  const x0 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+  return { x0, x1: x0 + w, y0: y - size * 0.8, y1: y + size * 0.2 };
+}
+
+/** The room a stroke takes, as small boxes along it. */
+export function strokeBoxes(x1: number, y1: number, x2: number, y2: number, half = 4): Box[] {
+  const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 6));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const x = lerp(x1, x2, i / n);
+    const y = lerp(y1, y2, i / n);
+    return { x0: x - half, x1: x + half, y0: y - half, y1: y + half };
+  });
+}
+
+/** The room a round mark takes (a dot, a ring, a handle). */
+export const markBox = (x: number, y: number, r: number): Box => ({ x0: x - r, x1: x + r, y0: y - r, y1: y + r });
+
+/** The row of numbers under the x axis: a board value printed there would read as one of them. */
+export const tickRow = (s: PlaneScale): Box => ({ x0: s.x(s.xMin), x1: s.x(s.xMax), y0: s.y(0) + 6, y1: s.y(0) + 16 });
+
+/** Spots around a mark, the one facing (ux, uy) in board pixels first, then turning away from it. */
+export function spotsAround(x: number, y: number, r: number, ux: number, uy: number, size: number): Spot[] {
+  const toward = Math.atan2(uy, ux);
+  return [0, 1, -1, 2, -2, 3, -3, 4].map((turn) => {
+    const a = toward + (turn * Math.PI) / 4;
+    const cx = Math.cos(a);
+    return {
+      x: x + cx * r,
+      y: y + Math.sin(a) * r + size * (0.3 + 0.45 * Math.sin(a)),
+      anchor: cx > 0.3 ? "start" : cx < -0.3 ? "end" : "middle",
+    };
+  });
+}
+
+/** Spots beside a stroke, from its middle outwards, on the side `left` of its direction first. */
+export function spotsBeside(x1: number, y1: number, x2: number, y2: number, size: number, left = true, near = 9): Spot[] {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const side = left ? 1 : -1;
+  const spots: Spot[] = [];
+  // Close to the stroke first; the far pass steps over the row of axis numbers.
+  for (const [t, gap] of [near, near + 18].flatMap((g) => [0.5, 0.35, 0.65, 0.2, 0.8].map((at) => [at, g] as const))) {
+    for (const dir of [side, -side]) {
+      const nx = ((y2 - y1) / len) * dir;
+      const ny = (-(x2 - x1) / len) * dir;
+      spots.push({
+        x: lerp(x1, x2, t) + nx * gap,
+        y: lerp(y1, y2, t) + ny * gap + size * (0.3 + 0.45 * ny),
+        anchor: nx > 0.3 ? "start" : nx < -0.3 ? "end" : "middle",
+      });
+    }
+  }
+  return spots;
+}
+
+/**
+ * Places labels one by one: each takes its first spot that is inside the frame and clear of `taken`,
+ * or the least crowded one. Placed labels join `taken`; pass `labels` to `PlaneTicks` as `clear`.
+ */
+export function labelPlacer(frame: Box, taken: Box[]) {
+  const labels: Box[] = [];
+  const place = (text: string, spots: Spot[], size: number): Spot => {
+    let best = spots[0]!;
+    let least = Infinity;
+    for (const spot of spots) {
+      const box = labelBox(text, spot, size);
+      const outside = (box.x1 - box.x0) * (box.y1 - box.y0) - overlap(box, frame);
+      const cost = outside * 10 + [...taken, ...labels].reduce((sum, other) => sum + overlap(box, other), 0);
+      if (cost < least - 0.5) [best, least] = [spot, cost];
+      if (cost < 0.5) break;
+    }
+    labels.push(labelBox(text, best, size));
+    return best;
+  };
+  return { place, labels };
 }
 
 /** A small label chip anchored to a point on the board (spatial contiguity). */
