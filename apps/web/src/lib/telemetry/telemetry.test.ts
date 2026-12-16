@@ -202,7 +202,7 @@ describe("funnel events from the API client", () => {
     await learningApi.getModule("area-product");
     apiReply = { progress: {} };
     await learningApi.updateProgress("area-product", { stage: 2 });
-    await learningApi.updateProgress("area-product", { stage: 3, predictionAttempt: { correct: false } });
+    await learningApi.updateProgress("area-product", { stage: 3, predictionAttempt: { correct: false, number: 1 } });
     await learningApi.updateProgress("area-product", { stage: 4, completed: true });
     await learningApi.submitReview("area-product", { correct: true, attempts: 1 });
     await until(() => events.length === 6);
