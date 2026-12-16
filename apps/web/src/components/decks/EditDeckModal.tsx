@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal } from "@/components/shared/Modal";
 import { Textarea } from "@/components/shared/Textarea";
 import { useToast } from "@/contexts/ToastContext";
 import type { DeckResponse } from "@/lib/deck-api";
 import { syncAwareApi } from "@/lib/sync-aware-api";
 import { Input, Button } from "@versado/ui";
+import { DraftModal } from "./DraftModal";
 
 interface EditDeckModalProps {
   isOpen: boolean;
@@ -33,7 +33,8 @@ export function EditDeckModal({
       setDescription(deck.description);
       setError("");
     }
-  }, [isOpen, deck]);
+    // Only on opening: a deck that refreshes meanwhile must not overwrite what is being typed.
+  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,13 +61,19 @@ export function EditDeckModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t("editModal.title")}>
+    <DraftModal
+      isOpen={isOpen}
+      isDirty={isOpen && (name !== deck.name || description !== deck.description)}
+      onClose={onClose}
+      title={t("editModal.title")}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           label={t("editModal.nameLabel")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={error}
+          readOnly={isSubmitting}
           autoFocus
         />
         <Textarea
@@ -75,11 +82,12 @@ export function EditDeckModal({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
+          readOnly={isSubmitting}
         />
         <Button type="submit" fullWidth disabled={isSubmitting}>
           {isSubmitting ? t("editModal.saving") : t("editModal.save")}
         </Button>
       </form>
-    </Modal>
+    </DraftModal>
   );
 }

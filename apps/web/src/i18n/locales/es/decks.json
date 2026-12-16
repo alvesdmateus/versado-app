@@ -44,6 +44,7 @@
     "complete": "completado",
     "studyNow": "Estudiar Ahora",
     "addCards": "Agregar Tarjetas",
+    "addMenu": "Agregar al mazo",
     "aiGenerate": "Generar con AI",
     "textExtract": "Extraer del Texto",
     "cardsHeading": "Tarjetas",
@@ -70,6 +71,12 @@
     "confirm": "Eliminar",
     "ariaLabel": "Eliminar tarjeta"
   },
+  "draft": {
+    "title": "¿Descartar lo que escribiste?",
+    "message": "El texto no se ha guardado.",
+    "discard": "Descartar",
+    "keep": "Conservar el texto"
+  },
   "createModal": {
     "title": "Crear Mazo",
     "nameLabel": "Nombre",
@@ -80,7 +87,8 @@
     "creating": "Creando...",
     "create": "Crear Mazo",
     "created": "¡Mazo creado!",
-    "failed": "Error al crear el mazo. Por favor intenta de nuevo."
+    "failed": "Error al crear el mazo. Por favor intenta de nuevo.",
+    "limitReached": "Llegaste al límite de mazos, así que este no se creó."
   },
   "editModal": {
     "title": "Editar Mazo",
@@ -124,7 +132,13 @@
     "adding": "Agregando...",
     "addCards": "Agregar {{count}} Tarjeta(s)",
     "added": "¡{{count}} tarjeta(s) agregada(s)!",
-    "failed": "Error al agregar tarjetas. Por favor intenta de nuevo."
+    "failed": "Error al agregar tarjetas. Por favor intenta de nuevo.",
+    "unfinished_one": "Las tarjetas completas se guardaron. A {{count}} tarjeta le falta un lado.",
+    "unfinished_other": "Las tarjetas completas se guardaron. A {{count}} tarjetas les falta un lado.",
+    "frontMissing": "Escribe el frente",
+    "backMissing": "Escribe el reverso",
+    "removeCard": "Quitar tarjeta {{number}}",
+    "limitReached": "Este mazo está lleno, así que estas tarjetas no se guardaron."
   },
   "editCardModal": {
     "title": "Editar Tarjeta",
