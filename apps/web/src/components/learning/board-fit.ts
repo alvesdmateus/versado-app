@@ -1,7 +1,10 @@
 import { useLayoutEffect, type RefObject } from "react";
 
-/** The board never gets narrower than this share of its full width: labels and rails stay usable. */
-const MIN_SCALE = 0.75;
+/**
+ * The board never gets narrower than this share of its full width: labels and rails stay usable.
+ * Without the web font the prompt can take a line more, and the tallest boards then need 74%.
+ */
+const MIN_SCALE = 0.7;
 
 /**
  * Short phones: draw the board just small enough for the whole scene (prompt, board, choices, action)

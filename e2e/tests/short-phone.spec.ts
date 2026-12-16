@@ -4,6 +4,8 @@ import { loadLearningContent } from "../../apps/api/src/content";
 /**
  * Every published lesson and review check keeps its whole scene (prompt, board, answers, Check) on a
  * 360 x 640 phone. The API is stubbed with the real content, so each lesson opens straight at its gate.
+ * The web font is blocked: the wider system font is the harder case (a learner whose font did not load),
+ * and the result no longer depends on whether the machine running this reaches Google Fonts.
  */
 const PHONE = { width: 360, height: 640 };
 const lessons = loadLearningContent().flatMap((course) => {
@@ -22,6 +24,7 @@ const progress = {
 async function stub(page: Page, due: { current?: Lesson } = {}) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize(PHONE);
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   const reply = (path: string) => {
     if (path === "/auth/refresh") return { accessToken: "stub" };
     if (path === "/auth/me") return { id: "u", email: "u@example.com", displayName: "U", tier: "free", emailVerified: true, preferences: {} };
