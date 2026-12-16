@@ -16,11 +16,17 @@ export const submitReviewSchema = z.object({
   forceMaster: z.boolean().optional(),
   /** The card's version when it was shown. A rating for an older version is a duplicate or stale. */
   version: z.number().int().min(1).optional(),
+  /** Names this answer, so that sending it again is recognized. Needs `sessionId`. */
+  reviewId: idSchema.optional(),
+  /** When the learner answered, for ratings that waited offline. */
+  answeredAt: z.string().datetime().optional(),
   /** Practice ahead of time: logged in the session, the card's schedule stays untouched. */
   practice: z.boolean().optional(),
 });
 
 export const startSessionSchema = z.object({
+  /** Chosen by the client, so answers given before the server knows the session still belong to it. */
+  id: idSchema.optional(),
   deckId: idSchema,
   cardsPerSession: z.number().int().min(1).max(100).default(20),
   includeNew: z.boolean().default(true),
@@ -41,7 +47,7 @@ export const completeExamSchema = z.object({
   timeSpentSeconds: z.number().int().min(0),
 });
 
-export type SubmitReviewInput = z.infer<typeof submitReviewSchema>;
+export type SubmitReviewInput = z.input<typeof submitReviewSchema>;
 export type StartSessionInput = z.infer<typeof startSessionSchema>;
 export type StartExamInput = z.infer<typeof startExamSchema>;
 export type SubmitExamAnswerInput = z.infer<typeof submitExamAnswerSchema>;

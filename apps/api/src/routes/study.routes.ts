@@ -5,16 +5,12 @@ import {
   startSessionSchema,
   idSchema,
 } from "@versado/validation";
-import type { z } from "zod";
-import { scheduleReview } from "@versado/algorithms";
 import { db } from "../db";
 import { cardProgress, flashcards, decks, studySessions } from "../db/schema";
 import { AppError } from "../middleware/error-handler";
 import { validate } from "../lib/validate";
 import { countDueCards, isDue, isNotDue } from "../lib/due-cards";
-import { getLimits, checkTrackCardLimit } from "../lib/feature-gates";
-import { getTrack, isValidTrackId } from "@versado/core";
-import { users } from "../db/schema";
+import { applyReview, sessionStats } from "../services/review.service";
 
 export const studyRoutes = new Hono();
 
@@ -103,141 +99,9 @@ studyRoutes.get("/decks/:deckId/stats", async (c) => {
 
 // Submit a review
 studyRoutes.post("/review", async (c) => {
-  const user = c.get("user");
-  const body = await c.req.json();
-  const data = validate(submitReviewSchema, body);
-
-  // Check daily review limit
-  const limits = getLimits(user.tier);
-  if (limits.dailyReviewLimit !== Infinity) {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-
-    const [result] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(cardProgress)
-      .where(
-        and(
-          eq(cardProgress.userId, user.id),
-          gte(cardProgress.lastReviewedAt, todayStart)
-        )
-      );
-
-    if ((result?.count ?? 0) >= limits.dailyReviewLimit) {
-      throw new AppError(
-        403,
-        `Free plan is limited to ${limits.dailyReviewLimit} reviews per day. Go Fluent for unlimited reviews.`,
-        "REVIEW_LIMIT_REACHED"
-      );
-    }
-  }
-
-  // Check track-based card limit
-  const [userRow] = await db
-    .select({ preferences: users.preferences })
-    .from(users)
-    .where(eq(users.id, user.id));
-  const activeTrackId = userRow?.preferences?.activeTrackId;
-  if (activeTrackId && isValidTrackId(activeTrackId)) {
-    const track = getTrack(activeTrackId);
-    await checkTrackCardLimit(user.id, user.tier, track.freeCardLimit);
-  }
-
-  const results = await db
-    .select()
-    .from(cardProgress)
-    .where(
-      and(
-        eq(cardProgress.id, data.progressId),
-        eq(cardProgress.userId, user.id)
-      )
-    )
-    .limit(1);
-  const progress = results[0];
-
-  if (!progress) {
-    throw new AppError(404, "Card progress not found", "NOT_FOUND");
-  }
-
-  const now = new Date();
-
-  if (data.practice) {
-    await logReview(user.id, progress.cardId, data, now, true);
-    return c.json({ updatedProgress: progress, nextReviewDate: progress.dueDate });
-  }
-
-  // The card moved on since the learner saw it: this rating was already applied, or another
-  // device got there first. Applying it again would push the next date twice.
-  if (data.version !== undefined && data.version !== progress.version) {
-    throw new AppError(409, "This card was just reviewed", "REVIEW_CONFLICT");
-  }
-
-  const next = scheduleReview(progress, data.rating, { forceMaster: data.forceMaster, now });
-
-  // Optimistic lock: only apply if nobody reviewed this card since we read it. Two
-  // overlapping submits (double tap, retry) would otherwise both apply SM-2 from the same
-  // state and both append to the session and adjust the deck's mastered count.
-  const rows = await db
-    .update(cardProgress)
-    .set({
-      easeFactor: next.easeFactor,
-      interval: next.interval,
-      repetitions: next.repetitions,
-      status: next.status,
-      dueDate: next.nextReviewDate,
-      lastReviewedAt: now,
-      version: progress.version + 1,
-    })
-    .where(and(eq(cardProgress.id, progress.id), eq(cardProgress.version, progress.version)))
-    .returning();
-
-  if (rows.length === 0) {
-    throw new AppError(409, "This card was just reviewed", "REVIEW_CONFLICT");
-  }
-
-  await logReview(user.id, progress.cardId, data, now, false);
-
-  // Update deck stats when mastered status changes
-  if (next.status === "mastered" && progress.status !== "mastered") {
-    await db
-      .update(decks)
-      .set({
-        stats: sql`jsonb_set(${decks.stats}, '{masteredCards}', to_jsonb((${decks.stats}->>'masteredCards')::int + 1))`,
-      })
-      .where(eq(decks.id, progress.deckId));
-  } else if (next.status !== "mastered" && progress.status === "mastered") {
-    await db
-      .update(decks)
-      .set({
-        stats: sql`jsonb_set(${decks.stats}, '{masteredCards}', to_jsonb(GREATEST(0, (${decks.stats}->>'masteredCards')::int - 1)))`,
-      })
-      .where(eq(decks.id, progress.deckId));
-  }
-
-  return c.json({
-    updatedProgress: rows[0]!,
-    nextReviewDate: next.nextReviewDate,
-  });
+  const data = validate(submitReviewSchema, await c.req.json());
+  return c.json(await applyReview(c.get("user"), data));
 });
-
-type ReviewData = z.input<typeof submitReviewSchema>;
-
-/** Add the answer to the learner's study session, when there is one. */
-async function logReview(userId: string, cardId: string, data: ReviewData, now: Date, practice: boolean) {
-  if (!data.sessionId) return;
-  const review = {
-    id: crypto.randomUUID(),
-    cardId,
-    rating: data.rating,
-    responseTimeMs: data.responseTimeMs ?? 0,
-    reviewedAt: now.toISOString(),
-    ...(practice && { practice }),
-  };
-  await db
-    .update(studySessions)
-    .set({ reviews: sql`${studySessions.reviews} || ${JSON.stringify([review])}::jsonb` })
-    .where(and(eq(studySessions.id, data.sessionId), eq(studySessions.userId, userId)));
-}
 
 // Start a new study session
 studyRoutes.post("/sessions", async (c) => {
@@ -255,15 +119,22 @@ studyRoutes.post("/sessions", async (c) => {
     throw new AppError(404, "Deck not found", "NOT_FOUND");
   }
 
-  const rows = await db
+  const [created] = await db
     .insert(studySessions)
-    .values({
-      userId: user.id,
-      deckId: data.deckId,
-    })
+    .values({ id: data.id, userId: user.id, deckId: data.deckId })
+    .onConflictDoNothing()
     .returning();
+  if (created) return c.json(created, 201);
 
-  return c.json(rows[0]!, 201);
+  // The session's first answer got here before this request
+  const [existing] = await db
+    .select()
+    .from(studySessions)
+    .where(and(eq(studySessions.id, data.id!), eq(studySessions.userId, user.id)));
+  if (!existing) {
+    throw new AppError(404, "Session not found", "NOT_FOUND");
+  }
+  return c.json(existing);
 });
 
 // End a study session
@@ -282,22 +153,11 @@ studyRoutes.patch("/sessions/:id/end", async (c) => {
     throw new AppError(404, "Session not found", "NOT_FOUND");
   }
 
-  // Compute stats from accumulated reviews
-  const reviews = (session.reviews ?? []) as Array<{
-    rating: number;
-    responseTimeMs: number;
-  }>;
-  const cardsStudied = reviews.length;
-  const correctCount = reviews.filter((r) => r.rating >= 3).length;
-  const incorrectCount = cardsStudied - correctCount;
-  const totalTimeMs = reviews.reduce((sum, r) => sum + (r.responseTimeMs ?? 0), 0);
-  const averageTimeMs = cardsStudied > 0 ? Math.round(totalTimeMs / cardsStudied) : 0;
-
   const rows = await db
     .update(studySessions)
     .set({
       endedAt: new Date(),
-      stats: { cardsStudied, correctCount, incorrectCount, averageTimeMs },
+      stats: sessionStats(session.reviews),
     })
     .where(eq(studySessions.id, id))
     .returning();

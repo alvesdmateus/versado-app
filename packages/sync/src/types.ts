@@ -34,6 +34,8 @@ export interface PushResult {
   outboxId: string;
   success: boolean;
   conflict?: boolean;
+  /** The server can never apply this change. */
+  rejected?: boolean;
   serverVersion?: number;
   serverData?: Record<string, unknown>;
 }

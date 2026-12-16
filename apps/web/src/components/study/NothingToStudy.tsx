@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
-import type { DeckStudyStats } from "@/lib/study-api";
+import type { DeckSchedule } from "@/lib/study-api";
 import type { StudyMode } from "./RatingButtons";
 import { StudyMessage } from "./StudyMessage";
 
 interface NothingToStudyProps {
   mode: StudyMode;
-  deck: DeckStudyStats;
+  deck: DeckSchedule;
   onStudy: (mode: StudyMode) => void;
   onBackToDeck: () => void;
 }

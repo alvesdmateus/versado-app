@@ -115,5 +115,18 @@
     "goFluent": "Go Fluent",
     "maybeLater": "Quizás Más Tarde",
     "socialProof": "Únete a otros aprendices fluidos"
+  },
+  "saving": {
+    "offlineHeading": "Estás sin conexión",
+    "offlineMessage": "Este mazo no está guardado en este dispositivo. Conéctate para estudiarlo.",
+    "errorHeading": "Las tarjetas no se cargaron",
+    "errorMessage": "Algo falló de nuestro lado. Tus fechas de repaso no cambiaron.",
+    "tryAgain": "Intentar de nuevo",
+    "unsaved": "Tu calificación no se guardó.",
+    "unsavedOffline": "Estás sin conexión. Tu calificación aún no se guardó.",
+    "elsewhere": "Ya repasaste esa tarjeta en otro dispositivo. Se conservó ese repaso.",
+    "waiting_one": "{{count}} cambio guardado en este dispositivo. Se enviará cuando tengas conexión.",
+    "waiting_many": "{{count}} cambios guardados en este dispositivo. Se enviarán cuando tengas conexión.",
+    "waiting_other": "{{count}} cambios guardados en este dispositivo. Se enviarán cuando tengas conexión."
   }
 }

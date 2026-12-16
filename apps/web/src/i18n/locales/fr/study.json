@@ -115,5 +115,18 @@
     "goFluent": "Go Fluent",
     "maybeLater": "Plus tard",
     "socialProof": "Rejoignez d'autres apprenants fluides"
+  },
+  "saving": {
+    "offlineHeading": "Vous êtes hors ligne",
+    "offlineMessage": "Ce deck n'est pas enregistré sur cet appareil. Reconnectez-vous pour l'étudier.",
+    "errorHeading": "Les cartes n'ont pas été chargées",
+    "errorMessage": "Un problème est survenu de notre côté. Vos dates de révision n'ont pas changé.",
+    "tryAgain": "Réessayer",
+    "unsaved": "Votre évaluation n'a pas été enregistrée.",
+    "unsavedOffline": "Vous êtes hors ligne. Votre évaluation n'est pas encore enregistrée.",
+    "elsewhere": "Vous avez déjà révisé cette carte sur un autre appareil. Cette révision est conservée.",
+    "waiting_one": "{{count}} modification enregistrée sur cet appareil. Elle sera envoyée une fois en ligne.",
+    "waiting_many": "{{count}} modifications enregistrées sur cet appareil. Elles seront envoyées une fois en ligne.",
+    "waiting_other": "{{count}} modifications enregistrées sur cet appareil. Elles seront envoyées une fois en ligne."
   }
 }

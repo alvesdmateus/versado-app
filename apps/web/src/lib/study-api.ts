@@ -33,13 +33,18 @@ export interface DeckStudyStats {
   nextDueAt: string | null;
 }
 
+/** What the study screen needs to know about a deck besides its queue. */
+export type DeckSchedule = Pick<DeckStudyStats, "total" | "dueToday" | "nextDueAt">;
+
 export interface ReviewInput {
   progressId: string;
   /** The card's version when it was shown, so the server applies a rating once. */
   version: number;
+  /** Names this answer: sending it again changes nothing. Kept in the session. */
+  reviewId: string;
+  sessionId: string;
   rating: ReviewRating;
-  responseTimeMs?: number;
-  sessionId?: string;
+  responseTimeMs: number;
   forceMaster?: boolean;
   /** Logged in the session; the card's schedule stays untouched. */
   practice?: boolean;
@@ -96,6 +101,8 @@ export interface DetailedStats {
   totalSessions: number;
 }
 
+const REVIEW_TIMEOUT_MS = 15_000;
+
 export const studyApi = {
   /** The cards due now, or for practice the ones that are not. */
   getStudyCards(deckId: string, queue: "due" | "practice") {
@@ -110,13 +117,15 @@ export const studyApi = {
     return apiClient<ReviewResult>("/api/study/review", {
       method: "POST",
       body: JSON.stringify(review),
+      // Safe to give up on: a rating the server did store is recognized when it is sent again
+      signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS),
     });
   },
 
-  startSession(deckId: string) {
+  startSession(deckId: string, id?: string) {
     return apiClient<SessionResponse>("/api/study/sessions", {
       method: "POST",
-      body: JSON.stringify({ deckId }),
+      body: JSON.stringify({ id, deckId }),
     });
   },
 

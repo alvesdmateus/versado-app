@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewRating } from "@versado/algorithms";
-import { studyApi, type DeckStudyStats } from "@/lib/study-api";
+import type { DeckSchedule } from "@/lib/study-api";
+import { syncAwareApi } from "@/lib/sync-aware-api";
 import { NextDue } from "./NothingToStudy";
 import { RATING_CHOICES, type StudyMode } from "./RatingButtons";
+import { WaitingToSync } from "./SaveStatus";
 import { StudyButton } from "./StudyMessage";
 
 export interface SessionAnswer {
@@ -21,10 +23,10 @@ interface SessionSummaryProps {
 
 export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate }: SessionSummaryProps) {
   const { t } = useTranslation("study");
-  const [deck, setDeck] = useState<DeckStudyStats | null>(null);
+  const [deck, setDeck] = useState<DeckSchedule | null>(null);
 
   useEffect(() => {
-    studyApi.getDeckStats(deckId).then(setDeck).catch(() => {});
+    syncAwareApi.getDeckSchedule(deckId).then(setDeck).catch(() => {});
   }, [deckId]);
 
   const count = answers.length;
@@ -43,6 +45,10 @@ export function SessionSummary({ deckId, mode, answers, onStudy, onNavigate }: S
         <p className="mt-2 text-base text-gb-mute">
           {mode === "practice" ? t("complete.practiced", { count }) : t("complete.reviewed", { count })}
         </p>
+
+        <div className="mt-2">
+          <WaitingToSync />
+        </div>
 
         <dl className="mt-6 grid grid-cols-2 border-y border-gb-seam py-4 tabular-nums">
           <div>
