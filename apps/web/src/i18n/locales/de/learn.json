@@ -160,13 +160,14 @@
     "toLearn": "Zurück zu Lernen",
     "empty": {
       "title": "Nichts fällig",
-      "body": "Abgeschlossene Module kommen hier als kurze Vorhersagen zurück, nach einem Tag und dann nach einer Woche."
+      "body": "Schließe ein Modul ab, und es kommt am nächsten Tag als kurze Vorhersage hierher zurück."
     },
     "finished": {
-      "title": "Alle Checks erledigt",
-      "body": "Die nächsten kommen in größeren Abständen."
+      "title": "Alle Checks erledigt"
     },
-    "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal."
+    "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal.",
+    "nextDue": "Nächster Check: {{when}}",
+    "showAnswer": "Antwort zeigen"
   },
   "select": {
     "title": "Was willst du verstehen?",

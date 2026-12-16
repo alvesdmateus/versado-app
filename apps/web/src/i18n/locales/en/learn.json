@@ -160,13 +160,14 @@
     "toLearn": "Back to Learn",
     "empty": {
       "title": "Nothing due",
-      "body": "Finished modules come back here as short prediction checks, a day and then a week later."
+      "body": "Finish a module and it comes back here the next day as a short prediction check."
     },
     "finished": {
-      "title": "All checks done",
-      "body": "The next ones are scheduled further apart."
+      "title": "All checks done"
     },
-    "saveError": "We couldn’t save this check. Your answer is kept; try again."
+    "saveError": "We couldn’t save this check. Your answer is kept; try again.",
+    "nextDue": "Next check: {{when}}",
+    "showAnswer": "Show the answer"
   },
   "select": {
     "title": "What do you want to understand?",

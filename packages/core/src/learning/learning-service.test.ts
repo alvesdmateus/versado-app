@@ -201,4 +201,34 @@ describe("LearningService", () => {
       service.submitReview("u", "a", { correct: true, attempts: 1 }, new Date("2026-03-01T12:00:00Z"))
     ).rejects.toMatchObject({ kind: "conflict" });
   });
+
+  it("mixes due checks from different chapters and says when the next one comes back", async () => {
+    const at = (d: string) => new Date(`2026-03-${d}T09:00:00Z`);
+    const done = (moduleId: string, nextReviewAt: Date) => ({
+      userId: "u", moduleId, stage: 4 as const, predictionAttempts: 1, predictionCorrect: 1,
+      completedAt: at("01"), easeFactor: 2.5, interval: 1, repetitions: 1, nextReviewAt, lastReviewedAt: null,
+    });
+    const repos = createMemoryLearningRepositories({
+      tracks: [track],
+      chapters: [chapter, { ...chapter, id: "vectors", position: 1 }],
+      modules: [mod("a", 0), mod("b", 1), { ...mod("v", 2), chapterId: "vectors" }, mod("later", 3), mod("gone", 4, "draft")],
+      // "gone" was unpublished: its earlier date must not be announced.
+      progress: [done("a", at("02")), done("b", at("03")), done("v", at("04")), done("gone", at("06")), done("later", at("09"))],
+    });
+    service = new LearningService(repos);
+    const queue = await service.getReviewQueue("u", at("05"));
+    expect(queue.reviews.map((r) => r.module.id)).toEqual(["a", "v", "b"]);
+    expect(queue.nextReviewAt).toEqual(at("09"));
+
+    // Saving one moves it out of the queue; a missed check comes back first.
+    const missed = await service.submitReview("u", "a", { correct: false, attempts: 3 }, at("05"));
+    const after = await service.getReviewQueue("u", at("05"));
+    expect(after.reviews.map((r) => r.module.id)).toEqual(["b", "v"]);
+    expect(after.nextReviewAt).toEqual(missed.nextReviewAt);
+    expect(missed.nextReviewAt).toEqual(at("06"));
+  });
+
+  it("has no next date for a learner who finished nothing", async () => {
+    expect(await service.getReviewQueue("u")).toEqual({ reviews: [], nextReviewAt: null });
+  });
 });

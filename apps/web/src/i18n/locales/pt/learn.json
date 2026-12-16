@@ -160,13 +160,14 @@
     "toLearn": "Voltar para Aprender",
     "empty": {
       "title": "Nada pendente",
-      "body": "Módulos concluídos voltam aqui como previsões rápidas, um dia e depois uma semana depois."
+      "body": "Conclua um módulo e ele volta aqui no dia seguinte como uma previsão rápida."
     },
     "finished": {
-      "title": "Revisões concluídas",
-      "body": "As próximas ficam mais espaçadas."
+      "title": "Revisões concluídas"
     },
-    "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo."
+    "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo.",
+    "nextDue": "Próxima revisão: {{when}}",
+    "showAnswer": "Mostrar a resposta"
   },
   "select": {
     "title": "O que você quer entender?",

@@ -160,13 +160,14 @@
     "toLearn": "Retour à Apprendre",
     "empty": {
       "title": "Rien en attente",
-      "body": "Les modules terminés reviennent ici sous forme de courtes prédictions, un jour puis une semaine plus tard."
+      "body": "Terminez un module et il reviendra ici le lendemain sous forme de courte prédiction."
     },
     "finished": {
-      "title": "Révisions terminées",
-      "body": "Les prochaines seront plus espacées."
+      "title": "Révisions terminées"
     },
-    "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez."
+    "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez.",
+    "nextDue": "Prochaine révision : {{when}}",
+    "showAnswer": "Voir la réponse"
   },
   "select": {
     "title": "Que voulez-vous comprendre ?",

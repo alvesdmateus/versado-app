@@ -9,12 +9,19 @@ import { OfflineBanner } from "@/components/shared/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/shared/EmailVerificationBanner";
 import { useAuth } from "@/hooks/useAuth";
 import { useTrack } from "@/hooks/useTrack";
+import { useOnResume } from "@/hooks/useOnResume";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { profileApi } from "@/lib/profile-api";
 import { learningApi } from "@/lib/learning-api";
 import { TIER_LIMITS } from "@/lib/feature-limits";
 import type { UserTier } from "@versado/core/entities";
 import i18n from "@/i18n";
+
+/** What the layout offers its pages through the router outlet. */
+export interface AppLayoutContext {
+  /** Re-read the due-check count from the server (after a check is saved). */
+  refreshDue: () => void;
+}
 
 type NavKey = "learn" | "review" | "flashcards" | "profile";
 
@@ -64,14 +71,19 @@ export function AppLayout() {
       .catch(() => {});
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Refresh the due-check count when moving between tabs.
-  useEffect(() => {
+  // The due-check count always comes from the server: when moving between tabs, when the app wakes
+  // up, and when the review page has a check confirmed. Only the latest answer counts.
+  const dueRequest = useRef(0);
+  const refreshDue = () => {
     if (!user) return;
+    const id = ++dueRequest.current;
     learningApi
       .listDueReviews()
-      .then((r) => setDueCount(r.length))
+      .then((r) => id === dueRequest.current && setDueCount(r.length))
       .catch(() => {});
-  }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  useEffect(refreshDue, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnResume(refreshDue);
 
   const items: { key: NavKey; label: string; href: string; icon: LucideIcon; badge?: number }[] = [
     { key: "learn", label: t("learn:nav.learn"), href: "/", icon: Spline },
@@ -98,7 +110,7 @@ export function AppLayout() {
         </div>
       )}
       <main id="main-content" className="pb-20">
-        <Outlet />
+        <Outlet context={{ refreshDue } satisfies AppLayoutContext} />
       </main>
 
       <nav
