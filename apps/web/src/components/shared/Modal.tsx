@@ -1,7 +1,9 @@
-import { useEffect, useRef, useId, type ReactNode } from "react";
+import { useRef, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cn } from "@versado/ui";
+import { useDialogFocus } from "./use-dialog-focus";
 
 interface ModalProps {
   isOpen: boolean;
@@ -10,6 +12,8 @@ interface ModalProps {
   children: ReactNode;
   size?: "sm" | "md" | "lg";
   showCloseButton?: boolean;
+  /** Id of the text a screen reader should read with the title. */
+  describedBy?: string;
 }
 
 const SIZE_MAP = {
@@ -25,49 +29,14 @@ export function Modal({
   children,
   size = "md",
   showCloseButton = true,
+  describedBy,
 }: ModalProps) {
+  const { t } = useTranslation("common");
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-
-      if (e.key === "Tab" && contentRef.current) {
-        const focusable = contentRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusable.length === 0) return;
-        const first = focusable[0]!;
-        const last = focusable[focusable.length - 1]!;
-        if (e.shiftKey) {
-          if (document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = original;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (isOpen) contentRef.current?.focus();
-  }, [isOpen]);
+  useDialogFocus(isOpen, contentRef, onClose);
 
   if (!isOpen) return null;
 
@@ -87,13 +56,14 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-describedby={describedBy}
         className={cn(
-          "w-full rounded-2xl bg-neutral-0 shadow-xl outline-none animate-in zoom-in-95 duration-150",
+          "flex max-h-full w-full flex-col rounded-2xl bg-neutral-0 shadow-xl outline-none animate-in zoom-in-95 duration-150",
           SIZE_MAP[size]
         )}
       >
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+          <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-5 py-4">
             {title && (
               <h2 id={titleId} className="text-lg font-semibold text-neutral-900">
                 {title}
@@ -101,16 +71,17 @@ export function Modal({
             )}
             {showCloseButton && (
               <button
+                type="button"
                 onClick={onClose}
-                aria-label="Close"
-                className="ml-auto -mr-1 rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
+                aria-label={t("actions.close")}
+                className="-my-1.5 -mr-2.5 ml-auto rounded-lg p-3 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
               >
                 <X className="h-5 w-5" />
               </button>
             )}
           </div>
         )}
-        <div className="px-5 py-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 py-4">{children}</div>
       </div>
     </div>,
     document.body

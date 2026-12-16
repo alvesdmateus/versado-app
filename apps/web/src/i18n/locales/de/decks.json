@@ -44,6 +44,7 @@
     "complete": "abgeschlossen",
     "studyNow": "Jetzt lernen",
     "addCards": "Karten hinzufügen",
+    "addMenu": "Zum Kartenset hinzufügen",
     "aiGenerate": "KI-generiert",
     "textExtract": "Aus Text extrahieren",
     "cardsHeading": "Karten",
@@ -70,6 +71,12 @@
     "confirm": "Löschen",
     "ariaLabel": "Karte löschen"
   },
+  "draft": {
+    "title": "Eingabe verwerfen?",
+    "message": "Der Text wurde nicht gespeichert.",
+    "discard": "Verwerfen",
+    "keep": "Text behalten"
+  },
   "createModal": {
     "title": "Kartenset erstellen",
     "nameLabel": "Name",
@@ -80,7 +87,8 @@
     "creating": "Wird erstellt...",
     "create": "Kartenset erstellen",
     "created": "Kartenset erstellt!",
-    "failed": "Kartenset konnte nicht erstellt werden. Bitte versuche es erneut."
+    "failed": "Kartenset konnte nicht erstellt werden. Bitte versuche es erneut.",
+    "limitReached": "Du hast das Limit für Kartensets erreicht, daher wurde dieses nicht erstellt."
   },
   "editModal": {
     "title": "Kartenset bearbeiten",
@@ -124,7 +132,13 @@
     "adding": "Wird hinzugefügt...",
     "addCards": "{{count}} Karte(n) hinzufügen",
     "added": "{{count}} Karte(n) hinzugefügt!",
-    "failed": "Karten konnten nicht hinzugefügt werden. Bitte versuche es erneut."
+    "failed": "Karten konnten nicht hinzugefügt werden. Bitte versuche es erneut.",
+    "unfinished_one": "Die fertigen Karten wurden gespeichert. Bei {{count}} Karte fehlt noch eine Seite.",
+    "unfinished_other": "Die fertigen Karten wurden gespeichert. Bei {{count}} Karten fehlt noch eine Seite.",
+    "frontMissing": "Vorderseite ausfüllen",
+    "backMissing": "Rückseite ausfüllen",
+    "removeCard": "Karte {{number}} entfernen",
+    "limitReached": "Dieses Kartenset ist voll, daher wurden diese Karten nicht gespeichert."
   },
   "editCardModal": {
     "title": "Karte bearbeiten",
