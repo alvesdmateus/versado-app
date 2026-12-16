@@ -209,10 +209,11 @@ export const algebraModules: LearningModuleInput[] = [
     chapterId: "math-algebra",
     position: 2,
     title: "Factoring is un-multiplying",
-    // New board: algebra tiles (big square, strips, small tiles), built on the area-product board.
+    // `algebra-tiles`: the same tiles loose in a pile (the sum) and laid in a rectangle (the product).
+    // Positive extras only (1–5); p and q in either order are the same rectangle.
     interactive: "algebra-tiles",
-    estimatedMinutes: 4,
-    status: "draft",
+    estimatedMinutes: 5,
+    status: "published",
     spec: {
       targetSkill:
         "Factoring finds the two sides of the rectangle a set of tiles already makes: strips add the extras, small tiles multiply them.",
@@ -234,7 +235,7 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "slider",
             variableName: "p",
-            label: "Right side extra",
+            label: "Right extra",
             min: 1,
             max: 5,
             step: 1,
@@ -245,35 +246,35 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "slider",
             variableName: "q",
-            label: "Bottom side extra",
+            label: "Top extra",
             min: 1,
             max: 5,
             step: 1,
             initial: 3,
             colorToken: "violet",
-            visualSignaling: "A row of strips and small tiles grows on the bottom edge",
+            visualSignaling: "A row of strips and small tiles grows on the top edge",
           },
         ],
         spatialContiguityRules: [
           "Each side's extra is written on the edge it lengthens",
-          "The strip count and the small-tile count sit inside their own groups",
+          "The loose pile shows the same tiles, each kind counted right under it",
         ],
       },
       stage3Prediction: {
         icapTarget: "constructive",
-        challengePrompt: "Build one rectangle from these tiles.",
+        challengePrompt: "Set both sides so every loose tile fits.",
         userAction:
           "Given 1 big square, 5 strips and 6 small tiles, set both side extras so every tile fits, then reveal",
-        // The board lays out the tiles of (x + p)(x + q); p and q in either order are correct.
+        // The pile holds p + q strips and p·q small tiles; p and q in either order are correct.
         target: { p: 2, q: 3 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "Dashed tiles show what your rectangle is missing; red ones are extra.",
-          onSuccess: "Five strips, six small tiles: extras 2 and 3 fit exactly.",
+          onCommonMisconception: "Dashed places have no tile to fill them; red tiles found no place.",
+          onSuccess: "Extras 2 and 3: they add to 5 strips and multiply to 6 tiles.",
           byKind: {
-            swapped: "Your sides make 6 strips and 5 tiles: strips add the extras, tiles multiply them.",
-            stripsOnly: "The strips fit, but the corner needs a different number of small tiles.",
-            tilesOnly: "The small tiles fit, but the strips no longer cover both sides.",
+            swapped: "The other way round: extras add up to the strips and multiply to the tiles.",
+            stripsOnly: "Every strip fits, but your corner holds a different number of small tiles.",
+            tilesOnly: "The corner fits, but your sides use a different number of strips.",
           },
         },
       },
@@ -285,7 +286,7 @@ export const algebraModules: LearningModuleInput[] = [
           { symbol: "5x", matchesVisual: "Five long strips", colorToken: "amber" },
           { symbol: "6", matchesVisual: "Six small tiles", colorToken: "emerald" },
           { symbol: "+ 2", matchesVisual: "Right side extra", colorToken: "rose" },
-          { symbol: "+ 3", matchesVisual: "Bottom side extra", colorToken: "violet" },
+          { symbol: "+ 3", matchesVisual: "Top side extra", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -297,12 +298,18 @@ export const algebraModules: LearningModuleInput[] = [
       },
       practice: {
         items: [
-          { prompt: "Watch the tiles find their sides.", fade: "guided", target: { p: 1, q: 3 }, presetControls: [] },
-          { prompt: "One side is set. Find the other.", fade: "assisted", target: { p: 2, q: 4 }, presetControls: ["p"] },
           {
-            prompt: "Build the rectangle from 7 strips and 10 tiles.",
+            prompt: "Watch: 2 and 4 add to 6 strips, multiply to 8.",
+            fade: "guided",
+            target: { p: 2, q: 4 },
+            presetControls: [],
+          },
+          { prompt: "One side is set. Find the other.", fade: "assisted", target: { p: 5, q: 2 }, presetControls: ["p"] },
+          {
+            // Five strips again, as in the lesson, but another corner; 2 and 2 also make four tiles.
+            prompt: "On your own: 5 strips, 4 small tiles.",
             fade: "autonomous",
-            target: { p: 2, q: 5 },
+            target: { p: 1, q: 4 },
             presetControls: [],
           },
         ],

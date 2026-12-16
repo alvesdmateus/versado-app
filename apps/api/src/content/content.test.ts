@@ -125,6 +125,7 @@ describe("learning content", () => {
     expect(algebra.filter((m) => m.status === "published").map((m) => m.id)).toEqual([
       "math-area-product-01",
       "math-binomial-square-01",
+      "math-factoring-01",
       "math-linear-slope-01",
       "math-linear-intercept-01",
       "math-slope-intercept-01",
@@ -137,7 +138,6 @@ describe("learning content", () => {
       "math-system-parallel-01",
     ]);
     expect(algebra.filter((m) => m.status === "draft").map((m) => m.id)).toEqual([
-      "math-factoring-01",
       "math-linear-inequality-01",
       "math-difference-of-squares-01",
     ]);

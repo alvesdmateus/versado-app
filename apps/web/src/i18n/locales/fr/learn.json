@@ -191,6 +191,15 @@
       "autonomous": "En autonomie"
     }
   },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Un grand carré, trois bandes et deux petites tuiles s’assemblent en un seul rectangle",
+      "explore": "Rectangle prolongé de {{p}} à droite et de {{q}} en haut, fait d’un grand carré, de {{strips}} bandes et de {{tiles}} petites tuiles",
+      "predict": "Cadre vide prolongé de {{p}} à droite et de {{q}} en haut. Le tas contient un grand carré, {{strips}} bandes et {{tiles}} petites tuiles",
+      "revealed": "Le tas de {{strips}} bandes et {{tiles}} petites tuiles est posé dans un cadre prolongé de {{p}} et {{q}}",
+      "formal": "Un grand carré, {{strips}} bandes et {{tiles}} petites tuiles forment un rectangle de côtés x plus {{p}} et x plus {{q}}"
+    }
+  },
   "breadboard": {
     "board": "plaque d’essai",
     "tray": "Bac de composants",

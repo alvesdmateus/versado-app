@@ -191,6 +191,15 @@
       "autonomous": "Selbstständig"
     }
   },
+  "algebraTiles": {
+    "aria": {
+      "anchor": "Ein großes Quadrat, drei Streifen und zwei kleine Kacheln schieben sich zu einem Rechteck zusammen",
+      "explore": "Rechteck, rechts um {{p}} und oben um {{q}} verlängert, aus einem großen Quadrat, {{strips}} Streifen und {{tiles}} kleinen Kacheln",
+      "predict": "Leerer Rahmen, rechts um {{p}} und oben um {{q}} verlängert. Im losen Stapel liegen ein großes Quadrat, {{strips}} Streifen und {{tiles}} kleine Kacheln",
+      "revealed": "Der Stapel aus {{strips}} Streifen und {{tiles}} kleinen Kacheln liegt in einem Rahmen mit den Verlängerungen {{p}} und {{q}}",
+      "formal": "Ein großes Quadrat, {{strips}} Streifen und {{tiles}} kleine Kacheln ergeben ein Rechteck mit den Seiten x plus {{p}} und x plus {{q}}"
+    }
+  },
   "breadboard": {
     "board": "Steckbrett",
     "tray": "Bauteilablage",
