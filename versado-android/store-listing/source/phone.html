@@ -9,17 +9,17 @@
   :root { --blue: #2d6be6; --ink: #ffffff; --soft: rgba(255,255,255,0.78); }
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--blue); }
-  body { position: relative; font-family: "Figtree", sans-serif; color: var(--ink); display: flex; flex-direction: column; padding: 118px 96px 0; }
+  body { position: relative; font-family: "Figtree", sans-serif; color: var(--ink); display: flex; flex-direction: column; padding: 96px 96px 0; }
   canvas { position: absolute; inset: 0; }
   .copy { position: relative; }
-  h1 { font-weight: 800; font-size: 78px; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; }
-  p { margin-top: 26px; font-weight: 500; font-size: 36px; line-height: 1.35; color: var(--soft); text-wrap: pretty; max-width: 860px; }
+  h1 { font-weight: 800; font-size: 80px; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; white-space: pre-line; }
+  p { margin-top: 22px; font-weight: 500; font-size: 37px; line-height: 1.35; color: var(--soft); text-wrap: pretty; max-width: 888px; }
   .phone {
-    position: relative; align-self: center; margin-top: 80px; width: 708px; flex: none;
-    border-radius: 64px; padding: 14px; background: #0f1420;
+    position: relative; align-self: center; margin-top: auto; margin-bottom: 84px; width: 800px; flex: none;
+    border-radius: 70px; padding: 15px; background: #0f1420;
     box-shadow: 0 40px 80px rgba(8, 24, 64, 0.35), 0 8px 24px rgba(8, 24, 64, 0.25);
   }
-  .phone img { display: block; width: 100%; border-radius: 52px; }
+  .phone img { display: block; width: 100%; border-radius: 56px; }
 </style>
 </head>
 <body>
@@ -29,19 +29,21 @@
 <script>
   const COPY = {
     en: [
-      ["Learn by doing, one track at a time", "Math today. Software and science on the way."],
-      ["Move it. Watch it change.", "Drag a control and the idea responds on the spot."],
-      ["Predict before you peek", "Commit to an answer first. Feedback shows exactly where you missed."],
-      ["Reviews arrive right on time", "Quick checks come back just as you’re about to forget."],
+      ["Learn by doing, one track at a time", "Mathematics and Python, in short interactive lessons."],
+      ["Move it.\nWatch it change.", "Drag a control and the idea responds on the spot."],
+      ["Predict before you peek", "Commit to an answer first. Feedback shows where you missed."],
+      ["The formula comes last", "Each color matches a piece you already moved."],
+      ["Reviews arrive right on time", "Quick checks return after a day, then at growing intervals."],
     ],
     pt: [
-      ["Aprenda fazendo, uma trilha por vez", "Matemática hoje. Software e ciência a caminho."],
+      ["Aprenda fazendo, uma trilha por vez", "Matemática e Python, em lições curtas e interativas."],
       ["Mexa. Veja mudar.", "Arraste um controle e a ideia responde na hora."],
-      ["Preveja antes de ver", "Dê sua resposta primeiro. O retorno mostra exatamente onde você errou."],
-      ["Revisões na hora certa", "Checagens rápidas voltam quando você está prestes a esquecer."],
+      ["Preveja antes de ver", "Dê sua resposta primeiro. O retorno mostra onde você errou."],
+      ["A fórmula vem por último", "Cada cor corresponde a uma peça que você já moveu."],
+      ["Revisões na hora certa", "Checagens rápidas voltam após um dia e depois em intervalos maiores."],
     ],
   };
-  const FILES = ["1-hub", "2-explore", "3-predict", "4-review"];
+  const FILES = ["1-hub", "2-explore", "3-predict", "4-formalize", "5-review"];
   const q = new URLSearchParams(location.search);
   const lang = q.get("lang") || "en";
   const n = Number(q.get("n") || 1);

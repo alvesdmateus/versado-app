@@ -1,42 +1,69 @@
-# Play Store listing assets
+# Play Store listing
 
-Graphics for the Versado listing on Google Play, one folder per listing language.
+Everything the Versado listing on Google Play needs, one folder per listing language: `en-US/` (default) and
+`pt-BR/`. These files are the canonical copy: edit them here, then paste or upload them to the Play Console,
+so the repo and the store never drift apart.
 
 | File | Play Console slot | Spec |
 |---|---|---|
-| `*/feature-graphic.png` | Main store listing → Graphics → Feature graphic | 1024 × 500, 24-bit PNG, no alpha |
-| `*/phone-1.png` … `phone-4.png` | Main store listing → Graphics → Phone screenshots (in this order) | 1080 × 1920 (9:16), 24-bit PNG |
-| `../store_icon.png` | Main store listing → Graphics → App icon | 512 × 512 PNG, full square |
-| `*/short-description.txt` | Main store listing → App details → Short description | ≤ 80 characters |
-| `*/full-description.txt` | Main store listing → App details → Full description | ≤ 4,000 characters |
+| `*/title.txt` | Main store listing → App name | ≤ 30 characters |
+| `*/short-description.txt` | Main store listing → Short description | ≤ 80 characters |
+| `*/full-description.txt` | Main store listing → Full description | ≤ 4,000 characters |
+| `../store_icon.png` | Main store listing → App icon | 512 × 512, 32-bit PNG with alpha, ≤ 1 MB, full square (Google rounds it) |
+| `*/feature-graphic.png` | Main store listing → Feature graphic | 1024 × 500, 24-bit PNG, no alpha |
+| `*/phone-1.png` … `phone-5.png` | Main store listing → Phone screenshots, in this order | 1080 × 1920 (9:16), 24-bit PNG, no alpha, ≤ 8 MB |
+| `release-notes.txt` | Testing release → Release notes (paste the whole file) | ≤ 500 characters per language |
+| `store-settings.md` | Store settings, and alt text for each image | Category, tags, contact details |
 
-The text files here are the canonical listing copy: edit them in this folder, then paste them into the
-Play Console, so the repo and the store never drift apart.
+Specs checked on 2026-12-15 against Google's pages on
+[preview assets](https://support.google.com/googleplay/android-developer/answer/9866151),
+[metadata](https://support.google.com/googleplay/android-developer/answer/9898842),
+[store settings](https://support.google.com/googleplay/android-developer/answer/9859673) and
+[release notes](https://support.google.com/googleplay/android-developer/answer/9859348).
+In the Play Console, add Portuguese under **Main store listing → Manage translations**.
 
-Folders: `en-US/` (English) and `pt-BR/` (Portuguese, Brazil). In the Play Console, switch the listing
-language under **Main store listing → Manage translations** and upload each folder to its language.
-
-## The four screenshots
+## The five screenshots
 
 | # | Screen | English headline | Portuguese headline |
 |---|---|---|---|
-| 1 | Learn hub, Mathematics track in progress | Learn by doing, one track at a time | Aprenda fazendo, uma trilha por vez |
-| 2 | Lesson, Explore stage (Moves add up) | Move it. Watch it change. | Mexa. Veja mudar. |
-| 3 | Lesson, Predict stage (a guess, not the answer) | Predict before you peek | Preveja antes de ver |
-| 4 | Review, a due spaced check | Reviews arrive right on time | Revisões na hora certa |
+| 1 | Learn hub, Mathematics in progress | Learn by doing, one track at a time | Aprenda fazendo, uma trilha por vez |
+| 2 | Explore, mid-drag (Moving the vertex) | Move it. Watch it change. | Mexa. Veja mudar. |
+| 3 | Prediction gate (Update from the old value, Python) | Predict before you peek | Preveja antes de ver |
+| 4 | Formalization (The square of a sum) | The formula comes last | A fórmula vem por último |
+| 5 | Review, a due check (Multiplying is area) | Reviews arrive right on time | Revisões na hora certa |
 
-Lesson content is authored in English first, so the Portuguese screenshots show Portuguese app chrome
-around English lesson text. Re-capture them once lessons are translated.
+Lessons are written in English first, so the Portuguese screenshots show Portuguese menus around English lesson
+text, and the Portuguese description says so. Capture them again once lessons are translated.
+
+## Rules for this copy
+
+- Describe only what the testing build contains. Chapters are listed by name, so update both descriptions and
+  `release-notes.txt` when a chapter is published. Electronics is a draft and is not mentioned.
+- No prices, plans or upgrades in text or images: the Play build hides payments.
+- No "best", "new", "free", "top", "download now" or similar words; Google's metadata policy rejects them in graphics and titles.
+- No claim of offline lessons: lessons need a connection.
 
 ## Regenerating
 
-`source/phone.html` and `source/feature.html` are the frames (brand-blue background, the peg lattice,
-Figtree headlines; copy for both languages lives in each file). To rebuild:
+Sources are in `source/`: `feature.html` and `phone.html` are the frames (the copy for both languages is inside),
+`shots/` holds the app screens, and the logo masters are in `apps/web/brand/`. Headlines load Figtree from Google
+Fonts, so rendering needs a connection.
 
-1. Capture the app at 390 × 844 CSS px, device scale 3 (1170 × 2532), light theme, with the app
-   language set through `localStorage.i18nextLng` (`en` or `pt`). Save as
-   `source/shots/<lang>-1-hub.png`, `-2-explore.png`, `-3-predict.png`, `-4-review.png`.
-   The originals came from a local demo account mid-way through the Mathematics track, with the
-   lesson stage set through a route override on `/api/learn/modules/*`.
-2. Serve `source/` over HTTP and screenshot `phone.html?lang=<en|pt>&n=<1-4>` at 1080 × 1920 and
-   `feature.html?lang=<en|pt>` at 1024 × 500, device scale 1, after `window.__ready` resolves.
+Only the copy, a frame or the logo changed:
+
+```bash
+node versado-android/store-listing/source/render.mjs           # graphics, screenshots and store icon
+node versado-android/store-listing/source/render.mjs --icons   # also the PWA and Android launcher icons
+```
+
+The app changed, so the screens need new captures:
+
+1. Create an empty database (never the shared `versado` one), then run `bun run db:migrate` and
+   `bun run db:seed-learning` in `apps/api` with `DATABASE_URL` pointing to it.
+2. Start the API and web app against it. The scripts expect ports 3111 and 5191; set `DATABASE_URL`, `API_URL` and
+   `WEB_URL` to use others.
+3. Run `node versado-android/store-listing/source/capture.mjs`, then `render.mjs`.
+
+`capture.mjs` signs in as a fictional demo learner (`demo-account.mjs`), sets how far that learner has got, and
+photographs the real screens at 390 × 688 CSS px, scale 3, light theme. Both scripts use Playwright's Chromium; set
+`CHROME` to the path of another Chromium to use that instead.
