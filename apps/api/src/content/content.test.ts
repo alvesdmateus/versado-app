@@ -120,7 +120,7 @@ describe("learning content", () => {
     }
   });
 
-  it("keeps published Algebra lessons in their teaching order while drafts slot between them", () => {
+  it("publishes every Algebra lesson in teaching order", () => {
     const algebra = content[0]!.modules.filter((m) => m.chapterId === "math-algebra");
     expect(algebra.filter((m) => m.status === "published").map((m) => m.id)).toEqual([
       "math-area-product-01",
@@ -137,10 +137,9 @@ describe("learning content", () => {
       "math-quad-roots-01",
       "math-equation-intersection-01",
       "math-system-parallel-01",
-    ]);
-    expect(algebra.filter((m) => m.status === "draft").map((m) => m.id)).toEqual([
       "math-difference-of-squares-01",
     ]);
+    expect(algebra.filter((m) => m.status === "draft")).toEqual([]);
   });
 
   it("adds Programming (software) with its published Values & names chapter in teaching order", () => {

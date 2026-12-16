@@ -222,6 +222,15 @@
       "edgeOut": "la droite est exclue, en pointillés"
     }
   },
+  "differenceOfSquares": {
+    "long": "Côté long",
+    "short": "Côté court",
+    "aria": {
+      "anchor": "Un petit carré est découpé dans le coin d’un grand ; la bande restée à côté tourne et rejoint le reste en un seul rectangle",
+      "predict": "Un carré de côté {{a}} dont le coin a perdu un carré de côté {{b}}. Votre rectangle mesure {{long}} de long et {{short}} de haut",
+      "rebuilt": "Un carré de côté {{a}} sans un carré de côté {{b}} dans le coin, reconstruit en un rectangle de {{long}} de long et {{short}} de haut"
+    }
+  },
   "breadboard": {
     "board": "plaque d’essai",
     "tray": "Bac de composants",

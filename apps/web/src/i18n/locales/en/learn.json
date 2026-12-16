@@ -222,6 +222,15 @@
       "edgeOut": "the line is left out, drawn dashed"
     }
   },
+  "differenceOfSquares": {
+    "long": "Long side",
+    "short": "Short side",
+    "aria": {
+      "anchor": "A small square is cut from a big square's corner; the strip left beside it turns and joins the rest as one rectangle",
+      "predict": "A square of side {{a}} with a square of side {{b}} cut from its corner. Your rectangle is {{long}} long and {{short}} tall",
+      "rebuilt": "A square of side {{a}} without a corner square of side {{b}}, rebuilt as a rectangle {{long}} long and {{short}} tall"
+    }
+  },
   "breadboard": {
     "board": "breadboard",
     "tray": "Parts tray",

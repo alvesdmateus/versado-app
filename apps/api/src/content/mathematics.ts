@@ -1304,9 +1304,11 @@ export const algebraModules: LearningModuleInput[] = [
     chapterId: "math-algebra",
     position: 14,
     title: "Cutting a square out",
+    // `difference-of-squares`: the strip under the cut turns a quarter and docks on the right.
+    // Targets a (big side) and b (cut side); the learner answers with `long` and `short`.
     interactive: "difference-of-squares",
-    estimatedMinutes: 4,
-    status: "draft",
+    estimatedMinutes: 5,
+    status: "published",
     spec: {
       targetSkill: "a² − b² rearranges into an (a + b) by (a − b) rectangle.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 25 },
@@ -1326,37 +1328,47 @@ export const algebraModules: LearningModuleInput[] = [
           {
             controlType: "slider",
             variableName: "a",
-            label: "a",
-            min: 3,
+            label: "Big side a",
+            min: 5,
             max: 9,
             step: 1,
             initial: 6,
             colorToken: "blue",
-            visualSignaling: "The rebuilt rectangle's long side pulses",
+            visualSignaling: "The big square grows and the rebuilt rectangle pulses on both sides",
           },
           {
             controlType: "slider",
             variableName: "b",
-            label: "b",
+            label: "Cut b",
             min: 1,
-            max: 2,
+            // Always smaller than a, so there is a rectangle left to rebuild.
+            max: 4,
             step: 1,
             initial: 2,
             colorToken: "rose",
-            visualSignaling: "The cut square and the short side pulse",
+            visualSignaling: "The cut square grows; the rebuilt rectangle pulses, longer and flatter",
           },
         ],
-        spatialContiguityRules: ["Side lengths sit on the rectangle edges they measure"],
+        spatialContiguityRules: [
+          "Side lengths sit on the rectangle edges they measure",
+          "Dashed outlines keep the cut square and the strip's old place on the board",
+        ],
       },
       stage3Prediction: {
         icapTarget: "constructive",
         challengePrompt: "Predict the rectangle's sides before it rebuilds.",
-        userAction: "Set the long and short side of the rebuilt rectangle",
+        userAction: "Set the long and short side of the rebuilt rectangle, then reveal the strip moving into place",
         target: { a: 7, b: 3 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The overlap shows where your rectangle and the L-shape differ.",
-          onSuccess: "Same area, new shape: (a + b) by (a − b).",
+          onCommonMisconception: "The red areas show where your rectangle and the rebuilt one differ.",
+          onSuccess: "Same tiles, new shape: 7 + 3 long, 7 − 3 tall.",
+          byKind: {
+            unglued: "The strip lands beside the rest, so the long side grows past the big square.",
+            unturned: "The strip turns as it moves: it adds the cut's width, not its length.",
+            squared: "Cutting a square out does not leave a square: the strip still needs its place.",
+            uncut: "The cut shortened this side: it no longer reaches the big square's height.",
+          },
         },
       },
       stage4Formalization: {
@@ -1366,6 +1378,19 @@ export const algebraModules: LearningModuleInput[] = [
           { symbol: "a²", matchesVisual: "Big square", colorToken: "blue" },
           { symbol: "b²", matchesVisual: "Cut corner", colorToken: "rose" },
           { symbol: "(a + b)(a − b)", matchesVisual: "Rebuilt rectangle", colorToken: "emerald" },
+        ],
+      },
+      practice: {
+        items: [
+          { prompt: "Watch: 6² − 2² turns into 8 by 4.", fade: "guided", target: { a: 6, b: 2 }, presetControls: [] },
+          {
+            prompt: "9² − 2²: the short side is set. Find the long one.",
+            fade: "assisted",
+            // `short` is the answer 9 − 2, listed so the preset has something to lock.
+            target: { a: 9, b: 2, short: 7 },
+            presetControls: ["short"],
+          },
+          { prompt: "On your own: the sides for 9² − 4².", fade: "autonomous", target: { a: 9, b: 4 }, presetControls: [] },
         ],
       },
       retentionHooks: {
