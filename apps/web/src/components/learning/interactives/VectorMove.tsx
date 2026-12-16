@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { bandColor, fmt, signed, INK } from "../bands";
-import { Arrow, clearOfXTicks, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { Arrow, labelPlacer, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -35,58 +35,33 @@ function inside(s: PlaneScale, p: { x: number; y: number }) {
   return p.x >= s.xMin && p.x <= s.xMax && p.y >= s.yMin && p.y <= s.yMax;
 }
 
-/** A small flag planted on a point: the destination. */
-function Flag({ s, x, y, color }: { s: PlaneScale; x: number; y: number; color: string }) {
+/** Board labels, sized so they read as 13px once the rail gutters shrink the drawing on a phone. */
+const TAG = 14.5;
+
+/** A small flag planted on a point: the destination. Its cloth flies away from the dot, clear of the arrow. */
+function Flag({ s, x, y, color, flip }: { s: PlaneScale; x: number; y: number; color: string; flip: boolean }) {
+  const d = flip ? -1 : 1;
   const px = s.x(x);
   const py = s.y(y);
   return (
     <g>
       <line x1={px} y1={py} x2={px} y2={py - 24} stroke={INK} strokeWidth={2} strokeLinecap="round" />
-      <polygon points={`${px},${py - 24} ${px + 15},${py - 19} ${px},${py - 13}`} fill={color} />
+      <polygon points={`${px},${py - 24} ${px + 15 * d},${py - 19} ${px},${py - 13}`} fill={color} />
       <circle cx={px} cy={py} r={4} fill={color} />
     </g>
   );
 }
 
-/** Across leg (blue) then up leg (amber) under a move, with optional step counts. */
-function Legs({
-  s,
-  from,
-  dx,
-  dy,
-  labels,
-  formal,
-}: {
-  s: PlaneScale;
-  from: { x: number; y: number };
-  dx: number;
-  dy: number;
-  labels: boolean;
-  formal: boolean;
-}) {
-  const blue = bandColor("blue");
-  const amber = bandColor("amber");
+/** Across leg (blue) then up leg (amber) under a move. */
+function Legs({ s, from, dx, dy }: { s: PlaneScale; from: { x: number; y: number }; dx: number; dy: number }) {
   const cx = from.x + dx;
-  // The across count sits mid-leg, but steps off the vertical axis so it never prints over its numbers.
-  let lx = s.x(from.x + dx / 2);
-  if (Math.abs(lx - s.x(0)) < 34) lx = s.x(0) + (lx >= s.x(0) ? 34 : -34);
   return (
     <g>
       {Math.abs(dx) > 1e-9 && (
-        <line x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y)} stroke={blue} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
+        <line x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y)} stroke={bandColor("blue")} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
       )}
       {Math.abs(dy) > 1e-9 && (
-        <line x1={s.x(cx)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y + dy)} stroke={amber} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
-      )}
-      {labels && Math.abs(dx) > 1e-9 && (
-        <Tag x={lx} y={clearOfXTicks(s, s.y(from.y) + (dy > 0 ? 20 : -10), dy > 0)} color={blue} size={12}>
-          {formal ? `Δx = ${fmt(dx)}` : signed(dx)}
-        </Tag>
-      )}
-      {labels && Math.abs(dy) > 1e-9 && (
-        <Tag x={s.x(cx) + (dx >= 0 ? 10 : -10)} y={s.y(from.y + dy / 2) + 4} color={amber} size={12} anchor={dx >= 0 ? "start" : "end"}>
-          {formal ? `Δy = ${fmt(dy)}` : signed(dy)}
-        </Tag>
+        <line x1={s.x(cx)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y + dy)} stroke={bandColor("amber")} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
       )}
     </g>
   );
@@ -136,6 +111,40 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const morphing = guide != null && guide < 1;
   const pulse = changed ? `${changed.name}-${changed.tick}` : "still";
 
+  // Two kinds of number share this board, and the form tells them apart: a spot is an address (x, y),
+  // a move counts signed steps +3.
+  const px = { from: { x: s.x(from.x), y: s.y(from.y) }, land: { x: s.x(rland.x), y: s.y(rland.y) } };
+  const at = flag && { x: s.x(flag.x), y: s.y(flag.y) };
+  const flip = !!flag && flag.x < from.x;
+  const cloth = at ? [{ x0: at.x - (flip ? 16 : 5), x1: at.x + (flip ? 5 : 16), y0: at.y - 26, y1: at.y + 5 }] : [];
+  const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H }, [
+    tickRow(s),
+    markBox(px.from.x, px.from.y, 8),
+    markBox(px.land.x, px.land.y, 12),
+    ...strokeBoxes(px.from.x, px.from.y, px.land.x, px.land.y),
+    ...strokeBoxes(px.from.x, px.from.y, px.land.x, px.from.y),
+    ...strokeBoxes(px.land.x, px.from.y, px.land.x, px.land.y),
+    ...cloth,
+    ...(missed && at ? strokeBoxes(px.land.x, px.land.y, at.x, at.y) : []),
+  ]);
+  const tags: { text: string; color: string; x: number; y: number; anchor: "start" | "middle" | "end" }[] = [];
+  const put = (text: string, color: string, spots: Parameters<typeof place>[1]) => tags.push({ text, color, ...place(text, spots, TAG) });
+  if (!morphing) {
+    if (flag && at) {
+      const ux = flip ? -1 : 1;
+      const uy = flag.y >= from.y ? -1 : 1;
+      put(`${formal ? "B " : ""}(${fmt(flag.x)}, ${fmt(flag.y)})`, rose, [
+        { x: at.x + 21 * ux, y: at.y - 13, anchor: flip ? "end" : "start" },
+        ...spotsAround(at.x, at.y, 14, ux, -uy, TAG),
+        { x: at.x, y: at.y - 31, anchor: "middle" },
+      ]);
+      put(`${formal ? "A " : ""}(${fmt(from.x)}, ${fmt(from.y)})`, slate, spotsAround(px.from.x, px.from.y, 17, -ux, -uy, TAG));
+    }
+    if (rdx !== 0) put(formal ? `Δx = ${fmt(rdx)}` : signed(rdx), bandColor("blue"), spotsBeside(px.from.x, px.from.y, px.land.x, px.from.y, TAG, rdx > 0 === rdy <= 0));
+    if (rdy !== 0) put(formal ? `Δy = ${fmt(rdy)}` : signed(rdy), bandColor("amber"), spotsBeside(px.land.x, px.from.y, px.land.x, px.land.y, TAG, rdx >= 0 === rdy < 0, 10));
+    if (formal) put("v", violet, spotsBeside(px.from.x, px.from.y, px.land.x, px.land.y, TAG, rdx > 0 === rdy >= 0));
+  }
+
   return (
     <Svg
       width={W}
@@ -154,7 +163,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           </g>
         ))}
 
-      {flag && <Flag s={s} x={flag.x} y={flag.y} color={rose} />}
+      {flag && <Flag s={s} x={flag.x} y={flag.y} color={rose} flip={flip} />}
 
       {/* Diagnosis: the gap from where the move lands to the flag; a wrong-way move also gets the right one */}
       {missed && flag && (
@@ -164,34 +173,22 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           )}
           <line x1={s.x(rland.x)} y1={s.y(rland.y)} x2={s.x(flag.x)} y2={s.y(flag.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
           <circle cx={s.x(rland.x)} cy={s.y(rland.y)} r={11} fill="none" stroke={red} strokeWidth={2.5} />
-          {/* "Position": the learner gave the flag's address, a walk from the centre — show it faintly */}
-          {verdict?.kind === "position" && (
-            <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(flag.x)} y2={s.y(flag.y)} color={red} width={2} opacity={0.6} dashed />
-          )}
         </g>
       )}
 
       <g key={pulse} className="gb-pulse">
-        <Legs s={s} from={from} dx={dx} dy={dy} labels={!morphing} formal={formal} />
+        <Legs s={s} from={from} dx={dx} dy={dy} />
       </g>
       <Arrow x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(land.x)} y2={s.y(land.y)} color={violet} width={5} />
       <circle cx={s.x(from.x)} cy={s.y(from.y)} r={6.5} fill={slate} />
 
-      {formal && flag && (
-        <g>
-          <Tag x={s.x(from.x) - 10} y={s.y(from.y) + 20} color={slate} anchor="end">
-            A
-          </Tag>
-          <Tag x={s.x(flag.x) + 18} y={s.y(flag.y) - 26} color={rose} anchor="start">
-            B
-          </Tag>
-          <Tag x={s.x((from.x + flag.x) / 2) - 10} y={s.y((from.y + flag.y) / 2) - 8} color={violet} anchor="end">
-            v
-          </Tag>
-        </g>
-      )}
+      {tags.map(({ text, color, x, y, anchor }) => (
+        <Tag key={text + color} x={x} y={y} color={color} anchor={anchor} size={TAG}>
+          {text}
+        </Tag>
+      ))}
 
-      <PlaneTicks s={s} avoid={[from, rland, ...(flag ? [flag] : [])]} />
+      <PlaneTicks s={s} avoid={[from, rland, ...(flag ? [flag] : [])]} clear={[...labels, ...cloth, ...strokeBoxes(px.from.x, px.from.y, px.land.x, px.land.y, 2)]} />
       {/* Each step count rides the axis it moves along; the thumb sits level with the arrow's tip */}
       <Rails
         input={input}

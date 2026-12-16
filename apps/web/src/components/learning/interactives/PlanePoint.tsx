@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { bandColor, fmt, INK } from "../bands";
-import { lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -19,6 +19,9 @@ const STOPS = [
   { x: -2, y: -3 },
 ];
 
+/** Board labels, sized so they read as 13px once the rail gutters shrink the drawing on a phone. */
+const TAG = 14.5;
+
 /** The walk to an address: across the floor then up, as two board-space legs. */
 function Walk({
   s,
@@ -28,8 +31,6 @@ function Walk({
   up,
   color,
   dashed = false,
-  labels = false,
-  formal = false,
 }: {
   s: PlaneScale;
   x: number;
@@ -38,8 +39,6 @@ function Walk({
   up: string;
   color?: string;
   dashed?: boolean;
-  labels?: boolean;
-  formal?: boolean;
 }) {
   const a = color ?? across;
   const u = color ?? up;
@@ -51,17 +50,6 @@ function Walk({
       )}
       {Math.abs(y) > 1e-9 && (
         <line x1={s.x(x)} y1={s.y(0)} x2={s.x(x)} y2={s.y(y)} stroke={u} strokeWidth={dashed ? 3 : 5} strokeLinecap="round" strokeDasharray={dash} />
-      )}
-      {labels && Math.abs(x) > 1e-9 && (
-        // Across count rides the floor walk, on the side away from the climb.
-        <Tag x={s.x(x / 2)} y={s.y(0) + (y > 0 ? 34 : -12)} color={a}>
-          {formal ? `x = ${fmt(x)}` : fmt(x)}
-        </Tag>
-      )}
-      {labels && Math.abs(y) > 1e-9 && (
-        <Tag x={s.x(x) + (x >= 0 ? 12 : -12)} y={s.y(y / 2) + 5} color={u} anchor={x >= 0 ? "start" : "end"}>
-          {formal ? `y = ${fmt(y)}` : fmt(y)}
-        </Tag>
       )}
     </g>
   );
@@ -100,6 +88,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
             </g>
           ) : null
         )}
+        {/* Every walk leaves from this one spot */}
+        <circle cx={s.x(0)} cy={s.y(0)} r={5.5} fill="var(--color-gb-ground)" stroke={INK} strokeWidth={2.5} />
       </Svg>
     );
   }
@@ -111,6 +101,26 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const solved = (stage === 3 && verdict?.correct) || formal;
   const pulse = changed ? `${changed.name}-${changed.tick}` : "still";
   const morphing = guide != null && guide < 1;
+  const tx = target.x ?? 0;
+  const ty = target.y ?? 0;
+
+  const walk = (wx: number, wy: number) => [
+    ...strokeBoxes(s.x(0), s.y(0), s.x(wx), s.y(0)),
+    ...strokeBoxes(s.x(wx), s.y(0), s.x(wx), s.y(wy)),
+    markBox(s.x(wx), s.y(wy), 12),
+  ];
+  const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H }, [tickRow(s), ...walk(rx, ry), ...(missed ? walk(tx, ty) : [])]);
+  // A walk's two counts: across rides the floor on the side away from the climb, up sits outside the turn.
+  const counts = (wx: number, wy: number) => {
+    const texts = formal ? [`x = ${fmt(wx)}`, `y = ${fmt(wy)}`] : [fmt(wx), fmt(wy)];
+    return [
+      wx !== 0 && { text: texts[0]!, color: blue, ...place(texts[0]!, spotsBeside(s.x(0), s.y(0), s.x(wx), s.y(0), TAG, wx > 0 === wy <= 0), TAG) },
+      wy !== 0 && { text: texts[1]!, color: amber, ...place(texts[1]!, spotsBeside(s.x(wx), s.y(0), s.x(wx), s.y(wy), TAG, wx >= 0 === wy < 0, 11), TAG) },
+    ].filter((label) => label !== false);
+  };
+  const address = `(${fmt(rx)}, ${fmt(ry)})`;
+  const addressAt = solved && place(address, spotsAround(s.x(rx), s.y(ry), 13, rx >= 0 ? 1 : -1, ry >= 0 ? -1 : 1, TAG), TAG);
+  const tags = morphing ? [] : [...counts(rx, ry), ...(missed ? counts(tx, ty) : [])];
 
   return (
     <Svg
@@ -124,22 +134,28 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       {/* The true walk after a miss: dashed red, so the learner compares two routes, not two dots */}
       {missed && (
         <g>
-          <Walk s={s} x={target.x ?? 0} y={target.y ?? 0} across={red} up={red} dashed />
-          <circle cx={s.x(target.x ?? 0)} cy={s.y(target.y ?? 0)} r={11} fill="none" stroke={red} strokeWidth={2.5} />
+          <Walk s={s} x={tx} y={ty} across={red} up={red} dashed />
+          <circle cx={s.x(tx)} cy={s.y(ty)} r={11} fill="none" stroke={red} strokeWidth={2.5} />
         </g>
       )}
 
       <g key={pulse} className="gb-pulse">
-        <Walk s={s} x={x} y={y} across={blue} up={amber} labels={!morphing} formal={formal} />
+        <Walk s={s} x={x} y={y} across={blue} up={amber} />
       </g>
       <circle className="gb-snap" cx={s.x(x)} cy={s.y(y)} r={7.5} fill={INK} />
-      {solved && (
-        <Tag x={s.x(rx) + (rx >= 0 ? 12 : -12)} y={s.y(ry) + (ry >= 0 ? -12 : 24)} anchor={rx >= 0 ? "start" : "end"}>
-          {`(${fmt(rx)}, ${fmt(ry)})`}
+      {/* Both routes carry their counts after a miss, so swapped or sign-flipped steps can be compared */}
+      {tags.map(({ text, color, x: lx, y: ly, anchor }, i) => (
+        <Tag key={i} x={lx} y={ly} color={color} anchor={anchor} size={TAG}>
+          {text}
+        </Tag>
+      ))}
+      {addressAt && (
+        <Tag {...addressAt} size={TAG}>
+          {address}
         </Tag>
       )}
 
-      <PlaneTicks s={s} avoid={[{ x: rx, y: ry }, ...(missed ? [{ x: target.x ?? 0, y: target.y ?? 0 }] : [])]} />
+      <PlaneTicks s={s} avoid={[{ x: rx, y: ry }, ...(missed ? [{ x: tx, y: ty }] : [])]} clear={labels} />
       <Rails
         input={input}
         values={values}
