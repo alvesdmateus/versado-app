@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { eq, and, isNull, gt } from "drizzle-orm";
+import { eq, and, isNull, gt, sql } from "drizzle-orm";
 import { db } from "../db";
 import {
   users,
@@ -411,6 +411,80 @@ export async function resendVerificationEmail(
   await sendVerificationEmail(email, token);
 }
 
+/**
+ * Link a Google identity to the account that already uses its email.
+ *
+ * Google vouches for the address. If the account never proved it owns that address, whoever
+ * registered it may be someone else, so their way in is removed: the password, open sessions
+ * and emailed links. A verified account keeps all of them, so this happens once per account.
+ */
+async function linkGoogleAccount(
+  accountId: string,
+  googleId: string,
+  avatarUrl: string | null
+): Promise<typeof users.$inferSelect> {
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const link = {
+      googleId,
+      avatarUrl: sql`coalesce(${users.avatarUrl}, ${avatarUrl})`,
+      updatedAt: now,
+    };
+
+    // Lock sessions before the account, the order `refresh` uses: a renewal under way finishes
+    // first, and the token it issued is revoked below.
+    await tx
+      .select({ id: refreshTokens.id })
+      .from(refreshTokens)
+      .where(
+        and(eq(refreshTokens.userId, accountId), isNull(refreshTokens.revokedAt))
+      )
+      .for("update");
+
+    // The condition is checked under the row lock, so a verification finishing now counts.
+    const [claimed] = await tx
+      .update(users)
+      .set({ ...link, passwordHash: null, emailVerified: true })
+      .where(and(eq(users.id, accountId), eq(users.emailVerified, false)))
+      .returning();
+
+    if (!claimed) {
+      const [linked] = await tx
+        .update(users)
+        .set(link)
+        .where(eq(users.id, accountId))
+        .returning();
+      return linked!;
+    }
+
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(
+        and(eq(refreshTokens.userId, accountId), isNull(refreshTokens.revokedAt))
+      );
+    await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(passwordResetTokens.userId, accountId),
+          isNull(passwordResetTokens.usedAt)
+        )
+      );
+    await tx
+      .update(emailVerificationTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(emailVerificationTokens.userId, accountId),
+          isNull(emailVerificationTokens.usedAt)
+        )
+      );
+    return claimed;
+  });
+}
+
 export async function findOrCreateGoogleUser(
   googleId: string,
   email: string,
@@ -424,25 +498,27 @@ export async function findOrCreateGoogleUser(
     .where(eq(users.googleId, googleId))
     .limit(1);
 
+  // Accounts linked before linking proved the address still need it. Google vouches only for
+  // the email it sends: if that is no longer the account's, nothing is proven and the account
+  // stays as it is.
+  if (
+    user &&
+    !user.emailVerified &&
+    user.email.toLowerCase() === email.toLowerCase()
+  ) {
+    user = await linkGoogleAccount(user.id, googleId, avatarUrl);
+  }
+
   if (!user) {
     // 2. Look up by email to link an existing email/password account
     const [existing] = await db
-      .select()
+      .select({ id: users.id })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
 
     if (existing) {
-      const updated = await db
-        .update(users)
-        .set({
-          googleId,
-          avatarUrl: existing.avatarUrl ?? avatarUrl,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, existing.id))
-        .returning();
-      user = updated[0]!;
+      user = await linkGoogleAccount(existing.id, googleId, avatarUrl);
     }
   }
 
