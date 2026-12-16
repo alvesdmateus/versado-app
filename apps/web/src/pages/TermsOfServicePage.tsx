@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { PRIVACY_EMAIL } from "@/lib/legal";
 
@@ -166,9 +166,18 @@ export function TermsOfServicePage() {
             </h2>
             <p className="mb-3">
               You may delete your account at any time through the profile
-              settings. Upon deletion, all your personal data, flashcard decks,
-              study history, and subscription information will be permanently
-              removed.
+              settings. When you do, your account and its data leave our live
+              database at once. Database backups last up to 30 days, and Stripe keeps its
+              own payment records for as long as the law requires. Copies of
+              decks you published that other people added stay, without your
+              name. The{" "}
+              <Link
+                to="/privacy#retention"
+                className="text-primary-500 hover:text-primary-600 underline"
+              >
+                Privacy Policy
+              </Link>{" "}
+              has the details.
             </p>
             <p>
               We reserve the right to suspend or terminate accounts that
