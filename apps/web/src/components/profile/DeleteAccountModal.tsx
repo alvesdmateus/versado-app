@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Button, Input } from "@versado/ui";
 import { Modal } from "@/components/shared/Modal";
+import { useToast } from "@/contexts/ToastContext";
 import { useAuth } from "@/hooks/useAuth";
 import { profileApi } from "@/lib/profile-api";
 import { ApiError } from "@/lib/api-client";
+import { clearLocalData } from "@/lib/clear-local-data";
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -14,7 +16,8 @@ interface DeleteAccountModalProps {
 
 export function DeleteAccountModal({ isOpen, onClose }: DeleteAccountModalProps) {
   const { t } = useTranslation("profile");
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [confirmText, setConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -31,16 +34,17 @@ export function DeleteAccountModal({ isOpen, onClose }: DeleteAccountModalProps)
 
     try {
       await profileApi.deleteAccount();
-      await logout();
-      navigate("/auth/login");
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError(t("deleteAccountModal.failed"));
-      }
+      const isBilling = err instanceof ApiError && err.code === "BILLING_CANCEL_FAILED";
+      setError(t(isBilling ? "deleteAccountModal.billingFailed" : "deleteAccountModal.failed"));
       setIsDeleting(false);
+      return;
     }
+
+    await logout();
+    await clearLocalData();
+    showToast(t("deleteAccountModal.deleted"));
+    navigate("/auth/login");
   }
 
   function handleClose() {
@@ -58,7 +62,14 @@ export function DeleteAccountModal({ isOpen, onClose }: DeleteAccountModalProps)
           </p>
           <p className="mt-1 text-sm text-error-600">
             {t("deleteAccountModal.details")}
+            {user?.tier === "fluent" && ` ${t("deleteAccountModal.subscription")}`}
           </p>
+          <Link
+            to="/privacy#retention"
+            className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-error-700 underline underline-offset-4"
+          >
+            {t("deleteAccountModal.keptLink")}
+          </Link>
         </div>
 
         <form onSubmit={handleDelete}>
@@ -69,12 +80,13 @@ export function DeleteAccountModal({ isOpen, onClose }: DeleteAccountModalProps)
             placeholder={t("deleteAccountModal.placeholder")}
           />
 
-          {error && <p className="mt-2 text-sm text-error-500">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-sm text-error-500">{error}</p>}
 
           <div className="mt-4 flex gap-3">
             <Button
+              type="button"
               variant="secondary"
-              fullWidth
+              className="flex-1"
               onClick={handleClose}
               disabled={isDeleting}
             >

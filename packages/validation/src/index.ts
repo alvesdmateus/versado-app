@@ -15,6 +15,8 @@ export {
   resetPasswordSchema,
   verifyEmailSchema,
   resendVerificationSchema,
+  requestAccountDeletionSchema,
+  confirmAccountDeletionSchema,
   type RegisterInput,
   type LoginInput,
   type ChangePasswordInput,

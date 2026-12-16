@@ -105,14 +105,18 @@
   },
   "deleteAccountModal": {
     "title": "Supprimer le compte",
-    "warning": "Cette action est définitive et ne peut pas être annulée.",
-    "details": "Tous vos paquets, flashcards, progrès d'étude et données de compte seront définitivement supprimés.",
+    "warning": "Cette action est irréversible.",
+    "details": "Votre progression, vos paquets, vos flashcards et les données de votre compte sont définitivement supprimés.",
+    "subscription": "Votre abonnement Fluent est résilié aussitôt.",
+    "keptLink": "Ce qui est conservé, et combien de temps",
     "confirmLabel": "Tapez « DELETE » pour confirmer",
     "placeholder": "DELETE",
     "cancel": "Annuler",
     "deleting": "Suppression...",
     "delete": "Supprimer le compte",
-    "failed": "Échec de la suppression du compte"
+    "deleted": "Votre compte a été supprimé.",
+    "billingFailed": "Votre abonnement n'a pas pu être résilié, votre compte n'a donc pas été supprimé. Réessayez dans quelques minutes.",
+    "failed": "Votre compte n'a pas pu être supprimé. Vérifiez votre connexion et réessayez."
   },
   "subscription": {
     "title": "Abonnement",

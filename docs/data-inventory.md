@@ -1,0 +1,98 @@
+# User data inventory
+
+What Versado stores about a person, where it goes, and what deleting the account does to it. Read from
+the code on 2026-12-15 (`apps/api/src/db/schema.ts`, routes, services, `apps/web`). The privacy policy
+(`apps/web/src/i18n/locales/*/legal.json`) and the Play Console Data safety form both build on this file:
+update them together.
+
+## Database (Neon PostgreSQL)
+
+Deletion runs in `apps/api/src/services/profile-service.ts`. "Cascade" means the foreign key removes the
+row with the user; "explicit" means the service deletes it. No migration was needed.
+
+| Table | What it holds about a user | On deletion |
+| --- | --- | --- |
+| `users` | email, bcrypt password hash, Google account ID, display name, avatar (URL or inline image), email-verified flag, tier, Stripe customer ID, Stripe Connect ID (never written), AI use count, terms acceptance date, created/updated dates | explicit |
+| `users.preferences` | theme, colour, daily goal, reminder times, card order, push/haptic/sound switches, favourite decks, language, active tracks | with `users` |
+| `module_progress` | lesson stage, prediction attempts and hits, completion, review schedule | cascade |
+| `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens` | SHA-256 token hashes and dates | cascade |
+| `decks` | decks the user owns, including published ones: name, description, tags, cover image URL | explicit (the key is `SET NULL`) |
+| `flashcards` | card text and where it came from (the AI prompt field exists but is never written) | cascade from `decks` |
+| `card_progress` | SM-2 state per card | cascade |
+| `study_sessions` | dates, ratings, response times | explicit (the key is `SET NULL`) |
+| `exam_sessions` | answers, score, time | cascade |
+| `purchases` | decks added from the marketplace, as buyer or seller. Prices are always 0: paid decks are rejected by the API | explicit, both sides |
+| `subscriptions` | Stripe subscription and price IDs, status, period dates | explicit |
+| `marketplace_reviews` | rating and comment | explicit; the rating of each reviewed deck is recalculated |
+| `follows`, `user_blocks` | people and tags followed, people blocked, in both directions | cascade |
+| `push_subscriptions` | push endpoint and keys per device | cascade |
+| `reports` | reports the user made | cascade |
+| `reports` (about the user, their decks or reviews) | target ID and free text | explicit (`target_id` is plain text) |
+
+`learning_tracks`, `learning_chapters` and `learning_modules` are course content, with no user data.
+
+What stays, on purpose:
+
+- **Copies of published decks.** Adding a deck clones it, so others keep their cards. Nothing in the copy
+  names the author; the card `source` holds only the deleted deck's ID.
+- **Other users' `favoriteDeckIds`** may keep the ID of a deleted deck.
+- **`purchaseCount`** on other people's decks is a total and is not reduced.
+
+`apps/api/src/__tests__/account-deletion.test.ts` reads the foreign keys from the live schema, so a new
+table that references `users` fails the test until it is covered. It also searches every table for the
+user's ID and email after deletion.
+
+**Images:** there is no file storage. An avatar is a URL or an inline image inside `users`; covers are URLs.
+
+## Server memory
+
+Rate-limit counters hold IP addresses, user IDs and addresses typed into the deletion form (up to 1 hour).
+Failed sign-ins are counted by email for up to 15 minutes after lockout, or until a restart. Nothing is written to disk.
+
+## Outside services
+
+| Service | What it receives | When | On deletion |
+| --- | --- | --- | --- |
+| Neon | everything above | always | live rows go at once; history lasts up to the plan's restore window (30 days at most) |
+| Render | API traffic, IP addresses, request log (method, path, status), error logs | always | logs expire under Render's policy |
+| Vercel | page requests, IP addresses | always | logs expire under Vercel's policy |
+| Google sign-in | redirect; returns account ID, name, email, picture. Tokens are not stored | if chosen | nothing to revoke; the user can remove Versado in their Google account |
+| Google Fonts | IP address, browser type | every page load (`index.html`) | not linked to an account |
+| Push services (Google FCM for Chrome and Android) | encrypted notification, endpoint | if reminders are on | endpoint deleted here and unsubscribed on the device used |
+| Stripe | email, user ID, card and payment details entered in Stripe's own form | if subscribing | customer deleted, which cancels subscriptions at once; Stripe keeps past transactions |
+| Stripe script | IP address, browser signals, possible cookies | every page load (`pricing-table.js` in `index.html`) | not linked to an account |
+| Resend | email address and message | verification, password reset, deletion link | delivery logs expire under Resend's policy |
+| OpenAI (`gpt-4o-mini`) | the topic or text typed for AI cards, with no user ID | if used | not linked to an account |
+| Cloudflare Turnstile | IP address, browser signals | sign-up and password reset, if a key is configured | not linked to an account |
+| Crash/analytics | none today | | set `CRASH_ANALYTICS` in `apps/web/src/lib/legal.ts` when one is chosen |
+
+## On the device
+
+| Where | What | On deletion |
+| --- | --- | --- |
+| Cookie (HTTP-only, 7 days) | refresh token | its row is deleted, so it stops working; cleared on sign-out |
+| Cookie `oauth_state` (10 minutes) | random value during Google sign-in | expires |
+| IndexedDB `versado` | decks, cards, progress and pending changes for offline use (paid tier) | cleared on the device used to delete |
+| Cache `api-cache` | deck, study and dashboard answers, up to 1 day | cleared on the device used to delete |
+| localStorage `versado:*` | dashboard stats, onboarding flags, session count | cleared on the device used to delete |
+| localStorage `theme`, `i18nextLng` | theme and language | kept |
+
+Other devices keep their offline copies until the app's data is cleared there.
+
+## Deletion paths
+
+- **In the app:** Profile → Delete Account → `DELETE /api/profile`.
+- **On the web, signed out:** `/delete-account` → `POST /account-deletion/request` emails a link valid for
+  1 hour → `POST /account-deletion/confirm`. The answer is the same whether or not the address is
+  registered. Limits: 5 requests per IP per 10 minutes, 3 per address per hour, 10 confirmations per IP per minute.
+- **By email**, for people who lost access to their address. A person has to check ownership.
+
+Stripe runs first. If it cannot cancel, nothing is deleted and the user is told to try again.
+
+## Draft answers for the Data safety form
+
+Collected: name, email, user IDs, photos (optional avatar), purchase history (subscription), app interactions
+(learning progress), other user-generated content (decks, reviews, reports). Processed but not stored with
+the account: IP address. Not collected: location, contacts, messages, health, audio, files, device
+advertising ID. Encrypted in transit: yes. Deletion request: yes, `https://versado.live/delete-account`.
+Add crash logs and diagnostics once a tool is chosen.

@@ -105,14 +105,18 @@
   },
   "deleteAccountModal": {
     "title": "Excluir Conta",
-    "warning": "Esta ação é permanente e não pode ser desfeita.",
-    "details": "Todos os seus baralhos, flashcards, progresso de estudo e dados da conta serão excluídos permanentemente.",
+    "warning": "Não dá para desfazer.",
+    "details": "Seu progresso de aprendizagem, baralhos, flashcards e dados da conta são excluídos permanentemente.",
+    "subscription": "Sua assinatura Fluent é cancelada na hora.",
+    "keptLink": "O que fica guardado, e por quanto tempo",
     "confirmLabel": "Digite \"DELETE\" para confirmar",
     "placeholder": "DELETE",
     "cancel": "Cancelar",
     "deleting": "Excluindo...",
     "delete": "Excluir Conta",
-    "failed": "Falha ao excluir conta"
+    "deleted": "Sua conta foi excluída.",
+    "billingFailed": "Não foi possível cancelar sua assinatura, então sua conta não foi excluída. Tente de novo em alguns minutos.",
+    "failed": "Não foi possível excluir sua conta. Verifique sua conexão e tente de novo."
   },
   "subscription": {
     "title": "Assinatura",

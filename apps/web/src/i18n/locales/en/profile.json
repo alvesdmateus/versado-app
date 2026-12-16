@@ -105,14 +105,18 @@
   },
   "deleteAccountModal": {
     "title": "Delete Account",
-    "warning": "This action is permanent and cannot be undone.",
-    "details": "All your decks, flashcards, study progress, and account data will be permanently deleted.",
+    "warning": "This cannot be undone.",
+    "details": "Your learning progress, decks, flashcards and account data are permanently deleted.",
+    "subscription": "Your Fluent subscription is cancelled right away.",
+    "keptLink": "What is kept, and for how long",
     "confirmLabel": "Type \"DELETE\" to confirm",
     "placeholder": "DELETE",
     "cancel": "Cancel",
     "deleting": "Deleting...",
     "delete": "Delete Account",
-    "failed": "Failed to delete account"
+    "deleted": "Your account was deleted.",
+    "billingFailed": "Your subscription could not be cancelled, so your account was not deleted. Try again in a few minutes.",
+    "failed": "Your account could not be deleted. Check your connection and try again."
   },
   "subscription": {
     "title": "Subscription",

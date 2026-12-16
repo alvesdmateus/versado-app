@@ -1,0 +1,171 @@
+{
+  "back": "Back",
+  "privacy": {
+    "title": "Versado privacy policy",
+    "updated": "Last updated {{date}}",
+    "contents": "On this page",
+    "intro": "This policy explains what Versado stores about you, who else handles it, and how to have it deleted. It covers the website versado.live and the Versado app for Android. Versado is developed and run by {{developer}}, who is responsible for your data. For anything about privacy, write to {{email}}.",
+    "deletionLink": "Delete your account without the app",
+    "crash": {
+      "term": "Crash reports and analytics",
+      "none": "Versado has no crash reporting or analytics tool. If we add one, we will name it here, with the data it collects, before we switch it on.",
+      "named": "{{provider}} tells us when the app crashes and how features are used. It receives technical details such as the device and browser type, the page and the error. We don't use it for advertising."
+    },
+    "sections": [
+      {
+        "id": "data",
+        "title": "What we store",
+        "items": [
+          { "id": "account", "term": "Your account", "text": "Email address, display name, optional profile picture, and your password as a one-way hash that we cannot read. We also keep the date you signed up and accepted the terms, and whether your email is verified." },
+          { "id": "google", "term": "Google profile", "text": "If you sign in with Google, we receive your Google account ID, name, email address and profile picture. We never see your Google password and we keep no access to your Google account." },
+          { "id": "learning", "term": "Learning progress", "text": "The lessons you open and finish, how many predictions you made and got right, and when each review is due. Also your preferences, such as language, theme, daily goal, reminder times and current course." },
+          { "id": "flashcards", "term": "Flashcards and community", "text": "The decks and cards you create, your study and exam results, the decks you add, and your reviews, follows, blocks and reports. If you publish a deck or a review, other signed-in people can see it with your display name and picture." },
+          { "id": "payments", "term": "Payments", "text": "If you subscribe, Stripe takes the payment. We store the Stripe customer and subscription numbers, the plan, its status and its dates. Your card number never reaches us." },
+          { "id": "notifications", "term": "Notifications", "text": "If you turn on reminders, we store the delivery address your browser or phone creates for them." },
+          { "id": "ai", "term": "AI-made flashcards", "text": "If you ask for cards from a topic or a text, what you type is sent to OpenAI to write them. We store the cards and how many times you used the feature. Please leave personal details out of that text." },
+          { "id": "technical", "term": "Technical data", "text": "Our servers and hosting providers see your IP address and basic request details. They are used to deliver the app, keep it secure and limit abuse. We don't add them to your account." }
+        ]
+      },
+      {
+        "id": "use",
+        "title": "What we use it for",
+        "list": [
+          "To run your account, save your progress and schedule your reviews.",
+          "To send emails about your account, such as password resets and deletion links.",
+          "To send the reminders you turn on.",
+          "To run your subscription, if you have one.",
+          "To keep Versado secure and stop abuse."
+        ],
+        "after": [
+          "We don't sell your data, show ads or use it for advertising.",
+          "Where the law asks for a legal basis, we rely on our agreement with you to run the service, on our legitimate interest in keeping it secure, and on your consent for notifications, which you can withdraw in your profile."
+        ]
+      },
+      {
+        "id": "providers",
+        "title": "Who else handles it",
+        "paragraphs": ["These companies process data so that Versado works. Each name opens that company's own privacy policy."],
+        "items": [
+          { "id": "neon", "term": "Neon (Databricks)", "text": "Hosts the database where your account and progress are stored." },
+          { "id": "render", "term": "Render", "text": "Runs the server that the app talks to." },
+          { "id": "vercel", "term": "Vercel", "text": "Delivers the website and the app's files." },
+          { "id": "google", "term": "Google", "text": "Handles Google sign-in if you choose it, supplies the app's fonts, and delivers notifications on Chrome and Android." },
+          { "id": "stripe", "term": "Stripe", "text": "Takes payments and manages subscriptions. Its script loads with the app and may use cookies to prevent fraud." },
+          { "id": "resend", "term": "Resend", "text": "Delivers our account emails, so it receives your email address." },
+          { "id": "openai", "term": "OpenAI", "text": "Writes flashcards from the text you enter, if you use that feature." },
+          { "id": "cloudflare", "term": "Cloudflare", "text": "May check that a sign-up or password reset comes from a person and not a bot." }
+        ],
+        "after": ["Some of these companies process data outside your country, including in the United States. We may also share data if a law or court order requires it."]
+      },
+      {
+        "id": "security",
+        "title": "How we protect it",
+        "paragraphs": [
+          "Data travels over encrypted connections. Passwords are hashed with bcrypt, and sign-in sessions expire and are renewed with single-use tokens.",
+          "No system is perfectly secure. If a breach puts your data at risk, we will tell you as the law requires."
+        ]
+      },
+      {
+        "id": "retention",
+        "title": "How long we keep it",
+        "paragraphs": ["We keep your data for as long as you have an account. When you delete it, the data leaves our live database immediately. After that, a few copies and records remain for a while:"],
+        "list": [
+          "Database backups: up to 30 days, then they are overwritten.",
+          "Past payments: Stripe keeps its own transaction records for as long as tax, accounting and fraud-prevention laws require. Versado keeps none.",
+          "Emails and requests: Resend and our hosting providers keep delivery and server logs for a limited time under their own policies."
+        ]
+      },
+      {
+        "id": "deletion",
+        "title": "Deleting your account",
+        "paragraphs": [
+          "In the app, open Profile and choose Delete Account. Without the app, use the page linked below: we email you a link to confirm, so nobody else can delete your account.",
+          "Deletion is permanent. It removes your account, learning progress, preferences, decks, cards, results, reviews, follows, reports and notification addresses. If you have a subscription, it is cancelled at once and your Stripe customer profile is deleted.",
+          "People who added a deck you published keep their own copy of the cards, without your name."
+        ]
+      },
+      {
+        "id": "rights",
+        "title": "Your rights",
+        "paragraphs": [
+          "You can change your preferences and export your decks in your profile. Depending on where you live, you may also ask for a copy of all your data, or ask us to correct it, delete it or stop using it.",
+          "Write to {{email}} and we will answer within 30 days. You can also complain to your data protection authority."
+        ]
+      },
+      {
+        "id": "device",
+        "title": "On your device",
+        "paragraphs": ["Versado uses one cookie to keep you signed in and a short-lived one during Google sign-in. Your browser also stores your language, theme and, for offline use, copies of your decks. Deleting your account in the app removes those copies from that device."]
+      },
+      {
+        "id": "children",
+        "title": "Children",
+        "paragraphs": ["Versado is not meant for children under 13, and we don't knowingly store their data. If you think a child has an account, write to {{email}} and we will delete it."]
+      },
+      {
+        "id": "changes",
+        "title": "Changes to this policy",
+        "paragraphs": ["When this policy changes, we update the date at the top. If a change affects how we use your data, we will tell you in the app or by email before it applies."]
+      }
+    ]
+  },
+  "delete": {
+    "title": "Delete your Versado account",
+    "intro": "Enter the email address of your Versado account. We will send you a link to confirm, and nothing is deleted until you use it. Versado is developed by {{developer}}.",
+    "emailLabel": "Account email",
+    "send": "Send deletion link",
+    "sending": "Sending…",
+    "sent": {
+      "title": "Check your email",
+      "body": "If {{email}} has a Versado account, a deletion link is on its way. It works for 1 hour. Look in your spam folder if you don't see it.",
+      "again": "Use a different address"
+    },
+    "confirm": {
+      "title": "Delete your account for good?",
+      "body": "This cannot be undone. Your progress, decks and account data are removed as soon as you press the button.",
+      "button": "Delete my account",
+      "deleting": "Deleting…",
+      "newLink": "Ask for a new link"
+    },
+    "done": {
+      "title": "Your account is deleted",
+      "body": "Your Versado account and its data are gone from our database. Any subscription has been cancelled."
+    },
+    "removed": {
+      "title": "What is deleted",
+      "items": [
+        "Your account: email, name, picture, password and Google link.",
+        "Learning progress, review schedule and preferences.",
+        "Decks, cards, and study and exam results.",
+        "Reviews, follows, blocks, reports and notification addresses.",
+        "Your subscription, cancelled at once, and your Stripe customer profile."
+      ]
+    },
+    "kept": {
+      "title": "What is kept, and for how long",
+      "items": [
+        "Database backups, for up to 30 days.",
+        "Stripe's records of past payments, for as long as the law requires.",
+        "Email and server logs at our providers, for a limited time.",
+        "Copies of decks you published that other people added, without your name."
+      ]
+    },
+    "inApp": {
+      "title": "Signed in to the app?",
+      "body": "Open Profile and choose Delete Account. It takes effect immediately, with no email."
+    },
+    "help": {
+      "title": "Can't use that email address?",
+      "body": "Write to {{email}}. We will check that the account is yours before we delete anything."
+    },
+    "privacyLink": "Read the privacy policy",
+    "errors": {
+      "email": "Enter a valid email address, like name@example.com.",
+      "request": "We couldn't send your request. Check your connection and try again.",
+      "tooMany": "Too many attempts. Wait a while, then try again.",
+      "expired": "This link has expired or is incomplete. Your account has not been deleted.",
+      "billing": "We couldn't cancel your subscription, so your account was not deleted. Try again in a few minutes.",
+      "failed": "We couldn't confirm the deletion. Check your connection and try again."
+    }
+  }
+}

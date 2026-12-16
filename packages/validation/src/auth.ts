@@ -109,6 +109,14 @@ export const resendVerificationSchema = z.object({
   email: z.string().email("Invalid email address").toLowerCase().trim(),
 });
 
+export const requestAccountDeletionSchema = z.object({
+  email: z.string().email("Invalid email address").max(255).toLowerCase().trim(),
+});
+
+export const confirmAccountDeletionSchema = z.object({
+  token: z.string().min(1, "Token is required").max(2000),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
