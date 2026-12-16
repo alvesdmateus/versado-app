@@ -111,5 +111,17 @@
     "goFluent": "Go Fluent",
     "maybeLater": "Maybe Later",
     "socialProof": "Join other fluent learners"
+  },
+  "saving": {
+    "offlineHeading": "You are offline",
+    "offlineMessage": "This deck is not saved on this device. Reconnect to study it.",
+    "errorHeading": "The cards did not load",
+    "errorMessage": "Something went wrong on our side. Your schedule has not changed.",
+    "tryAgain": "Try again",
+    "unsaved": "Your rating was not saved.",
+    "unsavedOffline": "You are offline. Your rating is not saved yet.",
+    "elsewhere": "You already reviewed that card on another device. That review was kept.",
+    "waiting_one": "{{count}} change saved on this device. It syncs when you are online.",
+    "waiting_other": "{{count}} changes saved on this device. They sync when you are online."
   }
 }

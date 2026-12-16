@@ -9,7 +9,7 @@ import {
 import { eq } from "drizzle-orm";
 import { scheduleReview } from "@versado/algorithms";
 import { db } from "../db";
-import { cardProgress, decks } from "../db/schema";
+import { cardProgress, decks, studySessions } from "../db/schema";
 
 const DAY = 86_400_000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY);
@@ -204,16 +204,62 @@ describe("Study Routes", () => {
       expect(daysUntil(after.dueDate)).toBe(shown);
     });
 
-    test("the same rating sent twice counts once", async () => {
+    test("a rating sent twice, or twice at once, counts once", async () => {
+      const { user, token } = await createTestUser();
+      const deck = await createTestDeck(user.id);
+      for (const together of [false, true]) {
+        const card = await studiedCard(user.id, deck.id, { interval: 6, repetitions: 2, dueDate: inDays(-1) });
+        const sessionId = crypto.randomUUID();
+        const send = () =>
+          review(token, {
+            progressId: card.id,
+            rating: 3,
+            version: 1,
+            sessionId,
+            reviewId: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          });
+
+        const answers = together ? await Promise.all([send(), send()]) : [await send(), await send()];
+        expect(answers.map((res) => res.status)).toEqual([200, 200]);
+        const bodies = await Promise.all(answers.map((res) => res.json()));
+        expect(bodies.map((body) => body.duplicate).sort()).toEqual([false, true]);
+        expect(await progressOf(card.id)).toMatchObject({ interval: 15, repetitions: 3, version: 2 });
+
+        const [session] = await db.select().from(studySessions).where(eq(studySessions.id, sessionId));
+        expect(session!.reviews).toHaveLength(1);
+        expect(session!.stats).toMatchObject({ cardsStudied: 1, correctCount: 1 });
+      }
+    });
+
+    test("a different rating for a card that already moved on is a conflict", async () => {
       const { user, token } = await createTestUser();
       const deck = await createTestDeck(user.id);
       const card = await studiedCard(user.id, deck.id, { interval: 6, repetitions: 2, dueDate: inDays(-1) });
 
-      const rating = { progressId: card.id, rating: 3, version: 1 };
-      expect((await review(token, rating)).status).toBe(200);
+      expect((await review(token, { progressId: card.id, rating: 3, version: 1 })).status).toBe(200);
       const once = await progressOf(card.id);
-      expect((await review(token, rating)).status).toBe(409);
+      const res = await review(token, {
+        progressId: card.id,
+        rating: 1,
+        version: 1,
+        sessionId: crypto.randomUUID(),
+        reviewId: crypto.randomUUID(),
+      });
+      expect(res.status).toBe(409);
       expect(await progressOf(card.id)).toEqual(once);
+    });
+
+    test("mastering a card updates the deck's count, and a lapse takes it back", async () => {
+      const { user, token } = await createTestUser();
+      const deck = await createTestDeck(user.id);
+      const card = await studiedCard(user.id, deck.id, {});
+      const mastered = async () =>
+        (await db.select().from(decks).where(eq(decks.id, deck.id)))[0]!.stats.masteredCards;
+
+      await review(token, { progressId: card.id, rating: 4, forceMaster: true, version: 1 });
+      expect(await mastered()).toBe(1);
+      await review(token, { progressId: card.id, rating: 1, version: 2 });
+      expect(await mastered()).toBe(0);
     });
 
     test("practice leaves the schedule alone and still shows in the session", async () => {

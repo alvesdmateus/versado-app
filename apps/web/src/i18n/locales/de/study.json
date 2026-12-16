@@ -111,5 +111,17 @@
     "goFluent": "Go Fluent",
     "maybeLater": "Vielleicht später",
     "socialProof": "Tritt anderen fließend sprechenden Lernenden bei"
+  },
+  "saving": {
+    "offlineHeading": "Du bist offline",
+    "offlineMessage": "Dieses Kartenset ist nicht auf diesem Gerät gespeichert. Verbinde dich, um es zu lernen.",
+    "errorHeading": "Die Karten wurden nicht geladen",
+    "errorMessage": "Bei uns ist etwas schiefgegangen. Deine Wiederholungstermine sind unverändert.",
+    "tryAgain": "Erneut versuchen",
+    "unsaved": "Deine Bewertung wurde nicht gespeichert.",
+    "unsavedOffline": "Du bist offline. Deine Bewertung ist noch nicht gespeichert.",
+    "elsewhere": "Du hast diese Karte schon auf einem anderen Gerät wiederholt. Diese Wiederholung bleibt erhalten.",
+    "waiting_one": "{{count}} Änderung auf diesem Gerät gespeichert. Sie wird gesendet, sobald du online bist.",
+    "waiting_other": "{{count}} Änderungen auf diesem Gerät gespeichert. Sie werden gesendet, sobald du online bist."
   }
 }

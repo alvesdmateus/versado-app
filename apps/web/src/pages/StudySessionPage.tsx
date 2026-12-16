@@ -1,11 +1,10 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { X, ChevronUp, MoreVertical } from "lucide-react";
 import type { ReviewRating } from "@versado/algorithms";
-import { studyApi } from "@/lib/study-api";
-import type { DeckStudyStats, DueCard } from "@/lib/study-api";
-import { syncAwareApi } from "@/lib/sync-aware-api";
+import type { DeckSchedule, DueCard } from "@/lib/study-api";
+import { isUnreachable, syncAwareApi } from "@/lib/sync-aware-api";
 import { profileApi } from "@/lib/profile-api";
 import { ApiError } from "@/lib/api-client";
 import { getCardTheme, type CardTheme } from "@/lib/card-themes";
@@ -15,8 +14,13 @@ import { StudyOnboardOverlay, useStudyOnboard } from "@/components/shared/StudyO
 import { CardLabelBadges } from "@/components/shared/CardLabelBadges";
 import { NothingToStudy } from "@/components/study/NothingToStudy";
 import { RATING_CHOICES, RatingButtons, type StudyMode } from "@/components/study/RatingButtons";
+import { UnsavedRating, WaitingToSync } from "@/components/study/SaveStatus";
 import { SessionSummary, type SessionAnswer } from "@/components/study/SessionSummary";
+import { StudyMessage } from "@/components/study/StudyMessage";
 import { useAuth } from "@/hooks/useAuth";
+
+/** The longest answer time the API accepts; a card left open longer still gets its rating saved. */
+const MAX_RESPONSE_MS = 300_000;
 
 /** Swipes are shortcuts for two of the buttons. */
 const SWIPE_RATING: Record<StudyMode, Record<"left" | "right", ReviewRating>> = {
@@ -42,7 +46,12 @@ function ShieldIcon() {
   );
 }
 
-type SessionState = "loading" | "studying" | "reviewing" | "complete" | "empty";
+type SessionState = "loading" | "studying" | "reviewing" | "complete" | "empty" | "offline" | "error";
+
+interface Rating {
+  rating: ReviewRating;
+  master: boolean;
+}
 
 /** `/study/:deckId` studies the cards due now; `?mode=practice` rehearses the ones that are not. */
 export function StudySessionPage() {
@@ -76,9 +85,14 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const [dueCards, setDueCards] = useState<DueCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  // Named here, so ratings given offline still belong to one session
+  const [sessionId] = useState(() => crypto.randomUUID());
+  /** One id per card shown: sending its rating again cannot count twice. */
+  const reviewIdRef = useRef<string>(crypto.randomUUID());
+  const [unsaved, setUnsaved] = useState<(Rating & { offline: boolean }) | null>(null);
+  const [ratedElsewhere, setRatedElsewhere] = useState(false);
   const [answers, setAnswers] = useState<SessionAnswer[]>([]);
-  const [emptyDeck, setEmptyDeck] = useState<DeckStudyStats | null>(null);
+  const [emptyDeck, setEmptyDeck] = useState<DeckSchedule | null>(null);
   const [isLimitReached, setIsLimitReached] = useState(false);
   const [isGoFluentOpen, setIsGoFluentOpen] = useState(false);
   const [cardTheme, setCardTheme] = useState<CardTheme>(getCardTheme());
@@ -114,33 +128,28 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   useEffect(() => {
     async function loadCards() {
       try {
-        // Cards added since the last visit need a progress record before they can be due
-        await studyApi.initProgress(deckId);
         const cards = await syncAwareApi.getStudyCards(deckId, mode);
 
         if (cards.length === 0) {
-          setEmptyDeck(await studyApi.getDeckStats(deckId));
+          setEmptyDeck(await syncAwareApi.getDeckSchedule(deckId));
           setSessionState("empty");
           return;
         }
 
         setDueCards(cards);
-
-        // Start a session
-        const session = await syncAwareApi.startSession(deckId);
-        if (session) setSessionId(session.id);
+        void syncAwareApi.startSession(deckId, sessionId);
         cardStartTimeRef.current = Date.now();
         if (!onboardSeen) {
           setShowOnboard(true);
         }
         setSessionState("studying");
-      } catch {
-        setSessionState("empty");
+      } catch (err) {
+        setSessionState(isUnreachable(err) ? "offline" : "error");
       }
     }
 
     loadCards();
-  }, [deckId, mode]);
+  }, [deckId, mode, sessionId]);
 
   const handleFlip = useCallback(() => {
     if (sessionState === "studying") {
@@ -167,31 +176,39 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         haptic(rating === 4 ? "success" : "medium");
         playSound(master ? "swipeUp" : "rate");
 
-        const responseTimeMs = Date.now() - cardStartTimeRef.current;
+        const responseTimeMs = Math.min(Date.now() - cardStartTimeRef.current, MAX_RESPONSE_MS);
+        setUnsaved(null);
+        setRatedElsewhere(false);
 
         try {
-          await syncAwareApi.submitReview({
+          await syncAwareApi.submitReview(currentCard, {
             progressId: currentCard.progress.id,
             version: currentCard.progress.version,
+            reviewId: reviewIdRef.current,
+            sessionId,
             rating,
             responseTimeMs,
-            sessionId: sessionId ?? undefined,
             forceMaster: master,
             practice: mode === "practice",
           });
+          setAnswers((prev) => [...prev, { rating, responseTimeMs }]);
         } catch (err) {
-          if (err instanceof ApiError && err.code === "REVIEW_LIMIT_REACHED") {
+          const code = err instanceof ApiError ? err.code : undefined;
+          if (code === "REVIEW_LIMIT_REACHED") {
             setIsLimitReached(true);
             return;
           }
-          // Continue even if other submissions fail
+          if (code !== "REVIEW_CONFLICT") {
+            setUnsaved({ rating, master, offline: isUnreachable(err) });
+            return;
+          }
+          setRatedElsewhere(true);
         }
-
-        setAnswers((prev) => [...prev, { rating, responseTimeMs }]);
+        reviewIdRef.current = crypto.randomUUID();
 
         const nextIndex = currentIndex + 1;
         if (nextIndex >= dueCards.length) {
-          if (sessionId) void syncAwareApi.endSession(sessionId);
+          void syncAwareApi.endSession(sessionId);
           setSessionState("complete");
         } else {
           // Instantly reset card to front (no transition)
@@ -325,9 +342,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   );
 
   const handleClose = useCallback(() => {
-    if (sessionId) {
-      syncAwareApi.endSession(sessionId).catch(console.error);
-    }
+    void syncAwareApi.endSession(sessionId);
     navigate("/flashcards");
   }, [navigate, sessionId]);
 
@@ -346,6 +361,17 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [sessionState, handleFlip, rate, mode]);
+
+  // The connection is back: save the waiting rating, or load the cards, without being asked.
+  // A layout effect listens from the moment the message shows, so no reconnect is missed
+  useLayoutEffect(() => {
+    function handleOnline() {
+      if (sessionState === "offline") onStudy(mode);
+      else if (unsaved) void rate(unsaved.rating, { master: unsaved.master });
+    }
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [sessionState, unsaved, rate, onStudy, mode]);
 
   // Celebrate session completion + prompt upgrade every 3rd session
   useEffect(() => {
@@ -373,15 +399,24 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     );
   }
 
-  if (sessionState === "empty") {
+  const backToDeck = () => navigate(`/decks/${deckId}`);
+
+  if (sessionState === "offline" || sessionState === "error") {
     return (
-      <NothingToStudy
-        mode={mode}
-        deck={emptyDeck ?? { total: 1, new: 0, learning: 0, review: 0, mastered: 0, dueToday: 0, nextDueAt: null }}
-        onStudy={onStudy}
-        onBackToDeck={() => navigate(`/decks/${deckId}`)}
-      />
+      <StudyMessage
+        heading={t(`saving.${sessionState}Heading`)}
+        actions={[
+          { label: t("saving.tryAgain"), onClick: () => onStudy(mode) },
+          { label: t("complete.backToDeck"), onClick: backToDeck },
+        ]}
+      >
+        <p>{t(`saving.${sessionState}Message`)}</p>
+      </StudyMessage>
     );
+  }
+
+  if (sessionState === "empty" && emptyDeck) {
+    return <NothingToStudy mode={mode} deck={emptyDeck} onStudy={onStudy} onBackToDeck={backToDeck} />;
   }
 
   if (sessionState === "complete") {
@@ -425,6 +460,14 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         {mode === "practice" && (
           <p className="mt-3 text-center text-sm text-gb-mute">{t("session.practiceNote")}</p>
         )}
+        <div className="mt-2 text-center">
+          <WaitingToSync />
+          {ratedElsewhere && (
+            <p role="status" className="text-sm text-gb-mute">
+              {t("saving.elsewhere")}
+            </p>
+          )}
+        </div>
       </header>
 
       {/* Card area — 3D flip + swipe */}
@@ -575,6 +618,13 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
             <p id="rating-question" className="text-sm font-semibold text-gb-ink">
               {mode === "practice" ? t("card.howWellPractice") : t("card.howWell")}
             </p>
+            {unsaved && (
+              <UnsavedRating
+                offline={unsaved.offline}
+                disabled={submitting}
+                onRetry={() => void rate(unsaved.rating, { master: unsaved.master })}
+              />
+            )}
             <RatingButtons mode={mode} card={currentCard!.progress} disabled={submitting} onRate={rate} />
           </div>
         ) : (
@@ -592,9 +642,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         isOpen={isLimitReached}
         onClose={() => {
           setIsLimitReached(false);
-          if (sessionId) {
-            syncAwareApi.endSession(sessionId).catch(console.error);
-          }
+          void syncAwareApi.endSession(sessionId);
           navigate("/flashcards");
         }}
         trigger="limit"

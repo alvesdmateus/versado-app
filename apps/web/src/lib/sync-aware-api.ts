@@ -1,6 +1,15 @@
 import type { SyncEngine, SyncStorage } from "@versado/sync";
 import { deckApi, type DeckResponse, type FlashcardResponse } from "./deck-api";
-import { studyApi, type DueCard, type ReviewInput, type ReviewResult, type SessionResponse } from "./study-api";
+import { scheduleReview } from "@versado/algorithms";
+import { ApiError } from "./api-client";
+import {
+  studyApi,
+  type CardProgressResponse,
+  type DeckSchedule,
+  type DueCard,
+  type ReviewInput,
+  type SessionResponse,
+} from "./study-api";
 import { flashcardApi } from "./flashcard-api";
 import { dashboardApi, type DashboardStats } from "./dashboard-api";
 
@@ -220,11 +229,11 @@ export const syncAwareApi = {
 
   // --- Study ---
 
-  async startSession(deckId: string): Promise<SessionResponse | null> {
+  /** Best effort: without it, the first rating creates the session on the server. */
+  async startSession(deckId: string, sessionId: string): Promise<SessionResponse | null> {
     try {
-      return await studyApi.startSession(deckId);
+      return await studyApi.startSession(deckId, sessionId);
     } catch {
-      // Non-critical — return null if offline or fails
       return null;
     }
   },
@@ -258,54 +267,111 @@ export const syncAwareApi = {
     }
   },
 
-  async getStudyCards(deckId: string, queue: "due" | "practice"): Promise<DueCard[]> {
+  /**
+   * The cards to study. Offline, they come from this device; without a copy of the deck here,
+   * the error is thrown, so "could not load" never looks like "nothing to study".
+   */
+  async getStudyCards(deckId: string, queue: StudyQueue): Promise<DueCard[]> {
+    const waiting = await waitingProgressIds();
     try {
-      return await studyApi.getStudyCards(deckId, queue);
+      // Cards added since the last visit need a progress record before they can be due
+      await studyApi.initProgress(deckId);
+      const all = await studyApi.getStudyCards(deckId, queue);
+      // The server does not know the ratings that still wait on this device
+      const cards = all.filter((card) => !waiting.has(card.progress.id));
+      await syncStorage?.cacheCards(cards.map((card) => card.flashcard) as unknown as Row[]);
+      await syncStorage?.cacheCardProgress(cards.map((card) => card.progress) as unknown as Row[]);
+      return cards;
     } catch (error) {
-      if (!navigator.onLine && syncStorage) {
-        const progress = await syncStorage.getCachedCardProgress(deckId);
-        const now = new Date().toISOString();
-        const due = progress.filter((p) => ((p.dueDate as string) <= now) === (queue === "due"));
-
-        // Get corresponding flashcards
-        const flashcards = await syncStorage.getCachedCards(deckId);
-        const cardMap = new Map(flashcards.map((f) => [f.id as string, f]));
-
-        const result: DueCard[] = [];
-        for (const p of due) {
-          const flashcard = cardMap.get(p.cardId as string);
-          if (flashcard) {
-            result.push({
-              progress: p as unknown as DueCard["progress"],
-              flashcard: flashcard as unknown as DueCard["flashcard"],
-            });
-          }
-        }
-
-        return result;
-      }
-      throw error;
+      const deck = isUnreachable(error) ? await cachedDeck(deckId) : [];
+      if (deck.length === 0) throw error;
+      return deck.filter((card) => isDue(card) === (queue === "due")).slice(0, OFFLINE_QUEUE_LIMIT);
     }
   },
 
-  async submitReview(review: ReviewInput): Promise<ReviewResult> {
+  async getDeckSchedule(deckId: string): Promise<DeckSchedule> {
     try {
-      const result = await studyApi.submitReview(review);
-      // Cache updated progress
-      if (syncStorage) {
-        await syncStorage.cacheCardProgress([
-          result.updatedProgress as unknown as Record<string, unknown>,
-        ]);
-      }
-      return result;
+      return await studyApi.getDeckStats(deckId);
     } catch (error) {
-      if (!navigator.onLine && syncEngine) {
-        await syncEngine.queueChange("card-progress", review.progressId, "update", {
-          rating: review.rating,
-          responseTimeMs: review.responseTimeMs,
+      const deck = isUnreachable(error) ? await cachedDeck(deckId) : [];
+      if (deck.length === 0) throw error;
+      const later = deck.filter((card) => !isDue(card));
+      return {
+        total: deck.length,
+        dueToday: deck.length - later.length,
+        nextDueAt: later[0]?.progress.dueDate ?? null,
+      };
+    }
+  },
+
+  /**
+   * Save one rating. "queued": it waits on this device and is sent when the server can be reached
+   * (plans with offline study only). Throws when the rating is not saved anywhere; sending the
+   * same `review` again is always safe.
+   */
+  async submitReview(card: DueCard, review: ReviewInput): Promise<"saved" | "queued"> {
+    try {
+      const { updatedProgress } = await studyApi.submitReview(review);
+      await syncStorage?.cacheCardProgress([updatedProgress as unknown as Row]).catch(() => {});
+      return "saved";
+    } catch (error) {
+      if (!isUnreachable(error) || !syncEngine || !syncStorage) throw error;
+
+      const { progressId, ...rating } = review;
+      const answeredAt = new Date();
+      await syncEngine.queueChange("card-progress", progressId, "update", {
+        ...rating,
+        answeredAt: answeredAt.toISOString(),
+      });
+      if (!review.practice) {
+        // What the server will store, so the card is not offered again meanwhile
+        const { nextReviewDate, ...next } = scheduleReview(card.progress, review.rating, {
+          forceMaster: review.forceMaster,
+          now: answeredAt,
         });
+        const progress = { ...card.progress, ...next, dueDate: nextReviewDate.toISOString(), version: review.version + 1 };
+        await syncStorage.cacheCardProgress([progress as unknown as Row]).catch(() => {});
       }
-      throw error;
+      return "queued";
     }
   },
 };
+
+type Row = Record<string, unknown>;
+type StudyQueue = "due" | "practice";
+
+/** Same size as the server's queue. */
+const OFFLINE_QUEUE_LIMIT = 20;
+
+/** The request never got an answer: no connection, or the server is down. */
+export function isUnreachable(error: unknown): boolean {
+  return !navigator.onLine || (error instanceof ApiError && error.status === 0);
+}
+
+const isDue = (card: DueCard) => card.progress.dueDate <= new Date().toISOString();
+
+/** Cards with a rating that is still on its way to the server. */
+async function waitingProgressIds(): Promise<Set<string>> {
+  const outbox = (await syncStorage?.getOutbox().catch(() => [])) ?? [];
+  return new Set(
+    outbox
+      .filter((entry) => entry.collection === "card-progress" && !entry.data.practice)
+      .map((entry) => entry.entityId)
+  );
+}
+
+/** This device's copy of a deck, the card that is due first on top. Empty when there is none. */
+async function cachedDeck(deckId: string): Promise<DueCard[]> {
+  if (!syncStorage) return [];
+  const [flashcards, progress] = await Promise.all([
+    syncStorage.getCachedCards(deckId) as unknown as Promise<FlashcardResponse[]>,
+    syncStorage.getCachedCardProgress(deckId) as unknown as Promise<CardProgressResponse[]>,
+  ]);
+  const byId = new Map(flashcards.map((card) => [card.id, card]));
+  return progress
+    .flatMap((p) => {
+      const flashcard = byId.get(p.cardId);
+      return flashcard ? [{ progress: p, flashcard }] : [];
+    })
+    .sort((a, b) => a.progress.dueDate.localeCompare(b.progress.dueDate));
+}

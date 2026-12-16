@@ -115,5 +115,18 @@
     "goFluent": "Go Fluent",
     "maybeLater": "Talvez Depois",
     "socialProof": "Junte-se a outros aprendizes fluentes"
+  },
+  "saving": {
+    "offlineHeading": "Você está sem conexão",
+    "offlineMessage": "Este baralho não está salvo neste aparelho. Conecte-se para estudar.",
+    "errorHeading": "Os cartões não carregaram",
+    "errorMessage": "Algo deu errado do nosso lado. Suas datas de revisão não mudaram.",
+    "tryAgain": "Tentar de novo",
+    "unsaved": "Sua avaliação não foi salva.",
+    "unsavedOffline": "Você está sem conexão. Sua avaliação ainda não foi salva.",
+    "elsewhere": "Você já revisou esse cartão em outro aparelho. Aquela revisão foi mantida.",
+    "waiting_one": "{{count}} alteração salva neste aparelho. Ela será enviada quando você estiver online.",
+    "waiting_many": "{{count}} alterações salvas neste aparelho. Elas serão enviadas quando você estiver online.",
+    "waiting_other": "{{count}} alterações salvas neste aparelho. Elas serão enviadas quando você estiver online."
   }
 }
