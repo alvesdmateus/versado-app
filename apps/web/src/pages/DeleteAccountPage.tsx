@@ -8,7 +8,7 @@ import { PrimaryButton } from "@/components/learning/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { accountDeletionApi } from "@/lib/account-deletion-api";
 import { ApiError } from "@/lib/api-client";
-import { clearLocalData } from "@/lib/clear-local-data";
+import { leaveDeletedAccount } from "@/lib/clear-local-data";
 import { DEVELOPER_NAME, PRIVACY_EMAIL } from "@/lib/legal";
 
 /**
@@ -158,8 +158,7 @@ function ConfirmStep({ token, onDeleted }: { token: string; onDeleted: () => voi
       return;
     }
     // The link may have been opened where the account is still signed in.
-    await logout();
-    await clearLocalData();
+    await leaveDeletedAccount(logout);
     onDeleted();
   }
 

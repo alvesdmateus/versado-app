@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { LegalList, LegalPage, LegalText, legalLink } from "@/components/legal/LegalPage";
 import {
-  CRASH_ANALYTICS,
   DEVELOPER_NAME,
   PRIVACY_EMAIL,
   PRIVACY_UPDATED,
@@ -32,32 +31,13 @@ export function PrivacyPolicyPage() {
   const values = {
     developer: DEVELOPER_NAME,
     email: PRIVACY_EMAIL,
-    provider: CRASH_ANALYTICS?.name ?? "",
   };
   const sections = t("privacy.sections", { returnObjects: true, ...values }) as PolicySection[];
-  const crash: Item = {
-    id: "crash",
-    term: t("privacy.crash.term"),
-    text: t(CRASH_ANALYTICS ? "privacy.crash.named" : "privacy.crash.none", values),
-  };
 
   // The router does not scroll to a fragment on its own.
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
-
-  function itemsOf(section: PolicySection): Item[] {
-    const items = section.items ?? [];
-    if (section.id === "data") return [...items, crash];
-    if (section.id === "providers" && CRASH_ANALYTICS) {
-      return [...items, { id: "crash", term: CRASH_ANALYTICS.name, text: crash.text }];
-    }
-    return items;
-  }
-
-  function policyUrl(id: string) {
-    return id === "crash" ? CRASH_ANALYTICS?.url : PROVIDER_POLICIES[id];
-  }
 
   return (
     <LegalPage title={t("privacy.title")}>
@@ -93,10 +73,10 @@ export function PrivacyPolicyPage() {
             {section.title}
           </h2>
           <Paragraphs texts={section.paragraphs} />
-          {itemsOf(section).length > 0 && (
+          {section.items && (
             <dl className="mt-3 divide-y divide-gb-seam border-y border-gb-seam">
-              {itemsOf(section).map((item) => {
-                const url = section.id === "providers" ? policyUrl(item.id) : undefined;
+              {section.items.map((item) => {
+                const url = section.id === "providers" ? PROVIDER_POLICIES[item.id] : undefined;
                 return (
                   <div key={item.id} className="py-3.5">
                     <dt className="font-bold">

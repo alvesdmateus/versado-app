@@ -1,7 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
-import { clearLocalData } from "./clear-local-data";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { setAccessToken } from "./api-client";
+import { authApi } from "./auth-api";
+import { clearLocalData, leaveDeletedAccount } from "./clear-local-data";
 import { beginFirstRun } from "./first-run";
 import { setLogoutPending } from "./signed-out";
+import { configureTelemetry, getConsent, setConsent, trackEvent } from "./telemetry";
 
 afterEach(() => localStorage.clear());
 
@@ -16,4 +19,27 @@ test("a deleted account leaves nothing about the person in localStorage", async 
   await clearLocalData();
 
   expect(Object.keys(localStorage).sort()).toEqual(["i18nextLng", "theme"]);
+});
+
+test("leaving a deleted account drops waiting events and the consent answer before signing out", async () => {
+  const sent: string[] = [];
+  const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: unknown) => {
+    sent.push(String(url));
+    return Response.json({ success: true });
+  }) as never);
+  configureTelemetry({ events: true });
+  setAccessToken("token-of-the-deleted-account");
+  setConsent("granted");
+  trackEvent({ name: "lesson_started", moduleId: "math-slope" });
+
+  await leaveDeletedAccount(async () => void (await authApi.logout()));
+
+  expect(getConsent()).toBe("unset"); // The answer is also kept in memory, not only in storage.
+  expect(localStorage.getItem("versado:telemetry-consent")).toBeNull();
+  expect(sent.some((url) => url.endsWith("/auth/logout"))).toBe(true);
+  expect(sent.filter((url) => url.endsWith("/api/events"))).toEqual([]);
+
+  configureTelemetry({});
+  setAccessToken(null);
+  fetchSpy.mockRestore();
 });

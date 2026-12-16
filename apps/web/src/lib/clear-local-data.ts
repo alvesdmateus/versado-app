@@ -1,4 +1,15 @@
 import { IndexedDBAdapter } from "@versado/storage";
+import { setConsent } from "./telemetry";
+
+/**
+ * Signs out of an account that was just deleted and clears this browser. Waiting usage events and
+ * crashes go first: signing out would send them for an account that no longer exists.
+ */
+export async function leaveDeletedAccount(logout: () => Promise<void>): Promise<void> {
+  setConsent("unset");
+  await logout();
+  await clearLocalData();
+}
 
 /**
  * Removes what a deleted account left in this browser: offline decks and progress, cached API

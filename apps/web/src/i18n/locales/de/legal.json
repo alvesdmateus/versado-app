@@ -6,11 +6,6 @@
     "contents": "Auf dieser Seite",
     "intro": "Diese Erklärung beschreibt, was Versado über dich speichert, wer die Daten außerdem verarbeitet und wie du sie löschen lässt. Sie gilt für die Website versado.live und die Versado-App für Android. Für Entwicklung, Betrieb und deine Daten ist {{developer}} verantwortlich. Bei Fragen zum Datenschutz schreib an {{email}}.",
     "deletionLink": "Konto ohne die App löschen",
-    "crash": {
-      "term": "Absturzberichte und Nutzungsstatistik",
-      "none": "Versado verwendet kein Werkzeug für Absturzberichte oder Nutzungsstatistik. Falls wir eines einführen, nennen wir es hier mit den erfassten Daten, bevor wir es einschalten.",
-      "named": "{{provider}} meldet uns, wenn die App abstürzt und wie Funktionen genutzt werden. Das Werkzeug erhält technische Angaben wie Geräte- und Browsertyp, die Seite und den Fehler. Wir nutzen es nicht für Werbung."
-    },
     "sections": [
       {
         "id": "data",
@@ -23,7 +18,9 @@
           { "id": "payments", "term": "Zahlungen", "text": "Wenn du ein Abo abschließt, wickelt Stripe die Zahlung ab. Wir speichern die Kunden- und Abonummer von Stripe, den Tarif, seinen Status und seine Laufzeit. Deine Kartennummer erreicht uns nie." },
           { "id": "notifications", "term": "Benachrichtigungen", "text": "Wenn du Erinnerungen einschaltest, speichern wir die Zustelladresse, die dein Browser oder Telefon dafür erzeugt." },
           { "id": "ai", "term": "Karteikarten von der KI", "text": "Wenn du Karten zu einem Thema oder Text anforderst, wird deine Eingabe an OpenAI gesendet. Wir speichern die Karten und wie oft du die Funktion genutzt hast. Gib dort bitte keine persönlichen Angaben ein." },
-          { "id": "technical", "term": "Technische Daten", "text": "Unsere Server und Hosting-Anbieter sehen deine IP-Adresse und grundlegende Angaben zu jeder Anfrage. Sie dienen dazu, die App auszuliefern, zu schützen und Missbrauch zu begrenzen. Wir fügen sie deinem Konto nicht hinzu." }
+          { "id": "technical", "term": "Technische Daten", "text": "Unsere Server und Hosting-Anbieter sehen deine IP-Adresse und grundlegende Angaben zu jeder Anfrage. Sie dienen dazu, die App auszuliefern, zu schützen und Missbrauch zu begrenzen. Wir fügen sie deinem Konto nicht hinzu." },
+          { "id": "usage", "term": "Lektionsschritte, wenn du zustimmst", "text": "Wenn du dich registrierst, einen Kurs wählst, eine Lektion beginnst oder abschließt, eine Vorhersage abgibst oder eine Wiederholung machst: der Schritt, ob die Antwort richtig war, die Uhrzeit und die App-Version. Wir speichern das in unserer eigenen Datenbank bei deinem Konto. Wenn du zustimmst, gehören auch frühere Schritte desselben Besuchs dazu. Du kannst das Teilen im Profil beenden; bereits gespeicherte Schritte bleiben, bis du dein Konto löschst." },
+          { "id": "crash", "term": "Absturzberichte, wenn du zustimmst", "text": "Der Fehler, die Stelle im Code, der Bildschirm, die Uhrzeit und die App-Version. Die Berichte sind nicht mit deinem Konto verknüpft. Vor dem Senden entfernt die App E-Mail-Adressen, Kennungen und Text in Anführungszeichen aus dem Fehler. Du kannst das Teilen im Profil beenden." }
         ]
       },
       {
@@ -34,11 +31,12 @@
           "Um E-Mails zu deinem Konto zu senden, etwa zum Zurücksetzen des Passworts oder zur Löschung.",
           "Um die Erinnerungen zu senden, die du einschaltest.",
           "Um dein Abo zu verwalten, falls du eines hast.",
-          "Um Versado zu schützen und Missbrauch zu verhindern."
+          "Um Versado zu schützen und Missbrauch zu verhindern.",
+          "Um Abstürze zu beheben und Lektionen zu verbessern, wenn du zustimmst, Absturzberichte und Lektionsschritte zu teilen."
         ],
         "after": [
           "Wir verkaufen deine Daten nicht, zeigen keine Werbung und nutzen sie nicht für Werbezwecke.",
-          "Wo das Gesetz eine Rechtsgrundlage verlangt, stützen wir uns auf den Vertrag mit dir für den Betrieb des Dienstes, auf unser berechtigtes Interesse an seiner Sicherheit und auf deine Einwilligung für Benachrichtigungen, die du in deinem Profil widerrufen kannst."
+          "Wo das Gesetz eine Rechtsgrundlage verlangt, stützen wir uns auf den Vertrag mit dir für den Betrieb des Dienstes, auf unser berechtigtes Interesse an seiner Sicherheit und Funktion und auf deine Einwilligung für Benachrichtigungen, Absturzberichte und Lektionsschritte, die du in deinem Profil widerrufen kannst."
         ]
       },
       {
@@ -53,7 +51,8 @@
           { "id": "stripe", "term": "Stripe", "text": "Nimmt Zahlungen entgegen und verwaltet Abos. Das Skript von Stripe wird mit der App geladen und kann Cookies zur Betrugsvorbeugung verwenden." },
           { "id": "resend", "term": "Resend", "text": "Stellt unsere Konto-E-Mails zu und erhält dafür deine E-Mail-Adresse." },
           { "id": "openai", "term": "OpenAI", "text": "Schreibt Karteikarten aus dem Text, den du eingibst, falls du diese Funktion nutzt." },
-          { "id": "cloudflare", "term": "Cloudflare", "text": "Kann prüfen, ob eine Registrierung oder Passwortzurücksetzung von einem Menschen und nicht von einem Bot kommt." }
+          { "id": "cloudflare", "term": "Cloudflare", "text": "Kann prüfen, ob eine Registrierung oder Passwortzurücksetzung von einem Menschen und nicht von einem Bot kommt." },
+          { "id": "sentry", "term": "Sentry", "text": "Erhält Absturzberichte der App, nur wenn du zustimmst, und Fehlerberichte unseres eigenen Servers, die kein Konto nennen. Speichert sie 30 Tage in der Europäischen Union. Sentry kann die IP-Adresse sehen, von der ein Absturzbericht kommt, und die App weist Sentry an, sie nicht zu speichern." }
         ],
         "after": ["Einige dieser Unternehmen verarbeiten Daten außerhalb deines Landes, auch in den USA. Wir können Daten außerdem weitergeben, wenn ein Gesetz oder Gerichtsbeschluss das verlangt."]
       },
@@ -72,7 +71,8 @@
         "list": [
           "Datenbank-Backups: bis zu 30 Tage, danach werden sie überschrieben.",
           "Frühere Zahlungen: Stripe bewahrt eigene Transaktionsdaten so lange auf, wie es Steuer-, Buchhaltungs- und Betrugsvorschriften verlangen. Versado behält keine.",
-          "E-Mails und Anfragen: Resend und unsere Hosting-Anbieter bewahren Zustell- und Serverprotokolle für begrenzte Zeit nach ihren eigenen Richtlinien auf."
+          "E-Mails und Anfragen: Resend und unsere Hosting-Anbieter bewahren Zustell- und Serverprotokolle für begrenzte Zeit nach ihren eigenen Richtlinien auf.",
+          "Absturzberichte: Sentry löscht sie nach 30 Tagen. Sie sind nicht mit deinem Konto verknüpft, daher können wir deine nicht finden, um sie früher zu löschen."
         ]
       },
       {
@@ -80,7 +80,7 @@
         "title": "Dein Konto löschen",
         "paragraphs": [
           "Öffne in der App Profil und wähle Konto löschen. Ohne die App nutzt du die unten verlinkte Seite: Wir senden dir einen Bestätigungslink per E-Mail, damit niemand anderes dein Konto löschen kann.",
-          "Die Löschung ist endgültig. Sie entfernt dein Konto, deinen Lernfortschritt, deine Einstellungen, Stapel, Karten, Ergebnisse, Bewertungen, gefolgte Personen, Meldungen und Zustelladressen. Ein Abo wird sofort gekündigt und dein Kundenprofil bei Stripe gelöscht.",
+          "Die Löschung ist endgültig. Sie entfernt dein Konto, deinen Lernfortschritt, geteilte Lektionsschritte, deine Einstellungen, Stapel, Karten, Ergebnisse, Bewertungen, gefolgte Personen, Meldungen und Zustelladressen. Ein Abo wird sofort gekündigt und dein Kundenprofil bei Stripe gelöscht.",
           "Wer einen von dir veröffentlichten Stapel hinzugefügt hat, behält die eigene Kopie der Karten, ohne deinen Namen."
         ]
       },
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "Auf deinem Gerät",
-        "paragraphs": ["Versado verwendet ein Cookie, damit du angemeldet bleibst, und ein kurzlebiges während der Google-Anmeldung. Dein Browser speichert außerdem Sprache, Design und für die Offline-Nutzung Kopien deiner Stapel. Wenn du dein Konto in der App löschst, werden diese Kopien von diesem Gerät entfernt."]
+        "paragraphs": ["Versado verwendet ein Cookie, damit du angemeldet bleibst, und ein kurzlebiges während der Google-Anmeldung. Dein Browser speichert außerdem Sprache, Design, ob du dem Teilen von Absturzberichten und Lektionsschritten zugestimmt hast, und für die Offline-Nutzung Kopien deiner Stapel. Wenn du dein Konto in der App löschst, werden diese Antwort und diese Kopien von diesem Gerät entfernt."]
       },
       {
         "id": "children",
@@ -135,7 +135,7 @@
       "title": "Was gelöscht wird",
       "items": [
         "Dein Konto: E-Mail, Name, Bild, Passwort und Google-Verknüpfung.",
-        "Lernfortschritt, Wiederholungsplan und Einstellungen.",
+        "Lernfortschritt, Wiederholungsplan, Einstellungen und die Lektionsschritte, die du geteilt hast.",
         "Stapel, Karten sowie Lern- und Prüfungsergebnisse.",
         "Bewertungen, gefolgte Personen, Blockierungen, Meldungen und Zustelladressen.",
         "Dein Abo, sofort gekündigt, und dein Kundenprofil bei Stripe."
@@ -147,7 +147,8 @@
         "Datenbank-Backups, bis zu 30 Tage.",
         "Aufzeichnungen von Stripe über frühere Zahlungen, so lange das Gesetz es verlangt.",
         "E-Mail- und Serverprotokolle bei unseren Anbietern, für begrenzte Zeit.",
-        "Kopien von dir veröffentlichter Stapel, die andere hinzugefügt haben, ohne deinen Namen."
+        "Kopien von dir veröffentlichter Stapel, die andere hinzugefügt haben, ohne deinen Namen.",
+        "Absturzberichte, die du geteilt hast, bis zu 30 Tage. Sie sind nicht mit deinem Konto verknüpft."
       ]
     },
     "inApp": {

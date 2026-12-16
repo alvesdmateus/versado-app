@@ -38,7 +38,7 @@ describe("PrivacyPolicyPage", () => {
     const { container } = open("/privacy");
     const text = container.textContent!;
     for (const name of ["Versado", DEVELOPER_NAME, PRIVACY_EMAIL]) expect(text).toContain(name);
-    for (const name of ["Google", "Stripe", "Resend", "Render", "Neon", "Vercel"]) expect(text).toContain(name);
+    for (const name of ["Google", "Stripe", "Resend", "Render", "Neon", "Vercel", "Sentry"]) expect(text).toContain(name);
     expect(text).not.toContain("{{");
     expect(text).not.toContain("privacy.");
     expect(container.querySelector("#retention")).toBeTruthy();

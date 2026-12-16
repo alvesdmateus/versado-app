@@ -6,11 +6,6 @@
     "contents": "On this page",
     "intro": "This policy explains what Versado stores about you, who else handles it, and how to have it deleted. It covers the website versado.live and the Versado app for Android. Versado is developed and run by {{developer}}, who is responsible for your data. For anything about privacy, write to {{email}}.",
     "deletionLink": "Delete your account without the app",
-    "crash": {
-      "term": "Crash reports and analytics",
-      "none": "Versado has no crash reporting or analytics tool. If we add one, we will name it here, with the data it collects, before we switch it on.",
-      "named": "{{provider}} tells us when the app crashes and how features are used. It receives technical details such as the device and browser type, the page and the error. We don't use it for advertising."
-    },
     "sections": [
       {
         "id": "data",
@@ -23,7 +18,9 @@
           { "id": "payments", "term": "Payments", "text": "If you subscribe, Stripe takes the payment. We store the Stripe customer and subscription numbers, the plan, its status and its dates. Your card number never reaches us." },
           { "id": "notifications", "term": "Notifications", "text": "If you turn on reminders, we store the delivery address your browser or phone creates for them." },
           { "id": "ai", "term": "AI-made flashcards", "text": "If you ask for cards from a topic or a text, what you type is sent to OpenAI to write them. We store the cards and how many times you used the feature. Please leave personal details out of that text." },
-          { "id": "technical", "term": "Technical data", "text": "Our servers and hosting providers see your IP address and basic request details. They are used to deliver the app, keep it secure and limit abuse. We don't add them to your account." }
+          { "id": "technical", "term": "Technical data", "text": "Our servers and hosting providers see your IP address and basic request details. They are used to deliver the app, keep it secure and limit abuse. We don't add them to your account." },
+          { "id": "usage", "term": "Lesson steps, if you agree", "text": "When you sign up, choose a course, start or finish a lesson, answer a prediction or do a review: the step, whether the answer was right, the time and the app version. We save this in our own database with your account. If you agree, steps from earlier in the same visit are included. You can stop in Profile; steps already saved stay until you delete your account." },
+          { "id": "crash", "term": "Crash reports, if you agree", "text": "The error, its place in the code, the screen, the time and the app version. Reports are not linked to your account. Before sending one, the app removes email addresses, IDs and quoted text from the error. You can stop in Profile." }
         ]
       },
       {
@@ -34,11 +31,12 @@
           "To send emails about your account, such as password resets and deletion links.",
           "To send the reminders you turn on.",
           "To run your subscription, if you have one.",
-          "To keep Versado secure and stop abuse."
+          "To keep Versado secure and stop abuse.",
+          "To fix crashes and improve lessons, if you agree to share crash reports and lesson steps."
         ],
         "after": [
           "We don't sell your data, show ads or use it for advertising.",
-          "Where the law asks for a legal basis, we rely on our agreement with you to run the service, on our legitimate interest in keeping it secure, and on your consent for notifications, which you can withdraw in your profile."
+          "Where the law asks for a legal basis, we rely on our agreement with you to run the service, on our legitimate interest in keeping it secure and working, and on your consent for notifications, crash reports and lesson steps, which you can withdraw in your profile."
         ]
       },
       {
@@ -53,7 +51,8 @@
           { "id": "stripe", "term": "Stripe", "text": "Takes payments and manages subscriptions. Its script loads with the app and may use cookies to prevent fraud." },
           { "id": "resend", "term": "Resend", "text": "Delivers our account emails, so it receives your email address." },
           { "id": "openai", "term": "OpenAI", "text": "Writes flashcards from the text you enter, if you use that feature." },
-          { "id": "cloudflare", "term": "Cloudflare", "text": "May check that a sign-up or password reset comes from a person and not a bot." }
+          { "id": "cloudflare", "term": "Cloudflare", "text": "May check that a sign-up or password reset comes from a person and not a bot." },
+          { "id": "sentry", "term": "Sentry", "text": "Receives crash reports from the app, only if you agree, and error reports from our own server, which name no account. It stores them in the European Union for 30 days. It can see the IP address a crash report comes from, and the app tells it not to record it." }
         ],
         "after": ["Some of these companies process data outside your country, including in the United States. We may also share data if a law or court order requires it."]
       },
@@ -72,7 +71,8 @@
         "list": [
           "Database backups: up to 30 days, then they are overwritten.",
           "Past payments: Stripe keeps its own transaction records for as long as tax, accounting and fraud-prevention laws require. Versado keeps none.",
-          "Emails and requests: Resend and our hosting providers keep delivery and server logs for a limited time under their own policies."
+          "Emails and requests: Resend and our hosting providers keep delivery and server logs for a limited time under their own policies.",
+          "Crash reports: Sentry deletes them after 30 days. They are not linked to your account, so we cannot find yours to delete them sooner."
         ]
       },
       {
@@ -80,7 +80,7 @@
         "title": "Deleting your account",
         "paragraphs": [
           "In the app, open Profile and choose Delete Account. Without the app, use the page linked below: we email you a link to confirm, so nobody else can delete your account.",
-          "Deletion is permanent. It removes your account, learning progress, preferences, decks, cards, results, reviews, follows, reports and notification addresses. If you have a subscription, it is cancelled at once and your Stripe customer profile is deleted.",
+          "Deletion is permanent. It removes your account, learning progress, shared lesson steps, preferences, decks, cards, results, reviews, follows, reports and notification addresses. If you have a subscription, it is cancelled at once and your Stripe customer profile is deleted.",
           "People who added a deck you published keep their own copy of the cards, without your name."
         ]
       },
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "On your device",
-        "paragraphs": ["Versado uses one cookie to keep you signed in and a short-lived one during Google sign-in. Your browser also stores your language, theme and, for offline use, copies of your decks. Deleting your account in the app removes those copies from that device."]
+        "paragraphs": ["Versado uses one cookie to keep you signed in and a short-lived one during Google sign-in. Your browser also stores your language, your theme, whether you agreed to share crash reports and lesson steps and, for offline use, copies of your decks. Deleting your account in the app removes that answer and those copies from that device."]
       },
       {
         "id": "children",
@@ -135,7 +135,7 @@
       "title": "What is deleted",
       "items": [
         "Your account: email, name, picture, password and Google link.",
-        "Learning progress, review schedule and preferences.",
+        "Learning progress, review schedule, preferences and the lesson steps you shared.",
         "Decks, cards, and study and exam results.",
         "Reviews, follows, blocks, reports and notification addresses.",
         "Your subscription, cancelled at once, and your Stripe customer profile."
@@ -147,7 +147,8 @@
         "Database backups, for up to 30 days.",
         "Stripe's records of past payments, for as long as the law requires.",
         "Email and server logs at our providers, for a limited time.",
-        "Copies of decks you published that other people added, without your name."
+        "Copies of decks you published that other people added, without your name.",
+        "Crash reports you shared, for up to 30 days. They are not linked to your account."
       ]
     },
     "inApp": {

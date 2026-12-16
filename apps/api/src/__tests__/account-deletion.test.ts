@@ -17,6 +17,7 @@ import {
   emailVerificationTokens,
   examSessions,
   follows,
+  funnelEvents,
   learningChapters,
   learningModules,
   learningTracks,
@@ -151,6 +152,11 @@ async function createFullAccount() {
     { reporterId: other.id, targetType: "review", targetId: ownReview!.id, reason: "spam" },
     { reporterId: other.id, targetType: "deck", targetId: otherDeck.id, reason: "other", details: "keep" },
   ]);
+
+  await db.insert(funnelEvents).values({
+    id: crypto.randomUUID(), userId: user.id, name: "sign_up", details: { method: "email" },
+    release: "versado@1.0.0", occurredAt: new Date(),
+  });
 
   await db.insert(moduleProgress).values({ userId: user.id, moduleId: `${TRACK}-m`, stage: 4, predictionCorrect: 1 });
 

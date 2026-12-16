@@ -6,11 +6,6 @@
     "contents": "Sur cette page",
     "intro": "Cette politique explique ce que Versado conserve à votre sujet, qui d'autre traite ces données et comment les faire supprimer. Elle couvre le site versado.live et l'application Versado pour Android. Versado est développé et géré par {{developer}}, responsable de vos données. Pour toute question de confidentialité, écrivez à {{email}}.",
     "deletionLink": "Supprimer votre compte sans l'application",
-    "crash": {
-      "term": "Rapports de plantage et statistiques d'utilisation",
-      "none": "Versado n'utilise aucun outil de rapport de plantage ni de statistiques d'utilisation. Si nous en ajoutons un, nous indiquerons ici son nom et les données qu'il collecte avant de l'activer.",
-      "named": "{{provider}} nous signale les plantages de l'application et l'usage des fonctionnalités. L'outil reçoit des détails techniques, comme le type d'appareil et de navigateur, la page et l'erreur. Nous ne l'utilisons pas pour la publicité."
-    },
     "sections": [
       {
         "id": "data",
@@ -23,7 +18,9 @@
           { "id": "payments", "term": "Paiements", "text": "Si vous vous abonnez, Stripe traite le paiement. Nous conservons les numéros de client et d'abonnement Stripe, la formule, son statut et ses dates. Votre numéro de carte ne nous parvient jamais." },
           { "id": "notifications", "term": "Notifications", "text": "Si vous activez les rappels, nous conservons l'adresse de livraison que votre navigateur ou téléphone crée pour eux." },
           { "id": "ai", "term": "Flashcards créées par IA", "text": "Si vous demandez des cartes à partir d'un sujet ou d'un texte, ce que vous saisissez est envoyé à OpenAI pour les rédiger. Nous conservons les cartes et le nombre d'utilisations. N'y mettez pas d'informations personnelles." },
-          { "id": "technical", "term": "Données techniques", "text": "Nos serveurs et hébergeurs voient votre adresse IP et des détails de base sur chaque requête. Ils servent à fournir l'application, à la sécuriser et à limiter les abus. Nous ne les associons pas à votre compte." }
+          { "id": "technical", "term": "Données techniques", "text": "Nos serveurs et hébergeurs voient votre adresse IP et des détails de base sur chaque requête. Ils servent à fournir l'application, à la sécuriser et à limiter les abus. Nous ne les associons pas à votre compte." },
+          { "id": "usage", "term": "Étapes de leçon, si vous acceptez", "text": "Quand vous vous inscrivez, choisissez un cours, commencez ou terminez une leçon, répondez à une prédiction ou faites une révision : l'étape, si la réponse était juste, l'heure et la version de l'application. Nous l'enregistrons dans notre propre base de données, avec votre compte. Si vous acceptez, les étapes précédentes de la même visite sont incluses. Vous pouvez arrêter dans Profil ; les étapes déjà enregistrées restent jusqu'à la suppression de votre compte." },
+          { "id": "crash", "term": "Rapports de plantage, si vous acceptez", "text": "L'erreur, son emplacement dans le code, l'écran, l'heure et la version de l'application. Les rapports ne sont pas liés à votre compte. Avant l'envoi, l'application retire de l'erreur les adresses e-mail, les identifiants et les textes entre guillemets. Vous pouvez arrêter dans Profil." }
         ]
       },
       {
@@ -34,11 +31,12 @@
           "Pour envoyer des e-mails liés à votre compte, comme la réinitialisation du mot de passe et les liens de suppression.",
           "Pour envoyer les rappels que vous activez.",
           "Pour gérer votre abonnement, si vous en avez un.",
-          "Pour sécuriser Versado et empêcher les abus."
+          "Pour sécuriser Versado et empêcher les abus.",
+          "Pour corriger les plantages et améliorer les leçons, si vous acceptez de partager les rapports de plantage et les étapes de leçon."
         ],
         "after": [
           "Nous ne vendons pas vos données, n'affichons pas de publicité et ne les utilisons pas à des fins publicitaires.",
-          "Lorsque la loi exige une base légale, nous nous appuyons sur le contrat qui nous lie pour fournir le service, sur notre intérêt légitime à le sécuriser et sur votre consentement pour les notifications, que vous pouvez retirer dans votre profil."
+          "Lorsque la loi exige une base légale, nous nous appuyons sur le contrat qui nous lie pour fournir le service, sur notre intérêt légitime à le sécuriser et à le faire fonctionner et sur votre consentement pour les notifications, les rapports de plantage et les étapes de leçon, que vous pouvez retirer dans votre profil."
         ]
       },
       {
@@ -53,7 +51,8 @@
           { "id": "stripe", "term": "Stripe", "text": "Encaisse les paiements et gère les abonnements. Son script se charge avec l'application et peut utiliser des cookies pour prévenir la fraude." },
           { "id": "resend", "term": "Resend", "text": "Envoie nos e-mails de compte et reçoit donc votre adresse e-mail." },
           { "id": "openai", "term": "OpenAI", "text": "Rédige des flashcards à partir du texte que vous saisissez, si vous utilisez cette fonction." },
-          { "id": "cloudflare", "term": "Cloudflare", "text": "Peut vérifier qu'une inscription ou une réinitialisation de mot de passe vient d'une personne et non d'un robot." }
+          { "id": "cloudflare", "term": "Cloudflare", "text": "Peut vérifier qu'une inscription ou une réinitialisation de mot de passe vient d'une personne et non d'un robot." },
+          { "id": "sentry", "term": "Sentry", "text": "Reçoit les rapports de plantage de l'application, seulement si vous acceptez, et les rapports d'erreur de notre propre serveur, qui n'identifient aucun compte. Les stocke dans l'Union européenne pendant 30 jours. Sentry peut voir l'adresse IP d'où vient un rapport de plantage, et l'application lui demande de ne pas l'enregistrer." }
         ],
         "after": ["Certaines de ces entreprises traitent des données hors de votre pays, notamment aux États-Unis. Nous pouvons aussi communiquer des données si une loi ou une décision de justice l'exige."]
       },
@@ -72,7 +71,8 @@
         "list": [
           "Sauvegardes de la base de données : jusqu'à 30 jours, puis elles sont écrasées.",
           "Paiements passés : Stripe garde ses propres registres de transactions aussi longtemps que l'exigent les lois fiscales, comptables et de lutte contre la fraude. Versado n'en garde aucun.",
-          "E-mails et requêtes : Resend et nos hébergeurs gardent des journaux d'envoi et de serveur pendant une durée limitée, selon leurs propres politiques."
+          "E-mails et requêtes : Resend et nos hébergeurs gardent des journaux d'envoi et de serveur pendant une durée limitée, selon leurs propres politiques.",
+          "Rapports de plantage : Sentry les supprime après 30 jours. Ils ne sont pas liés à votre compte, nous ne pouvons donc pas retrouver les vôtres pour les supprimer plus tôt."
         ]
       },
       {
@@ -80,7 +80,7 @@
         "title": "Supprimer votre compte",
         "paragraphs": [
           "Dans l'application, ouvrez Profil et choisissez Supprimer le compte. Sans l'application, utilisez la page indiquée ci-dessous : nous vous envoyons un lien de confirmation par e-mail, afin que personne d'autre ne puisse supprimer votre compte.",
-          "La suppression est définitive. Elle efface votre compte, votre progression, vos préférences, paquets, cartes, résultats, avis, abonnements, signalements et adresses de notification. Si vous avez un abonnement payant, il est résilié aussitôt et votre profil client Stripe est supprimé.",
+          "La suppression est définitive. Elle efface votre compte, votre progression, les étapes de leçon partagées, vos préférences, paquets, cartes, résultats, avis, abonnements, signalements et adresses de notification. Si vous avez un abonnement payant, il est résilié aussitôt et votre profil client Stripe est supprimé.",
           "Les personnes qui ont ajouté un paquet que vous avez publié gardent leur propre copie des cartes, sans votre nom."
         ]
       },
@@ -95,7 +95,7 @@
       {
         "id": "device",
         "title": "Sur votre appareil",
-        "paragraphs": ["Versado utilise un cookie pour maintenir votre connexion et un autre, de courte durée, pendant la connexion avec Google. Votre navigateur garde aussi votre langue, votre thème et, pour l'usage hors ligne, des copies de vos paquets. Supprimer votre compte dans l'application efface ces copies de cet appareil."]
+        "paragraphs": ["Versado utilise un cookie pour maintenir votre connexion et un autre, de courte durée, pendant la connexion avec Google. Votre navigateur garde aussi votre langue, votre thème, si vous avez accepté de partager les rapports de plantage et les étapes de leçon et, pour l'usage hors ligne, des copies de vos paquets. Supprimer votre compte dans l'application efface cette réponse et ces copies de cet appareil."]
       },
       {
         "id": "children",
@@ -135,7 +135,7 @@
       "title": "Ce qui est supprimé",
       "items": [
         "Votre compte : e-mail, nom, photo, mot de passe et lien avec Google.",
-        "Progression, calendrier de révision et préférences.",
+        "Progression, calendrier de révision, préférences et les étapes de leçon que vous avez partagées.",
         "Paquets, cartes et résultats d'étude et d'examen.",
         "Avis, abonnements, blocages, signalements et adresses de notification.",
         "Votre abonnement payant, résilié aussitôt, et votre profil client Stripe."
@@ -147,7 +147,8 @@
         "Les sauvegardes de la base de données, jusqu'à 30 jours.",
         "Les registres de Stripe sur les paiements passés, aussi longtemps que la loi l'exige.",
         "Les journaux d'e-mail et de serveur chez nos prestataires, pendant une durée limitée.",
-        "Les copies de paquets que vous avez publiés et que d'autres ont ajoutés, sans votre nom."
+        "Les copies de paquets que vous avez publiés et que d'autres ont ajoutés, sans votre nom.",
+        "Les rapports de plantage que vous avez partagés, jusqu'à 30 jours. Ils ne sont pas liés à votre compte."
       ]
     },
     "inApp": {

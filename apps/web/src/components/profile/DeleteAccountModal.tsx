@@ -7,7 +7,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useAuth } from "@/hooks/useAuth";
 import { profileApi } from "@/lib/profile-api";
 import { ApiError } from "@/lib/api-client";
-import { clearLocalData } from "@/lib/clear-local-data";
+import { leaveDeletedAccount } from "@/lib/clear-local-data";
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -41,8 +41,7 @@ export function DeleteAccountModal({ isOpen, onClose }: DeleteAccountModalProps)
       return;
     }
 
-    await logout();
-    await clearLocalData();
+    await leaveDeletedAccount(logout);
     showToast(t("deleteAccountModal.deleted"));
     navigate("/auth/login");
   }

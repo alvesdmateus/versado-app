@@ -1,7 +1,7 @@
 # User data inventory
 
 What Versado stores about a person, where it goes, and what deleting the account does to it. Read from
-the code on 2026-12-15 (`apps/api/src/db/schema.ts`, routes, services, `apps/web`). The privacy policy
+the code on 2026-12-16 (`apps/api/src/db/schema.ts`, routes, services, `apps/web`). The privacy policy
 (`apps/web/src/i18n/locales/*/legal.json`) and the Play Console Data safety form both build on this file:
 update them together.
 
@@ -15,6 +15,7 @@ row with the user; "explicit" means the service deletes it. No migration was nee
 | `users` | email, bcrypt password hash, Google account ID, display name, avatar (URL or inline image), email-verified flag, tier, Stripe customer ID, Stripe Connect ID (never written), AI use count, terms acceptance date, created/updated dates | explicit |
 | `users.preferences` | theme, colour, daily goal, reminder times, card order, push/haptic/sound switches, favourite decks, language, active tracks | with `users` |
 | `module_progress` | lesson stage, prediction attempts and hits, completion, review schedule | cascade |
+| `funnel_events` | only with consent: `sign_up` (email or Google), `track_selected`, `lesson_started`, `prediction_committed`, `lesson_completed`, `review_done`, with course or lesson ID, right or wrong, device time, app version | cascade |
 | `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens` | SHA-256 token hashes and dates | cascade |
 | `decks` | decks the user owns, including published ones: name, description, tags, cover image URL | explicit (the key is `SET NULL`) |
 | `flashcards` | card text and where it came from (the AI prompt field exists but is never written) | cascade from `decks` |
@@ -64,7 +65,20 @@ Failed sign-ins are counted by email and IP address for 15 minutes after the las
 | Resend | email address and message | verification, password reset, deletion link | delivery logs expire under Resend's policy |
 | OpenAI (`gpt-4o-mini`) | the topic or text typed for AI cards, with no user ID | if used | not linked to an account |
 | Cloudflare Turnstile | IP address, browser signals | sign-up and password reset, if a key is configured | not linked to an account |
-| Crash/analytics | none today | | set `CRASH_ANALYTICS` in `apps/web/src/lib/legal.ts` when one is chosen |
+| Sentry, EU region, from the web app | error class, scrubbed message, code positions, screen path with IDs replaced, time, app version. The connection shows the IP address and browser type; the SDK sends `infer_ip: never` | after a crash, only with consent | no account in the report, so it cannot be found or deleted with the account; expires after 30 days |
+| Sentry, EU region, from the API | the same fields, with the endpoint path | server errors (5xx), without asking: they carry no account, request, header or body | expires after 30 days |
+
+### Crash reports and usage events
+
+- Off until `VITE_SENTRY_DSN`, `VITE_FUNNEL_EVENTS` (web) and `SENTRY_DSN` (API) are set. The policy already
+  describes them, so it must be live before they are.
+- The learner is asked once in the app and can change the answer in Profile. No answer counts as no. Until the
+  answer, events and crashes wait in memory only; agreeing sends those of the current visit too, refusing drops them.
+- Switching off stops new events. Stored ones stay until the account is deleted.
+- Message scrubbing (`packages/validation/src/telemetry.ts`) removes emails, tokens, UUIDs, quoted text, long
+  numbers and database values. It works on patterns, so an unquoted name in an error message would get through.
+- The policy states two facts set in Sentry, not in code: EU storage (chosen once, when the organization is
+  created) and 30 days (the free Developer plan; paid plans keep errors for 90). Change the text if they change.
 
 ## On the device
 
@@ -75,6 +89,7 @@ Failed sign-ins are counted by email and IP address for 15 minutes after the las
 | IndexedDB `versado` | decks, cards, progress and changes not yet sent, such as ratings given offline (paid tier) | cleared on the device used to delete |
 | Cache `api-cache` | deck, study and dashboard answers, up to 1 day | cleared on the device used to delete |
 | localStorage `versado*` | dashboard stats, onboarding flags, session count, unfinished sign-out, account ID during the first run | cleared on the device used to delete |
+| localStorage `versado:telemetry-consent` | the answer about sharing | cleared on sign-out and on deletion; waiting events are dropped, not sent |
 | localStorage `theme`, `i18nextLng` | theme and language | kept |
 
 Other devices keep their offline copies until the app's data is cleared there.
@@ -95,4 +110,5 @@ Collected: name, email, user IDs, photos (optional avatar), purchase history (su
 (learning progress), other user-generated content (decks, reviews, reports). Processed but not stored with
 the account: IP address. Not collected: location, contacts, messages, health, audio, files, device
 advertising ID. Encrypted in transit: yes. Deletion request: yes, `https://versado.live/delete-account`.
-Add crash logs and diagnostics once a tool is chosen.
+Once the variables above are set, add, both optional and for analytics: crash logs (not linked to the account)
+and app interactions from `funnel_events` (linked). Sentry works for us, so this is not "sharing".
