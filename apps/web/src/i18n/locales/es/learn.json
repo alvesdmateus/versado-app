@@ -377,6 +377,7 @@
     "undoGap": "Tras deshacer, la ficha mide {{a}} en horizontal y {{d}} en vertical: {{da}} y {{dd}} respecto a la original.",
     "map": "El movimiento lleva la flecha horizontal a {{across}} y la flecha vertical a {{up}}.",
     "pin": "El alfiler está en {{at}}.",
+    "pinGap": "Tu sombra llegó a {{at}}: {{dx}} en horizontal y {{dy}} en vertical respecto al alfiler.",
     "usedTrack": "La vía de {{deg}} grados ya se usó.",
     "twoLandings": "La sonda apunta a {{deg}} grados. La llegada A está en {{a}}. La llegada B está en {{b}}.",
     "sameTrack": "Esa es otra vez la vía de {{deg}} grados.",

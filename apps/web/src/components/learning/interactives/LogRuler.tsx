@@ -28,8 +28,11 @@ function valueText(coordinate: number): string {
 }
 
 const markerControl: ControlDef = {
-  variableName: "marker_log", label: "Marker", min: 0, max: 3, step: 0.001, colorToken: "slate",
+  // A hundredth of a tenfold gap, about 0.8 px on a 360 px phone: finer steps only made the readout shake.
+  variableName: "marker_log", label: "Marker", min: 0, max: 3, step: 0.01, colorToken: "slate",
 };
+/** How near a named wrong spot still counts as that spot. The two sit 0.056 apart, so the nearest one wins. */
+const NAMED = 0.04;
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const anchoring = stage === 1;
@@ -43,7 +46,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const warp = anchoring ? span(anchorT, 0.15, 0.9)
     : guided ? span(guide, 0, 0.45)
     : formal || (stage === 3 && !practice) ? 1 : clamp(values.ruler_warp_factor ?? 0, 0, 1);
-  const marker = formal ? goal : guided ? lerp(0, goal, span(guide, 0.45, 1)) : clamp(values.marker_log ?? 0, 0, 3);
+  const solved = stage === 3 && verdict !== null && verdict.correct && !guided;
+  const placed = formal ? goal : guided ? lerp(0, goal, span(guide, 0.45, 1)) : clamp(values.marker_log ?? 0, 0, 3);
+  // An accepted marker closes the last sliver itself: it settles on the number it named.
+  const [marker = placed] = useSettle([solved ? goal : placed], solved);
   const ready = warp >= 1 - 1e-9;
   const reveal = !hidden && stage >= 3;
   const [revealedGoal = goal] = useSettle([reveal ? goal : marker], stage === 3 && verdict !== null && !guided);
@@ -136,7 +142,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <g data-log-ruler="marker">
           <line x1={x(marker)} x2={x(marker)} y1={RULER_Y - 19} y2={RULER_Y + 43} stroke={slate} strokeWidth={2} />
           <circle cx={x(marker)} cy={RULER_Y} r={6} fill={slate} />
-          {labels && <Tag x={x(marker)} y={242} color={slate}>{hidden ? "?" : `≈${valueText(marker)}`}</Tag>}
+          {labels && <Tag x={x(marker)} y={242} color={slate}>{hidden ? "?" : `≈${valueText(solved ? goal : marker)}`}</Tag>}
           {board.can("marker_log") && <PlaneHandle x={x(marker)} y={RULER_Y} color={slate} cursor="ew-resize" onDrag={(pt) => board.set("marker_log", fromX(pt.x))} />}
         </g>
       )}
@@ -145,7 +151,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <g data-log-ruler="gap">
           <line x1={x(revealedGoal)} x2={x(revealedGoal)} y1={RULER_Y - 15} y2={RULER_Y + 43} stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
           <path d={`M ${x(marker)} 259 V 269 H ${x(revealedGoal)} V 259`} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={clamp((x(marker) + x(goal)) / 2, 60, W - 60)} y={294} color={red}>{`Δ ${signed(goal - marker)}`}</Tag>
+          <Tag x={clamp((x(marker) + x(goal)) / 2, 60, W - 60)} y={294} color={red}>{`Δ ${signed(marker - goal)}`}</Tag>
           {/* Ratios sit on their own ruler intervals, so a midpoint's equal factors are visible. */}
           {labels && [[low, marker], [marker, high]].map(([a = 0, b = 0], i) => (
             <g key={i}>
@@ -164,7 +170,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             const y = 118 + i * 25;
             return <g key={value}>
               <path d={`M ${a} ${RULER_Y - 12} V ${y} H ${b} V ${RULER_Y + 12}`} fill="none" stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-              {i === 0 && <Tag x={(a + b) / 2} y={y - 10} color={red} size={12}>{`Δw ${signed(1 - warp)}`}</Tag>}
+              {i === 0 && <Tag x={(a + b) / 2} y={y - 10} color={red} size={12}>{`Δw ${signed(warp - 1)}`}</Tag>}
             </g>;
           })}
         </g>
@@ -199,8 +205,9 @@ export const logRuler: InteractiveDefinition = {
     if (!warped) return { correct: false, delta, kind: "unwarped" };
     // The named misses belong to placing 500 between 100 and 1000, not the review midpoint.
     if (Math.abs(goal - Math.log10(500)) < 0.01) {
-      if (Math.abs(picked - 2.5) <= 0.02 + 1e-9) return { correct: false, delta, kind: "midpoint" };
-      if (Math.abs(picked - (2 + 400 / 900)) <= 0.02 + 1e-9) return { correct: false, delta, kind: "linearSpacing" };
+      const half = Math.abs(picked - 2.5);
+      const linear = Math.abs(picked - (2 + 400 / 900));
+      if (Math.min(half, linear) <= NAMED + 1e-9) return { correct: false, delta, kind: half <= linear ? "midpoint" : "linearSpacing" };
     }
     return { correct: false, delta };
   },

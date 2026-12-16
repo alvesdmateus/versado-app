@@ -296,16 +296,21 @@ export function ChoiceGrid({
     >
       {options.map((opt, i) => {
         const checked = opt === value;
+        // Lines of code: never broken inside a statement, whatever the text size.
+        const code = !preview && text(opt).includes("\n");
         return (
           <button
             key={opt}
             type="button"
             role="radio"
             aria-checked={checked}
+            aria-label={code ? spokenLines(text(opt)) : undefined}
             tabIndex={checked || (value === undefined && i === 0) ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange(opt)}
-            className={`flex items-center justify-center rounded-[6px] border-2 px-1 text-center font-extrabold leading-tight tabular-nums transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
+            className={`flex items-center justify-center rounded-[6px] border-2 text-center font-extrabold leading-tight tabular-nums transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
+              code ? "whitespace-pre" : "px-1"
+            } ${
               preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl short:text-xl"} ${control.optionLabels ? "min-h-12" : "min-h-16 short:min-h-12"}`
             }`}
             style={{
@@ -329,13 +334,22 @@ export function ChoiceGrid({
   );
 }
 
-/** Stage 4: the formal expression with each symbol coloured like the shape it names. */
+/** Lines of code (an expression or option with line breaks) as one spoken phrase, with a pause between lines. */
+export const spokenLines = (text: string) => text.replace(/\n/g, ", ");
+
+/**
+ * Stage 4: the formal expression with each symbol coloured like the shape it names. A line break in the
+ * expression starts a new line of code: the lines share a left edge, and the block stays centred.
+ */
 export function Formula({ expression, mapping }: { expression: string; mapping: ColorMappingEntry[] }) {
   const { t } = useTranslation("learn");
   const parts = splitBySymbols(expression, mapping.map((m) => m.symbol));
   return (
     <figure className="flex flex-col gap-3">
-      <p className="text-center text-[28px] font-extrabold leading-tight tracking-tight" aria-label={expression}>
+      <p
+        className={`text-[28px] font-extrabold leading-tight tracking-tight ${expression.includes("\n") ? "mx-auto w-fit whitespace-pre-line" : "text-center"}`}
+        aria-label={spokenLines(expression)}
+      >
         {parts.map((p, i) => {
           const entry = mapping.find((m) => m.symbol === p);
           return entry ? (

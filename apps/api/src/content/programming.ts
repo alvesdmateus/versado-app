@@ -19,7 +19,11 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   update, copy) or picks the line order that swaps (swap), and the board runs it on check.
  * - `value-kinds` — print(a + b) with a and b each a number or text (aText / bText toggles).
  *   Result 0 = numbers add, 1 = text joins, 2 = error (number with text). kinds numeric, joins,
- *   error, converts, text. Practice `write: 1` targets carry the wanted result as `goal`.
+ *   error, converts, text (a printed result picked wrong). Practice `write: 1` targets carry the wanted
+ *   result as `goal`; a miss there is named after the pieces the learner set: merged, joined, bounced.
+ *
+ * Feedback is shared by the gate, every practice item and the review, which all use other numbers: a
+ * `byKind` text that more than one of them can show points at the line or the box, never at a value.
  */
 export const programmingTrack: LearningTrackInput = {
   id: "programming",
@@ -116,9 +120,9 @@ export const valuesModules: LearningModuleInput[] = [
           onCommonMisconception: "Only line 2's value reaches print. Line 1's value was replaced.",
           onSuccess: "8 replaced 3. A name holds only its latest value.",
           byKind: {
-            first: "Line 2 ran too: 8 landed in x and pushed the 3 out.",
+            first: "Line 2 ran too: its value landed in x and pushed line 1's out.",
             added: "A box never adds. The new value replaces the old one.",
-            both: "A box holds one value. The 3 fell out when 8 landed.",
+            both: "A box holds one value. Line 1's fell out when line 2's landed.",
           },
         },
       },
@@ -207,9 +211,9 @@ export const valuesModules: LearningModuleInput[] = [
           onCommonMisconception: "Each update line reads the box first, adds, then stores the sum.",
           onSuccess: "5, then 8, then 11. Each line reads the box first.",
           byKind: {
-            once: "Both update lines run. The second one starts from 8.",
-            unchanged: "x = x + 3 is an instruction, not an equation: read, add, store.",
-            equation: "Python never solves x = x + 3. It reads x now and stores the sum.",
+            once: "Both update lines run. The second one adds to the first one's sum.",
+            unchanged: "An update line is an instruction: read x, add, store the sum.",
+            equation: "Python never solves for x. It reads x now and stores the sum.",
           },
         },
       },
@@ -294,7 +298,7 @@ export const valuesModules: LearningModuleInput[] = [
           onCommonMisconception: "Line 2 gave b its own copy. Line 3 only touches box a.",
           onSuccess: "b kept 4. Line 3 only changed box a.",
           byKind: {
-            linked: "b got a copy of 4 on line 2. Line 3 changes box a only.",
+            linked: "b got its copy on line 2. Line 3 changes box a only.",
             added: "Nothing adds here. b keeps the copy it was given.",
           },
         },
@@ -390,7 +394,7 @@ export const valuesModules: LearningModuleInput[] = [
         },
       },
       stage4Formalization: {
-        formalExpression: "t = a · a = b · b = t",
+        formalExpression: "t = a\na = b\nb = t",
         caption: "Park one value first; then the trade loses nothing.",
         colorMapping: [
           { symbol: "t", matchesVisual: "The spare box", colorToken: "slate" },
@@ -482,11 +486,14 @@ export const valuesModules: LearningModuleInput[] = [
             joins: "A number and a text tile do not fit. Python stops with an error.",
             converts: "Python never turns text into a number by itself: this is an error.",
             text: "No quotes here: two numbers merge into their sum.",
+            merged: "Two numbers merge into one sum. Quotes turn a value into text.",
+            joined: "Two text tiles join side by side. Without quotes, a value is a number.",
+            bounced: "A number and a text tile bounce apart. Both must be the same kind.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: '5 + 2 → 7 · "5" + "2" → "52"',
+        formalExpression: '5 + 2 → 7\n"5" + "2" → "52"',
         caption: "The kind of value decides what + does.",
         colorMapping: [
           { symbol: "7", matchesVisual: "The merged number token", colorToken: "amber" },

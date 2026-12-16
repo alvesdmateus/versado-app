@@ -62,6 +62,8 @@ export interface Verdict {
     | "unequal"
     | "swapped"
     | "sineOnly"
+    /** Aimed the beam straight up or down, alongside the wall it had to hit. */
+    | "upright"
     | "areaAsLength"
     | "linearRemainder"
     | "amplitude"
@@ -148,7 +150,11 @@ export interface Verdict {
     | "joins"
     | "error"
     | "converts"
-    | "text";
+    | "text"
+    // Value-kinds practice: what the two pieces the learner set did, when the task asked for something else.
+    | "merged"
+    | "joined"
+    | "bounced";
 }
 
 export interface BoardProps {

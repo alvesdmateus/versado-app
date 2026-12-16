@@ -57,6 +57,10 @@ describe("doublingMachine", () => {
     for (const y of [5, 9]) {
       expect(doublingMachine.evaluate({ target_value_y: y }, target, 0, spec).kind).toBe("additive");
     }
+    // A finger rarely stops on the exact height: half a step beside a named one is still that mistake.
+    for (const [y, kind] of [[7.5, "offByOne"], [8.5, "offByOne"], [31.5, "offByOne"], [9.5, "additive"], [4.5, "additive"]] as const) {
+      expect(doublingMachine.evaluate({ target_value_y: y }, target, 0.5, spec).kind).toBe(kind);
+    }
     for (const t of [assisted, review]) {
       for (const answer of [2, 4]) expect(doublingMachine.evaluate({ answer }, t, 0, spec).kind).toBe("offByOne");
     }
@@ -64,6 +68,14 @@ describe("doublingMachine", () => {
     expect(doublingMachine.evaluate({ answer: 100 }, review, 0, spec).kind).toBe("additive");
     expect(doublingMachine.evaluate({ target_value_y: 12 }, target, 0, spec)).toEqual({ correct: false, delta: -4 });
     expect(doublingMachine.formatDelta({ correct: false, delta: -4 })).toBe("−4");
+  });
+
+  it("accepts half a step around the height, and never one copy too few or too many", () => {
+    const { tolerance } = spec.stage3Prediction;
+    for (const y of [15.5, 16, 16.5]) expect(doublingMachine.evaluate({ target_value_y: y }, target, tolerance, spec).correct).toBe(true);
+    for (const y of [15, 17]) expect(doublingMachine.evaluate({ target_value_y: y }, target, tolerance, spec).correct).toBe(false);
+    // The bar then settles on the height the copies reach, so the board never shows 15.5 as right.
+    expect(render({ values: { target_value_y: 15.5 }, verdict: { correct: true, delta: -0.5 } })).not.toContain("15.5");
   });
 
   it("uses spec controls, neutral prediction values and solved formalization", () => {
@@ -74,7 +86,7 @@ describe("doublingMachine", () => {
     expect(doublingMachine.initialValues(spec, 3, review)).toEqual({});
     expect(doublingMachine.initialValues(spec, 4, target)).toEqual({ target_value_y: 16 });
     const [height] = doublingMachine.predictionControls(spec, target);
-    expect(height).toMatchObject({ variableName: "target_value_y", min: 1, max: 32, step: 0.25, colorToken: "amber" });
+    expect(height).toMatchObject({ variableName: "target_value_y", min: 1, max: 32, step: 0.5, colorToken: "amber" });
     expect(doublingMachine.axes).toEqual({ target_value_y: "y" });
     expect(doublingMachine.predictionControls(spec, assisted).map((c) => c.variableName)).toEqual(["target_value_y", "answer"]);
     expect(doublingMachine.predictionControls(spec, assisted)[1]!.choices).toEqual([2, 3, 4, 8]);
@@ -166,7 +178,7 @@ describe("doublingMachine", () => {
       input: { controls: doublingMachine.predictionControls(spec, target), onChange: (name, value) => changes.push([name, value]) },
     }));
     fireEvent.keyDown(mounted.getByRole("slider", { name: "Target height" }), { key: "ArrowUp" });
-    expect(changes).toEqual([["target_value_y", 2.25]]);
+    expect(changes).toEqual([["target_value_y", 2.5]]);
     expect(mounted.container.innerHTML).toContain("cursor: ns-resize");
     mounted.unmount();
     const locked = render({ target: assisted, values: { target_value_y: 8 }, input: {

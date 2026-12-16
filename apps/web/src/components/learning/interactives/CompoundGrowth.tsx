@@ -1,5 +1,5 @@
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, GROUND, SEAM } from "../bands";
+import { bandColor, bandFill, clamp, fmt, GROUND, SEAM } from "../bands";
 import { lerp, span, Svg, Tag, usePlane, useSettle } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -11,6 +11,10 @@ const EPS = 1e-9;
 const BAR_X = 96;
 const BAR_W = 76;
 const MARKER_X = 208;
+/** The board is this many starting bars tall, so a doubled bar keeps the same room for a finger. */
+const TOP = 3.3;
+/** Named readings are recognised from as far away as a finger can land (in starting bars). */
+const NAMED = 0.06;
 const roundHeight = (height: number) => Number(height.toFixed(3));
 const decimal = (height: number) => height.toFixed(3);
 const deltaText = (delta: number) => `${delta < 0 ? "−" : delta > 0 ? "+" : ""}${decimal(Math.abs(delta))}`;
@@ -39,9 +43,13 @@ function solve(target: Values, spec?: ModuleSpec): Values {
   };
 }
 
-function heightControl(): ControlDef {
+/**
+ * The marker runs from the starting bar to the board's top in hundredths of that bar, about 0.7 px on a
+ * 360 px phone. Thousandths could not be held by a finger, and the top carries the exact value anyway.
+ */
+function heightControl(start: number): ControlDef {
   // y is notation, not untranslated chrome. The spec explicitly asks for a placed marker.
-  return { variableName: "height_y", label: "y", min: 1, max: 6, step: 0.001, colorToken: "amber" };
+  return { variableName: "height_y", label: "y", min: start, max: roundHeight(TOP * start), step: 0.01 * start, colorToken: "amber" };
 }
 
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
@@ -59,7 +67,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const progress = anchoring ? anchorProgress : guided ? clamp(guide, 0, 1) : 1;
   const exactTop = compoundHeight(n, start, progress);
   const [top] = useSettle([hidden ? start : exactTop], !anchoring && !guided);
-  const s = usePlane({ width: W, height: H, pad: 28, xMin: 0, xMax: 6, yMin: 0, yMax: 6.6 });
+  const s = usePlane({ width: W, height: H, pad: 28, xMin: 0, xMax: 6, yMin: 0, yMax: TOP * start });
   const y = s.y;
   const blue = bandColor("blue");
   const amber = bandColor("amber");
@@ -69,25 +77,31 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const tags = !anchoring && (!guided || guide >= 1);
   const shelf = !anchoring && stage >= 3 && !hidden && (!guided || guide >= 1);
   const marker = values.height_y ?? start;
-  const markerY = y(clamp(marker, 1, 6));
+  const solved = stage === 3 && verdict !== null && verdict.correct;
+  // An accepted marker closes the last sliver itself: it settles on the top it predicted.
+  const [markerTop] = useSettle([solved ? exactTop : marker], solved && !guided);
+  const markerY = y(clamp(markerTop!, 0, s.yMax));
   const showMarker = stage >= 3 && !guided;
   const pulse = changed?.name === "split_count_n" ? changed.tick : 0;
   const sliceCount = Math.min(64, n);
-  const drawnTop = hidden ? start : clamp(top!, start, 6.6);
+  const drawnTop = hidden ? start : clamp(top!, start, s.yMax);
   const limit = start * Math.E;
   const heightDelta = marker - roundHeight(compoundHeight(n, start));
   const countDelta = task.practice ? n - task.n : 0;
+  // The bar's height sits over its top, or just inside it when the shelf or a missed marker would cross it.
+  const crossesTag = (lineY: number) => lineY < y(drawnTop) - 5 && lineY > y(drawnTop) - 28;
+  const topTagY = y(drawnTop) + ((shelf && crossesTag(y(limit))) || (wrong && crossesTag(markerY)) ? 20 : -12);
   const smallMiss = wrong && Math.abs(heightDelta) > EPS && Math.abs(heightDelta) < 0.15 * start;
 
   return (
     <Svg width={W} height={H} anchoring={anchoring} gutter={{ left: RAIL_GUTTER }}
       label={stage === 1 ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : spec.stage3Prediction.challengePrompt}>
-      {/* Height pegs and the floor keep one scale throughout the lesson and review. */}
+      {/* Pegs sit at every half of the starting bar; the scale is fixed for a whole lesson or review. */}
       <g aria-hidden>
-        {Array.from({ length: 7 }, (_, h) => (
+        {Array.from({ length: 7 }, (_, i) => (i * start) / 2).map((h) => (
           <g key={h}>
             {[28, 76, 124, 172, 220, 268, 312].map((x) => <circle key={x} cx={x} cy={y(h)} r={1.6} fill="var(--color-gb-peg)" />)}
-            {tags && <Tag x={19} y={y(h) + 4} color={slate} size={11} anchor="end">{h}</Tag>}
+            {tags && <Tag x={19} y={y(h) + 4} color={slate} size={11} anchor="end">{fmt(h)}</Tag>}
           </g>
         ))}
         <line x1={28} x2={312} y1={y(0)} y2={y(0)} stroke={SEAM} strokeWidth={1.5} />
@@ -110,7 +124,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         })}
         <line key={pulse} className={!anchoring && !guided ? "gb-pulse" : undefined} x1={BAR_X} x2={BAR_X + BAR_W}
           y1={y(drawnTop)} y2={y(drawnTop)} stroke={blue} strokeWidth={5} strokeLinecap="round" style={{ ["--sw" as string]: "5px" }} />
-        {tags && <Tag x={BAR_X + BAR_W / 2} y={y(drawnTop) - 12} color={blue}>{decimal(exactTop)}</Tag>}
+        {tags && <Tag x={BAR_X + BAR_W / 2} y={topTagY} color={blue}>{decimal(exactTop)}</Tag>}
       </g>}
 
       {tags && <>
@@ -125,7 +139,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {showMarker && <g data-compound-marker="">
         <line x1={BAR_X + BAR_W + 10} x2={MARKER_X + 16} y1={markerY} y2={markerY} stroke={amber} strokeWidth={3} />
-        <Tag x={MARKER_X + 23} y={markerY + 5} color={amber} anchor="start">{decimal(marker)}</Tag>
+        {/* Once accepted, the bar's own top names the height. */}
+        {!solved && <Tag x={MARKER_X + 23} y={markerY + 5} color={amber} anchor="start">{fmt(marker)}</Tag>}
       </g>}
 
       {wrong && <g data-compound-miss="">
@@ -136,14 +151,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {countDelta !== 0 && <Tag x={BAR_X + BAR_W / 2} y={y(start) - 28} color={red}>{`Δn = ${countDelta > 0 ? "+" : "−"}${Math.abs(countDelta)}`}</Tag>}
       </g>}
 
-      {/* A local magnification makes even a six-thousandth miss visible on the shape. */}
+      {/* A local magnification makes a near miss visible on the shape; it sits in the free corner under both labels. */}
       {smallMiss && (() => {
         const middle = (marker + exactTop) / 2;
         const radius = Math.max(Math.abs(marker - exactTop) * 0.7, 0.01);
-        const zoomY = (v: number) => lerp(148, 62, (v - (middle - radius)) / (2 * radius));
+        const zoomY = (v: number) => lerp(292, 206, (v - (middle - radius)) / (2 * radius));
         return <g data-compound-zoom="">
           <line x1={MARKER_X} x2={244} y1={y(drawnTop)} y2={zoomY(exactTop)} stroke={SEAM} strokeDasharray="3 3" />
-          <rect x={240} y={48} width={86} height={114} rx={6} fill={GROUND} stroke={SEAM} />
+          <rect x={240} y={192} width={86} height={114} rx={6} fill={GROUND} stroke={SEAM} />
           <line x1={250} x2={282} y1={zoomY(exactTop)} y2={zoomY(exactTop)} stroke={blue} strokeWidth={4} />
           <line x1={250} x2={282} y1={zoomY(marker)} y2={zoomY(marker)} stroke={amber} strokeWidth={3} />
           <line x1={282} x2={282} y1={zoomY(marker)} y2={zoomY(exactTop)} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
@@ -152,7 +167,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>;
       })()}
 
-      {!anchoring && !guided && <Rails input={input} values={values} bind={{ height_y: { axis: "y", at: y, cross: -RAIL_CROSS, reach: MARKER_X } }} />}
+      {!anchoring && !guided && <Rails input={input} values={solved ? { ...values, height_y: markerTop! } : values} bind={{ height_y: { axis: "y", at: y, cross: -RAIL_CROSS, reach: MARKER_X } }} />}
       {board.can("height_y") && <>
         <DragArea cursor="ns-resize" onDrag={(pt) => board.set("height_y", s.fromY(pt.y))}>
           <line x1={BAR_X + BAR_W + 10} x2={MARKER_X + 16} y1={markerY} y2={markerY} stroke="transparent" strokeWidth={28} />
@@ -172,11 +187,11 @@ export const compoundGrowth: InteractiveDefinition = {
     return Object.fromEntries(spec.stage2Exploration.controls.map((control) => [control.variableName, control.initial]));
   },
   predictionControls(spec, target) {
-    if (!compoundCase(target, spec).practice) return [heightControl()];
+    if (!compoundCase(target, spec).practice) return [heightControl(compoundCase(target, spec).start)];
     const count = spec.stage2Exploration.controls.find((control) => control.variableName === "split_count_n");
     return [
       { variableName: "split_count_n", label: count?.label ?? "n", min: 1, max: 1000, step: 1, colorToken: "blue" },
-      heightControl(),
+      heightControl(compoundCase(target, spec).start),
     ];
   },
   solve,
@@ -185,12 +200,13 @@ export const compoundGrowth: InteractiveDefinition = {
     if (!Number.isFinite(picked)) return { correct: false, delta: Infinity };
     const task = compoundCase(target, spec);
     const delta = picked! - solve(target, spec).height_y!;
+    // The tolerance is written for a starting bar of 1 and grows with it, like the board itself.
     const countCorrect = !task.practice || values.split_count_n === task.n;
-    const correct = Math.abs(delta) <= Math.max(0, tolerance) + EPS && countCorrect;
+    const correct = Math.abs(delta) <= Math.max(0, tolerance) * task.start + EPS && countCorrect;
     // Practice sets the count too: a different one changes the whole race, so it is named first.
     if (!countCorrect) return { correct, delta, kind: "wrongCount" };
     if (!correct && picked! >= 3 * task.start) return { correct, delta, kind: "unbounded" };
-    if (!correct && Math.abs(picked! - 2 * task.start) <= 0.05 * task.start + EPS) return { correct, delta, kind: "singleJump" };
+    if (!correct && Math.abs(picked! - 2 * task.start) <= NAMED * task.start + EPS) return { correct, delta, kind: "singleJump" };
     return { correct, delta };
   },
   formatDelta(verdict) { return deltaText(verdict.delta); },

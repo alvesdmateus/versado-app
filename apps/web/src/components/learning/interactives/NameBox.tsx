@@ -4,7 +4,7 @@ import { bandColor, MUTE, signed, type BandToken } from "../bands";
 import { cue } from "../feedback";
 import { lerp, span, Svg, Tag } from "./board-kit";
 import { CodePanel, colX, NameBox as Box, OutputTray, pointerY, Token, useReveal, type CodeLayout, type Scrubber } from "./code-kit";
-import { blank, isAssign, lit, names, output, print, ref, runTo, set, spans, type Stmt } from "./program";
+import { blank, isAssign, lineText, lit, names, output, print, ref, runTo, set, spans, type Stmt } from "./program";
 import { RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -328,8 +328,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
 }
 
 /** In a write task, the line whose literal the learner should have set differently. */
-function divergeWrite(mode: Mode, prog: Stmt[], target: Values, values: Values): number | null {
-  if (mode === UPDATE) return 1;
+export function divergeWrite(mode: Mode, prog: Stmt[], target: Values, values: Values): number | null {
+  // Right after one update: it is the second update line that was left out of the count.
+  if (mode === UPDATE) return (values.start ?? 0) + (values.add ?? 0) === target.goal ? 2 : 1;
   if (mode === COPY) return values.later === target.goal ? 2 : 0;
   if (mode === SWAP) {
     // The first line that knocks a value out of its box.
@@ -397,8 +398,8 @@ function Anchor({ mode, t }: { mode: Mode; t: number }) {
         {t >= 0.62 && <ArcGuide a={{ x: cx - 26, y: floor - 16 }} b={{ x: cx + 26, y: floor - 16 }} lift={62} />}
         <Box cx={cx} top={top} name="" band="blue">
           <rect x={cx - w / 2} y={y - 14} width={w} height={28} rx={7} fill={`color-mix(in srgb, ${bandColor("amber")} 25%, var(--color-gb-panel))`} stroke={bandColor("amber")} strokeWidth={2.25} />
-          {join > 0 && <rect x={cx + w / 2 - 16 * join} y={y - 10} width={16 * join - 3} height={20} rx={4} fill={bandColor("emerald")} opacity={0.85} />}
-          {join === 0 && t >= 0.2 && <rect x={lerp(W - 40, cx + 15, fly)} y={y - 10} width={13} height={20} rx={4} fill={bandColor("emerald")} />}
+          {/* It keeps its size all the way: up to the token's edge, then the token grows around it. */}
+          {t >= 0.2 && <rect x={lerp(lerp(W - 40, cx + 15, fly), cx + 7, join)} y={y - 10} width={13} height={20} rx={4} fill={bandColor("emerald")} opacity={lerp(1, 0.85, join)} />}
         </Box>
       </g>
     );
@@ -496,7 +497,7 @@ function writeControls(mode: Mode, target: Values): ControlDef[] {
         step: 1,
         colorToken: "slate",
         choices,
-        optionLabels: choices.map((o) => SWAP_ORDERS[o]!.map((s) => spans(s).map((p) => p.text).join("")).join("  ·  ")),
+        optionLabels: choices.map((o) => SWAP_ORDERS[o]!.map(lineText).join("\n")),
       },
     ];
   }

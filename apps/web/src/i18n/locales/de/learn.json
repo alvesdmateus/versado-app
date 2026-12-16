@@ -377,6 +377,7 @@
     "undoGap": "Nach deinem Rückgängigmachen ist das Plättchen {{a}} waagerecht und {{d}} senkrecht: {{da}} und {{dd}} gegenüber dem Original.",
     "map": "Die Bewegung bringt den waagerechten Pfeil nach {{across}} und den senkrechten Pfeil nach {{up}}.",
     "pin": "Der Stift steckt bei {{at}}.",
+    "pinGap": "Dein Schatten ist bei {{at}} gelandet: {{dx}} waagerecht und {{dy}} senkrecht gegenüber dem Stift.",
     "usedTrack": "Die Spur bei {{deg}} Grad ist schon benutzt.",
     "twoLandings": "Die Sonde zeigt auf {{deg}} Grad. Landung A liegt bei {{a}}. Landung B liegt bei {{b}}.",
     "sameTrack": "Das ist wieder die Spur bei {{deg}} Grad.",

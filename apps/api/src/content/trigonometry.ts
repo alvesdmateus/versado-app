@@ -33,7 +33,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * +/-pi/2 show parallel lines and no intersection: tangent is undefined there.
  * evaluate reads theta modulo pi (the same slope may occur on the opposite
  * radius); assisted answer is tan(theta). Choices: 1, sqrt(1/2), -1.
- * Kinds: height, sineOnly, sign. Keep the wall-height readout hidden before reveal.
+ * Kinds: height, sineOnly, sign, upright (no strike, so no gap). Keep the wall-height readout hidden before reveal.
  * Mode 3: fixed.radius = 1; explore x/y squares with their invariant total.
  * Prediction/review fix horizontalArea = 0.36, hide the vertical square, and ask
  * for the upper/lower signed length using answer choices. Do not constrain the
@@ -118,7 +118,7 @@ export const trigModules: LearningModuleInput[] = [
         target: { theta: Math.PI },
         tolerance: 0.02,
         adaptiveFeedback: {
-          onCommonMisconception: "The amber gap shows how much ribbon misses the opposite edge.",
+          onCommonMisconception: "The red gap runs from your ribbon's end to where it should stop.",
           onSuccess: "The halfway ribbon measures pi radius lengths.",
           byKind: {
             shortArc: "Three stick lengths leave a small gap before the opposite edge.",
@@ -302,13 +302,14 @@ export const trigModules: LearningModuleInput[] = [
         target: { theta: Math.PI / 4 },
         tolerance: 0.02,
         adaptiveFeedback: {
-          onCommonMisconception: "The emerald gap runs from your wall spot to the target tick.",
+          onCommonMisconception: "The red gap runs from your wall spot to the target tick.",
           onSuccess: "The wall triangle rises one unit for one unit across.",
           onSignError: "Your beam strikes below the floor; the target sits above it.",
           byKind: {
             height: "Compare the wall spot with the tick, not the bead's height.",
             sineOnly: "The bead's vertical shadow stops short; extend its line all the way to the wall.",
             sign: "The wall spot lands on the wrong side of the floor; aim toward the tick.",
+            upright: "An upright beam runs alongside the wall and never meets it. Lean it over.",
           },
         },
       },
@@ -437,7 +438,7 @@ export const trigModules: LearningModuleInput[] = [
           {
             prompt: "Height is set. Match the ghost's crest spacing.",
             fade: "assisted",
-            target: { amplitude: 2.5, frequency: 1 },
+            target: { amplitude: 2.5, frequency: 1.5 },
             presetControls: ["amplitude"],
           },
           { prompt: "Match both parts of the new ghost wave.", fade: "autonomous", target: { amplitude: 1, frequency: 2.5 } },

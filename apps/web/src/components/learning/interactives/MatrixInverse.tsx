@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, clamp, fmt, signed, SEAM } from "../bands";
-import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
@@ -11,6 +11,7 @@ const H = 340;
 const GUTTER = { left: RAIL_GUTTER, bottom: RAIL_GUTTER };
 /** The undo arrows run on their own tracks, hugging the axes just below and left of the forward arrows. */
 const UNDO_OFFSET = -0.6;
+const TAG = 13;
 type Diagonal = { a: number; d: number };
 const VERTICES = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
 const SOURCES = [{ x: 1, y: 1 }, { x: 1, y: 2 }, { x: 1, y: 3 }];
@@ -37,6 +38,12 @@ function solve(target: Values, spec?: ModuleSpec): Values {
   };
 }
 
+/**
+ * The rail counts in the pieces the stretched edge splits into: thirds undo a threefold stretch, halves a
+ * double one or any squeeze. Twelfths were 2 px apart on a phone, so nobody could hold one.
+ */
+const undoStep = (goal: number) => (goal < 1 ? goal : 0.5);
+
 function tile(s: PlaneScale, m: Diagonal) {
   return VERTICES.map((p) => `${s.x(p.x * m.a)},${s.y(p.y * m.d)}`).join(" ");
 }
@@ -50,16 +57,6 @@ function factorText(value: number) {
     }
   }
   return fmt(value);
-}
-
-/**
- * Points along a 12px tag's middle line, in plane units, for `PlaneTicks` to step aside from:
- * "2 × 0.5 = 1" under the undo arrow ran into the y-axis "−2".
- */
-export function tagAvoid(s: PlaneScale, x: number, y: number, anchor: "start" | "middle" | "end", text: string) {
-  const width = text.length * 7;
-  const left = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2;
-  return [0, 0.25, 0.5, 0.75, 1].map((f) => ({ x: s.fromX(left + f * width), y: s.fromY(y - 4) }));
 }
 
 function WarpedGrid({ s, m }: { s: PlaneScale; m: Diagonal }) {
@@ -114,11 +111,67 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const label = anchoring ? spec.stage1Anchoring.visualMetaphor : task ? spec.stage3Prediction.challengePrompt : spec.stage2Exploration.prompt;
   const bounded = (v: number) => clamp(v, -4.8, 4.8);
   const showProducts = task && !hidden && !morphing;
-  const products = [
-    { x: s.x(undo.a), y: s.y(UNDO_OFFSET) + (formal ? 42 : 24), anchor: "middle" as const, text: `${factorText(forward.a)} × ${factorText(undo.a)} = ${fmt(shown.a)}` },
-    { x: s.x(UNDO_OFFSET) - 10, y: s.y(undo.d) + (formal ? 8 : -10), anchor: "end" as const, text: `${factorText(forward.d)} × ${factorText(undo.d)} = ${fmt(shown.d)}` },
+  // Every number finds its own room, clear of the arrows, frames and handles; the axis numbers step aside.
+  const [ox, oy] = [s.x(0), s.y(0)];
+  const [trackX, trackY] = [s.x(UNDO_OFFSET), s.y(UNDO_OFFSET)];
+  const tip = { a: s.x(bounded(shownUndo.a)), d: s.y(bounded(shownUndo.d)) };
+  // Where the tile comes to rest, so the numbers hold still while it settles.
+  const corner = { x: s.x(bounded(shown.a)), y: s.y(bounded(shown.d)) };
+  const taken: Box[] = [
+    ...strokeBoxes(ox, oy, s.x(forward.a), oy),
+    ...strokeBoxes(ox, oy, ox, s.y(singular ? 0 : forward.d)),
+    ...(undoVisible ? [...strokeBoxes(ox, trackY, tip.a, trackY), ...strokeBoxes(trackX, oy, trackX, tip.d), markBox(tip.a, trackY, 11), markBox(trackX, tip.d, 11)] : []),
+    ...[[s.x(1), s.y(1)] as const, ...(hidden ? [] : [[corner.x, corner.y] as const])].flatMap(([x, y]) => [...strokeBoxes(ox, y, x, y, 2), ...strokeBoxes(x, oy, x, y, 2)]),
+    // The red frame of a miss: the gap runs from the original edge to where the undo left it.
+    ...(missed ? [
+      ...strokeBoxes(s.x(1), s.y(1), corner.x, s.y(1), 3), ...strokeBoxes(s.x(1), s.y(1), s.x(1), corner.y, 3), ...strokeBoxes(s.x(1), s.y(1), corner.x, corner.y, 3),
+      { x0: Math.min(ox, corner.x), x1: Math.max(ox, corner.x), y0: Math.min(oy, corner.y), y1: Math.max(oy, corner.y) },
+    ] : []),
   ];
-  const tickAvoid = showProducts ? products.flatMap((p) => tagAvoid(s, p.x, p.y, p.anchor, p.text)) : [];
+  const { place, labels } = labelPlacer({ x0: 2, y0: 4, x1: W - 2, y1: s.y(-5) + 12 }, taken);
+  const tags: ({ text: string; color: string } & Spot)[] = [];
+  const put = (text: string, color: string, spots: Spot[], size = TAG) => {
+    tags.push({ text, color, ...place(text, spots, size) });
+    // Crossing a line is bearable, printing over another number is not: a placed number counts four times.
+    const box = labels.at(-1)!;
+    taken.push(box, box, box);
+  };
+  const acrossSpots = (x: number, down: number): Spot[] => [{ x, y: down, anchor: "middle" }, ...spotsAround(x, trackY, 15, 0, 1, TAG), ...[16, 32, 48, 64, 80].map((more): Spot => ({ x, y: down + more, anchor: "middle" }))];
+  const upSpots = (y: number): Spot[] => ([[trackX - 14, "end"], [ox + 12, "start"]] as const).flatMap(([x, anchor]) => [0, -16, 16, -32, 32, 48, 64, -48, -64].map((dy) => ({ x, y: y + 4 + dy, anchor })));
+  if (!anchoring && !morphing && !formal) {
+    if (showProducts) {
+      // Each product starts with its forward factor, so the plain "2" and "0.5" would only say it twice.
+      put(`${factorText(forward.a)} × ${factorText(undo.a)} = ${fmt(shown.a)}`, emerald, acrossSpots(tip.a, trackY + 25));
+      put(`${factorText(forward.d)} × ${factorText(undo.d)} = ${fmt(shown.d)}`, emerald, upSpots(tip.d));
+      if (missed) {
+        // Yours minus the original, along the red line it measures; a side that fits has no gap to name.
+        const gap = (text: string, x2: number, y2: number) => put(text, red, [...spotsBeside(s.x(1), s.y(1), x2, y2, TAG), ...spotsBeside(s.x(1), s.y(1), x2, y2, TAG, true, 45)]);
+        if (Math.abs(shown.a - 1) > 1e-6) gap(`Δ ${signed(shown.a - 1)}`, corner.x, s.y(1));
+        if (Math.abs(shown.d - 1) > 1e-6) gap(`Δ ${signed(shown.d - 1)}`, s.x(1), corner.y);
+      }
+    } else {
+      put(fmt(forward.a), blue, [{ x: s.x(forward.a), y: oy + 26, anchor: "middle" }, ...spotsAround(s.x(forward.a), oy, 12, 1, -0.5, TAG)]);
+      put(fmt(singular ? 0 : forward.d), blue, [{ x: ox + 10, y: s.y(singular ? 0 : forward.d) - 12, anchor: "start" }, ...spotsAround(ox, s.y(singular ? 0 : forward.d), 12, 0, -1, TAG)]);
+      if (undoVisible) {
+        put(factorText(shownUndo.a), emerald, acrossSpots(tip.a, trackY + 25));
+        put(factorText(shownUndo.d), emerald, upSpots(tip.d));
+      }
+    }
+    if (!missed) put("1 × 1", slate, [{ x: s.x(1) + 6, y: s.y(1) - 6, anchor: "start" }, ...spotsAround(s.x(1), s.y(1), 12, 1, 0, TAG), ...spotsAround(s.x(1), s.y(1), 28, 1, -1, TAG)]);
+  }
+  if (formal) {
+    const a = `${factorText(forward.a)} × ${factorText(undo.a)} = ${fmt(shown.a)}`;
+    const d = `${factorText(forward.d)} × ${factorText(undo.d)} = ${fmt(shown.d)}`;
+    const fix = (text: string, color: string, x: number, y: number, anchor: Spot["anchor"], size = 12) => put(text, color, [{ x, y, anchor }], size);
+    fix(`A: ${fmt(forward.a)}`, blue, s.x(forward.a), oy + 26, "middle");
+    fix(`A: ${fmt(forward.d)}`, blue, ox + 10, s.y(forward.d) - 12, "start");
+    // "I" names the restored square from inside it; at the corner it met the "A: d" tag.
+    fix("I", slate, s.x(0.5), s.y(0.5) + 5, "middle");
+    fix(`1/a = ${factorText(undo.a)}`, emerald, s.x(undo.a), trackY + 24, "middle");
+    fix(`1/d = ${factorText(undo.d)}`, emerald, trackX - 10, s.y(undo.d) - 10, "end");
+    fix(a, emerald, s.x(undo.a), trackY + 42, "middle");
+    fix(d, emerald, trackX - 10, s.y(undo.d) + 8, "end");
+  }
 
   return (
     <Svg width={W} height={H} label={label} anchoring={anchoring} gutter={GUTTER}>
@@ -158,44 +211,17 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* Forward and undo factors have separate arrow tracks; the rails align with the undo tips. */}
       <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(forward.a)} y2={s.y(0)} color={blue} width={4} />
       <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(0)} y2={s.y(singular ? 0 : forward.d)} color={blue} width={4} />
-      {!anchoring && !morphing && (
-        <>
-          <Tag x={s.x(forward.a)} y={s.y(0) + 26} color={blue} size={12}>{formal ? `A: ${fmt(forward.a)}` : fmt(forward.a)}</Tag>
-          <Tag x={s.x(0) + 10} y={s.y(singular ? 0 : forward.d) - 12} color={blue} anchor="start" size={12}>{formal ? `A: ${fmt(forward.d)}` : fmt(singular ? 0 : forward.d)}</Tag>
-          {/* On a miss the Δ tags occupy the frame's corner; the dashed frame itself stays. */}
-          {/* Formal "I" names the restored square from inside it; at the corner it met the "A: d" tag. */}
-          {!missed && (formal
-            ? <Tag x={s.x(0.5)} y={s.y(0.5) + 5} color={slate}>I</Tag>
-            : <Tag x={s.x(1) + 6} y={s.y(1) - 6} color={slate} anchor="start">1 × 1</Tag>)}
-        </>
-      )}
       {undoVisible && (
         <g data-undo-factors>
           <Arrow x1={s.x(0)} y1={s.y(UNDO_OFFSET)} x2={s.x(shownUndo.a)} y2={s.y(UNDO_OFFSET)} color={emerald} />
           <Arrow x1={s.x(UNDO_OFFSET)} y1={s.y(0)} x2={s.x(UNDO_OFFSET)} y2={s.y(shownUndo.d)} color={emerald} />
-          {!morphing && (!task || hidden || formal) && (
-            <>
-              <Tag x={s.x(shownUndo.a)} y={s.y(UNDO_OFFSET) + 24} color={emerald} size={12}>{`${formal ? "1/a = " : ""}${factorText(shownUndo.a)}`}</Tag>
-              <Tag x={s.x(UNDO_OFFSET) - 10} y={s.y(shownUndo.d) - 10} color={emerald} anchor="end" size={12}>{`${formal ? "1/d = " : ""}${factorText(shownUndo.d)}`}</Tag>
-            </>
-          )}
         </g>
       )}
-      {showProducts && (
-        <g data-products>
-          {products.map((p) => <Tag key={p.text} x={p.x} y={p.y} color={emerald} anchor={p.anchor} size={12}>{p.text}</Tag>)}
-        </g>
-      )}
-      {missed && (
-        <g data-deltas>
-          <Tag x={s.x((1 + bounded(moving.a)) / 2)} y={s.y(1) - 12} color={red} size={12}>{`Δa = ${signed(undo.a - (target.a ?? 1 / forward.a))}`}</Tag>
-          <Tag x={s.x(1) + 10} y={s.y((1 + bounded(moving.d)) / 2) + 4} color={red} anchor="start" size={12}>{`Δd = ${signed(undo.d - (target.d ?? 1 / forward.d))}`}</Tag>
-        </g>
-      )}
-      {!anchoring && <PlaneTicks s={s} avoid={[{ x: forward.a, y: 0 }, { x: 0, y: forward.d }, { x: 1, y: 1 }, ...tickAvoid]} />}
+      {tags.map((tag, i) => <Tag key={i} x={tag.x} y={tag.y} color={tag.color} anchor={tag.anchor} size={formal ? 12 : TAG}>{tag.text}</Tag>)}
+      {!anchoring && <PlaneTicks s={s} avoid={[{ x: forward.a, y: 0 }, { x: 0, y: forward.d }, { x: 1, y: 1 }]} clear={labels} />}
       <Rails input={task ? input : undefined} values={values} bind={{
-        a: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(UNDO_OFFSET) },
-        d: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(UNDO_OFFSET) },
+        a: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(UNDO_OFFSET), name: factorText },
+        d: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(UNDO_OFFSET), name: factorText },
       }} />
       {task && board.can("a") && <PlaneHandle x={s.x(undo.a)} y={s.y(UNDO_OFFSET)} color={emerald} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
       {task && board.can("d") && <PlaneHandle x={s.x(UNDO_OFFSET)} y={s.y(undo.d)} color={emerald} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
@@ -213,10 +239,11 @@ export const matrixInverse: InteractiveDefinition = {
     for (const control of spec.stage2Exploration.controls) values[control.variableName] = control.initial;
     return values;
   },
-  predictionControls() {
+  predictionControls(spec, target) {
+    const goal = solve(target, spec);
     return [
-      { variableName: "a", label: "1/a", min: -4, max: 4, step: 1 / 12, colorToken: "emerald" },
-      { variableName: "d", label: "1/d", min: -4, max: 4, step: 1 / 12, colorToken: "emerald" },
+      { variableName: "a", label: "Across", min: -4, max: 4, step: undoStep(goal.a!), colorToken: "emerald" },
+      { variableName: "d", label: "Up", min: -4, max: 4, step: undoStep(goal.d!), colorToken: "emerald" },
     ];
   },
   solve,
@@ -226,9 +253,11 @@ export const matrixInverse: InteractiveDefinition = {
     const a = values.a ?? 1;
     const d = values.d ?? 1;
     const near = (x: number, y: number) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= tolerance + 1e-9;
-    const is = (x: number, y: number) => near(a, x) && near(d, y);
+    // A named miss can fall between two marks of the rail: the marks beside it say the same thing.
+    const beside = (x: number, y: number, step: number) => Math.abs(x - y) <= Math.max(tolerance, step / 2) + 1e-9;
+    const is = (x: number, y: number) => beside(a, x, undoStep(goal.a!)) && beside(d, y, undoStep(goal.d!));
     const delta = Math.hypot(a - goal.a!, d - goal.d!);
-    if (is(goal.a!, goal.d!)) return { correct: true, delta: 0 };
+    if (near(a, goal.a!) && near(d, goal.d!)) return { correct: true, delta: 0 };
     if (is(-forward.a, -forward.d)) return { correct: false, delta, kind: "negate" };
     if (is(forward.a, forward.d)) return { correct: false, delta, kind: "same" };
     if (is(1 - forward.a, 1 - forward.d)) return { correct: false, delta, kind: "subtract" };

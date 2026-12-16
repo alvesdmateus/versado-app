@@ -252,6 +252,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   );
 }
 
+/** Up to this opening (degrees) the tile keeps under half its full area and looks like a sliver. */
+const THIN = 30;
+
 export const matrixArea: InteractiveDefinition = {
   Board,
   axes: { a: "x", d: "y" },
@@ -277,10 +280,12 @@ export const matrixArea: InteractiveDefinition = {
         if (values.answer === 0) return { correct: true, delta: 0 };
         return { correct: false, delta: (values.answer ?? -1), kind: "separate" };
       }
-      if (!Number.isFinite(values.angle)) return { correct: false, delta: 180, kind: "thin" };
+      if (!Number.isFinite(values.angle)) return { correct: false, delta: 180 };
       const delta = alignmentDelta(values.angle!, context(spec, target).firstAngle);
       if (Math.abs(delta) <= tolerance + 1e-9) return { correct: true, delta: 0 };
-      return { correct: false, delta, kind: Math.abs(Math.abs(delta) - 90) <= tolerance + 1e-9 ? "perpendicular" : "thin" };
+      const opening = Math.abs(delta);
+      if (Math.abs(opening - 90) <= tolerance + 1e-9) return { correct: false, delta, kind: "perpendicular" };
+      return opening <= THIN ? { correct: false, delta, kind: "thin" } : { correct: false, delta };
     }
     const actual = (values.a ?? 1) * (values.d ?? 1);
     const expected = target.area ?? 0;
