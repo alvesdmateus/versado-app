@@ -112,6 +112,20 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
           />
         </g>
       ))}
+      {/* Where the strip's second half sat before it swung below: the halving stays readable after the move */}
+      {revealed && (
+        <rect
+          x={besideSecond.x}
+          y={besideSecond.y}
+          width={besideSecond.w}
+          height={besideSecond.h}
+          fill="none"
+          stroke={amber}
+          strokeOpacity={0.55}
+          strokeWidth={2 * k}
+          strokeDasharray={`${5 * k} ${4 * k}`}
+        />
+      )}
       {whole && (
         <g>
           <rect x={right.x} y={right.y} width={2 * HS} height={XS} fill={GROUND} />

@@ -116,11 +116,13 @@ export function AxisRail({
   // too wide to centre on a left-gutter rail starts at the gutter's edge, so the viewBox never clips it.
   const halfWidth = control.label.length * 3.4;
   const clipsLeft = axis === "y" && cross < 0 && cross - halfWidth < -RAIL_GUTTER + 2;
+  // A rail that reaches the top row of pegs leaves less room above: the name stays inside the board.
+  const nameY = Math.max(10, Math.min(p0, p1) - 20);
   const labelPos =
     axis === "y"
       ? clipsLeft
-        ? { x: -RAIL_GUTTER + 2, y: Math.min(p0, p1) - 20, anchor: "start" as const }
-        : { x: cross, y: Math.min(p0, p1) - 20, anchor: "middle" as const }
+        ? { x: -RAIL_GUTTER + 2, y: nameY, anchor: "start" as const }
+        : { x: cross, y: nameY, anchor: "middle" as const }
       : { x: Math.min(p0, p1) - 16, y: cross + 4, anchor: "end" as const };
 
   return (

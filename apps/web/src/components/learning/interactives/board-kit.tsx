@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { INK, MUTE, PEG, SEAM } from "../bands";
+import { bandColor, INK, MUTE, PEG, SEAM } from "../bands";
 
 /**
  * Shared SVG building blocks for interactive boards: a peg lattice
@@ -354,6 +354,30 @@ export function Tag({
       {children}
     </text>
   );
+}
+
+/**
+ * What a formula's x and y measure, read off one point of the graph: steps along the floor (slate),
+ * then the height up to the line or curve (blue). The caller places the two labels.
+ */
+export function Reading({ s, x, y }: { s: PlaneScale; x: number; y: number }) {
+  const blue = bandColor("blue");
+  return (
+    <g>
+      <line x1={s.x(0)} y1={s.y(0)} x2={s.x(x)} y2={s.y(0)} stroke={bandColor("slate")} strokeWidth={4} strokeLinecap="round" />
+      <line x1={s.x(x)} y1={s.y(0)} x2={s.x(x)} y2={s.y(y)} stroke={blue} strokeWidth={3} strokeDasharray="4 5" strokeLinecap="round" />
+      <circle cx={s.x(x)} cy={s.y(y)} r={5} fill={blue} />
+    </g>
+  );
+}
+
+/** The point to read x and y from: a target off the axes if there is one, else the rightmost peg that shows both. */
+export function readingPoint(s: PlaneScale, f: (x: number) => number, targets: { x: number; y: number }[]) {
+  const clear = (x: number) => Math.abs(x) >= 2 && Math.abs(f(x)) >= 1 && f(x) <= s.yMax && f(x) >= s.yMin;
+  const named = targets.find((p) => clear(p.x));
+  if (named) return { x: named.x, y: f(named.x) };
+  for (let x = Math.floor(s.xMax); x >= s.xMin; x--) if (clear(x)) return { x, y: f(x) };
+  return null;
 }
 
 function prefersReducedMotion() {

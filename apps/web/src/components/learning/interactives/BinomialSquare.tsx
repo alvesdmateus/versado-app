@@ -98,10 +98,10 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         {stage === 4 ? `b = ${b}` : b}
       </Tag>
       <Tag x={OX - 10 * k} y={OY + A / 2 + 5 * k} color={blue} anchor="end" k={k}>
-        {a}
+        {stage === 4 ? "a" : a}
       </Tag>
       <Tag x={OX - 10 * k} y={OY + A + gap + B / 2 + 5 * k} color={emerald} anchor="end" k={k}>
-        {b}
+        {stage === 4 ? "b" : b}
       </Tag>
 
       {stage === 3 && (

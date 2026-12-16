@@ -55,6 +55,41 @@ function segment(s: PlaneScale, m: number, b: number, x0: number, x1: number) {
   return { x1: s.x(x0), y1: s.y(m * x0 + b), x2: s.x(x1), y2: s.y(m * x1 + b) };
 }
 
+/** Stage 4: the three ways two lines can sit, side by side with how often they meet. */
+const CASES = [
+  { count: "1", blue: [4, 30, 30, 6], amber: [4, 10, 30, 26] },
+  { count: "0", blue: [10, 30, 30, 10], amber: [4, 24, 24, 4] },
+  { count: "∞", blue: [5, 29, 29, 5], amber: [5, 29, 29, 5] },
+] as const;
+
+function Cases({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      {CASES.map((c, i) => (
+        <g key={c.count} transform={`translate(${x + i * 46} ${y})`}>
+          {[c.blue, c.amber].map(([x1, y1, x2, y2], j) => (
+            <line
+              key={j}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={bandColor(j ? "amber" : "blue")}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeDasharray={j && c.count === "∞" ? "5 6" : undefined}
+            />
+          ))}
+          {c.count === "1" && <circle cx={17} cy={18} r={4.5} fill={bandColor("emerald")} />}
+          <Tag x={17} y={50} color={bandColor("emerald")} size={15}>
+            {c.count}
+          </Tag>
+        </g>
+      ))}
+    </g>
+  );
+}
+
 function clamp(v: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, v));
 }
@@ -209,6 +244,19 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
         <Tag x={s.x(2.5) + 16} y={s.y(m * 2.5 + b) + 8} color={wrong ? red : emerald} anchor="start" size={20}>
           ∞
         </Tag>
+      )}
+
+      {stage === 4 && kind === 0 && b < b2 && (
+        <g>
+          {/* The starts the formula compares: 1 = 4 can never be true */}
+          <Tag x={s.x(0) + 10} y={s.y(b) + 14} color={rose} anchor="start">
+            {fmt(b)}
+          </Tag>
+          <Tag x={s.x(0) - 10} y={s.y(b2) - 5} color={rose} anchor="end">
+            {fmt(b2)}
+          </Tag>
+          <Cases x={s.x(0.6)} y={s.y(-2.4)} />
+        </g>
       )}
 
       {/* Formalization: each line carries its own expression, the upper one above-left, the lower one below-right */}

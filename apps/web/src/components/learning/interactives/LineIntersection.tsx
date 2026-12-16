@@ -84,8 +84,14 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
           <circle className="gb-snap" cx={s.x(xc)} cy={s.y(c)} r={8} fill={emerald} />
           <circle className="gb-snap" cx={s.x(xc)} cy={s.y(0)} r={4} fill={emerald} />
           <Tag x={s.x(xc) + 12} y={s.y(c) - 10} color={emerald} anchor="start">
-            {stage === 4 ? `x = ${fmt(xc)}` : `(${fmt(xc)}, ${fmt(c)})`}
+            {`(${fmt(xc)}, ${fmt(c)})`}
           </Tag>
+          {/* The answer x is a spot on the floor, straight under the crossing */}
+          {stage === 4 && (
+            <Tag x={s.x(xc) + 9} y={s.y(0) - 10} color={emerald} anchor="start">
+              {`x = ${fmt(xc)}`}
+            </Tag>
+          )}
         </g>
       )}
 
@@ -97,8 +103,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
             points={`${s.x(marker)},${s.y(0) - 2} ${s.x(marker) - 9},${s.y(0) - 18} ${s.x(marker) + 9},${s.y(0) - 18}`}
             fill={bandColor("slate")}
           />
-          <Tag x={s.x(marker)} y={s.y(0) - 24} size={12}>
-            {fmt(marker)}
+          <Tag x={s.x(marker)} y={s.y(0) - 24}>
+            {`x = ${fmt(marker)}`}
           </Tag>
         </g>
       )}
