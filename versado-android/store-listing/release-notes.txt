@@ -1,0 +1,24 @@
+<en-US>
+First testing release of Versado.
+
+- Mathematics: five chapters, from algebra to calculus.
+- Programming: the first chapter, Values & names, in Python.
+- Electronics: the first chapter, Closed loops, on a simulated breadboard.
+- Every lesson: see, explore, predict, then the formula.
+- Review: quick prediction checks that come back on a schedule.
+- Flashcards: your own decks with spaced repetition.
+
+Lessons are in English and need an internet connection.
+</en-US>
+<pt-BR>
+Primeira versão de teste do Versado.
+
+- Matemática: cinco capítulos, da álgebra ao cálculo.
+- Programação: o primeiro capítulo, Valores e nomes, em Python.
+- Eletrônica: o primeiro capítulo, Circuitos fechados, em uma protoboard simulada.
+- Em cada lição: veja, explore, preveja e depois conheça a fórmula.
+- Revisão: checagens rápidas que voltam no tempo certo.
+- Flashcards: seus próprios baralhos com repetição espaçada.
+
+As lições estão em inglês e precisam de conexão com a internet.
+</pt-BR>
