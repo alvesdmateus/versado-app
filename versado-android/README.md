@@ -15,19 +15,22 @@ A Trusted Web Activity (TWA) that opens https://versado.live full screen. The pr
 - Android SDK with `platforms;android-36` and `build-tools;35.0.0`
 - Node 18 or later, for the check script and Bubblewrap
 
-Android Studio installs all of the SDK parts. With only the
-[command-line tools](https://developer.android.com/studio#command-line-tools-only):
+Point Gradle at the JDK and the SDK:
 
 ```powershell
-sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+$env:JAVA_HOME = "C:\path\to\jdk-17"; $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 ```
 
-Point Gradle at both:
+Android Studio installs all of the SDK parts. Without it, unpack the
+[command-line tools](https://developer.android.com/studio#command-line-tools-only) into
+`Sdk\cmdline-tools\latest` and run the command below. It accepts the Android SDK licence.
 
 ```powershell
-$env:JAVA_HOME = "C:\path\to\jdk-17"
-$env:ANDROID_HOME = "C:\path\to\Android\Sdk"
+& "$env:ANDROID_HOME\cmdline-tools\latest\bin\android.exe" "--sdk=$env:ANDROID_HOME" sdk install platforms/android-36 build-tools/35.0.0 platform-tools
 ```
+
+This is the `android` CLI from version 24 of the tools. In older versions, use `sdkmanager` with
+`"platforms;android-36"` and `"build-tools;35.0.0"`.
 
 ## Build the bundle
 
@@ -41,7 +44,8 @@ node scripts/check-twa.mjs
 .\gradlew.bat bundleRelease
 ```
 
-On macOS and Linux use `./gradlew bundleRelease`. The bundle is written to
+On macOS and Linux use `./gradlew bundleRelease`. If memory is short, add `--max-workers=1` and run
+`gradlew --stop` afterwards. The bundle is written to
 `app/build/outputs/bundle/release/app-release.aab`. `assembleRelease` makes an installable APK in
 `app/build/outputs/apk/release/`.
 
@@ -118,6 +122,9 @@ node scripts/check-twa.mjs --fix
   hand edit in them is lost, so review `git diff` before committing.
 - `signing.gradle`, `scripts/` and this file are not touched. `--fix` adds back the one line in
   `app/build.gradle` that applies `signing.gradle`.
+- Bubblewrap asks for the JDK and SDK paths the first time and offers to download them; give it the two above.
+- It also sets `org.gradle.jvmargs` in `gradle.properties` to `-Xmx1536m`. The repository uses `-Xmx512m`, which
+  is enough for this build, so revert that line.
 - It downloads the icons and the web manifest from versado.live, so deploy icon changes first.
 
 ## Colours
@@ -131,7 +138,8 @@ The values are the "Geoboard & Bands" tokens in `apps/web/src/index.css`.
 | Splash background | `#EEF1F4` | same | `gb-ground` |
 
 Bubblewrap has no dark splash background. Once the page has loaded, Chrome takes the status bar colour from
-the page's `<meta name="theme-color">`, so the web app has to use the same values.
+the page's `<meta name="theme-color">`. Keep it equal to `themeColor` in `apps/web/index.html`,
+`apps/web/src/contexts/ThemeContext.tsx` and `apps/web/vite.config.ts`.
 
 ## Android 16 (API 36) behaviour
 
