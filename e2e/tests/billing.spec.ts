@@ -7,7 +7,7 @@ const prices = [price("price_year", 24990, "year"), price("price_quarter", 7990,
 
 /** The API and Stripe, answered here: these tests never reach a payment service. */
 async function mockBilling(page: Page) {
-  const state = { tier: "free", confirms: [] as string[], checkouts: [] as unknown[], prices, fail: false, grantOnConfirm: false };
+  const state = { tier: "free", status: "active", confirms: [] as string[], checkouts: [] as unknown[], prices, fail: false, grantOnConfirm: false };
   // By address, not "**/api/**": the dev server also serves the sample lesson's source from apps/api/.
   await page.route(/\/\/localhost:3000\/api\//, (route) => route.fulfill({ json: {} }));
   await page.route("**/auth/refresh", (route) => route.fulfill({ json: { accessToken: "local" } }));
@@ -23,7 +23,7 @@ async function mockBilling(page: Page) {
   await page.route("**/api/learn/tracks", (route) => route.fulfill({ json: { tracks: [] } }));
   await page.route("**/api/billing/prices", (route) => route.fulfill({ json: { prices: state.prices } }));
   await page.route("**/api/billing/subscription", (route) =>
-    route.fulfill({ json: { subscription: { status: "active", currentPeriodEnd: "2030-01-01", cancelAtPeriodEnd: false } } })
+    route.fulfill({ json: { subscription: { status: state.status, currentPeriodEnd: "2030-01-01", cancelAtPeriodEnd: false } } })
   );
   await page.route("**/api/billing/confirm", (route) => {
     state.confirms.push(route.request().postDataJSON().sessionId);
@@ -35,6 +35,7 @@ async function mockBilling(page: Page) {
     if (state.fail) return route.fulfill({ status: 503, json: {} });
     return route.fulfill({ json: { url: "https://checkout.stripe.test/session" } });
   });
+  await page.route("**/api/billing/portal", (route) => route.fulfill({ json: { url: "https://checkout.stripe.test/portal" } }));
   await page.route("https://checkout.stripe.test/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<h1>Hosted checkout</h1>" })
   );
@@ -137,4 +138,19 @@ test("a success address alone never shows Fluent", async ({ page }) => {
   await expect(page.getByText("Checking your subscription")).toBeVisible();
   await expect(page.getByRole("button", { name: "Check again" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Manage Billing")).toHaveCount(0);
+});
+
+test("a failed renewal leads to Stripe, and Back leaves the button ready", async ({ page }) => {
+  const state = await mockBilling(page);
+  state.tier = "fluent";
+  state.status = "past_due";
+  await page.goto("/billing");
+  await expect(page.getByRole("heading", { name: "Your payment didn’t go through" })).toBeVisible();
+  await page.getByRole("button", { name: "Update payment details" }).click();
+  await expect(page.getByText("Hosted checkout")).toBeVisible();
+
+  state.tier = "free"; // The third retry failed meanwhile.
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.getByRole("heading", { name: "Fluent has ended" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Update payment details" })).toBeEnabled();
 });

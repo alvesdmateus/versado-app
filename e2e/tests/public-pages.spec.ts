@@ -37,7 +37,7 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
   });
 }
 
-test("a visitor plays the whole lesson with the keyboard and is invited to sign up", async ({ page }) => {
+test("a visitor plays the whole lesson with the keyboard and signs up into the first run", async ({ page }) => {
   test.slow(); // A whole lesson, one key at a time: a busy machine needs more than the usual 30 s.
   await page.goto("/");
   await tabTo(page, "slider", "a");
@@ -77,4 +77,18 @@ test("a visitor plays the whole lesson with the keyboard and is invited to sign 
   await tabTo(page, "link", "Create an account");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/auth/register");
+
+  // The API is awake by now: the new account goes on to Ori's first run, and the sample counts for nothing there.
+  const learner = { id: "new", displayName: "Alex", email: "alex@example.com", tier: "free", emailVerified: false };
+  await page.route("**/auth/register", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ json: { accessToken: "local", user: learner } }) : route.fallback()
+  );
+  await page.getByLabel("Display name").fill("Alex");
+  await page.getByLabel("Email").fill("alex@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Sample-pass-1");
+  await page.getByLabel("Confirm password").fill("Sample-pass-1");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL("/onboarding");
+  await expect(page.getByText(/I’m Ori/)).toBeVisible();
 });

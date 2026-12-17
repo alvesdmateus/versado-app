@@ -72,7 +72,7 @@ export function RegisterPage() {
 
     try {
       await register(result.data.email, result.data.password, result.data.displayName, true, turnstileToken ?? undefined);
-      navigate("/select-track", { replace: true });
+      navigate("/onboarding", { replace: true });
     } catch (err) {
       setErrors({ general: authErrorMessage(t, err) });
       // A captcha answer is valid for one request only.

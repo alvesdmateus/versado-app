@@ -1,4 +1,39 @@
 {
+  "guide": {
+    "replay": "Rever o guia do Ori",
+    "back": "Voltar",
+    "language": "Idioma",
+    "finish": "Voltar ao perfil",
+    "skip": "Ir direto às trilhas",
+    "move": "Leve o Ori até o 3",
+    "position": "O Ori está no {{n}}",
+    "choosePeg": "Escolha onde vou pousar",
+    "arrived": "Cheguei ao 3. Vamos dar mais dois pulos?",
+    "short_one": "Faltou um pulo. Tente o próximo ponto à direita.",
+    "short_other": "Faltaram {{count}} pulos. Conte para a direita.",
+    "far_one": "Você passou um ponto. Volte um para a esquerda.",
+    "far_other": "Você passou {{count}} pontos. Conte para a esquerda.",
+    "welcome": {
+      "title": "Boas-vindas ao Versado",
+      "body": "Olá! Eu sou o Ori. Vamos ver como alguns pulos viram uma equação?",
+      "action": "Experimentar uma aula"
+    },
+    "explore": {
+      "title": "Leve-me até o 3",
+      "body": "Arraste o Ori pela linha ou toque no número 3.",
+      "action": "Fazer uma previsão"
+    },
+    "predict": {
+      "title": "Onde vou pousar?",
+      "body": "Vou sair do 3 e pular dois pontos para a direita. Escolha um número.",
+      "action": "Conferir previsão"
+    },
+    "reveal": {
+      "title": "Você previu o salto!",
+      "body": "Saí do 3 e cheguei ao 5 em dois pulos. É a adição em movimento.",
+      "action": "Escolher uma trilha"
+    }
+  },
   "stepOf": "Passo {{current}} de {{total}}",
   "steps": {
     "welcome": "Boas-vindas",

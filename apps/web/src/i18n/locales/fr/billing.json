@@ -33,6 +33,17 @@
     "quarterly": "/3 mois",
     "yearly": "/an"
   },
+  "paymentFailed": {
+    "retrying": {
+      "title": "Votre paiement n’a pas abouti",
+      "body": "Vous gardez Fluent pendant que nous réessayons. Mettez à jour vos informations de paiement pour le conserver."
+    },
+    "ended": {
+      "title": "Fluent a pris fin",
+      "body": "Nous n’avons pas pu encaisser le paiement. Mettez à jour vos informations de paiement : Fluent reviendra dès qu’il aura abouti."
+    },
+    "update": "Mettre à jour le paiement"
+  },
   "yourPlan": "Votre abonnement",
   "manageSubtitle": "Gérez votre abonnement et votre facturation",
   "freeFeatures": {

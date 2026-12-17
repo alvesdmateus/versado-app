@@ -33,6 +33,17 @@
     "quarterly": "/3 meses",
     "yearly": "/año"
   },
+  "paymentFailed": {
+    "retrying": {
+      "title": "No se pudo realizar el pago",
+      "body": "Sigues teniendo Fluent mientras lo intentamos de nuevo. Actualiza tus datos de pago para conservarlo."
+    },
+    "ended": {
+      "title": "Fluent ha terminado",
+      "body": "No pudimos cobrar el pago. Actualiza tus datos de pago y Fluent volverá en cuanto se realice."
+    },
+    "update": "Actualizar datos de pago"
+  },
   "yourPlan": "Tu plan",
   "manageSubtitle": "Administra tu suscripción y facturación",
   "freeFeatures": {

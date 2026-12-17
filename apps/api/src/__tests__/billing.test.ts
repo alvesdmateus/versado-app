@@ -19,6 +19,11 @@ let spies: Record<"prices" | "retrieveSub" | "createSession" | "listSessions" | 
 let sub: Record<string, unknown>;
 const configured = env.STRIPE_PRODUCT_ID_FLUENT;
 
+/** A renewal that failed `attempts` times, counted the way Stripe does: the first charge is 1. */
+const failedRenewal = (attempts: number, status = "past_due") =>
+  subscription({ status, latest_invoice: { status: "open", attempt_count: attempts } });
+const paymentFailed = { parent: { subscription_details: { subscription: "sub_1" } } };
+
 const price = (id: string, interval: string, interval_count: number, unit_amount: number, more = {}) => ({
   id,
   currency: "brl",
@@ -153,10 +158,14 @@ describe("plans and checkout", () => {
   test("a failed renewal leads to fixing the card, not to a second subscription", async () => {
     const { user, token } = await createTestUser();
     await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
-    sub = subscription({ status: "past_due" });
-    await webhook("invoice.payment_failed", { parent: { subscription_details: { subscription: "sub_1" } } });
-    const res = await post("checkout", token, { priceId: "price_month" });
-    expect(await res.json()).toEqual({ url: "https://stripe.test/portal" });
+    // Fluent is kept at first, then ends. The way out is the same.
+    for (const [attempts, tier] of [[1, "fluent"], [4, "free"]] as const) {
+      sub = failedRenewal(attempts);
+      await webhook("invoice.payment_failed", paymentFailed);
+      expect((await account(user.id)).tier).toBe(tier);
+      const res = await post("checkout", token, { priceId: "price_month" });
+      expect(await res.json()).toEqual({ url: "https://stripe.test/portal" });
+    }
     expect(spies.createSession).not.toHaveBeenCalled();
   });
 });
@@ -211,7 +220,7 @@ describe("access", () => {
 
   // The live endpoint sends API version 2026-01-28.clover: no billing period on the subscription,
   // and the invoice names its subscription under `parent`.
-  test("renewal, failed payment, recovery and cancellation follow Stripe", async () => {
+  test("renewal, retried payment, recovery and cancellation follow Stripe", async () => {
     const { user } = await createTestUser();
     await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
 
@@ -221,9 +230,10 @@ describe("access", () => {
     expect(state.tier).toBe("fluent");
     expect(state.records[0]).toMatchObject({ cancelAtPeriodEnd: true, currentPeriodEnd: new Date((now + 9 * HOUR) * 1000) });
 
-    sub = subscription({ status: "past_due", latest_invoice: { status: "open" } });
-    await webhook("invoice.payment_failed", { parent: { subscription_details: { subscription: "sub_1" } } });
-    expect((await account(user.id)).tier).toBe("free");
+    sub = failedRenewal(1);
+    await webhook("invoice.payment_failed", paymentFailed);
+    state = await account(user.id);
+    expect([state.tier, state.records[0]!.status]).toEqual(["fluent", "past_due"]);
 
     sub = subscription();
     await webhook("customer.subscription.updated", { id: "sub_1" });
@@ -233,6 +243,61 @@ describe("access", () => {
     await webhook("customer.subscription.deleted", { id: "sub_1" });
     state = await account(user.id);
     expect([state.tier, state.records[0]!.status]).toEqual(["free", "canceled"]);
+  });
+
+  test.each(["unpaid", "canceled"])("Fluent ends when Stripe stops retrying and the subscription is %s", async (status) => {
+    const { user } = await createTestUser();
+    await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
+    sub = failedRenewal(1);
+    await webhook("customer.subscription.updated", { id: "sub_1" });
+    expect((await account(user.id)).tier).toBe("fluent");
+
+    sub = failedRenewal(1, status);
+    await webhook(`customer.subscription.${status === "canceled" ? "deleted" : "updated"}`, { id: "sub_1" });
+    const { tier, records } = await account(user.id);
+    expect([tier, records[0]!.status]).toEqual(["free", status]);
+  });
+
+  test("Fluent lasts until the third retry fails, and a later payment brings it back", async () => {
+    const { user } = await createTestUser();
+    await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
+    for (const [attempts, tier] of [[1, "fluent"], [3, "fluent"], [4, "free"]] as const) {
+      sub = failedRenewal(attempts);
+      await webhook("invoice.payment_failed", paymentFailed);
+      // Stripe may go on retrying: the stored status says so even after Fluent ended.
+      expect(await account(user.id)).toMatchObject({ tier, records: [{ status: "past_due" }] });
+    }
+
+    // The next period's invoice has not been tried yet. Nothing was paid, so nothing comes back.
+    sub = failedRenewal(0);
+    await webhook("customer.subscription.updated", { id: "sub_1" });
+    expect((await account(user.id)).tier).toBe("free");
+
+    sub = subscription();
+    await webhook("customer.subscription.updated", { id: "sub_1" });
+    expect(await account(user.id)).toMatchObject({ tier: "fluent", records: [{ status: "active" }] });
+  });
+
+  test("a trial is Fluent from checkout until it ends unpaid", async () => {
+    const { user } = await createTestUser();
+    // Stripe closes a trial's first invoice, for zero, as paid.
+    sub = subscription({ status: "trialing" });
+    await webhook("checkout.session.completed", paidSession({ payment_status: "no_payment_required", metadata: { userId: user.id } }));
+    expect(await account(user.id)).toMatchObject({ tier: "fluent", records: [{ status: "trialing" }] });
+
+    await webhook("customer.subscription.updated", { id: "sub_1" });
+    expect((await account(user.id)).tier).toBe("fluent");
+
+    sub = subscription({ status: "canceled" });
+    await webhook("customer.subscription.deleted", { id: "sub_1" });
+    expect((await account(user.id)).tier).toBe("free");
+  });
+
+  test("a subscription that starts past due grants nothing", async () => {
+    const { user } = await createTestUser();
+    sub = { ...failedRenewal(1), metadata: { userId: user.id } };
+    await webhook("customer.subscription.updated", { id: "sub_1" });
+    expect(await account(user.id)).toMatchObject({ tier: "free", records: [] });
   });
 
   test("an old subscription ending does not touch the one that replaced it", async () => {

@@ -192,7 +192,7 @@ Every idea is a coloured elastic band stretched between pegs on a lattice: pulle
 
 Density is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.
 
-This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots. One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.
+This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots, with one scoped exception: Ori, who works the board (see **Ori**). One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.
 
 **Key Characteristics:**
 - Frosted ground plus 28px peg lattice; graphite ink; 1px seams instead of shadows.
@@ -324,6 +324,14 @@ Solid and tactile. Four variants, three sizes (`sm` 40px, `md` 44px, `lg` 48px, 
 - **ProgressBar:** a 4px ink band on a seam rail. Text beside it states the same numbers ("5 of 14 mastered"); pass `label` when no text does.
 - **CircularProgress:** older screens only; new screens use the bar.
 
+### Ori (the one mascot exception)
+Ori is a blue origami swallow with two places: he guides the first run (`/onboarding`, replayed from Profile), and he presents Fluent on its stage (see **Fluent**). In the first run his art is drawn in code in `components/onboarding/Ori.tsx`, with four poses besides the greeting: ready, think, hint, cheer.
+- **He acts on the board.** He lands on a peg, jumps along the line, leans toward a gap. He is never decoration beside text, so he is absent from track selection, settings and forms.
+- **He is silent and still** during Anchoring and while a learner is choosing a prediction. He moves only in answer to the learner: the jump they made, the miss they just checked, the reveal.
+- **He never appears sad, disappointed or pleading,** and has no role on cancellation, payment failure or missed-day screens. One recorded exception: the Fluent `LeaveDialog`, where a sad Ori asks once. Don't extend it. A miss is shown on the board in red; Ori only looks closer.
+- **Everything works without him:** hidden, muted or under reduced motion. He is `aria-hidden`, and the peg, the number and the text carry every state he shows.
+- His blues and cream belong to him. They are not tokens and never colour a control, a band or the chrome.
+
 ### Loading screen
 The square-root block mark (the app icon) on the ground colour in either theme, drawn by `index.html` before the script loads and by `LoadingScreen` after. The mark is still under reduced motion.
 
@@ -438,7 +446,7 @@ SVG boards built from shared parts: a viewBox crop that fits the figure (with a 
 - **Don't** use band colours for chrome decoration, headings, backgrounds, or brand accents; outside the board only red (current, error) and blue (due, focus) carry colour.
 - **Don't** add drop shadows or elevated cards; use a seam or a tone step.
 - **Don't** introduce a new hue for a state; tint the existing band with `color-mix` instead.
-- **Don't** add streak flames, mascots, or a brand-blue progress path.
+- **Don't** add streak flames, a brand-blue progress path, or mascots. Ori is the only exception, within the limits in **Ori**; no other character, and no new place for him without adding it there.
 - **Don't** place a legend away from the board; label the shape itself.
 - **Don't** use `primary-*`, `neutral-*`, `success-*`, `warning-*`, `error-*` or `shadow-card*` in new work; write the `gb-*` or `band-*` token they point at.
 - **Don't** add to `legacy-bridge.css` for a new screen; it only shrinks.

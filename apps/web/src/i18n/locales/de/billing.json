@@ -33,6 +33,17 @@
     "quarterly": "/3 Monate",
     "yearly": "/Jahr"
   },
+  "paymentFailed": {
+    "retrying": {
+      "title": "Deine Zahlung ist fehlgeschlagen",
+      "body": "Du hast Fluent weiterhin, während wir es erneut versuchen. Aktualisiere deine Zahlungsdaten, um es zu behalten."
+    },
+    "ended": {
+      "title": "Fluent ist beendet",
+      "body": "Wir konnten die Zahlung nicht einziehen. Aktualisiere deine Zahlungsdaten. Fluent kommt zurück, sobald die Zahlung klappt."
+    },
+    "update": "Zahlung aktualisieren"
+  },
   "yourPlan": "Dein Abo",
   "manageSubtitle": "Verwalte dein Abonnement und deine Abrechnung",
   "freeFeatures": {
