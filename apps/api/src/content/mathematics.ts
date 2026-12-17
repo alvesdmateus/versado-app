@@ -736,8 +736,8 @@ export const algebraModules: LearningModuleInput[] = [
           onSignError: "Your curve opens the opposite way. Flip the sign of a.",
           // signUp / signDown name the way the target needs; the lesson opens down, its review up.
           byKind: {
-            signUp: "Your curve opens down, but the ring lies above the vertex. Flip the sign of a.",
-            signDown: "Your curve opens up, but the ring lies below the vertex. Flip the sign of a.",
+            signUp: "Your curve opens down, but the ring lies above its tip. Flip the sign of a.",
+            signDown: "Your curve opens up, but the ring lies below its tip. Flip the sign of a.",
           },
         },
       },
@@ -764,7 +764,7 @@ export const algebraModules: LearningModuleInput[] = [
     trackId: "mathematics",
     chapterId: "math-algebra",
     position: 8,
-    title: "Moving the vertex",
+    title: "Moving the curve",
     interactive: "parabola",
     estimatedMinutes: 5,
     status: "published",

@@ -60,6 +60,15 @@ const measure = (page: Page, action: string) =>
     };
   }, action);
 
+/** Board labels printed too small to read. A rail's name may stay smaller where the board's edge would cut it. */
+const tinyLabels = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<SVGTextElement>("svg[viewBox] text")]
+      .filter((el) => !el.closest(".gb-rail") && el.getBoundingClientRect().width > 0)
+      .filter((el) => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM()!.a < 9)
+      .map((el) => el.textContent)
+  );
+
 const FITS = { below: 0, sideways: 0, hidden: 0 };
 
 test("every published prediction gate fits a short phone", async ({ page }) => {
@@ -69,6 +78,7 @@ test("every published prediction gate fits a short phone", async ({ page }) => {
     await page.goto(url(lesson));
     await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
     await expect.poll(() => measure(page, "footer"), { message: lesson.id }).toEqual(FITS);
+    await expect.poll(() => tinyLabels(page), { message: `${lesson.id}: board text under 9 px` }).toEqual([]);
   }
 });
 
@@ -97,6 +107,11 @@ test("with enlarged text Check stays on screen and every answer scrolls clear of
     const out = await check.evaluate((button) => button.getBoundingClientRect().right - button.parentElement!.getBoundingClientRect().right);
     expect(out, `past its row at ${size}`).toBeLessThan(0.5);
     await expect(check).toBeInViewport({ ratio: 1 });
+    // The stage's name stays clear of the sound button beside it.
+    const gap = await page.evaluate(
+      () => document.querySelector("header button:last-child")!.getBoundingClientRect().left - document.querySelector("header ol + span")!.getBoundingClientRect().right
+    );
+    expect(gap, `stage name at ${size}`).toBeGreaterThanOrEqual(0);
   }
   await page.getByRole("radio").first().focus();
   for (let i = 0; i < 4; i++) {
