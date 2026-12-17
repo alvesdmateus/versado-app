@@ -45,6 +45,7 @@ export default defineConfig({
       srcDir: "src",
       filename: "sw.ts",
       registerType: "prompt",
+      injectRegister: false, // Registered by lib/app-update.ts.
       includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png"],
       manifest: {
         name: "Versado",

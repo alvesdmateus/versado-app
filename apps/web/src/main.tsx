@@ -1,7 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
-import { registerSW } from "virtual:pwa-register";
 import "./i18n";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -11,6 +10,7 @@ import { ErrorNotificationProvider } from "./contexts/ErrorNotificationContext";
 import { TrackProvider } from "./contexts/TrackContext";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { router } from "./router";
+import { watchForUpdates } from "./lib/app-update";
 import { reportError, startTelemetry } from "./lib/telemetry";
 import "./index.css";
 
@@ -40,14 +40,9 @@ createRoot(root).render(
   </StrictMode>
 );
 
-// Register service worker for PWA support
-const updateSW = registerSW({
-  onNeedRefresh() {
-    window.dispatchEvent(
-      new CustomEvent("sw-update-available", { detail: { updateSW } })
-    );
-  },
-  onOfflineReady() {
-    console.log("App ready to work offline");
-  },
-});
+// The service worker exists only in a build. It waits for the page, so its downloads never slow the first screen.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  const watch = () => void watchForUpdates().catch(() => {}); // Blocked, or no connection: the next start tries again.
+  if (document.readyState === "complete") watch();
+  else window.addEventListener("load", watch, { once: true });
+}
