@@ -5,7 +5,7 @@ import { loadLearningContent } from "../../apps/api/src/content";
  * Every published lesson and review check keeps its whole scene (prompt, board, answers, Check) on a
  * 360 x 640 phone. The API is stubbed with the real content, so each lesson opens straight at its gate.
  * The web font is blocked: the wider system font is the harder case (a learner whose font did not load),
- * and the result no longer depends on whether the machine running this reaches Google Fonts.
+ * and the result no longer depends on whether the font arrived before the measurement.
  */
 const PHONE = { width: 360, height: 640 };
 const lessons = loadLearningContent().flatMap((course) => {
@@ -24,7 +24,7 @@ const progress = {
 async function stub(page: Page, due: { current?: Lesson } = {}) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize(PHONE);
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  await page.route(/\.woff2(\?|$)/, (route) => route.abort());
   const reply = (path: string) => {
     if (path === "/auth/refresh") return { accessToken: "stub" };
     if (path === "/auth/me") return { id: "u", email: "u@example.com", displayName: "U", tier: "free", emailVerified: true, preferences: {} };
@@ -57,6 +57,8 @@ const measure = (page: Page, action: string) =>
       below: Math.max(0, Math.round(bar.parentElement!.getBoundingClientRect().bottom + scrollY - limit)),
       sideways: document.documentElement.scrollWidth - innerWidth,
       hidden: answers.filter((el) => el.getBoundingClientRect().bottom > top + 1).length,
+      // Asked for and refused: the scene really is drawn in the system font.
+      figtree: [...document.fonts].find((f) => /Figtree/.test(f.family) && f.status !== "unloaded")?.status,
     };
   }, action);
 
@@ -69,7 +71,7 @@ const tinyLabels = (page: Page) =>
       .map((el) => el.textContent)
   );
 
-const FITS = { below: 0, sideways: 0, hidden: 0 };
+const FITS = { below: 0, sideways: 0, hidden: 0, figtree: "error" };
 
 test("every published prediction gate fits a short phone", async ({ page }) => {
   test.setTimeout(300_000);
