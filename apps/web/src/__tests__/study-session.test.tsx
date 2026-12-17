@@ -1,7 +1,7 @@
 /** The flashcard study screen against a small fake of the study API. */
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { RouterProvider } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import { scheduleReview, type ReviewRating } from "@versado/algorithms";
 import i18n from "@/i18n";
@@ -10,6 +10,8 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import * as feedback from "@/lib/feedback";
 import type { DueCard } from "@/lib/study-api";
 import { StudySessionPage } from "@/pages/StudySessionPage";
+import { closeTab, openTab } from "./browser-history";
+import { readFirst, restoreClock, usePressClock } from "./press-clock";
 
 const DAY = 86_400_000;
 const realFetch = globalThis.fetch;
@@ -81,6 +83,7 @@ function answer(path: string, body: string | undefined): Response {
 }
 
 beforeEach(async () => {
+  usePressClock();
   await i18n.changeLanguage("en");
   localStorage.setItem("versado:study-onboard-seen", "true");
   sent = [];
@@ -92,19 +95,24 @@ beforeEach(async () => {
   }) as typeof fetch;
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  closeTab();
+  restoreClock();
+});
 afterAll(() => {
   globalThis.fetch = realFetch;
 });
 
 function open(path = "/study/d1") {
   const auth = { user: { id: "u1", tier: "free" } as PublicProfile, isAuthenticated: true } as AuthContextValue;
-  const router = createMemoryRouter(
+  closeTab();
+  const router = openTab(
     [
       { path: "/study/:deckId", element: <StudySessionPage /> },
       { path: "*", element: <p>elsewhere</p> },
     ],
-    { initialEntries: [path] }
+    path
   );
   render(
     <AuthContext.Provider value={auth}>
@@ -115,9 +123,11 @@ function open(path = "/study/d1") {
 }
 
 async function reveal() {
-  fireEvent.click(await screen.findByRole("button", { name: english.card.showAnswer }));
+  const show = await screen.findByRole("button", { name: english.card.showAnswer });
+  readFirst();
+  fireEvent.click(show);
   const group = await screen.findByRole("group");
-  await Bun.sleep(310); // right after the turn, a tap on a rating is ignored as a double tap
+  readFirst();
   return group;
 }
 
@@ -179,7 +189,9 @@ describe("due study", () => {
     ];
     const router = open();
     fireEvent.click(within(await reveal()).getByText("Good"));
-    fireEvent.click(await screen.findByText("Study Bones next"));
+    const next = await screen.findByText("Study Bones next");
+    readFirst();
+    fireEvent.click(next);
     expect(router.state.location.pathname).toBe("/study/d3");
   });
 });
@@ -215,6 +227,40 @@ describe("nothing due", () => {
     open();
     expect(await screen.findByText(english.empty.noCardsHeading)).toBeTruthy();
     expect(screen.queryByText(english.empty.practice)).toBeNull();
+  });
+});
+
+describe("Back after a session", () => {
+  const back = () => act(async () => window.history.back());
+
+  for (const [from, after] of [
+    ["/flashcards", "/decks"],
+    ["/decks/d1", "/decks/d1"],
+  ] as const) {
+    test(`closed, when it was opened from ${from}: never the session again`, async () => {
+      cards = [card("a", -1)];
+      const router = open("/decks");
+      await act(() => router.navigate(from));
+      await act(() => router.navigate("/study/d1"));
+      fireEvent.click(await screen.findByRole("button", { name: english.session.closeSession }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/flashcards"));
+      await back();
+      expect(router.state.location.pathname).toBe(after);
+    });
+  }
+
+  test("finished, then back to the deck it came from: the page before the deck", async () => {
+    cards = [card("a", -1)];
+    const router = open("/decks");
+    await act(() => router.navigate("/decks/d1"));
+    await act(() => router.navigate("/study/d1"));
+    fireEvent.click(within(await reveal()).getByText("Good"));
+    const leave = await screen.findByText(english.complete.backToDeck);
+    readFirst();
+    fireEvent.click(leave);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/decks/d1"));
+    await back();
+    expect(router.state.location.pathname).toBe("/decks");
   });
 });
 
@@ -378,10 +424,38 @@ describe("card controls", () => {
   test("a second tap right after the turn does not rate the card", async () => {
     cards = [card("a", -1)];
     open();
-    fireEvent.click(await screen.findByRole("button", { name: english.card.showAnswer }));
+    const show = await screen.findByRole("button", { name: english.card.showAnswer });
+    readFirst();
+    fireEvent.click(show);
     fireEvent.click(screen.getByRole("button", { name: /^Good/ }));
     await Bun.sleep(50);
     expect(sent).toEqual([]);
+  });
+
+  test("a second tap on a rating does not show the next card's answer", async () => {
+    cards = [card("a", -2), card("b", -1)];
+    open();
+    fireEvent.click(within(await reveal()).getByText("Good"));
+    await screen.findByText("b?");
+    const show = screen.getByRole("button", { name: english.card.showAnswer });
+    fireEvent.click(show);
+    expect(isOpen()).toBe(false);
+    readFirst();
+    fireEvent.click(show);
+    expect(isOpen()).toBe(true);
+    expect(sent).toHaveLength(1);
+  });
+
+  test("a second tap on the last rating does not leave the summary", async () => {
+    cards = [card("a", -1)];
+    const router = open();
+    fireEvent.click(within(await reveal()).getByText("Good"));
+    const back = await screen.findByText(english.complete.backToDeck);
+    fireEvent.click(back);
+    expect(router.state.location.pathname).toBe("/study/d1");
+    readFirst();
+    fireEvent.click(back);
+    expect(router.state.location.pathname).toBe("/decks/d1");
   });
 
   for (const [name, dx, dy, sound, review] of [

@@ -109,6 +109,7 @@
     "trying": "Wird versucht…",
     "failed": "Immer noch keine Verbindung."
   },
+  "lessonNotSaved": "„{{title}}“ ist noch nicht gespeichert. Der Fortschritt liegt auf diesem Gerät und wird gesendet, sobald die Verbindung funktioniert.",
   "update": {
     "available": "Eine neue Version ist verfügbar",
     "refresh": "Aktualisieren",

@@ -109,6 +109,7 @@
     "trying": "Nouvel essai…",
     "failed": "Toujours pas de connexion."
   },
+  "lessonNotSaved": "« {{title}} » n’est pas encore enregistré. La progression est gardée sur cet appareil et sera envoyée quand la connexion fonctionnera.",
   "update": {
     "available": "Une nouvelle version est disponible",
     "refresh": "Actualiser",

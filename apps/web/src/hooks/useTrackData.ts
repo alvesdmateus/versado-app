@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
 import type { TrackSummary } from "@versado/core";
-import { learningApi, type WireChapter, type WireModule } from "@/lib/learning-api";
+import { learningApi, onProgressSaved, type WireChapter, type WireModule } from "@/lib/learning-api";
 
 export type TrackData = { track: TrackSummary; modules: WireModule[]; chapters: WireChapter[]; dueIds: Set<string> };
 
 export type TrackDataState = { kind: "loading" } | { kind: "error" } | { kind: "missing" } | ({ kind: "ready" } & TrackData);
+
+async function read(trackId: string | undefined): Promise<TrackDataState> {
+  if (!trackId) return { kind: "missing" };
+  const [tracks, due] = await Promise.all([learningApi.listTracks(), learningApi.listDueReviews().catch(() => [])]);
+  if (!tracks.some((tr) => tr.id === trackId)) return { kind: "missing" };
+  const { track, modules, chapters } = await learningApi.getTrack(trackId);
+  return { kind: "ready", track, modules, chapters, dueIds: new Set(due.map((d) => d.module.id)) };
+}
 
 /** A course with its chapters, modules and the user's due checks. */
 export function useTrackData(trackId: string | undefined) {
@@ -12,17 +20,26 @@ export function useTrackData(trackId: string | undefined) {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    let alive = true;
+    let asked = 0;
+    let shown = 0;
+    const load = async (failed: () => void) => {
+      const id = ++asked;
+      try {
+        const next = await read(trackId);
+        if (id < shown) return; // A newer read is on screen, or the screen is gone.
+        shown = id;
+        setState(next);
+      } catch {
+        if (id > shown) failed();
+      }
+    };
     setState({ kind: "loading" });
-    (async () => {
-      if (!trackId) return alive && setState({ kind: "missing" });
-      const [tracks, due] = await Promise.all([learningApi.listTracks(), learningApi.listDueReviews().catch(() => [])]);
-      if (!tracks.some((tr) => tr.id === trackId)) return alive && setState({ kind: "missing" });
-      const { track, modules, chapters } = await learningApi.getTrack(trackId);
-      if (alive) setState({ kind: "ready", track, modules, chapters, dueIds: new Set(due.map((d) => d.module.id)) });
-    })().catch(() => alive && setState({ kind: "error" }));
+    void load(() => setState({ kind: "error" }));
+    // A lesson left while its last save was under way: show it finished once the server has it.
+    const stop = onProgressSaved(() => void load(() => {}));
     return () => {
-      alive = false;
+      shown = Infinity;
+      stop();
     };
   }, [trackId, reload]);
 
