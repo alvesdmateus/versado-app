@@ -28,6 +28,7 @@ import { moderationRoutes } from "./routes/moderation.routes";
 import { examRoutes } from "./routes/exam.routes";
 import { learningRoutes } from "./routes/learning.routes";
 import { eventRoutes } from "./routes/events.routes";
+import { visitRoutes } from "./routes/visits.routes";
 
 export function createApp() {
   const app = new Hono();
@@ -61,6 +62,7 @@ export function createApp() {
   app.route("/auth", authRoutes);
   app.route("/account-deletion", accountDeletionRoutes);
   app.route("/webhooks", webhookRoutes);
+  app.route("/visits", visitRoutes);
 
   // Protected routes
   const api = new Hono();

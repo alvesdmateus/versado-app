@@ -39,6 +39,10 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
 
 test("a visitor plays the whole lesson with the keyboard and signs up into the first run", async ({ page }) => {
   test.slow(); // A whole lesson, one key at a time: a busy machine needs more than the usual 30 s.
+  const counts: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/visits")) counts.push(`${request.method()} ${request.postData()}`);
+  });
   await page.goto("/");
   await tabTo(page, "slider", "a");
   await page.keyboard.press("ArrowRight");
@@ -77,6 +81,8 @@ test("a visitor plays the whole lesson with the keyboard and signs up into the f
   await tabTo(page, "link", "Create an account");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/auth/register");
+  // Three counts went out, and the lesson did not wait for their answers.
+  await expect.poll(() => counts).toEqual(["POST sample_started", "POST sample_finished", "POST sample_signup_opened"]);
 
   // The API is awake by now: the new account goes on to Ori's first run, and the sample counts for nothing there.
   const learner = { id: "new", displayName: "Alex", email: "alex@example.com", tier: "free", emailVerified: false };

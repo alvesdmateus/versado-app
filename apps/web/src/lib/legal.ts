@@ -10,7 +10,7 @@ export const DEVELOPER_NAME = "Mateus Alves";
 /** A monitored inbox: people use it to ask about their data when the app cannot help them. */
 export const PRIVACY_EMAIL = "contactmewsv@gmail.com";
 
-export const PRIVACY_UPDATED = "2026-12-16";
+export const PRIVACY_UPDATED = "2026-12-17";
 
 export const PROVIDER_POLICIES: Record<string, string> = {
   neon: "https://www.databricks.com/legal/privacynotice", // Neon is part of Databricks.

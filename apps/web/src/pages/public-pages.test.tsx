@@ -11,6 +11,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { HOME_PAGE, SAMPLE_LESSON_PATH, SHARED_PAGES, SITEMAP_PATHS } from "@/lib/public-pages";
 import { SAMPLE_LESSON } from "@/lib/sample-lesson";
 import { setSignedIn } from "@/lib/signed-out";
+import { forgetVisit } from "@/lib/visits";
 import { endTwaSession, startTwaSession } from "@/__tests__/twa-session";
 import { pageHtml, sitemap } from "../../vite-public-pages";
 import { LandingPage } from "./LandingPage";
@@ -23,6 +24,7 @@ const SIGNED_IN = { user, isAuthenticated: true, isLoading: false };
 
 const real = { fetch: globalThis.fetch, matchMedia: window.matchMedia };
 let requests: string[];
+let counts: { body: unknown; credentials: unknown }[];
 
 function open(path: string, auth: object) {
   return render(
@@ -48,8 +50,11 @@ const landing = () => screen.queryByRole("heading", { level: 1, name: "The formu
 beforeEach(async () => {
   localStorage.clear();
   requests = [];
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    requests.push(String(input));
+  counts = [];
+  forgetVisit();
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/visits")) counts.push({ body: init?.body, credentials: init?.credentials });
+    else requests.push(String(input));
     return new Response("{}");
   }) as typeof fetch;
   window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} })) as never;
@@ -167,10 +172,45 @@ describe("the sample lesson", () => {
     expect(screen.getByText(SAMPLE_LESSON.spec.stage1Anchoring.caption, { selector: "h1" })).toBeTruthy();
   });
 
+  /** Sorted: these presses come faster than the player passes its progress on. */
+  const counted = () => counts.map((count) => count.body).sort();
+
+  test("counts a start, a finish and sign-up once each, without cookies", async () => {
+    open(SAMPLE_LESSON_PATH, SIGNED_OUT);
+    expect(counted()).toEqual([]); // Opening the page is not a start.
+    await playThrough();
+    expect(counted()).toEqual(["sample_finished", "sample_started"]);
+    press("Play it again");
+    await playThrough();
+    fireEvent.click(screen.getByRole("link", { name: "Create an account" }));
+    expect(counted()).toEqual(["sample_finished", "sample_signup_opened", "sample_started"]);
+    expect(counts.every((count) => count.credentials === "omit")).toBe(true);
+  });
+
+  test.each([
+    ["the API never answers", () => new Promise(() => {})],
+    ["the API cannot be reached", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the browser refuses to send", () => { throw new TypeError("blocked"); }],
+  ])("plays to the end when %s", async (_, fetchStub) => {
+    globalThis.fetch = fetchStub as unknown as typeof fetch;
+    open(SAMPLE_LESSON_PATH, SIGNED_OUT);
+    await playThrough();
+    expect(screen.getByRole("heading", { name: "That is how every lesson goes." })).toBeTruthy();
+  });
+
+  test("does not count a learner whose session is still being checked", async () => {
+    setSignedIn(true);
+    open(SAMPLE_LESSON_PATH, ASKING);
+    await playThrough();
+    expect(counted()).toEqual([]);
+  });
+
   test("leaves a signed-in learner's account alone and sends them back to it", async () => {
+    setSignedIn(true); // As the AuthProvider does for every open session.
     open(SAMPLE_LESSON_PATH, SIGNED_IN);
     await playThrough();
     expect(requests.filter((url) => !url.includes("/sfx/"))).toEqual([]);
+    expect(counted()).toEqual([]);
     expect(screen.queryByRole("link", { name: "Create an account" })).toBeNull();
     expect(screen.getByRole("link", { name: "Back to your lessons" })).toBeTruthy();
   });

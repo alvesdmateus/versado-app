@@ -99,6 +99,13 @@
       "when": 1797390447157,
       "tag": "0013_funnel_events",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797517109517,
+      "tag": "0014_visitor_counts",
+      "breakpoints": true
     }
   ]
 }

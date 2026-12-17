@@ -32,6 +32,11 @@ row with the user; "explicit" means the service deletes it. No migration was nee
 
 `learning_tracks`, `learning_chapters` and `learning_modules` are course content, with no user data.
 
+`visitor_counts` holds one total per UTC day for each of `sample_started`, `sample_finished` and
+`sample_signup_opened`: visitors without an account in the public sample lesson. The browser sends the step's name
+to `POST /visits` without cookies. There is no row, time, IP address or ID for a visit, so there is nothing to delete.
+Read it with query 4 of `apps/api/src/db/funnel-report.sql`.
+
 What stays, on purpose:
 
 - **Copies of published decks.** Adding a deck clones it, so others keep their cards. Nothing in the copy
