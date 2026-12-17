@@ -14,12 +14,14 @@ export interface PublicPage {
   /** 1200 x 630 preview in `public/`, drawn by `brand/previews`. */
   image: string;
   imageAlt: string;
+  /** The page's file in `src/pages`, which a visitor's browser asks for together with the app. */
+  file: string;
 }
 
-export const HOME_PAGE: PublicPage = { path: "/", image: "/images/previews/home.png", ...landing.meta.home };
+export const HOME_PAGE: PublicPage = { path: "/", image: "/images/previews/home.png", file: "LandingPage", ...landing.meta.home };
 
 export const SHARED_PAGES: PublicPage[] = [
-  { path: SAMPLE_LESSON_PATH, image: "/images/previews/square-of-a-sum.png", ...landing.meta.sample },
+  { path: SAMPLE_LESSON_PATH, image: "/images/previews/square-of-a-sum.png", file: "SampleLessonPage", ...landing.meta.sample },
 ];
 
 /** Everything the sitemap lists: pages that read the same for everyone, signed in or not. */

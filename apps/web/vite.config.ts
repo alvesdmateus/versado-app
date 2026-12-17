@@ -65,8 +65,9 @@ export default defineConfig({
       },
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,mp3}"],
-        // Downloaded only by learners who agree to share crash reports.
-        globIgnores: ["**/node_modules/**/*", "assets/sentry-*.js", "images/previews/**", "try/**"],
+        // Not needed offline: crash reports (downloaded only by learners who agree), and the moving sign-in
+        // background, which is three.js for decoration.
+        globIgnores: ["**/node_modules/**/*", "assets/sentry-*.js", "assets/LatticeBackdrop-*.js", "images/previews/**", "try/**"],
         // The service worker is a separate build, which would publish the map made for Sentry.
         sourcemap: false,
       },

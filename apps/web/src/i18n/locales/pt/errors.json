@@ -93,11 +93,12 @@
     "title": "Algo deu errado",
     "description": "Um erro inesperado ocorreu. Tente novamente.",
     "reload": "Recarregar app",
-    "home": "Voltar ao início",
-    "missingFile": {
-      "title": "Esta página não carregou",
-      "description": "O Versado pode ter sido atualizado. Verifique sua conexão e recarregue."
-    }
+    "home": "Voltar ao início"
+  },
+  "page": {
+    "title": "Esta página não carregou",
+    "description": "Verifique sua conexão e tente de novo.",
+    "retry": "Tentar de novo"
   },
   "offline": {
     "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Logo, buttonClass } from "@versado/ui";
-import { loadLatestVersion } from "@/lib/app-update";
+import { reloadAfterCrash } from "@/lib/app-update";
 
 /** A band across its pegs with one side missing, drawn dashed red as on the lesson boards. */
 function MissingSide() {
@@ -18,10 +18,10 @@ function MissingSide() {
  * The full-screen stop for a crash. It can stand outside the router, so its way home is a plain link,
  * which also loads the app afresh.
  */
-export function ErrorScreen({ missingFile = false }: { missingFile?: boolean }) {
-  const { t } = useTranslation("errors");
+export function ErrorScreen() {
+  // Nothing above this can wait for a language file that is still on its way: it says it in English instead.
+  const { t } = useTranslation("errors", { useSuspense: false });
   const [reloading, setReloading] = useState(false);
-  const text = missingFile ? "boundary.missingFile" : "boundary";
 
   return (
     <main className="gb-surface flex min-h-dvh flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
@@ -29,8 +29,8 @@ export function ErrorScreen({ missingFile = false }: { missingFile?: boolean }) 
         <Logo size="sm" className="self-start" />
         <div role="alert" className="my-auto py-8">
           <MissingSide />
-          <h1 className="mt-8 text-balance text-display font-extrabold">{t(`${text}.title`)}</h1>
-          <p className="mt-3 text-pretty text-base text-gb-mute">{t(`${text}.description`)}</p>
+          <h1 className="mt-8 text-balance text-display font-extrabold">{t("boundary.title")}</h1>
+          <p className="mt-3 text-pretty text-base text-gb-mute">{t("boundary.description")}</p>
         </div>
         <div className="flex flex-col gap-2">
           <Button
@@ -39,7 +39,7 @@ export function ErrorScreen({ missingFile = false }: { missingFile?: boolean }) 
             disabled={reloading}
             onClick={() => {
               setReloading(true);
-              void loadLatestVersion();
+              void reloadAfterCrash();
             }}
           >
             {t("boundary.reload")}

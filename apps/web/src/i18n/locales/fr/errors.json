@@ -93,11 +93,12 @@
     "title": "Une erreur s'est produite",
     "description": "Une erreur inattendue s'est produite. Veuillez réessayer.",
     "reload": "Recharger l'application",
-    "home": "Retour à l'accueil",
-    "missingFile": {
-      "title": "Cette page ne s'est pas chargée",
-      "description": "Versado a peut-être été mis à jour. Vérifiez votre connexion, puis rechargez."
-    }
+    "home": "Retour à l'accueil"
+  },
+  "page": {
+    "title": "Cette page ne s’est pas chargée",
+    "description": "Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
   },
   "offline": {
     "message": "Vous êtes hors ligne — les modifications seront synchronisées lorsque vous vous reconnecterez",

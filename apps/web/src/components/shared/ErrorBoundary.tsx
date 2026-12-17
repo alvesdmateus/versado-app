@@ -10,7 +10,7 @@ interface State {
   hasError: boolean;
 }
 
-/** For crashes outside the router. Pages have their own: `RouteErrorPage`. */
+/** For crashes outside the router. The router shows the same screen for a page. */
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
