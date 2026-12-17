@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow: hidden; background: #e6edf4; }
+  body { position: relative; }
+</style>
+</head>
+<body>
+
+<script src="art.js"></script>
+<script>
+  // Tablet and Chromebook screenshots. Google asks for no added text on large screens, so the
+  // picture carries only the real app and Ori.
+  const CANVAS = {
+    "tablet-7": { w: 1440, h: 2560, shot: [600, 960] },
+    "tablet-10": { w: 1800, h: 3200, shot: [768, 1024], wide: 1330, ori: 610 },
+    chromebook: { w: 2560, h: 1440, shot: [1120, 768] },
+  };
+  const FILES = ["1-hub", "2-explore", "3-predict", "4-formalize", "5-review"];
+  const POSE = ["wave", "look", "peek", "present", "return"];
+  const q = new URLSearchParams(location.search);
+  const { w, h, shot, wide = 1224, ori: tall = 450 } = CANVAS[q.get("device")];
+  const n = Number(q.get("n") || 1), pose = POSE[n - 1];
+  Object.assign(document.body.style, { width: `${w}px`, height: `${h}px` });
+  const colors = ["amber", "red", "blue", "emerald", "red"], bg = layer(w, h), src = `shots/${q.get("device")}/${q.get("lang")}-${FILES[n - 1]}.png`;
+  pegs(bg, 80, 5);
+  if (h > w) {
+    const k = w / 1440, cw = wide * k, ch = Math.round((cw * shot[1]) / shot[0]), y = h - ch - 84 * k;
+    band(bg, [[200, 120], [1320, 360], [1410, 1400], [30, 1080]].map((p) => p.map((v) => v * k)), colors[n - 1], { width: 16 * k });
+    card(src, { x: (w - cw) / 2, y, w: cw, h: ch, radius: 44 * k });
+    if (pose === "return") ori(pose, tall * k, { at: [(1400 - (tall * ORI[pose].w) / ORI[pose].h) * k, 50 * k] });
+    else ori(pose, tall * k, { stand: [(n % 2 ? 1000 : 960) * k, y + 8 * k] });
+  } else {
+    const ch = 1260, cw = Math.round((ch * shot[0]) / shot[1]), x = w - cw - 64, y = (h - ch) / 2;
+    band(bg, [[40, 1160], [280, 120], [1400, 40], [1080, 1400]], colors[n - 1], { width: 16 });
+    card(src, { x, y, w: cw, h: ch, radius: 36 });
+    const size = Math.min(620, ((pose === "present" ? x - 30 : x + 60) * ORI[pose].h) / ORI[pose].w);
+    if (pose === "return") ori(pose, size, { at: [20, 420], flip: true });
+    else ori(pose, size, { stand: [x / 2 + 10, 1340], flip: pose === "look" });
+  }
+  window.__ready = ready();
+</script>
+</body>
+</html>

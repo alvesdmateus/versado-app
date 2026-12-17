@@ -20,11 +20,13 @@ tag the Console does not offer rather than choosing a loose match.
 
 ## Alt text (at most 140 characters each)
 
+The tablet and Chromebook screenshots use the text of the phone screenshot with the same number.
+
 | File | English | Portuguese |
 |---|---|---|
-| `feature-graphic.png` | Versado logo beside a peg board with a square split into four colored areas: a², ab, ab and b². | Logo do Versado ao lado de um tabuleiro de pinos com um quadrado dividido em quatro áreas coloridas: a², ab, ab e b². |
-| `phone-1.png` | Learn screen with the Mathematics course in progress and the Programming course below it. | Tela Aprender com o curso Mathematics em andamento e o curso Programming logo abaixo. |
-| `phone-2.png` | Lesson board with a parabola being dragged by a vertical and a horizontal control. | Tabuleiro de uma lição com uma parábola arrastada por um controle vertical e um horizontal. |
-| `phone-3.png` | Prediction step: a four-line Python program and four possible answers, with one selected. | Etapa de previsão: um programa Python de quatro linhas e quatro respostas possíveis, com uma selecionada. |
-| `phone-4.png` | Formula for the square of a sum, each term in the color of its piece in the square above. | Fórmula do quadrado da soma, com cada termo na cor da sua peça no quadrado acima. |
-| `phone-5.png` | Review screen asking for the height of a rectangle that is 3 wide and covers 21 tiles. | Tela Revisar pedindo a altura de um retângulo de largura 3 que cobre 21 peças. |
+| `feature-graphic.png` | Versado logo beside Ori, a blue paper swallow, lifting a red elastic band into a triangle on a peg board. | Logo do Versado ao lado de Ori, uma andorinha de papel azul que puxa um elástico vermelho e forma um triângulo. |
+| `phone-1.png` | Ori the paper swallow waves above the Learn screen, with the Mathematics course in progress. | Ori, a andorinha de papel, acena sobre a tela Aprender, com o curso Mathematics em andamento. |
+| `phone-2.png` | Ori pulls a red band above a lesson where a parabola is dragged by two controls. | Ori puxa um elástico vermelho sobre uma lição em que dois controles arrastam uma parábola. |
+| `phone-3.png` | Ori covers his eyes above a prediction: a four-line Python program and four possible answers. | Ori cobre os olhos sobre uma previsão: um programa Python de quatro linhas e quatro respostas possíveis. |
+| `phone-4.png` | Ori presents four colored tiles above the formula for the square of a sum, in the same colors. | Ori apresenta quatro peças coloridas sobre a fórmula do quadrado da soma, nas mesmas cores. |
+| `phone-5.png` | Ori flies in with a note above a review asking for the height of a rectangle that covers 21 tiles. | Ori chega voando com um bilhete sobre uma revisão que pede a altura de um retângulo de 21 peças. |
