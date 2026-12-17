@@ -94,12 +94,24 @@
     "description": "An unexpected error occurred. Please try again.",
     "reload": "Reload App"
   },
+  "page": {
+    "title": "This page did not load",
+    "description": "Check your connection, then try again.",
+    "retry": "Try again"
+  },
   "offline": {
-    "message": "You're offline — changes will sync when you reconnect"
+    "message": "You're offline — changes will sync when you reconnect",
+    "title": "You’re offline",
+    "unreachable": "Versado can’t be reached",
+    "description": "Your page is kept, and opens when the connection returns.",
+    "retry": "Retry",
+    "trying": "Trying…",
+    "failed": "Still no connection."
   },
   "update": {
     "available": "A new version is available",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "later": "Not now"
   },
   "emailVerification": {
     "message": "Please verify your email address.",

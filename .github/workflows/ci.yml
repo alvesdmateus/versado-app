@@ -79,6 +79,13 @@ jobs:
       - name: Run frontend tests
         working-directory: apps/web
         run: bun test
+      # In this job because it is a required check: a first load over its budget blocks the merge.
+      - name: Build the web app
+        working-directory: apps/web
+        run: bunx vite build
+      - name: Check the size of the first load
+        working-directory: apps/web
+        run: bun run size
 
   e2e:
     name: E2E Tests

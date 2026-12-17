@@ -94,12 +94,24 @@
     "description": "Um erro inesperado ocorreu. Tente novamente.",
     "reload": "Recarregar App"
   },
+  "page": {
+    "title": "Esta página não carregou",
+    "description": "Verifique sua conexão e tente de novo.",
+    "retry": "Tentar de novo"
+  },
   "offline": {
-    "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar"
+    "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar",
+    "title": "Você está offline",
+    "unreachable": "Não foi possível conectar ao Versado",
+    "description": "Sua página está guardada e abre quando a conexão voltar.",
+    "retry": "Tentar novamente",
+    "trying": "Tentando…",
+    "failed": "Ainda sem conexão."
   },
   "update": {
     "available": "Uma nova versão está disponível",
-    "refresh": "Atualizar"
+    "refresh": "Atualizar",
+    "later": "Agora não"
   },
   "emailVerification": {
     "message": "Verifique seu endereço de email.",

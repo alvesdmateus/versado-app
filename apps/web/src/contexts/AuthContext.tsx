@@ -11,12 +11,18 @@ import { ACCESS_TOKEN_EXPIRY } from "@versado/auth";
 import { authApi } from "@/lib/auth-api";
 import { ApiError, setAccessToken, setUnauthorizedHandler } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
-import { clearCachedUserData, isLogoutPending, setLogoutPending, setSignedIn } from "@/lib/signed-out";
+import { clearCachedUserData, isLogoutPending, setLogoutPending, setSignedIn, wasSignedIn } from "@/lib/signed-out";
 
 export interface AuthContextValue {
   user: PublicProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** The app opened without reaching the server, so whether there is a session is unknown. */
+  isUnreachable: boolean;
+  /** The learner chose to sign out, as opposed to a session that ended. */
+  hasSignedOut: boolean;
+  /** Tries again to restore the session; never rejects. */
+  retryRestore: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   loginWithToken: (accessToken: string) => Promise<void>;
   register: (
@@ -45,6 +51,8 @@ const RETRY_REFRESH_MS = 30_000;
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<PublicProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUnreachable, setIsUnreachable] = useState(false);
+  const [hasSignedOut, setHasSignedOut] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** When the current access token was issued (ms), to renew after the app was asleep. */
   const issuedAtRef = useRef(0);
@@ -56,8 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const epochRef = useRef(0);
   const userRef = useRef<PublicProfile | null>(null);
   userRef.current = user;
-  /** The server could not be reached at start-up, so whether there is a session is unknown. */
-  const restoreFailedRef = useRef(false);
+  /** The restore the effect below set up, for the Retry button. */
+  const restoreRef = useRef<() => Promise<void>>(() => Promise.resolve());
   /** A logout being completed in the background; a new sign-in must wait for it. */
   const logoutRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -121,7 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       setSignedIn(true);
       setLogoutPending(false); // The new session's cookie replaced the old one.
-      restoreFailedRef.current = false;
+      setIsUnreachable(false);
+      setHasSignedOut(false);
       scheduleRefreshRef.current(ACCESS_TOKEN_EXPIRY * 1000 - REFRESH_LEAD_MS);
     },
     [acceptToken]
@@ -147,13 +156,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore the session on mount, and again when the connection returns if it was down.
   useEffect(() => {
     let cancelled = false;
+    /** The last try could not reach the server. */
+    let failed = false;
+    let running: Promise<void> | null = null;
 
     async function tryRestore() {
       // The Google callback page signs in from its own effect, which runs before this one.
       // Its token is the newest; a restore could only fail and undo it.
       if (epochRef.current > 0) return;
       const stale = () => cancelled || epochRef.current > 0;
-      restoreFailedRef.current = false;
+      failed = false;
 
       if (isLogoutPending()) {
         setIsLoading(false);
@@ -162,7 +174,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const { accessToken } = await withRetry(() => authApi.refresh());
+        // Known to be offline: say so now instead of after three more tries.
+        const { accessToken } = await (navigator.onLine === false ? authApi.refresh() : withRetry(() => authApi.refresh()));
         if (stale()) return;
         acceptToken(accessToken);
         const profile = await withRetry(() => authApi.getMe());
@@ -173,20 +186,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Signed out for now either way, but only a rejection means there is no session.
         setAccessToken(null);
         setUser(null);
-        if (sessionRejected(err)) {
+        failed = !sessionRejected(err);
+        setIsUnreachable(failed);
+        if (!failed) {
           setSignedIn(false);
           clearCachedUserData();
-        } else restoreFailedRef.current = true;
+        } else if (wasSignedIn()) {
+          // In a tunnel a phone often still claims to be online, so no event will say it is over.
+          clearRefreshTimer();
+          refreshTimerRef.current = setTimeout(() => void restore(), RETRY_REFRESH_MS);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
     }
 
-    function retryRestore() {
-      if (document.visibilityState === "visible" && restoreFailedRef.current) void tryRestore();
+    /** One try at a time: the button, the timer and the connection can ask together. */
+    function restore(): Promise<void> {
+      running ??= tryRestore().finally(() => {
+        running = null;
+      });
+      return running;
     }
 
-    void tryRestore();
+    function retryRestore() {
+      if (document.visibilityState === "visible" && failed) void restore();
+    }
+
+    restoreRef.current = restore;
+    void restore();
     window.addEventListener("online", retryRestore);
     document.addEventListener("visibilitychange", retryRestore);
     return () => {
@@ -279,8 +307,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [renewSession]);
 
+  const retryRestore = useCallback(() => restoreRef.current(), []);
+
   const logout = useCallback(async () => {
     ++epochRef.current;
+    setHasSignedOut(true);
     clearRefreshTimer();
     await sendLogout();
     endSession();
@@ -292,6 +323,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isAuthenticated: user !== null,
         isLoading,
+        isUnreachable,
+        hasSignedOut,
+        retryRestore,
         login,
         loginWithToken,
         register,

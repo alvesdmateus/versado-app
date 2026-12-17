@@ -1,4 +1,4 @@
-import type { Plugin } from "vite";
+import type { Plugin, Rollup } from "vite";
 import { HOME_PAGE, SHARED_PAGES, SITE_URL, SITEMAP_PATHS, type PublicPage } from "./src/lib/public-pages";
 
 const MARKER = "<!-- page-tags -->";
@@ -44,6 +44,25 @@ export function pageHtml(shell: string, page: PublicPage): string {
     .replace(ROOT, () => `<noscript><h1>${escape(page.title)}</h1><p>${escape(page.description)}</p></noscript>\n    ${ROOT}`);
 }
 
+/**
+ * Asks for the page's own scripts with the app, not after it: a visitor on a slow phone saves a round trip.
+ * index.html also opens for learners, who get the Learn hub, so there it asks only as the router would.
+ */
+function preloadTags(bundle: Rollup.OutputBundle, page: PublicPage): string {
+  const chunk = Object.values(bundle).find((file) => file.type === "chunk" && file.name === page.file);
+  if (chunk?.type !== "chunk") throw new Error(`${page.file} is not a file of its own`);
+  const scripts = [chunk.fileName, ...chunk.imports].filter((name) => {
+    const file = bundle[name];
+    return file?.type === "chunk" && !file.isEntry;
+  });
+  if (page !== HOME_PAGE) return scripts.map((name) => `<link rel="modulepreload" crossorigin href="/${name}" />`).join("\n    ");
+  return `<script>
+      if (location.pathname === "/" && !localStorage.getItem("versado:signed-in")) ${JSON.stringify(scripts)}.forEach(function(name) {
+        document.head.appendChild(Object.assign(document.createElement("link"), { rel: "modulepreload", crossOrigin: "", href: "/" + name }));
+      });
+    </script>`;
+}
+
 export function sitemap(): string {
   const urls = SITEMAP_PATHS.map((path) => `  <url><loc>${SITE_URL}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
@@ -72,9 +91,10 @@ export function publicPages(): Plugin[] {
         const index = bundle["index.html"];
         if (index?.type !== "asset") return; // The service worker is a build of its own.
         const shell = String(index.source);
-        index.source = pageHtml(shell, HOME_PAGE);
+        const html = (page: PublicPage) => pageHtml(shell, page).replace("</head>", () => `  ${preloadTags(bundle, page)}\n  </head>`);
+        index.source = html(HOME_PAGE);
         for (const page of SHARED_PAGES) {
-          this.emitFile({ type: "asset", fileName: `${page.path.slice(1)}/index.html`, source: pageHtml(shell, page) });
+          this.emitFile({ type: "asset", fileName: `${page.path.slice(1)}/index.html`, source: html(page) });
         }
         this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap() });
       },
