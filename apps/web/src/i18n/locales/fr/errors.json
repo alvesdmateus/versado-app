@@ -92,7 +92,8 @@
   "boundary": {
     "title": "Une erreur s'est produite",
     "description": "Une erreur inattendue s'est produite. Veuillez réessayer.",
-    "reload": "Recharger l'application"
+    "reload": "Recharger l'application",
+    "home": "Retour à l'accueil"
   },
   "page": {
     "title": "Cette page ne s’est pas chargée",

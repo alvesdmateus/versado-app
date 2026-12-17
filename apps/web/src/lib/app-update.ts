@@ -73,3 +73,26 @@ export async function takeUpdate(): Promise<void> {
   });
   waiting.postMessage({ type: "SKIP_WAITING" });
 }
+
+const ACTIVATION_TIMEOUT_MS = 1_500;
+
+/**
+ * Reloads a crashed page into the newest version on this device. A waiting one takes over first, because the
+ * service worker would answer with the version that crashed. Unlike `takeUpdate` it always ends in a reload,
+ * also on a learning page: what was open there is already gone.
+ */
+export async function reloadAfterCrash(): Promise<void> {
+  try {
+    const waiting = (await navigator.serviceWorker.getRegistration())?.waiting;
+    if (waiting) {
+      await new Promise<void>((resolve) => {
+        waiting.addEventListener("statechange", () => waiting.state !== "activating" && resolve());
+        setTimeout(resolve, ACTIVATION_TIMEOUT_MS);
+        waiting.postMessage({ type: "SKIP_WAITING" });
+      });
+    }
+  } catch {
+    // No service worker here: the reload alone has to do.
+  }
+  window.location.reload();
+}

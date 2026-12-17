@@ -92,7 +92,8 @@
   "boundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred. Please try again.",
-    "reload": "Reload App"
+    "reload": "Reload app",
+    "home": "Back to home"
   },
   "page": {
     "title": "This page did not load",

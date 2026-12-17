@@ -92,7 +92,8 @@
   "boundary": {
     "title": "Algo deu errado",
     "description": "Um erro inesperado ocorreu. Tente novamente.",
-    "reload": "Recarregar App"
+    "reload": "Recarregar app",
+    "home": "Voltar ao início"
   },
   "page": {
     "title": "Esta página não carregou",
