@@ -14,4 +14,5 @@ export { StudyOnboardOverlay, useStudyOnboard } from "./StudyOnboardOverlay";
 export { DeckOnboardOverlay, useDeckOnboard } from "./DeckOnboardOverlay";
 export { ReportModal } from "./ReportModal";
 export { LoadingScreen } from "./LoadingScreen";
+export { OfflineScreen } from "./OfflineScreen";
 export { CardLabelBadges } from "./CardLabelBadges";

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from "workbox-precaching";
-import { registerRoute } from "workbox-routing";
+import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from "workbox-precaching";
+import { NavigationRoute, registerRoute } from "workbox-routing";
 import { NetworkFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
@@ -11,20 +11,23 @@ declare let self: ServiceWorkerGlobalScope;
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
+// Every page of the app is index.html (vercel.json), so a lesson opens offline as far as the home page does.
+// Files keep their own answer: anything with an extension, and what Google and Android read under /.well-known.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/\.well-known\//, /^[^?]*\.[^/?]+(\?|$)/] })
+);
+
+// A new version waits until the learner takes it (lib/app-update.ts).
+self.addEventListener("message", (event) => {
+  if ((event.data as { type?: string } | null)?.type === "SKIP_WAITING") void self.skipWaiting();
+});
+
+// Covers the page that installed it at once: a first visit can lose its connection too. No page reloads for this.
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 // Fonts are precached with the app. Earlier versions kept copies from Google Fonts: drop them.
 self.addEventListener("activate", (event) => {
   event.waitUntil(Promise.all(["google-fonts-cache", "gstatic-fonts-cache"].map((name) => caches.delete(name))));
-});
-
-// The error page asks for this before it reloads (lib/app-update.ts). Taking over drops the previous
-// release's files, which a lesson open in another window may still need, so then it keeps waiting.
-self.addEventListener("message", (event) => {
-  if (event.data?.type !== "ACTIVATE_IF_ALONE") return;
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      if (windows.length <= 1) return self.skipWaiting();
-    })
-  );
 });
 
 // Runtime caching — API data (network-first with 3s timeout)

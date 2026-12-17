@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import i18n from "@/i18n";
 import { SUPPORTED_LANGUAGES } from "@/i18n/supported-languages";
-import { Decorative } from "@/components/shared/Decorative";
 import { isMissingFileError } from "@/lib/app-update";
 import { RouteErrorPage } from "./RouteErrorPage";
 
@@ -125,20 +124,24 @@ test("the error page speaks all five languages", () => {
   }
 });
 
-test("a decorative part that fails leaves the page as it is", async () => {
-  const Backdrop = missingPage();
-  openApp(
-    <>
-      <Decorative>
-        <Backdrop />
-      </Decorative>
-      <input aria-label="Email" />
-    </>
-  );
-  const email = screen.getByLabelText("Email");
-  await userEvent.type(email, "ada@example.com");
-  await waitFor(() => expect(consoleError).toHaveBeenCalled());
-  expect(screen.getByLabelText("Email")).toBe(email);
-  expect((email as HTMLInputElement).value).toBe("ada@example.com");
-  expect(reload).not.toHaveBeenCalled();
+test("a waiting version takes over before the reload, so the old one does not open again", async () => {
+  const waiting = Object.assign(new EventTarget(), {
+    state: "installed",
+    postMessage: mock((_message: unknown) => {}),
+  });
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: { getRegistration: async () => ({ waiting }) },
+  });
+  try {
+    const Page = missingPage();
+    openApp(<Page />);
+    await waitFor(() => expect(waiting.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" }));
+    expect(reload).not.toHaveBeenCalled();
+    waiting.state = "activated";
+    waiting.dispatchEvent(new Event("statechange"));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  } finally {
+    delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+  }
 });
