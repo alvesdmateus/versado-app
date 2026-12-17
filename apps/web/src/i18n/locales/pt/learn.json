@@ -23,7 +23,7 @@
     "progress": "{{done}} de {{total}} módulos",
     "due_one": "{{count}} revisão pendente",
     "due_other": "{{count}} revisões pendentes",
-    "session": "{{minutes}} de {{total}} minutos hoje",
+    "dueUnknown": "revisões pendentes indisponíveis",
     "changeTrack": "Trocar de trilha",
     "trackDone": "Trilha concluída. As revisões continuam voltando no tempo certo.",
     "empty": {
@@ -38,12 +38,15 @@
   },
   "hub": {
     "title": "Aprender",
-    "count_one": "{{count}} trilha",
-    "count_other": "{{count}} trilhas",
-    "soon": "Trilhas a caminho",
+    "today": "{{minutes}} de {{total}} min hoje",
+    "todaySplit": "Estimativa: lições {{lessons}} min, revisões {{checks}} min",
+    "todayHow": "Estimativa das lições que você conclui, mais 1 min por revisão",
+    "todayUnknown": "Os minutos de hoje não estão disponíveis",
+    "dueHint": "Perguntas rápidas sobre lições que você concluiu",
+    "nextUnknown": "Próxima lição indisponível",
+    "soon": "A caminho: {{domains}}",
     "openTrack": "Abrir trilha",
     "seePath": "Ver o caminho completo",
-    "current": "(trilha atual)",
     "allTracks": "Todas as trilhas",
     "error": {
       "title": "Não conseguimos carregar as trilhas"
@@ -52,7 +55,6 @@
   "track": {
     "chapter": "Capítulo {{n}}",
     "current": "(capítulo atual)",
-    "locked": "Bloqueado",
     "seeChapter": "Ver o caminho do capítulo",
     "missing": {
       "title": "Trilha não encontrada",
@@ -69,16 +71,19 @@
   "path": {
     "start": "Começar",
     "continue": "Continuar",
-    "minutes": "{{minutes}} min",
-    "stageOf": "Etapa {{stage}} de 4 · {{minutes}} min",
+    "minutes": "Cerca de {{minutes}} min",
+    "stageOf": "Etapa {{stage}} de 4 · cerca de {{minutes}} min",
     "done": "Concluído",
     "checkDue": "Revisão pendente",
     "locked": "bloqueado",
     "reviewNow": "Revisar agora",
-    "practiceAgain": "Praticar de novo",
+    "replay": "Repetir",
     "lastCheck": "última revisão {{when}}",
     "nextCheck": "próxima revisão {{when}}",
-    "opensAfter": "Abre depois de “{{title}}”",
+    "lessonName": "“{{title}}”",
+    "opensAfter": "Abre depois de {{lessons}}",
+    "opensAfterIn": "Abre depois de {{lessons}} em {{chapter}}",
+    "goTo": "Ir para “{{title}}”",
     "opensLater": "Abre quando as lições anteriores estiverem concluídas"
   },
   "lesson": {

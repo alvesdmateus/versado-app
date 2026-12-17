@@ -148,7 +148,7 @@ export function CommunityDetailPage() {
   const existingReview = user ? detail.reviews.find((r) => r.userId === user.id) : null;
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-xl pb-4">
       <MarketplaceDetailHeader
         title={detail.name}
         onBack={() => navigate("/community")}

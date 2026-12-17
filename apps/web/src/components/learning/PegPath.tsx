@@ -2,10 +2,14 @@ import { useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
+import { nextModule } from "@versado/core";
 import { cn } from "@versado/ui";
-import type { WireModule } from "@/lib/learning-api";
+import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { lessonPath } from "@/lib/learn-routes";
+import { lessonOpeners } from "@/lib/unlocks";
 import { bandColor, INK, PEG } from "./bands";
+import { LockReason } from "./LockReason";
+import { lessonTime, startLabel } from "./session";
 import { DuePill, PrimaryButton, SecondaryButton } from "./ui";
 
 /**
@@ -26,16 +30,20 @@ export function PegPath({
   modules,
   dueIds,
   onContinue,
-  allModules = modules,
+  course,
+  chapters,
 }: {
   modules: WireModule[];
   dueIds: Set<string>;
   onContinue: (moduleId: string) => void;
-  /** Every module of the course, to name a prerequisite that sits in another chapter. */
-  allModules?: WireModule[];
+  /** Every module of the course in order, and its chapters, to say what opens a locked lesson. */
+  course: WireModule[];
+  chapters: WireChapter[];
 }) {
-  const currentIndex = modules.findIndex((m) => m.progressStatus === "in_progress" || m.progressStatus === "available");
-  const [openId, setOpenId] = useState<string | null>(modules[currentIndex]?.id ?? null);
+  // The same rule as the course's Continue, asked of this chapter alone.
+  const currentId = nextModule(modules)?.id ?? null;
+  const currentIndex = modules.findIndex((m) => m.id === currentId);
+  const [openId, setOpenId] = useState<string | null>(currentId);
 
   /** Style of the band from module i to module i + 1. */
   const segment = (i: number): Segment => {
@@ -58,8 +66,9 @@ export function PegPath({
             open={openId === m.id}
             onToggle={() => setOpenId((id) => (id === m.id ? null : m.id))}
             onContinue={() => onContinue(m.id)}
-            allModules={allModules}
-            previous={modules[i - 1]}
+            course={course}
+            chapters={chapters}
+            currentId={currentId}
           />
         </li>
       ))}
@@ -110,17 +119,19 @@ function LessonCard({
   open,
   onToggle,
   onContinue,
-  allModules,
-  previous,
+  course,
+  chapters,
+  currentId,
 }: {
   module: WireModule;
-  previous: WireModule | undefined;
   current: boolean;
   due: boolean;
   open: boolean;
   onToggle: () => void;
   onContinue: () => void;
-  allModules: WireModule[];
+  course: WireModule[];
+  chapters: WireChapter[];
+  currentId: string | null;
 }) {
   const { t, i18n } = useTranslation("learn");
   const navigate = useNavigate();
@@ -128,23 +139,15 @@ function LessonCard({
   const locked = m.progressStatus === "locked";
   const completed = m.progressStatus === "completed";
   const p = m.progress;
-  const stage = p && !p.completedAt ? p.stage : 1;
 
   // One line of facts about the lesson; never its takeaway (that would spoil the prediction).
   const facts: string[] = [];
-  if (current && p && !p.completedAt) facts.push(t("path.stageOf", { stage, minutes: m.estimatedMinutes }));
-  else facts.push(t("path.minutes", { minutes: m.estimatedMinutes }));
+  facts.push(lessonTime(m, t));
   if (completed && p) {
     const last = p.lastReviewedAt ?? p.completedAt;
     if (last) facts.push(t("path.lastCheck", { when: relative(last, i18n.language) }));
     if (!due && p.nextReviewAt) facts.push(t("path.nextCheck", { when: relative(p.nextReviewAt, i18n.language) }));
   }
-
-  // What opens it: an unfinished explicit prerequisite, else the lesson right before it.
-  const prerequisite = locked
-    ? allModules.find((x) => m.prerequisites.includes(x.id) && x.progressStatus !== "completed") ??
-      (previous && previous.progressStatus !== "completed" ? previous : undefined)
-    : undefined;
 
   return (
     <div
@@ -205,19 +208,15 @@ function LessonCard({
           <div className="flex flex-col gap-3 px-4 pb-4">
             <p className="text-xs font-semibold tabular-nums text-gb-mute">{facts.join(" · ")}</p>
             {locked ? (
-              <p className="text-sm text-gb-mute">
-                {prerequisite ? t("path.opensAfter", { title: prerequisite.title }) : t("path.opensLater")}
-              </p>
+              <LockReason openers={lessonOpeners(m, course)} chapters={chapters} chapterId={m.chapterId} nextId={currentId} />
             ) : due ? (
               <PrimaryButton onClick={() => navigate("/review")}>{t("path.reviewNow")}</PrimaryButton>
-            ) : current ? (
-              <PrimaryButton onClick={onContinue}>{p ? t("path.continue") : t("path.start")}</PrimaryButton>
             ) : completed ? (
               <SecondaryButton className="w-full" onClick={() => navigate(lessonPath(m))}>
-                {t("path.practiceAgain")}
+                {t("path.replay")}
               </SecondaryButton>
             ) : (
-              <PrimaryButton onClick={onContinue}>{t("path.start")}</PrimaryButton>
+              <PrimaryButton onClick={onContinue}>{startLabel(m, t)}</PrimaryButton>
             )}
           </div>
         </div>

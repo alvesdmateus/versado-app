@@ -4,6 +4,7 @@ import {
   completeModule,
   createModuleProgress,
   isReviewDue,
+  moduleRequirements,
   recordPrediction,
   advanceStage,
   resolveModuleStatuses,
@@ -65,6 +66,13 @@ describe("resolveModuleStatuses", () => {
   it("marks started modules as in progress", () => {
     const result = resolveModuleStatuses([mod("a", 0)], [createModuleProgress("u", "a")]);
     expect(result[0]?.progressStatus).toBe("in_progress");
+  });
+});
+
+describe("moduleRequirements", () => {
+  it("names the explicit prerequisites, else the module right before", () => {
+    const course = [mod("a", 0), mod("b", 1), mod("c", 2, ["a"])];
+    expect([0, 1, 2, 3].map((i) => moduleRequirements(course, i))).toEqual([[], ["a"], ["a"], []]);
   });
 });
 

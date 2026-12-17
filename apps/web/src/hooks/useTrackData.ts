@@ -2,16 +2,23 @@ import { useEffect, useState } from "react";
 import type { TrackSummary } from "@versado/core";
 import { learningApi, onProgressSaved, type WireChapter, type WireModule } from "@/lib/learning-api";
 
-export type TrackData = { track: TrackSummary; modules: WireModule[]; chapters: WireChapter[]; dueIds: Set<string> };
+export type TrackData = {
+  track: TrackSummary;
+  modules: WireModule[];
+  chapters: WireChapter[];
+  dueIds: Set<string>;
+  /** The due checks could not be loaded, so an empty `dueIds` says nothing. */
+  dueUnknown: boolean;
+};
 
 export type TrackDataState = { kind: "loading" } | { kind: "error" } | { kind: "missing" } | ({ kind: "ready" } & TrackData);
 
 async function read(trackId: string | undefined): Promise<TrackDataState> {
   if (!trackId) return { kind: "missing" };
-  const [tracks, due] = await Promise.all([learningApi.listTracks(), learningApi.listDueReviews().catch(() => [])]);
+  const [tracks, due] = await Promise.all([learningApi.listTracks(), learningApi.listDueReviews().catch(() => null)]);
   if (!tracks.some((tr) => tr.id === trackId)) return { kind: "missing" };
   const { track, modules, chapters } = await learningApi.getTrack(trackId);
-  return { kind: "ready", track, modules, chapters, dueIds: new Set(due.map((d) => d.module.id)) };
+  return { kind: "ready", track, modules, chapters, dueIds: new Set(due?.map((d) => d.module.id)), dueUnknown: !due };
 }
 
 /** A course with its chapters, modules and the user's due checks. */

@@ -58,7 +58,7 @@ Principles for the refactor:
   `0012_course_chapters` moves existing modules/preferences without changing module ids or progress).
 - **API:** `/api/learn/tracks`, `/tracks/:id`, `/modules/:id`, `POST /modules/:id/progress`,
   `GET /reviews/due`, `POST /modules/:id/review`.
-- **Web:** `/` Learn hub (every track grouped by domain under `PegDivider`s; the active track opens into a Continue panel),
+- **Web:** `/` Learn hub (the next lesson in a Continue panel, one row for due checks, then the other tracks grouped by domain under `PegDivider`s),
   `/tracks/:trackId` (course: chapters in order, one `PegDivider` each; the current chapter opens into Continue),
   `/tracks/:trackId/chapters/:chapterId` (the chapter's peg path), `/tracks/:trackId/chapters/:chapterId/lessons/:lessonId`
   (full-screen 4-stage lesson; exits back to its chapter; build URLs with `lib/learn-routes.ts`; legacy `/learn/:moduleId` redirects),
@@ -167,7 +167,8 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
 
 - **Routing:** React Router v7 `createBrowserRouter` (`src/router.tsx`). Layout route wraps `AppLayout`
   (includes `BottomNav`); `ProtectedRoute` guards auth. `AppLayout` redirects new users to
-  `/select-track`. Bottom nav: Learn · Review · Flashcards · Profile.
+  `/select-track`. Tabs: Learn · Review · Flashcards · Profile, at the bottom, or in a side rail from 840px
+  (`useWideScreen`). Learn pages sit in `LearnPage`, whose container query gives two columns from 44rem.
 - **Starting the app:** new versions wait for the learner (`lib/app-update.ts`; a screen that must never be interrupted goes in its
   `LEARNING` list). The service worker answers every page with the app shell, so pages open offline. `ProtectedRoute` shows
   `OfflineScreen` while the session is unknown, and sends an ended one to sign-in with a way back (`lib/return-path.ts`, in-app

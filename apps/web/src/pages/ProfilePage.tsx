@@ -167,7 +167,7 @@ export function ProfilePage() {
   const language = i18n.language.split("-")[0]!;
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-xl pb-4">
       <ProfileHeader />
 
       <UserInfoCard
