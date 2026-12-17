@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { CheckoutPending, FluentCheckout, FluentWelcome } from "@/components/billing/FluentCheckout";
 import { OriArt } from "@/components/billing/FluentStage";
+import { PaymentFailed } from "@/components/billing/PaymentFailed";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/contexts/ToastContext";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
@@ -17,40 +18,63 @@ import { billingApi, type Subscription } from "@/lib/billing-api";
 import { ConfirmDialog } from "@/components/shared";
 import { isTwaSession } from "@/lib/twa";
 
-export function BillingPage() {
-  const { user } = useAuth();
-  const [params] = useSearchParams();
-  const returned = params.get("success") === "true";
+/** A renewal Stripe has not been able to charge. `unpaid` is how it can end instead of `canceled`. */
+const PAYMENT_FAILED = ["past_due", "unpaid"];
 
+export function BillingPage() {
   if (isTwaSession()) return <Navigate to="/" replace />;
-  if (user?.tier === "fluent") return returned ? <FluentWelcome /> : <FluentPlan />;
-  return returned ? <CheckoutPending /> : <FluentCheckout />;
+  return <Billing />;
 }
 
-function FluentPlan() {
+function Billing() {
+  const { user } = useAuth();
+  const { showErrorNotification } = useErrorNotification();
+  const [params] = useSearchParams();
+  const returned = params.get("success") === "true";
+  const isFluent = user?.tier === "fluent";
+  /** Undefined until it is known. */
+  const [subscription, setSubscription] = useState<Subscription | null>();
+
+  useEffect(() => {
+    let active = true;
+    setSubscription((known) => known ?? undefined);
+    billingApi
+      .getSubscription()
+      .then(({ subscription }) => active && setSubscription(subscription))
+      .catch((err) => {
+        if (!active) return;
+        setSubscription((known) => known ?? null);
+        // Without a plan to show, the offer still works: nothing to report.
+        if (isFluent) showErrorNotification(err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isFluent]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (returned) return isFluent ? <FluentWelcome /> : <CheckoutPending />;
+  if (subscription && PAYMENT_FAILED.includes(subscription.status)) return <PaymentFailed />;
+  if (!isFluent) return <FluentCheckout />;
+  return <FluentPlan subscription={subscription} onChange={setSubscription} />;
+}
+
+interface FluentPlanProps {
+  subscription: Subscription | null | undefined;
+  onChange: (subscription: Subscription) => void;
+}
+
+function FluentPlan({ subscription, onChange }: FluentPlanProps) {
   const { t } = useTranslation(["billing", "common"]);
   const { showToast } = useToast();
   const { showErrorNotification } = useErrorNotification();
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [subLoading, setSubLoading] = useState(true);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
-
-  useEffect(() => {
-    billingApi
-      .getSubscription()
-      .then(({ subscription }) => setSubscription(subscription))
-      .catch((err) => showErrorNotification(err))
-      .finally(() => setSubLoading(false));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleCancel() {
     setIsCanceling(true);
     try {
       await billingApi.cancelSubscription();
-      setSubscription((prev) =>
-        prev ? { ...prev, cancelAtPeriodEnd: true } : prev
-      );
+      if (subscription) onChange({ ...subscription, cancelAtPeriodEnd: true });
       showToast(t("canceledAtEnd"), "info");
     } catch (err) {
       showErrorNotification(err, { onRetry: handleCancel });
@@ -63,9 +87,7 @@ function FluentPlan() {
   async function handleResume() {
     try {
       await billingApi.resumeSubscription();
-      setSubscription((prev) =>
-        prev ? { ...prev, cancelAtPeriodEnd: false } : prev
-      );
+      if (subscription) onChange({ ...subscription, cancelAtPeriodEnd: false });
       showToast(t("subscriptionResumed"));
     } catch (err) {
       showErrorNotification(err, { onRetry: handleResume });
@@ -157,7 +179,7 @@ function FluentPlan() {
         </div>
       ) : (
         <p role="status" className="px-5 pt-4 text-sm text-neutral-500">
-          {subLoading ? t("common:loading") : t("checkout.subscriptionUnavailable")}
+          {subscription === undefined ? t("common:loading") : t("checkout.subscriptionUnavailable")}
         </p>
       )}
 

@@ -42,6 +42,22 @@ describe("LimitReachedModal", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 
+  // There are no subscribers yet, so the offer may not point at other people ("Join other fluent learners").
+  test.each([
+    ["en", /learners/i],
+    ["pt", /aprendizes|alunos/i],
+    ["es", /aprendices|estudiantes/i],
+    ["fr", /apprenants/i],
+    ["de", /lernende/i],
+  ])("claims no other learners in %s", async (language, others) => {
+    await i18n.changeLanguage(language);
+    show(true);
+    await screen.findByRole("alert");
+    const text = screen.getByRole("dialog").textContent;
+    expect(text).toContain("Versado Fluent");
+    expect(text).not.toMatch(others);
+  });
+
   test.each(["Maybe Later", "Close"])("%s asks once what will be missed, then closes", async (name) => {
     const onClose = show(true);
     fireEvent.click(await screen.findByRole("button", { name }));

@@ -101,7 +101,7 @@ function Shell({
             type="button"
             onClick={onClose}
             aria-label={t("lesson.close")}
-            className="-ml-2 flex h-10 w-10 items-center justify-center rounded-[5px] text-gb-ink hover:bg-gb-seam/50"
+            className="-ml-2 flex h-[min(2.5rem,48px)] w-[min(2.5rem,48px)] shrink-0 items-center justify-center rounded-[5px] text-gb-ink hover:bg-gb-seam/50"
           >
             <X className="h-5 w-5" strokeWidth={2.25} />
           </button>
@@ -118,7 +118,7 @@ function Shell({
               aria-pressed={sound.on}
               aria-label={t("lesson.sound")}
               title={t(sound.on ? "lesson.soundOn" : "lesson.soundOff")}
-              className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] text-gb-mute hover:bg-gb-seam/50 hover:text-gb-ink"
+              className="-mr-2 flex h-[min(2.5rem,48px)] w-[min(2.5rem,48px)] shrink-0 items-center justify-center rounded-[5px] text-gb-mute hover:bg-gb-seam/50 hover:text-gb-ink"
             >
               {sound.on ? <Volume2 className="h-5 w-5" strokeWidth={2} /> : <VolumeX className="h-5 w-5" strokeWidth={2} />}
             </button>
