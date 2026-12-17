@@ -1,4 +1,39 @@
 {
+  "guide": {
+    "replay": "Repetir la guía de Ori",
+    "back": "Atrás",
+    "language": "Idioma",
+    "finish": "Volver al perfil",
+    "skip": "Ir a las rutas",
+    "move": "Mueve a Ori al 3",
+    "position": "Ori está en el {{n}}",
+    "choosePeg": "Elige dónde aterrizaré",
+    "arrived": "Ya estoy en el 3. ¿Damos dos saltos más?",
+    "short_one": "Falta un salto. Prueba un punto a la derecha.",
+    "short_other": "Faltan {{count}} saltos. Cuenta hacia la derecha.",
+    "far_one": "Te pasaste un salto. Vuelve un punto a la izquierda.",
+    "far_other": "Te pasaste {{count}} saltos. Cuenta hacia la izquierda.",
+    "welcome": {
+      "title": "Te damos la bienvenida a Versado",
+      "body": "Soy Ori, tu guía. Veamos cómo unos saltos se convierten en una ecuación.",
+      "action": "Probar una lección"
+    },
+    "explore": {
+      "title": "Llévame al 3",
+      "body": "Arrástrame por la línea o toca el número 3.",
+      "action": "Hacer una predicción"
+    },
+    "predict": {
+      "title": "¿Dónde aterrizaré?",
+      "body": "Desde el 3 saltaré dos puntos a la derecha. Elige un número.",
+      "action": "Comprobar mi predicción"
+    },
+    "reveal": {
+      "title": "¡Lo viste venir!",
+      "body": "Dos saltos desde el 3 me llevaron al 5. Así se ve una suma.",
+      "action": "Elegir una ruta"
+    }
+  },
   "stepOf": "Paso {{current}} de {{total}}",
   "steps": {
     "welcome": "Bienvenida",

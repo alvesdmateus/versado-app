@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { AppLayout } from "@/layouts/AppLayout";
 import { beginFirstRun, endFirstRun } from "@/lib/first-run";
+import { OnboardingPage } from "./OnboardingPage";
 import { TrackSelectionPage } from "./TrackSelectionPage";
 
 const user = { id: "u1", email: "new@example.test", displayName: "New", emailVerified: false, tier: "free" } as unknown as PublicProfile;
@@ -65,6 +66,7 @@ const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 function renderAt(path: string) {
   const router = createMemoryRouter(
     [
+      { path: "/onboarding", element: <OnboardingPage /> },
       { path: "/select-track", element: <TrackSelectionPage /> },
       { path: "/", element: <AppLayout />, children: [{ index: true, element: <Where /> }, { path: "flashcards", element: <Where /> }] },
       { path: "*", element: <Where /> },
@@ -136,9 +138,12 @@ describe("track selection", () => {
 describe("app shell in the first run", () => {
   const tab = (ui: ReturnType<typeof render>) => ui.queryByRole("button", { name: "Flashcards" });
 
-  test("sends an account without a track to track selection", async () => {
+  test("sends an account without a track to Ori's guide, which hands over to track selection", async () => {
     const ui = renderAt("/");
+    expect(await ui.findByRole("heading", { name: "Welcome to Versado" })).toBeTruthy();
+    fireEvent.click(ui.getByRole("button", { name: "Skip to tracks" }));
     expect(await ui.findByRole("heading", { name: "What do you want to understand?" })).toBeTruthy();
+    expect(saves).toEqual([]);
   });
 
   test("hides the Flashcards tab and the verification banner until a lesson is completed", async () => {
