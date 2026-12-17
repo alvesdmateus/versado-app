@@ -6,9 +6,16 @@ import { SecondaryButton } from "@/components/learning/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { SAMPLE_LESSON } from "@/lib/sample-lesson";
 import { usePageTitle } from "@/lib/page-title";
+import { countVisit } from "@/lib/visits";
 import { LessonPlayer } from "./LessonPage";
 
-/** One real lesson for anyone with the link. No account, nothing saved, no request to the API. */
+/** Started is the first move past the opening picture: opening the page alone also counts robots and bounces. */
+function countProgress({ stage, completed }: { stage: number; completed?: boolean }) {
+  if (completed) countVisit("sample_finished");
+  else if (stage === 2) countVisit("sample_started");
+}
+
+/** One real lesson for anyone with the link. No account, nothing saved, and it never waits for the API. */
 export function SampleLessonPage() {
   const { t } = useTranslation("landing");
   const navigate = useNavigate();
@@ -33,7 +40,11 @@ export function SampleLessonPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <Link to="/auth/register" className={buttonClass({ size: "lg", fullWidth: true })}>
+          <Link
+            to="/auth/register"
+            onClick={() => countVisit("sample_signup_opened")}
+            className={buttonClass({ size: "lg", fullWidth: true })}
+          >
             {t("createAccount")}
           </Link>
           {again}
@@ -51,5 +62,5 @@ export function SampleLessonPage() {
     </>
   );
 
-  return <LessonPlayer key={play} module={SAMPLE_LESSON} onExit={() => navigate("/")} sample={{ end }} />;
+  return <LessonPlayer key={play} module={SAMPLE_LESSON} onExit={() => navigate("/")} sample={{ end, onProgress: countProgress }} />;
 }

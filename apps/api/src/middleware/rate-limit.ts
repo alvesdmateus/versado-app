@@ -32,6 +32,8 @@ export const RATE_LIMITS = {
   registerPerIp: 20,
   /** Endpoints that send an email. */
   emailPerIp: 10,
+  /** Sample-lesson counts per hour: a class of 20 on one Wi-Fi sends 60. */
+  visitsPerIpPerHour: 60,
 } as const;
 
 const windows = new Map<string, RateLimitWindow>();

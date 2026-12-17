@@ -57,6 +57,14 @@ export const funnelBatchSchema = z.object({
 export type FunnelBatch = z.infer<typeof funnelBatchSchema>;
 export type FunnelRecord = FunnelBatch["events"][number];
 
+/**
+ * What visitors without an account are counted for, as daily totals (`visitor_counts`). The name is the
+ * whole message: nothing about the visitor goes with it, so counting needs no consent and no account.
+ */
+export const VISIT_EVENTS = ["sample_started", "sample_finished", "sample_signup_opened"] as const;
+export const visitEventSchema = z.enum(VISIT_EVENTS);
+export type VisitEvent = z.infer<typeof visitEventSchema>;
+
 const MAX_MESSAGE = 300;
 const MAX_FRAMES = 50;
 

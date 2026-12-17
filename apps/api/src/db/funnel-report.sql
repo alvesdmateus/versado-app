@@ -1,5 +1,5 @@
--- Weekly funnel review. Paste into the Neon SQL Editor (all three queries) and run.
--- Covers the last 28 days and only learners who agreed to share. Change the interval to look closer.
+-- Weekly funnel review. Paste into the Neon SQL Editor (all four queries) and run.
+-- Covers the last 28 days and only learners who agreed to share (query 4: visitors without an account). Change the interval to look closer.
 
 -- 1. How many learners reached each step, and how many the step before it lost.
 --    Reaching a later step counts as reaching the earlier ones.
@@ -51,3 +51,17 @@ select count(*)::int as new_accounts,
        count(*) filter (where exists (select 1 from funnel_events e where e.user_id = u.id))::int as sharing
 from users u
 where u.created_at > now() - interval '28 days';
+
+-- 4. Visitors without an account in the sample lesson. Visits, not people: a reload counts again.
+--    Percentages are of the visits that started. Opening sign-up is not yet an account: see new_accounts above.
+with totals as (
+  select coalesce(sum(total) filter (where name = 'sample_started'), 0)::int as started,
+         coalesce(sum(total) filter (where name = 'sample_finished'), 0)::int as finished,
+         coalesce(sum(total) filter (where name = 'sample_signup_opened'), 0)::int as signup_opened
+  from visitor_counts
+  where day > (now() at time zone 'utc')::date - 28
+)
+select started, finished, signup_opened,
+       round(100.0 * finished / nullif(started, 0))::int as percent_finished,
+       round(100.0 * signup_opened / nullif(started, 0))::int as percent_opened_signup
+from totals;
