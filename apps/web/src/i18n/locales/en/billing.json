@@ -33,6 +33,17 @@
     "quarterly": "/3 months",
     "yearly": "/year"
   },
+  "paymentFailed": {
+    "retrying": {
+      "title": "Your payment didn’t go through",
+      "body": "You still have Fluent while we try again. Update your payment details to keep it."
+    },
+    "ended": {
+      "title": "Fluent has ended",
+      "body": "We couldn’t take your payment. Update your payment details, and Fluent comes back once the payment goes through."
+    },
+    "update": "Update payment details"
+  },
   "yourPlan": "Your Plan",
   "manageSubtitle": "Manage your subscription and billing",
   "freeFeatures": {

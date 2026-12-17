@@ -33,6 +33,17 @@
     "quarterly": "/3 meses",
     "yearly": "/ano"
   },
+  "paymentFailed": {
+    "retrying": {
+      "title": "Seu pagamento não foi aprovado",
+      "body": "Você continua com o Fluent enquanto tentamos de novo. Atualize os dados de pagamento para mantê-lo."
+    },
+    "ended": {
+      "title": "O Fluent terminou",
+      "body": "Não conseguimos cobrar o pagamento. Atualize os dados de pagamento e o Fluent volta assim que ele for aprovado."
+    },
+    "update": "Atualizar pagamento"
+  },
   "yourPlan": "Seu Plano",
   "manageSubtitle": "Gerencie sua assinatura e cobrança",
   "freeFeatures": {
