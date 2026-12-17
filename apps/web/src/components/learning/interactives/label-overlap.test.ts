@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec } from "@versado/core";
 import type { LearningModuleInput } from "@versado/validation";
-import { labelBox, type Box, type Spot } from "./board-kit";
+import { labelBox, roomySize, sceneLabel, type Box, type Spot } from "./board-kit";
 import { INTERACTIVES } from "./index";
 import { RAIL_GUTTER } from "./rail";
 import type { Values } from "./types";
@@ -77,5 +77,29 @@ describe("rail names", () => {
       }
     }
     expect(seen).toBeGreaterThan(20);
+  });
+});
+
+describe("labels on a board drawn small", () => {
+  it("grow to the readable size, unless the board's edge would cut them", () => {
+    expect(roomySize(14, 11, 200, "Marker")).toBe(14);
+    expect(roomySize(14, 11, 44, "Marker")).toBeCloseTo(13.1, 1);
+    expect(roomySize(14, 11, 20, "Marker")).toBe(11);
+  });
+});
+
+describe("words a screen reader hears before formalization", () => {
+  it("never include the lesson's goal, and the answers have a plain name", () => {
+    for (const lesson of lessons) {
+      const spec = lesson.spec as ModuleSpec;
+      const def = INTERACTIVES[lesson.interactive]!;
+      const target = spec.stage3Prediction.target;
+      for (const stage of [1, 2, 3] as const) {
+        const html = renderToStaticMarkup(createElement(def.Board, { spec, stage, values: def.initialValues(spec, stage, target), target, verdict: null, anchorT: 1, changed: null }));
+        expect({ id: lesson.id, stage, goal: html.includes(`aria-label="${spec.targetSkill}"`) }).toEqual({ id: lesson.id, stage, goal: false });
+        expect(sceneLabel(spec, stage)).not.toBe(spec.targetSkill);
+      }
+      for (const control of def.predictionControls(spec, target)) expect(`${lesson.id} ${control.label}`).not.toMatch(/′|\?$/);
+    }
   });
 });

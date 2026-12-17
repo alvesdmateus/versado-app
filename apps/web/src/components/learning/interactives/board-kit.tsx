@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { ModuleSpec, ModuleStage } from "@versado/core";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bandColor, INK, MUTE, PEG, SEAM } from "../bands";
 
 /**
@@ -16,6 +17,40 @@ export interface BoardSpeech {
 }
 
 export const BoardSpeechContext = createContext<BoardSpeech>({ operable: false });
+
+/** The smallest a board label may print on screen, in CSS pixels, however narrow the board is drawn. */
+export const MIN_LABEL_PX = 10;
+
+/** The board as drawn: the font size, in board units, that prints `MIN_LABEL_PX`, and where its left edge is. */
+const Drawn = createContext({ smallest: 0, left: 0 });
+
+/** A label's font size in board units: the one it was drawn for, or larger where that would be too small to read. */
+export const useLabelSize = (size: number) => Math.max(size, useContext(Drawn).smallest);
+
+/** The same for a label that ends at `end`: it never grows so much that the board's left edge cuts it. */
+export function useLabelSizeBefore(end: number, text: string, size: number) {
+  const { smallest, left } = useContext(Drawn);
+  return roomySize(Math.max(size, smallest), size, end - left, text);
+}
+
+/** `wanted`, or the largest size that fits `room`, but never below the size the board was drawn for. */
+export function roomySize(wanted: number, drawnFor: number, room: number, text: string): number {
+  return Math.max(drawnFor, Math.min(wanted, room / (text.length * 0.56)));
+}
+
+/**
+ * What a board is called before the spoken layer names it: the words of the scene on screen. Never the
+ * lesson's goal, which holds the terms the learner only meets at formalization.
+ */
+export function sceneLabel(spec: ModuleSpec, stage: ModuleStage): string {
+  return stage === 1
+    ? spec.stage1Anchoring.caption
+    : stage === 2
+      ? spec.stage2Exploration.prompt
+      : stage === 3
+        ? spec.stage3Prediction.challengePrompt
+        : spec.stage4Formalization.caption;
+}
 
 export function Svg({
   width,
@@ -41,8 +76,27 @@ export function Svg({
   const bottom = gutter?.bottom ?? 0;
   const vb = box ?? { x: 0, y: 0, w: width, h: height };
   const speech = useContext(BoardSpeechContext);
+  const units = vb.w + left;
+  const frame = useRef<SVGSVGElement>(null);
+  const [smallest, setSmallest] = useState(0);
+  const edge = vb.x - left;
+  const drawn = useMemo(() => ({ smallest, left: edge }), [smallest, edge]);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const { width: drawn } = el.getBoundingClientRect();
+      // Tenths of a unit: a sub-pixel change of width does not draw the board again.
+      if (drawn > 0) setSmallest(Math.ceil(((MIN_LABEL_PX * units) / drawn) * 10) / 10);
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [units]);
   return (
     <svg
+      ref={frame}
       viewBox={`${vb.x - left} ${vb.y} ${vb.w + left} ${vb.h + bottom}`}
       className={`block h-auto w-full touch-none select-none${anchoring ? " gb-anchoring" : ""}`}
       role={speech.operable ? "group" : "img"}
@@ -50,7 +104,7 @@ export function Svg({
       aria-describedby={speech.describedBy}
       style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
     >
-      {children}
+      <Drawn.Provider value={drawn}>{children}</Drawn.Provider>
     </svg>
   );
 }
@@ -135,7 +189,8 @@ const KNOCKOUT = {
   strokeLinejoin: "round",
 } as const;
 
-/** Pegs on integer coordinates, axes through the origin, tabular tick labels on the axes. */
+const TICK_SIZE = 11;
+
 /** Tick labels: render LAST so they sit above plotted marks, knocked out from them. */
 export function PlaneTicks({
   s,
@@ -150,17 +205,21 @@ export function PlaneTicks({
   /** Labels already placed: an axis number under one of them steps aside, so two numbers never mix. */
   clear?: Box[];
 }) {
+  const size = useLabelSize(TICK_SIZE);
+  // Larger numbers keep their top where it was, clear of the axis.
+  const row = 15 + (size - TICK_SIZE) * 0.8;
   const covered = (v: number, x: number, y: number, anchor: Spot["anchor"]) =>
-    clear.some((box) => overlap(box, pad(labelBox(String(v), { x, y, anchor }, 11), 3)) > 0);
+    clear.some((box) => overlap(box, pad(labelBox(String(v), { x, y, anchor }, size), 3)) > 0);
   const near = (px: number, py: number) => avoid.some((a) => Math.hypot(s.x(a.x) - px, s.y(a.y) - py) < 16);
   const xs: number[] = [];
   // On a tight plane the "-1" label (left-aligned after its peg) runs into the origin "0" (right-aligned
-  // before the axis) and the pair reads as "-10". Rough 11px tabular widths are enough to tell.
-  const intoOrigin = (v: number) => v < 0 && s.x(v) + 5 + String(v).length * 6.5 > s.x(0) - 7 - 6.5 - 2;
-  for (let v = Math.ceil(s.xMin); v <= s.xMax; v++) if (v !== 0 && !intoOrigin(v) && !near(s.x(v) + 9, s.y(0) + 11) && !covered(v, s.x(v) + 5, s.y(0) + 15, "start")) xs.push(v);
+  // before the axis) and the pair reads as "-10". Rough tabular widths are enough to tell.
+  const digit = size * 0.59;
+  const intoOrigin = (v: number) => v < 0 && s.x(v) + 5 + String(v).length * digit > s.x(0) - 7 - digit - 2;
+  for (let v = Math.ceil(s.xMin); v <= s.xMax; v++) if (v !== 0 && !intoOrigin(v) && !near(s.x(v) + 9, s.y(0) + 11) && !covered(v, s.x(v) + 5, s.y(0) + row, "start")) xs.push(v);
   const ys: number[] = [];
   // On a squat plane a y label just below the axis lands on the x-label row (baseline y0 + 15).
-  const onXRow = (v: number) => Math.abs(s.y(v) - 5 - (s.y(0) + 15)) < 12;
+  const onXRow = (v: number) => Math.abs(s.y(v) - 5 - (s.y(0) + row)) < size + 1;
   for (let v = Math.ceil(s.yMin); v <= s.yMax; v++)
     if (v !== 0 && v % yStep === 0 && !onXRow(v) && !near(s.x(0) - 11, s.y(v) - 9) && !covered(v, s.x(0) - 7, s.y(v) - 5, "end")) ys.push(v);
   const x0 = s.x(0);
@@ -168,17 +227,17 @@ export function PlaneTicks({
   return (
     <g aria-hidden>
       {xs.map((v) => (
-        <text key={`x${v}`} x={s.x(v) + 5} y={y0 + 15} fontSize={11} fill={MUTE} textAnchor="start" {...KNOCKOUT}>
+        <text key={`x${v}`} x={s.x(v) + 5} y={y0 + row} fontSize={size} fill={MUTE} textAnchor="start" {...KNOCKOUT}>
           {v}
         </text>
       ))}
       {ys.map((v) => (
-        <text key={`y${v}`} x={x0 - 7} y={s.y(v) - 5} fontSize={11} fill={MUTE} textAnchor="end" {...KNOCKOUT}>
+        <text key={`y${v}`} x={x0 - 7} y={s.y(v) - 5} fontSize={size} fill={MUTE} textAnchor="end" {...KNOCKOUT}>
           {v}
         </text>
       ))}
-      {!covered(0, x0 - 7, y0 + 15, "end") && (
-        <text x={x0 - 7} y={y0 + 15} fontSize={11} fill={MUTE} textAnchor="end" {...KNOCKOUT}>
+      {!covered(0, x0 - 7, y0 + row, "end") && (
+        <text x={x0 - 7} y={y0 + row} fontSize={size} fill={MUTE} textAnchor="end" {...KNOCKOUT}>
           0
         </text>
       )}
@@ -336,13 +395,14 @@ export function Tag({
   /** Scale factor when the board is cropped, so labels keep their on-screen size. */
   k?: number;
 }) {
+  const drawn = useLabelSize(size * k);
   // The spoken layer carries these numbers in full sentences; loose fragments would only be noise.
   return (
     <text
       aria-hidden
       x={x}
       y={y}
-      fontSize={size * k}
+      fontSize={drawn}
       fontWeight={weight}
       fill={color}
       textAnchor={anchor}

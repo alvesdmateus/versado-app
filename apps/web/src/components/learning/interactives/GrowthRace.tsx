@@ -1,5 +1,5 @@
 import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
-import { Arrow, Lattice, lerp, span, Svg, Tag, useSettle } from "./board-kit";
+import { Arrow, Lattice, lerp, span, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -159,7 +159,7 @@ function Board(props: BoardProps) {
   }
 
   return (
-    <Svg width={W} height={H} label={spec.targetSkill} anchoring={anchoring} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
+    <Svg width={W} height={H} label={sceneLabel(spec, stage)} anchoring={anchoring} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
       <Lattice cols={11} rows={8} unit={28} ox={16} oy={20} r={1.4} />
       <g key={`towers-${pulse}`}>
         {compared && towers(62, before.blue, before.amber, before.blue, before.amber, true)}

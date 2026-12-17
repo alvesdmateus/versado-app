@@ -6,7 +6,7 @@ import type { ModuleSpec } from "@versado/core";
 import { vectorsModules } from "../../../../../api/src/content/vectors";
 import type { PlaneScale } from "./board-kit";
 import { labelBox, type Box } from "./board-kit";
-import { addressPlaces, caseOf, matrixOrder, orderLanding } from "./MatrixOrder";
+import { TAG, addressPlaces, caseOf, matrixOrder, orderLanding } from "./MatrixOrder";
 import type { BoardProps, Values } from "./types";
 
 const lesson = vectorsModules.find((module) => module.id === "math-transform-order-01")!;
@@ -118,7 +118,7 @@ describe("matrixOrder", () => {
         // A marker on the landing says its address once.
         expect(done.end === undefined).toBe(!missed);
         for (const { start, end, mark } of [open, done]) {
-          const boxes = [start, end, mark].filter((p) => p !== undefined).map((p) => labelBox(p.text, p, 12));
+          const boxes = [start, end, mark].filter((p) => p !== undefined).map((p) => labelBox(p.text, p, TAG));
           const clashes = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => hit(a, b)));
           expect({ x, y, clashes }).toEqual({ x, y, clashes: [] });
           expect(boxes.every((box) => box.x0 >= 0 && box.x1 <= 340)).toBe(true);
