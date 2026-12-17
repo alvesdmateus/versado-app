@@ -129,6 +129,13 @@ describe("in the Android app", () => {
     expectNoPayment();
   });
 
+  test.each(["free", "fluent"] as const)("a failed payment is not mentioned to a %s user", (tier) => {
+    responses["/api/billing/subscription"] = { body: { subscription: { ...subscription, status: "past_due" } } };
+    show(<BillingPage />, { path: "/billing", tier });
+    expect(screen.getByText("Learn hub")).toBeTruthy();
+    expectNoPayment();
+  });
+
   test.each(["ai", "review", "deck", "card", "exam", "generic"] as const)(
     "the %s limit is explained without an offer, and closes",
     (limit) => {
