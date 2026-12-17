@@ -234,6 +234,112 @@ body {
   background-position: 14px 14px;
 }
 
+/* Landing page: text columns share one edge at any width, while the hero's board runs off the screen. */
+.gb-landing {
+  padding-inline: max(1.25rem, (100% - 75rem) / 2);
+}
+.gb-hero-words {
+  padding: 1.25rem 1.25rem 1rem;
+}
+.gb-hero-action {
+  padding: 0.75rem 1.25rem 0;
+}
+@media (max-height: 700px) and (max-width: 63.99rem) {
+  .gb-hero-words {
+    padding-block: 0.625rem 0.5rem;
+  }
+  .gb-hero-action {
+    padding-top: 0.25rem;
+  }
+}
+/* Boards claim touches for their handles. These have none, and they fill much of the page: let it scroll. */
+.gb-plane svg,
+.gb-miniature svg {
+  touch-action: auto;
+}
+/* The steps' pictures are boards drawn small, so their numbers are drawn larger. On phones only the last one
+   fits, under the figure: by how much the answer missed. */
+.gb-miniature text {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 1.2;
+}
+@media (max-width: 63.99rem) {
+  .gb-miniature text {
+    display: none;
+  }
+  .gb-miniature[data-gap] svg > text:last-child {
+    display: inline;
+    scale: 2.2;
+  }
+}
+/* The board's pegs, carried on to the edges of the plane: same pitch, same place, same size. The numbers are
+   BinomialSquare's own (341 units wide, a peg every 21), and 1.5 is how far a peg sits from its centre. */
+.gb-plane {
+  container-type: inline-size;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+.gb-plane-board {
+  /* Phones: what is left of one screen once the words, the sliders and the action have their room. */
+  --w: min(100cqw - 1.5rem, max(100dvh - 27rem, 16.5rem));
+  --off: calc(50% + var(--w) * 1.5 / 341);
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-top: 1px solid var(--color-gb-seam);
+  background-image: radial-gradient(
+    circle,
+    var(--color-gb-peg) calc(var(--w) * 1.8 / 341 - 0.25px),
+    transparent calc(var(--w) * 1.8 / 341 + 0.25px)
+  );
+  background-size: calc(var(--w) * 21 / 341) calc(var(--w) * 21 / 341);
+  background-position: var(--off) var(--off);
+}
+.gb-plane-fit {
+  width: var(--w);
+  /* The drawing leaves room for a bigger square; a shift by whole pegs centres the one it opens with. */
+  transform: translate(calc(var(--w) * 21 / 341), calc(var(--w) * 42 / 341));
+}
+/* Short phones give up empty rows of pegs, the same amount above and below so the pegs still line up. */
+@media (max-width: 63.99rem) and (max-height: 700px) {
+  .gb-plane-fit {
+    margin-block: -0.875rem;
+    transform: translate(calc(var(--w) * 21 / 341), calc(var(--w) * 21 / 341));
+  }
+}
+@media (min-width: 64rem) {
+  .gb-hero {
+    display: grid;
+    min-height: min(100dvh - 3.5rem, 54rem);
+    grid-template: "words board" 1fr "action board" 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    border-bottom: 1px solid var(--color-gb-seam);
+  }
+  .gb-hero-words {
+    grid-area: words;
+    align-self: end;
+    padding: 2rem 2.5rem 0 max(1.25rem, (100vw - 75rem) / 2);
+  }
+  .gb-hero-action {
+    grid-area: action;
+    padding: 2rem 2.5rem 2rem max(1.25rem, (100vw - 75rem) / 2);
+  }
+  .gb-hero-board {
+    grid-area: board;
+    border-left: 1px solid var(--color-gb-seam);
+  }
+  .gb-plane-board {
+    --w: min(100cqw - 4rem, max(100dvh - 16rem, 18rem), 38rem);
+    border-top: 0;
+  }
+  .gb-plane-fit {
+    transform: translate(calc(var(--w) * 42 / 341), calc(var(--w) * 42 / 341));
+  }
+}
+
 /* Scenes end in a sticky action: a control reached by keyboard scrolls clear of it, never behind it. */
 .gb-scene :is(button, input, [role="slider"]) {
   scroll-margin-block: 1rem 10rem;

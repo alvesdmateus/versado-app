@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "home": {
+      "title": "Versado : la formule vient en dernier",
+      "description": "Déplacez l’idée, prédisez ce qu’elle fait, puis lisez la formule. Maths, programmation et électronique en leçons courtes. Essayez-en une sans compte.",
+      "imageAlt": "Un carré sur une planche à picots, découpé en quatre pièces de couleur, à côté de la phrase : La formule vient en dernier."
+    },
+    "sample": {
+      "title": "Le carré d’une somme : une leçon à essayer | Versado",
+      "description": "Un carré mesure 3 + 2 unités de côté. Prédisez son aire, puis voyez quelles pièces votre réponse a oubliées. Environ 4 minutes, sans compte.",
+      "imageAlt": "Un carré de 3 + 2 unités de côté, découpé en quatre pièces dont l’aire est cachée, à côté de la question : quelle est son aire ?"
+    }
+  },
+  "signIn": "Se connecter",
+  "createAccount": "Créer un compte",
+  "play": "Essayer la leçon",
+  "hero": {
+    "title": "La formule vient en dernier.",
+    "support": "Déplacez. Prédisez. Lisez ensuite la formule.",
+    "note": "4 minutes, en anglais. Sans compte.",
+    "prompt": "Faites glisser a et b.",
+    "moved": "Toujours quatre pièces. Pourquoi ?"
+  },
+  "steps": {
+    "title": "Comment se passe une leçon",
+    "anchor": "Une forme se sépare. Il n’y a encore rien à mémoriser.",
+    "explore": "Vous déplacez une ou deux choses, et la forme répond.",
+    "predict": "Vous répondez avant la planche. En cas d’erreur, elle dessine la pièce oubliée.",
+    "formalize": "Les symboles arrivent en dernier, aux couleurs des pièces que vous avez déplacées."
+  },
+  "courses": {
+    "title": "Ce que vous pouvez apprendre",
+    "mathematics": {
+      "title": "Mathématiques",
+      "body": "Algèbre, vecteurs et matrices, trigonométrie, croissance et analyse, toujours à partir de formes à déplacer.",
+      "imageAlt": "Un point sur un cercle projette une ombre bleue à l’horizontale et une ombre rose à la verticale."
+    },
+    "programming": {
+      "title": "Programmation",
+      "body": "Premiers pas en Python. Rangez des valeurs dans des boîtes, exécutez une ligne à la fois et prédisez ce qui s’affiche. Un chapitre pour l’instant.",
+      "imageAlt": "Des lignes de Python à côté d’une boîte nommée x qui contient un nombre."
+    },
+    "electronics": {
+      "title": "Électronique",
+      "body": "Câblez un circuit sur une platine d’essai et découvrez pourquoi la lumière reste éteinte. Un chapitre pour l’instant.",
+      "imageAlt": "Une platine d’essai avec une pile et une LED allumée."
+    },
+    "english": "Les leçons sont en anglais pour l’instant. Les menus sont dans votre langue."
+  },
+  "close": {
+    "title": "Commencez par un carré.",
+    "body": "Aucun compte nécessaire. Si cela vous plaît, créez-en un pour garder votre place.",
+    "haveAccount": "Vous avez déjà un compte ?"
+  },
+  "terms": "Conditions",
+  "privacy": "Confidentialité",
+  "end": {
+    "title": "Chaque leçon se passe ainsi.",
+    "body": "Rien n’a été enregistré ici. Un compte garde votre place, et chaque leçon terminée revient le lendemain sous forme de question rapide.",
+    "signedIn": "Ceci est la copie publique de la leçon : rien n’a été enregistré dans votre compte.",
+    "again": "Recommencer",
+    "back": "Revenir à vos leçons"
+  }
+}

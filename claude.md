@@ -62,7 +62,11 @@ Principles for the refactor:
   `/tracks/:trackId` (course: chapters in order, one `PegDivider` each; the current chapter opens into Continue),
   `/tracks/:trackId/chapters/:chapterId` (the chapter's peg path), `/tracks/:trackId/chapters/:chapterId/lessons/:lessonId`
   (full-screen 4-stage lesson; exits back to its chapter; build URLs with `lib/learn-routes.ts`; legacy `/learn/:moduleId` redirects),
-  `/review` (spaced, interleaved prediction checks), `/select-track`. Interactives live in
+  `/review` (spaced, interleaved prediction checks), `/select-track`. Signed out, `/` is the landing page and
+  `/try/square-of-a-sum` plays one real lesson with nothing saved (`LessonPlayer`'s `sample` prop; the lesson is bundled from
+  `apps/api/src/content/square-of-a-sum.ts`, so it never waits for the API). A public page needs an entry in
+  `apps/web/src/lib/public-pages.ts`: the build (`vite-public-pages.ts`) writes its link-preview tags into its own HTML file and
+  the sitemap. Redraw preview images with `brand/previews/capture.ts`. Interactives live in
   `apps/web/src/components/learning/interactives/` and are keyed by `module.interactive`
   (`InteractiveDefinition`: Board, initialValues, predictionControls, solve, evaluate, formatDelta).
 - **Interactives:** `area-product`, `binomial-square`, `complete-square` (x² + the whole strip b in the prediction;

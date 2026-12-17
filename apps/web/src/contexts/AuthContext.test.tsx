@@ -5,7 +5,7 @@ import { AuthProvider } from "./AuthContext";
 import { useAuth } from "@/hooks/useAuth";
 import { authApi } from "@/lib/auth-api";
 import { ApiError, getAccessToken, setAccessToken } from "@/lib/api-client";
-import { isLogoutPending, setLogoutPending } from "@/lib/signed-out";
+import { isLogoutPending, setLogoutPending, wasSignedIn } from "@/lib/signed-out";
 
 const profile: PublicProfile = {
   id: "u1",
@@ -47,6 +47,24 @@ afterEach(() => {
 });
 
 describe("reopening the app", () => {
+  test("remembers whether this device was signed in, through an outage but not past a rejection", async () => {
+    mount();
+    await waitFor(() => expect(auth.isAuthenticated).toBe(true));
+    expect(wasSignedIn()).toBe(true);
+    cleanup();
+
+    api.refresh.mockRejectedValue(outage());
+    mount();
+    await waitFor(() => expect(auth.isLoading).toBe(false));
+    expect(wasSignedIn()).toBe(true);
+    cleanup();
+
+    api.refresh.mockRejectedValue(rejected());
+    mount();
+    await waitFor(() => expect(auth.isLoading).toBe(false));
+    expect(wasSignedIn()).toBe(false);
+  });
+
   test("restores the session from the refresh cookie", async () => {
     mount();
     await waitFor(() => expect(auth.isAuthenticated).toBe(true));

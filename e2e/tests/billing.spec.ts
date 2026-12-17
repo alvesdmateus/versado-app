@@ -8,7 +8,8 @@ const prices = [price("price_year", 24990, "year"), price("price_quarter", 7990,
 /** The API and Stripe, answered here: these tests never reach a payment service. */
 async function mockBilling(page: Page) {
   const state = { tier: "free", status: "active", confirms: [] as string[], checkouts: [] as unknown[], prices, fail: false, grantOnConfirm: false };
-  await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
+  // By address, not "**/api/**": the dev server also serves the sample lesson's source from apps/api/.
+  await page.route(/\/\/localhost:3000\/api\//, (route) => route.fulfill({ json: {} }));
   await page.route("**/auth/refresh", (route) => route.fulfill({ json: { accessToken: "local" } }));
   await page.route("**/auth/me", (route) =>
     route.fulfill({

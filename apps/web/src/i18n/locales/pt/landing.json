@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "home": {
+      "title": "Versado: a fórmula vem por último",
+      "description": "Mova a ideia, preveja o que ela faz e só então leia a fórmula. Matemática, programação e eletrônica em lições curtas. Jogue uma sem criar conta.",
+      "imageAlt": "Um quadrado em um tabuleiro de pinos, cortado em quatro peças coloridas, ao lado da frase: A fórmula vem por último."
+    },
+    "sample": {
+      "title": "O quadrado de uma soma: uma lição para jogar | Versado",
+      "description": "Um quadrado tem 3 + 2 unidades de lado. Preveja a área e veja quais peças sua resposta deixou de fora. Cerca de 4 minutos, sem criar conta.",
+      "imageAlt": "Um quadrado com 3 + 2 unidades de lado, cortado em quatro peças com a área escondida, ao lado da pergunta: qual é a área?"
+    }
+  },
+  "signIn": "Entrar",
+  "createAccount": "Criar conta",
+  "play": "Jogar a lição",
+  "hero": {
+    "title": "A fórmula vem por último.",
+    "support": "Mova. Preveja. Depois leia a fórmula.",
+    "note": "4 minutos, em inglês. Sem conta.",
+    "prompt": "Deslize a e b.",
+    "moved": "Sempre quatro peças. Por quê?"
+  },
+  "steps": {
+    "title": "Como é uma lição",
+    "anchor": "Uma forma se separa. Ainda não há nada para decorar.",
+    "explore": "Você move uma ou duas coisas e a forma responde.",
+    "predict": "Você responde antes do tabuleiro. Se errar, ele desenha a peça que faltou.",
+    "formalize": "Os símbolos chegam por último, nas cores das peças que você moveu."
+  },
+  "courses": {
+    "title": "O que você pode aprender",
+    "mathematics": {
+      "title": "Matemática",
+      "body": "Álgebra, vetores e matrizes, trigonometria, crescimento e cálculo, sempre a partir de formas que você move.",
+      "imageAlt": "Um ponto em um círculo projeta uma sombra azul na horizontal e uma rosa na vertical."
+    },
+    "programming": {
+      "title": "Programação",
+      "body": "Primeiros passos em Python. Coloque valores em caixas, execute uma linha por vez e preveja o que aparece. Um capítulo por enquanto.",
+      "imageAlt": "Linhas de Python ao lado de uma caixa chamada x com um número dentro."
+    },
+    "electronics": {
+      "title": "Eletrônica",
+      "body": "Monte um circuito na protoboard e descubra por que a luz não acende. Um capítulo por enquanto.",
+      "imageAlt": "Uma protoboard com uma bateria e um LED aceso."
+    },
+    "english": "Por enquanto, as lições estão em inglês. Os menus estão no seu idioma."
+  },
+  "close": {
+    "title": "Comece com um quadrado.",
+    "body": "Não precisa de conta. Se gostar, crie uma para não perder o seu lugar.",
+    "haveAccount": "Já tem uma conta?"
+  },
+  "terms": "Termos",
+  "privacy": "Privacidade",
+  "end": {
+    "title": "Toda lição é assim.",
+    "body": "Nada do que você fez aqui foi salvo. Com uma conta, você continua de onde parou, e cada lição concluída volta no dia seguinte como uma pergunta rápida.",
+    "signedIn": "Esta é a cópia pública da lição, então nada foi salvo na sua conta.",
+    "again": "Jogar de novo",
+    "back": "Voltar às suas lições"
+  }
+}

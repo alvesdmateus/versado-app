@@ -94,14 +94,14 @@ function Shell({
 }) {
   const { t } = useTranslation("learn");
   return (
-    <div className="gb-surface gb-scene flex min-h-dvh flex-col">
+    <main className="gb-surface gb-scene flex min-h-dvh flex-col">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
         <header className="flex h-12 items-center gap-3">
           <button
             type="button"
             onClick={onClose}
             aria-label={t("lesson.close")}
-            className="-ml-2 flex h-[min(2.5rem,48px)] w-[min(2.5rem,48px)] shrink-0 items-center justify-center rounded-[5px] text-gb-ink hover:bg-gb-seam/50"
+            className="-ml-2 flex h-[min(2.75rem,48px)] w-[min(2.75rem,48px)] shrink-0 items-center justify-center rounded-[5px] text-gb-ink hover:bg-gb-seam/50"
           >
             <X className="h-5 w-5" strokeWidth={2.25} />
           </button>
@@ -118,7 +118,7 @@ function Shell({
               aria-pressed={sound.on}
               aria-label={t("lesson.sound")}
               title={t(sound.on ? "lesson.soundOn" : "lesson.soundOff")}
-              className="-mr-2 flex h-[min(2.5rem,48px)] w-[min(2.5rem,48px)] shrink-0 items-center justify-center rounded-[5px] text-gb-mute hover:bg-gb-seam/50 hover:text-gb-ink"
+              className="-mr-2 flex h-[min(2.75rem,48px)] w-[min(2.75rem,48px)] shrink-0 items-center justify-center rounded-[5px] text-gb-mute hover:bg-gb-seam/50 hover:text-gb-ink"
             >
               {sound.on ? <Volume2 className="h-5 w-5" strokeWidth={2} /> : <VolumeX className="h-5 w-5" strokeWidth={2} />}
             </button>
@@ -126,7 +126,7 @@ function Shell({
         </header>
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -259,9 +259,14 @@ const GUIDE_SECONDS = 3.5;
 /** One quiet retry of Finish, then the learner gets a button instead of a long spinner. */
 const FINISH_RETRY_DELAYS_MS = [1000];
 
-function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => void }) {
+/**
+ * The 4-stage lesson, then practice. With `sample` (the public sample lesson) nothing is read from or saved
+ * to an account, and `sample.end` takes the place of the closing message.
+ */
+export function LessonPlayer({ module, onExit, sample }: { module: WireModule; onExit: () => void; sample?: { end: React.ReactNode } }) {
   const { t } = useTranslation("learn");
-  const userId = useAuth().user?.id ?? "";
+  const { user } = useAuth();
+  const userId = sample ? "" : (user?.id ?? "");
   const def = getInteractive(module.interactive);
   const spec = module.spec;
   const target = spec.stage3Prediction.target;
@@ -297,7 +302,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   const attempts = useRef(module.progress?.predictionAttempts ?? 0);
   const unsaved = useRef<PredictionAttempt | null>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const { soundOn, toggleSound } = useLessonFeedback();
+  const { soundOn, toggleSound } = useLessonFeedback({ account: !sample });
   const sound = { on: soundOn, toggle: toggleSound };
   const boardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -326,15 +331,17 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     return practiceItems.length > 0 ? [...base, t("stage.practice")] : base;
   }, [t, practiceItems.length]);
 
+  const isSample = sample !== undefined;
   // Every save carries the prediction the server has not confirmed yet, so a lost answer goes out
   // again with the next stage or with Finish itself (numbered: the server counts it once).
   const save = useCallback(
     async (input: { stage: ModuleStage; completed?: boolean }) => {
+      if (isSample) return;
       const sent = unsaved.current;
       await learningApi.updateProgress(module.id, sent ? { ...input, predictionAttempt: sent } : input);
       if (unsaved.current === sent) unsaved.current = null;
     },
-    [module.id]
+    [module.id, isSample]
   );
 
   // Progress updates go out one at a time, in order, and ride out short outages.
@@ -492,11 +499,15 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
               <circle key={x} cx={x} cy={i % 2 ? 8 : 32} r={5} fill="var(--color-gb-ink)" />
             ))}
           </svg>
-          <div className="flex flex-col gap-2">
-            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{t("lesson.done.title")}</h1>
-            <p className="text-base text-gb-mute">{t("lesson.done.body", { title: module.title })}</p>
-          </div>
-          <PrimaryButton onClick={onExit}>{t("lesson.backToTrack")}</PrimaryButton>
+          {sample?.end ?? (
+            <>
+              <div className="flex flex-col gap-2">
+                <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{t("lesson.done.title")}</h1>
+                <p className="text-base text-gb-mute">{t("lesson.done.body", { title: module.title })}</p>
+              </div>
+              <PrimaryButton onClick={onExit}>{t("lesson.backToTrack")}</PrimaryButton>
+            </>
+          )}
         </div>
       </Shell>
     );
