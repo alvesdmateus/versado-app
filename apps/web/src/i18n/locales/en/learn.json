@@ -23,7 +23,7 @@
     "progress": "{{done}} of {{total}} modules",
     "due_one": "{{count}} check due",
     "due_other": "{{count}} checks due",
-    "session": "{{minutes}} of {{total}} minutes today",
+    "dueUnknown": "due checks unavailable",
     "changeTrack": "Change track",
     "trackDone": "Track complete. Your checks will keep coming back on schedule.",
     "empty": {
@@ -38,12 +38,15 @@
   },
   "hub": {
     "title": "Learn",
-    "count_one": "{{count}} track",
-    "count_other": "{{count}} tracks",
-    "soon": "Tracks on the way",
+    "today": "{{minutes}} of {{total}} min today",
+    "todaySplit": "Estimated: lessons {{lessons}} min, checks {{checks}} min",
+    "todayHow": "Estimated from the lessons you finish, plus 1 min per check",
+    "todayUnknown": "Today’s minutes are unavailable",
+    "dueHint": "Quick questions on lessons you finished",
+    "nextUnknown": "Next lesson unavailable",
+    "soon": "On the way: {{domains}}",
     "openTrack": "Open track",
     "seePath": "See the whole path",
-    "current": "(current track)",
     "allTracks": "All tracks",
     "error": {
       "title": "We couldn't load the tracks"
@@ -52,7 +55,6 @@
   "track": {
     "chapter": "Chapter {{n}}",
     "current": "(current chapter)",
-    "locked": "Locked",
     "seeChapter": "See the chapter path",
     "missing": {
       "title": "Track not found",
@@ -69,16 +71,19 @@
   "path": {
     "start": "Start",
     "continue": "Continue",
-    "minutes": "{{minutes}} min",
-    "stageOf": "Stage {{stage}} of 4 · {{minutes}} min",
+    "minutes": "About {{minutes}} min",
+    "stageOf": "Stage {{stage}} of 4 · about {{minutes}} min",
     "done": "Done",
     "checkDue": "Check due",
     "locked": "locked",
     "reviewNow": "Review now",
-    "practiceAgain": "Practice again",
+    "replay": "Replay",
     "lastCheck": "last check {{when}}",
     "nextCheck": "next check {{when}}",
-    "opensAfter": "Opens after “{{title}}”",
+    "lessonName": "“{{title}}”",
+    "opensAfter": "Opens after {{lessons}}",
+    "opensAfterIn": "Opens after {{lessons}} in {{chapter}}",
+    "goTo": "Go to “{{title}}”",
     "opensLater": "Opens when the lessons before it are done"
   },
   "lesson": {

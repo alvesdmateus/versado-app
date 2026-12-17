@@ -2,19 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import { learningApi, type DueReview } from "@/lib/learning-api";
-import { ApiError } from "@/lib/api-client";
 import { formatDueDate } from "@/lib/due-date";
 import { withRetry } from "@/lib/retry";
+import { keepReview, readUnsaved } from "@/lib/unsaved-answers";
+import { useAuth } from "@/hooks/useAuth";
 import { useOnResume } from "@/hooks/useOnResume";
+import { useTapGuard } from "@/hooks/useTapGuard";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
-import { ControlStack, splitControls, unanswered, useDemo } from "@/components/learning/controls";
+import { ControlStack, splitControls, unanswered, useDemo, usePrefersReducedMotion } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { keepEquations } from "@/components/learning/equation-text";
 import { correctionValues, startValues } from "@/components/learning/review-check";
+import { useBoardRun } from "@/components/learning/use-board-run";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 const MAX_ATTEMPTS = 3;
@@ -45,6 +48,8 @@ export function ReviewPage() {
   const [reviewed, setReviewed] = useState(false);
   const skipped = useRef(new Set<string>());
   const request = useRef(0);
+  const savedCue = useRef<ReturnType<typeof setTimeout>>();
+  const left = useRef(false);
 
   const load = async () => {
     const id = ++request.current;
@@ -62,9 +67,12 @@ export function ReviewPage() {
   };
 
   useEffect(() => {
+    left.current = false;
     void load();
     return () => {
       request.current++;
+      left.current = true;
+      clearTimeout(savedCue.current);
     };
   }, []);
 
@@ -74,7 +82,9 @@ export function ReviewPage() {
     if (idle && nextReviewAt && Date.parse(nextReviewAt) <= Date.now()) void load();
   });
 
-  const onSaved = (next: string | null) => {
+  const onSaved = (next: string | null, cueInMs: number) => {
+    // Not cancelled by Next: it still answers the check just left. Leaving the page does cancel it.
+    if (!left.current) savedCue.current = setTimeout(() => cue("saved"), cueInMs);
     setReviewed(true);
     setNextReviewAt((at) => earliest(at, next));
     layout?.refreshDue();
@@ -103,7 +113,7 @@ export function ReviewPage() {
       <div className="mx-auto max-w-md px-5 pb-28 pt-5 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
-            <p className="text-lg font-bold">{t("review.error")}</p>
+            <p role="alert" className="text-lg font-bold">{t("review.error")}</p>
             <PrimaryButton onClick={() => void load()}>{t("home.error.retry")}</PrimaryButton>
           </div>
         )}
@@ -162,18 +172,25 @@ function ReviewCheck({
   review: DueReview;
   /** Move focus to the question, for checks that replace an earlier one on the page. */
   focusPrompt: boolean;
-  onSaved: (nextReviewAt: string | null) => void;
+  /** The server stored it. Its cue may sound after `cueInMs`, when the verdict has been heard. */
+  onSaved: (nextReviewAt: string | null, cueInMs: number) => void;
   onNext: () => void;
 }) {
   const { t, i18n } = useTranslation("learn");
+  const userId = useAuth().user?.id ?? "";
   const { module } = review;
+  const dueAt = review.progress.nextReviewAt ?? "";
   const def = getInteractive(module.interactive)!;
   const spec = module.spec;
   const target = spec.retentionHooks.reviewTarget;
   const feedback = spec.stage3Prediction.adaptiveFeedback;
   const [values, setValues] = useState<Values>(() => startValues(def, spec, target));
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [attempts, setAttempts] = useState(0);
+  /** Tries already spent on this same check count on, also after a reload. */
+  const [attempts, setAttempts] = useState(() => {
+    const spent = readUnsaved(userId).reviews[module.id];
+    return spent?.dueAt === dueAt ? spent.attempts : 0;
+  });
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
   const [correcting, setCorrecting] = useState(false);
@@ -184,8 +201,10 @@ function ReviewCheck({
   const controlsRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLDivElement>(null);
   useBoardFit(boardRef, actionRef, module.id);
-  const revealTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(revealTimer.current), []);
+  const reducedMotion = usePrefersReducedMotion();
+  const run = useBoardRun();
+  /** The verdict as far as the learner may know it: none while the board is still playing their answer. */
+  const told = run.running ? null : verdict;
   /** When the last verdict is heard: the save's own cue waits until that one has been told apart. */
   const verdictAt = useRef(0);
   useEffect(() => {
@@ -195,8 +214,10 @@ function ReviewCheck({
   const Board = def.Board;
   const reviewControls = def.predictionControls(spec, target);
   const { free } = splitControls(def, reviewControls);
-  const solved = !!verdict?.correct;
-  const finished = solved || attempts >= MAX_ATTEMPTS;
+  const solved = !!told?.correct;
+  /** Tries the learner has seen the result of. */
+  const tries = run.running ? attempts - 1 : attempts;
+  const finished = solved || tries >= MAX_ATTEMPTS;
 
   // The worked correction: the learner's last answer travels to the right one on their own board.
   const correctionT = useDemo(correcting, CORRECTION_SECONDS, module.id, { still: true }).t;
@@ -209,26 +230,19 @@ function ReviewCheck({
       ? def.evaluate({ ...values, ...answer }, target, spec.stage3Prediction.tolerance, spec)
       : null;
 
-  const submit = async (outcome: { correct: boolean; attempts: number }) => {
+  /** Send the finished check, as `check` stored it. */
+  const submit = async () => {
     if (saving.current) return;
     saving.current = true;
     setSave({ kind: "saving" });
     try {
-      const next = await withRetry(() => learningApi.submitReview(module.id, outcome), SAVE_RETRY_DELAYS_MS)
-        .then((progress) => progress.nextReviewAt)
-        .catch((err) => {
-          // 409: the server already counted this check (a timed-out try that did arrive, another
-          // tab). It is saved; only its new date is missing here.
-          if (!(err instanceof ApiError && err.status === 409)) throw err;
-          return learningApi.getModule(module.id).then(
-            (m) => m.progress?.nextReviewAt ?? null,
-            () => null
-          );
-        });
+      // No progress: the check was counted before this try, so only its new date is missing here.
+      const saved = await withRetry(() => learningApi.sendReview(userId, module.id), SAVE_RETRY_DELAYS_MS);
+      const progress = saved ?? (await learningApi.getModule(module.id).then((m) => m.progress, () => null));
+      const next = progress?.nextReviewAt ?? null;
       setSave({ kind: "saved", nextReviewAt: next });
-      // Only a stored check says so. Not cancelled by Next: it still answers the check just left.
-      setTimeout(() => cue("saved"), Math.max(0, verdictAt.current + SAVED_CUE_GAP_MS - performance.now()));
-      onSaved(next);
+      // Only a stored check says so.
+      onSaved(next, Math.max(0, verdictAt.current + SAVED_CUE_GAP_MS - performance.now()));
     } catch {
       setSave({ kind: "failed" });
     } finally {
@@ -242,12 +256,14 @@ function ReviewCheck({
     setVerdict(v);
     setAttempts(used);
     setTouched(false);
-    if (v.correct || used >= MAX_ATTEMPTS) void submit({ correct: v.correct, attempts: used });
-    const reveal = def.revealMs?.(target, spec) ?? 0;
+    const over = v.correct || used >= MAX_ATTEMPTS;
+    // On this device first: a reload neither gives a spent try back nor loses the answer.
+    keepReview(userId, module.id, { dueAt, attempts: used, ...(over && { correct: v.correct }) });
+    if (over) void submit();
+    const reveal = reducedMotion ? 0 : (def.revealMs?.(target, spec) ?? 0);
     verdictAt.current = performance.now() + reveal;
     if (reveal > 0) cue("run");
-    clearTimeout(revealTimer.current);
-    revealTimer.current = setTimeout(() => {
+    run.start(reveal, () => {
       cue(v.correct ? "correct" : "miss");
       if (v.correct)
         burstFrom(
@@ -255,14 +271,14 @@ function ReviewCheck({
             controlsRef.current?.querySelector('[role="radio"][aria-checked="true"]') ??
             boardRef.current
         );
-    }, reveal);
+    });
   };
 
   const onControl = (name: string, v: number) => {
-    if (finished) return;
+    if (finished || run.running) return;
     const sound = def.cue?.(name, v, values, spec, 3);
     if (sound) cue(sound);
-    clearTimeout(revealTimer.current);
+    run.cancel();
     setValues((p) => ({ ...p, [name]: v }));
     setVerdict(null);
     setTouched(true);
@@ -270,34 +286,36 @@ function ReviewCheck({
   };
 
   const { spacedReviewPrompt, reviewOnSuccess } = spec.retentionHooks;
-  const missed = verdict !== null && !solved && !correcting;
-  const prompt = missed ? diagnosis(feedback, verdict) : solved || correcting ? reviewOnSuccess : spacedReviewPrompt;
+  const missed = told !== null && !solved && !correcting;
+  const prompt = missed ? diagnosis(feedback, told) : solved || correcting ? reviewOnSuccess : spacedReviewPrompt;
 
   const saveFailed = save.kind === "failed" && (solved || correcting);
   // Seeing the answer comes first, even when the save failed; only a confirmed save opens Next.
-  const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean } = !finished
+  const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean; /** Off, but it keeps the focus. */ busy?: boolean } = !finished
     ? {
-        label: verdict ? t("lesson.checkAgain") : t("lesson.check"),
+        label: told ? t("lesson.checkAgain") : t("lesson.check"),
         onClick: check,
+        busy: run.running,
         // A fresh move each time: a double tap never spends a second try or an untouched board.
-        disabled: !touched || unanswered(reviewControls, values),
+        disabled: !run.running && (!touched || unanswered(reviewControls, values)),
       }
     : !solved && !correcting
       ? {
           label: t("review.showAnswer"),
           onClick: () => {
-            clearTimeout(revealTimer.current);
+            run.cancel();
             setCorrecting(true);
-            if (save.kind === "failed") void submit({ correct: false, attempts });
+            if (save.kind === "failed") void submit();
           },
         }
       : saveFailed
-        ? { label: t("lesson.retryFinish"), onClick: () => void submit({ correct: solved, attempts }) }
+        ? { label: t("lesson.retryFinish"), onClick: () => void submit() }
         : {
             label: save.kind === "saved" ? t("review.next") : <Spinner />,
             onClick: onNext,
             disabled: save.kind !== "saved" || (correcting && !corrected),
           };
+  const tap = useTapGuard(!finished ? "check" : !solved && !correcting ? "show" : save.kind);
 
   return (
     <section className="flex flex-col gap-3 short:gap-2">
@@ -335,7 +353,7 @@ function ReviewCheck({
               controls: reviewControls,
               onChange: onControl,
               // Over: the board keeps its own controls too, locked, so nothing under it moves up.
-              locked: finished ? reviewControls.map((c) => c.variableName) : undefined,
+              locked: finished || run.running ? reviewControls.map((c) => c.variableName) : undefined,
             }}
           />
         </div>
@@ -343,7 +361,7 @@ function ReviewCheck({
       {/* Controls stay, locked, once the check is over: the button keeps its place and the answer stays readable */}
       {free.length > 0 && (
         <div ref={controlsRef} className="[&_[aria-checked=true]:disabled]:opacity-100">
-          <ControlStack controls={free} values={shown} onChange={onControl} disabled={finished} />
+          <ControlStack controls={free} values={shown} onChange={onControl} disabled={finished || run.running} />
         </div>
       )}
       {/* Pinned above the tab bar: on short phones the board is taller than the screen, the action never is */}
@@ -353,12 +371,12 @@ function ReviewCheck({
             {t("review.saveError")}
           </p>
         )}
-        <PrimaryButton onClick={action.onClick} disabled={action.disabled}>
+        <PrimaryButton onClick={action.busy ? undefined : tap(action.onClick)} disabled={action.disabled} aria-disabled={action.busy}>
           {action.label}
         </PrimaryButton>
         <p className="mt-1.5 min-h-5 text-center text-sm short:mt-0.5 font-semibold text-gb-mute" role="status">
-          {!finished && attempts > 0
-            ? t("review.attemptsLeft", { count: MAX_ATTEMPTS - attempts })
+          {!finished
+            ? tries > 0 && t("review.attemptsLeft", { count: MAX_ATTEMPTS - tries })
             : save.kind === "saved"
               ? save.nextReviewAt
                 ? t("review.nextDue", { when: formatDueDate(save.nextReviewAt, i18n.language) })

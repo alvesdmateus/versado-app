@@ -8,8 +8,11 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { TrackProvider } from "@/contexts/TrackContext";
+import { setAccessToken } from "@/lib/api-client";
 import { AppLayout } from "@/layouts/AppLayout";
 import { plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
+import { senderOf, tokenOf } from "@/__tests__/access-token";
+import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
 import { ReviewPage } from "./ReviewPage";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -26,7 +29,8 @@ type Course = { track: LearningTrack; chapters: LearningChapter[]; modules: Lear
 // A variable keeps the API's sources out of the web type check.
 const contentPath = "../../../api/src/content";
 const { loadLearningContent } = (await import(contentPath)) as { loadLearningContent: () => Course[] };
-const [math] = loadLearningContent();
+const courses = loadLearningContent();
+const [math] = courses;
 const DAY = 86_400_000;
 const realFetch = globalThis.fetch;
 const realTimeout = AbortSignal.timeout;
@@ -38,6 +42,12 @@ let repos: ReturnType<typeof createMemoryLearningRepositories>;
 /** How the next review submissions fail; "lost" stores the review but never answers. */
 let faults: Fault[];
 let submissions: number;
+/** What each submission said. */
+let sent: { correct: boolean; attempts: number }[];
+/** Answers the next loads of the queue instead of the service, one each. */
+let loads: ((signal?: AbortSignal | null) => Promise<Response>)[];
+/** The limits the app set on its requests, in ms. */
+let limits: number[];
 let preferences: { soundFeedback?: boolean; hapticFeedback?: boolean };
 
 const stored = (id: string) => repos.progress.find("u", id) as Promise<ModuleProgress>;
@@ -47,7 +57,12 @@ function setup(due: string[]) {
     userId: "u", moduleId, stage: 4, predictionAttempts: 1, predictionCorrect: 1, completedAt: new Date(Date.now() - DAY),
     easeFactor: 2.5, interval: 1, repetitions: 1, nextReviewAt: new Date(Date.now() - DAY + i), lastReviewedAt: null,
   });
-  repos = createMemoryLearningRepositories({ tracks: [math!.track], chapters: math!.chapters, modules: math!.modules, progress: due.map(row) });
+  repos = createMemoryLearningRepositories({
+    tracks: courses.map((c) => c.track),
+    chapters: courses.flatMap((c) => c.chapters),
+    modules: courses.flatMap((c) => c.modules),
+    progress: due.map(row),
+  });
   service = new LearningService(repos);
 }
 
@@ -60,15 +75,16 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const file = sfxFile(path);
   if (file) return file;
   if (path === "/api/profile/preferences") return json(200, { onboardingCompleted: true, ...preferences });
-  if (path === "/api/learn/reviews/due") return json(200, await service.getReviewQueue("u"));
+  if (path === "/api/learn/reviews/due") return loads.shift()?.(init?.signal) ?? json(200, await service.getReviewQueue(senderOf(init)));
   const review = path.match(/^\/api\/learn\/modules\/(.+)\/review$/);
   if (review) {
     submissions++;
+    sent.push(JSON.parse(String(init!.body)));
     const fault = faults.shift();
     if (fault === "500") return json(500, { message: "boom" });
     if (fault === "hang") return hang(init?.signal);
     try {
-      const progress = await service.submitReview("u", review[1]!, JSON.parse(String(init!.body)));
+      const progress = await service.submitReview(senderOf(init), review[1]!, JSON.parse(String(init!.body)));
       return fault === "lost" ? hang(init?.signal) : json(200, { progress });
     } catch (err) {
       return json((err as LearningError).kind === "conflict" ? 409 : 400, { message: "no" });
@@ -79,8 +95,11 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   return json(200, { onboardingCompleted: true });
 }
 
+/** Where else in the app the learner is, once they leave the review page. */
+let router: ReturnType<typeof createMemoryRouter>;
+
 function open() {
-  const router = createMemoryRouter([{ path: "/", element: <AppLayout />, children: [{ path: "review", element: <ReviewPage /> }] }], {
+  router = createMemoryRouter([{ path: "/", element: <AppLayout />, children: [{ path: "review", element: <ReviewPage /> }, { path: "*", element: <p>elsewhere</p> }] }], {
     initialEntries: ["/review"],
   });
   return render(
@@ -96,7 +115,11 @@ function open() {
   );
 }
 
-const button = (name: RegExp | string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+/** A button the learner has found and read. */
+const button = (name: RegExp | string) => {
+  readFirst();
+  return screen.getByRole("button", { name }) as HTMLButtonElement;
+};
 const badge = () => screen.getByRole("button", { name: /^Review/ }).textContent;
 const move = (dir: "Increase" | "Decrease", label: string, times: number) => {
   for (let i = 0; i < times; i++) fireEvent.click(button(`${dir} ${label}`));
@@ -108,21 +131,32 @@ const answerSlope = async () => {
 };
 
 beforeEach(async () => {
+  usePressClock();
   await i18n.changeLanguage("en");
   faults = [];
   submissions = 0;
+  sent = [];
+  localStorage.clear();
+  setAccessToken(tokenOf("u"));
+  loads = [];
+  limits = [];
   preferences = {};
   globalThis.fetch = server as typeof fetch;
-  AbortSignal.timeout = () => {
+  AbortSignal.timeout = (ms) => {
+    limits.push(ms);
     const c = new AbortController();
-    setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), 30);
+    setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), ms >= 15_000 ? 800 : 30);
     return c.signal;
   };
   // Reduced motion: the worked correction is shown at once instead of playing for seconds.
   window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  restoreClock();
+});
 afterAll(() => {
+  setAccessToken(null);
   globalThis.fetch = realFetch;
   AbortSignal.timeout = realTimeout;
   window.matchMedia = realMatchMedia;
@@ -158,6 +192,7 @@ describe("ReviewPage", () => {
     expect((document.querySelector("input[type=range]") as HTMLInputElement).value).toBe("1.5");
     expect(badge()).toContain("1");
 
+    readFirst();
     fireEvent.click(retry);
     await waitFor(() => expect(button("Next").disabled).toBe(false));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -182,9 +217,25 @@ describe("ReviewPage", () => {
     faults = ["hang", "hang"];
     open();
     await answerSlope();
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await screen.findByRole("button", { name: "Try again" });
+    fireEvent.click(button("Try again"));
     await waitFor(() => expect(button("Next").disabled).toBe(false));
     expect((await stored(SLOPE)).repetitions).toBe(2);
+  });
+
+  it("says so when the queue takes more than 15 seconds, loads it on Retry and ignores the late reply", async () => {
+    setup([SLOPE]);
+    const late: ((r: Response) => void)[] = [];
+    const slow = () => new Promise<Response>((r) => late.push(r)); // deaf to the abort
+    loads = [slow, slow]; // the page and the tab's badge both ask
+    open();
+    await screen.findByText("We couldn't load your checks.");
+    expect(limits).toEqual(expect.arrayContaining([15_000]));
+    fireEvent.click(button("Try again"));
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    await act(async () => late.forEach((reply) => reply(json(200, { reviews: [], nextReviewAt: null }))));
+    expect(screen.getByText("Tilt the line through the ringed point.", { selector: "h2" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/review");
   });
 
   it("ignores double taps on Check, Retry and Next", async () => {
@@ -215,21 +266,97 @@ describe("ReviewPage", () => {
     expect(submissions).toBe(3);
   });
 
-  it("brings an unsaved check back after a refresh, and a saved one not", async () => {
+  it("keeps the result of a double-tapped Check on screen, even when the save is instant", async () => {
+    setup([SLOPE, PARABOLA]);
+    open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    move("Increase", "m", 3);
+    const check = button("Check my prediction");
+    fireEvent.click(check);
+    await waitFor(() => expect(check.disabled).toBe(false)); // saved: the same button now says Next
+    expect(check.textContent).toBe("Next");
+    fireEvent.click(check);
+    expect(screen.getByText("Up 3 over 2 steps: m is 1.5.", { selector: "h2" })).toBeTruthy();
+    fireEvent.click(button("Next"));
+    await screen.findByText("Bend the curve through the ringed point.", { selector: "h2" });
+  });
+
+  it("keeps the third miss's diagnosis when its Check is double-tapped", async () => {
+    setup([SLOPE]);
+    open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    for (const _ of [1, 2, 3]) {
+      move("Decrease", "m", 1);
+      const check = button(/^Check/);
+      fireEvent.click(check);
+      fireEvent.click(check);
+    }
+    expect(screen.getByText(/Your line falls to the right/, { selector: "h2" })).toBeTruthy();
+    expect(button("Show the answer")).toBeTruthy();
+  });
+
+  it("counts the misses made before a reload", async () => {
+    setup([SLOPE]);
+    const page = open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    for (const _ of [1, 2]) {
+      move("Decrease", "m", 1);
+      fireEvent.click(button(/^Check/));
+    }
+    page.unmount();
+    open();
+    await screen.findByText("1 try left");
+    await answerSlope();
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    expect(sent).toEqual([{ correct: true, attempts: 3 }]);
+  });
+
+  it("sends an answer it could not save after a refresh, instead of asking again", async () => {
     setup([SLOPE]);
     faults = ["500", "500"];
     const page = open();
     await answerSlope();
     await screen.findByRole("button", { name: "Try again" });
     page.unmount();
-    const again = open();
-    await answerSlope();
-    await waitFor(() => expect(button("Next").disabled).toBe(false));
-    again.unmount();
     open();
     await screen.findByText("Nothing due");
     expect(screen.getByText(/^Next check: /)).toBeTruthy();
     expect(badge()).toBe("Review");
+    expect(submissions).toBe(3);
+    expect((await stored(SLOPE)).repetitions).toBe(2);
+  });
+
+  it("does not ask an answered check again while it still cannot be saved", async () => {
+    setup([SLOPE, PARABOLA]);
+    faults = Array<Fault>(9).fill("500");
+    const page = open();
+    await answerSlope();
+    await screen.findByRole("button", { name: "Try again" });
+    page.unmount();
+    open();
+    await screen.findByText("Bend the curve through the ringed point.", { selector: "h2" });
+    expect(screen.getByText("1 / 1")).toBeTruthy();
+    faults = [];
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await waitFor(async () => expect((await stored(SLOPE)).repetitions).toBe(2));
+    expect((await stored(PARABOLA)).repetitions).toBe(1);
+  });
+
+  it("never gives an old answer to the module's next check", async () => {
+    setup([SLOPE]);
+    faults = ["lost", "500"]; // counted, but nobody heard
+    const page = open();
+    await answerSlope();
+    await screen.findByRole("button", { name: "Try again" });
+    page.unmount();
+    // Days later the module is due again.
+    const row = await stored(SLOPE);
+    await repos.progress.save({ ...row, nextReviewAt: new Date(Date.now() - DAY / 2) });
+    open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    expect(screen.queryByText(/left/)).toBeNull();
+    expect(submissions).toBe(2);
+    expect((await stored(SLOPE)).repetitions).toBe(2);
   });
 
   it("shows a worked correction after the third miss, then comes back tomorrow", async () => {
@@ -349,6 +476,66 @@ describe("ReviewPage: sound and haptics", () => {
     fireEvent.click(button("Show the answer"));
     await wait(50);
     expect(sounds).toEqual(["miss", "snap"]);
+  });
+
+  describe("on a board that runs the answer", () => {
+    const VARIABLE = "py-variable-01"; // review: x = 9, x = 2 prints 2
+    const { spacedReviewPrompt, reviewOnSuccess } = courses.flatMap((c) => c.modules).find((m) => m.id === VARIABLE)!.spec.retentionHooks;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
+    });
+    /** Let time pass while the board moves; `act` would hold on until it stopped. */
+    const watch = (ms: number) => {
+      const until = performance.now() + ms;
+      return waitFor(() => expect(performance.now()).toBeGreaterThanOrEqual(until), { interval: 10 });
+    };
+    const prompt = () => document.querySelector("h2")!.textContent;
+    const verdicts = () => sounds.filter((s) => ["correct", "miss"].includes(s));
+    const pick = async (label: string) => {
+      fireEvent.click(await screen.findByRole("radio", { name: label }));
+      await wait(50);
+      fireEvent.pointerDown(document.body);
+      await wait(20);
+      sounds.length = 0;
+      fireEvent.click(button(/^Check/));
+    };
+
+    it("says how it went, and what comes next, only when the run ends", async () => {
+      setup([VARIABLE]);
+      open();
+      await pick("9");
+      await watch(300);
+      expect(prompt()).toBe(spacedReviewPrompt);
+      expect(screen.queryByText(/left$/)).toBeNull();
+      expect(verdicts()).toEqual([]);
+      await waitFor(() => expect(prompt()).not.toBe(spacedReviewPrompt));
+      expect(screen.getByText("2 tries left")).toBeTruthy();
+      await waitFor(() => expect(verdicts()).toEqual(["miss"]), { timeout: 60 });
+
+      await pick("2");
+      await watch(300); // saved by now, but the program is still running
+      expect((await stored(VARIABLE)).repetitions).toBe(2);
+      expect(prompt()).toBe(spacedReviewPrompt);
+      expect(screen.getByRole("status").textContent).toBe("2 tries left");
+      expect(button("Check my prediction").getAttribute("aria-disabled")).toBe("true");
+      expect(verdicts()).toEqual([]);
+      await waitFor(() => expect(prompt()).toBe(reviewOnSuccess));
+      expect(button("Next").disabled).toBe(false);
+      expect(screen.getByRole("status").textContent).toContain("Next check:");
+      await waitFor(() => expect(verdicts()).toEqual(["correct"]), { timeout: 60 });
+    });
+
+    it("makes no sound after the learner left the page", async () => {
+      setup([VARIABLE]);
+      open();
+      await pick("2");
+      await watch(100);
+      await act(() => router.navigate("/profile"));
+      await screen.findByText("elsewhere");
+      sounds.length = 0;
+      await watch(2000); // past the run, and past the cue of the save
+      expect(sounds).toEqual([]);
+    });
   });
 
   it("respects sound and haptics separately", async () => {

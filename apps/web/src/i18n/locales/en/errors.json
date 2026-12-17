@@ -92,7 +92,8 @@
   "boundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred. Please try again.",
-    "reload": "Reload App"
+    "reload": "Reload app",
+    "home": "Back to home"
   },
   "page": {
     "title": "This page did not load",
@@ -108,6 +109,7 @@
     "trying": "Trying…",
     "failed": "Still no connection."
   },
+  "lessonNotSaved": "\"{{title}}\" is not saved yet. It is kept on this device and will be sent when the connection works.",
   "update": {
     "available": "A new version is available",
     "refresh": "Refresh",

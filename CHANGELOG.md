@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.38](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.37...versado-v0.1.38) (2026-12-17)
+
+
+### Features
+
+* **web,api:** count sample lesson visits without identifying anyone ([#200](https://github.com/alvesdmateus/versado-app/issues/200)) ([3719d0a](https://github.com/alvesdmateus/versado-app/commit/3719d0a2346a4a45958ca0fc8f50856798933354))
+
+
+### Bug Fixes
+
+* **api:** replace a stripe customer that no longer exists ([#199](https://github.com/alvesdmateus/versado-app/issues/199)) ([ad20ec5](https://github.com/alvesdmateus/versado-app/commit/ad20ec5c99a0c0416c3da86ab28bf971859a0f3d))
+* **web:** update on refresh, keep the page offline and sign in without the background ([#203](https://github.com/alvesdmateus/versado-app/issues/203)) ([d98253b](https://github.com/alvesdmateus/versado-app/commit/d98253bfe71520e5dddb657d4e4ebe14d4bbffcc))
+
+
+### Performance
+
+* **web:** load less before the first screen ([#204](https://github.com/alvesdmateus/versado-app/issues/204)) ([034d262](https://github.com/alvesdmateus/versado-app/commit/034d262c7c8079f6bf4b5d5f597d8825157ae09f))
+
 ## [0.1.37](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.36...versado-v0.1.37) (2026-12-17)
 
 

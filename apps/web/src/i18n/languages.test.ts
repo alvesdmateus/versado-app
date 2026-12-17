@@ -10,7 +10,8 @@ const t = (key: string) => i18n.t(key, { ns: "common" });
 test("English is ready at once; another language's words arrive with the change", async () => {
   await i18n.changeLanguage("en");
   expect(t("actions.save")).toBe("Save");
-  expect(i18n.hasResourceBundle("fr", "common")).toBe(false);
+  // Test files share one i18n, and an earlier one may have opened the app in French.
+  delete i18n.store.data.fr;
   await i18n.changeLanguage("fr");
   expect(t("actions.save")).toBe("Enregistrer");
 });

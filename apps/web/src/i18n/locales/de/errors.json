@@ -92,7 +92,8 @@
   "boundary": {
     "title": "Etwas ist schief gelaufen",
     "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
-    "reload": "App neu laden"
+    "reload": "App neu laden",
+    "home": "Zurück zur Startseite"
   },
   "page": {
     "title": "Diese Seite wurde nicht geladen",
@@ -108,6 +109,7 @@
     "trying": "Wird versucht…",
     "failed": "Immer noch keine Verbindung."
   },
+  "lessonNotSaved": "„{{title}}“ ist noch nicht gespeichert. Der Fortschritt liegt auf diesem Gerät und wird gesendet, sobald die Verbindung funktioniert.",
   "update": {
     "available": "Eine neue Version ist verfügbar",
     "refresh": "Aktualisieren",

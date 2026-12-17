@@ -21,7 +21,7 @@
     "dark": "sombre",
     "themeColor": "Couleur du thème",
     "cardTheme": "Thème des cartes",
-    "dailyGoal": "Objectif quotidien",
+    "dailyGoal": "Objectif quotidien de cartes",
     "cards": "{{count}} Cartes",
     "reminderTimes": "Heures de rappel",
     "remindersSet": "{{count}} définis",
@@ -48,7 +48,7 @@
     "byDifficultyDesc": "Les cartes les plus difficiles sont affichées en premier"
   },
   "dailyGoalModal": {
-    "title": "Objectif quotidien",
+    "title": "Objectif quotidien de cartes",
     "description": "Combien de cartes souhaitez-vous étudier par jour ?",
     "saving": "Enregistrement...",
     "save": "Enregistrer",

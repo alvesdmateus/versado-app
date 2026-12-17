@@ -12,6 +12,7 @@ import { HOME_PAGE, SAMPLE_LESSON_PATH, SHARED_PAGES, SITEMAP_PATHS } from "@/li
 import { SAMPLE_LESSON } from "@/lib/sample-lesson";
 import { setSignedIn } from "@/lib/signed-out";
 import { forgetVisit } from "@/lib/visits";
+import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
 import { endTwaSession, startTwaSession } from "@/__tests__/twa-session";
 import { pageHtml, sitemap } from "../../vite-public-pages";
 import { LandingPage } from "./LandingPage";
@@ -44,10 +45,14 @@ function open(path: string, auth: object) {
   );
 }
 
-const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const press = (name: string) => {
+  readFirst();
+  fireEvent.click(screen.getByRole("button", { name }));
+};
 const landing = () => screen.queryByRole("heading", { level: 1, name: "The formula comes last." });
 
 beforeEach(async () => {
+  usePressClock();
   localStorage.clear();
   requests = [];
   counts = [];
@@ -62,6 +67,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  restoreClock();
   endTwaSession();
   globalThis.fetch = real.fetch;
   window.matchMedia = real.matchMedia;

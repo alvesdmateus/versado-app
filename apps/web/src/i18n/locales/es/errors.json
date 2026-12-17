@@ -92,7 +92,8 @@
   "boundary": {
     "title": "Algo salió mal",
     "description": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
-    "reload": "Recargar aplicación"
+    "reload": "Recargar aplicación",
+    "home": "Volver al inicio"
   },
   "page": {
     "title": "Esta página no se cargó",
@@ -108,6 +109,7 @@
     "trying": "Intentando…",
     "failed": "Sigue sin haber conexión."
   },
+  "lessonNotSaved": "\"{{title}}\" aún no se ha guardado. El progreso está en este dispositivo y se enviará cuando funcione la conexión.",
   "update": {
     "available": "Una nueva versión está disponible",
     "refresh": "Actualizar",

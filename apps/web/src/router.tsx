@@ -7,6 +7,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { AuthCallbackPage } from "./pages/AuthCallbackPage";
 import { LearnHubPage } from "./pages/LearnHubPage";
 import { LessonPage } from "./pages/LessonPage";
+import { ErrorScreen } from "./components/shared/ErrorScreen";
 import { LoadingScreen } from "./components/shared/LoadingScreen";
 import { lazyPage, type LazyPage } from "./components/shared/lazy-page";
 import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
@@ -141,6 +142,8 @@ export const router = createBrowserRouter([
         <Outlet />
       </Suspense>
     ),
+    // A crash in any page ends here. Without it React Router shows its own developer screen.
+    errorElement: <ErrorScreen />,
     children: screens,
   },
 ]);

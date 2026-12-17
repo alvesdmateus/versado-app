@@ -132,6 +132,25 @@ test.describe("a new version", () => {
   });
 });
 
+test("a page that crashes says so in the app's own words, and Reload opens the version that was waiting", async ({ page }) => {
+  await openInstalled(page, "/");
+  await findUpdate(page, "2");
+  const course = /\/api\/learn\/tracks\/mathematics$/;
+  await page.route(course, (route) => route.fulfill({ json: { track: null, modules: null, chapters: null } }));
+  await page.goto(`${app.url}/tracks/mathematics`);
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  await expect(page.getByText("Unexpected Application Error")).toBeHidden();
+  expect(await version(page)).toBe("1");
+
+  await page.unroute(course);
+  const loads = countLoads(page);
+  await page.getByRole("button", { name: "Reload app" }).click();
+  await expect.poll(() => version(page).catch(() => null)).toBe("2");
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page).toHaveURL(`${app.url}/tracks/mathematics`);
+  expect(loads.count).toBe(1);
+});
+
 test.describe("opening without a connection", () => {
   const offline = (page: Page) => page.getByRole("heading", { name: "You’re offline" });
   const lessonIsOpen = (page: Page) => expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();

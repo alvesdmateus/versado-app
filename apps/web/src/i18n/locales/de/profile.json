@@ -21,7 +21,7 @@
     "dark": "Dunkel",
     "themeColor": "Akzentfarbe",
     "cardTheme": "Kartendesign",
-    "dailyGoal": "Tagesziel",
+    "dailyGoal": "Tagesziel für Karteikarten",
     "cards": "{{count}} Karten",
     "reminderTimes": "Erinnerungszeiten",
     "remindersSet": "{{count}} gesetzt",
@@ -48,7 +48,7 @@
     "byDifficultyDesc": "Schwierigere Karten werden zuerst angezeigt"
   },
   "dailyGoalModal": {
-    "title": "Tagesziel",
+    "title": "Tagesziel für Karteikarten",
     "description": "Wie viele Karten möchtest du pro Tag lernen?",
     "saving": "Wird gespeichert...",
     "save": "Speichern",

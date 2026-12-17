@@ -103,7 +103,6 @@
     "title": "Page Not Found",
     "heading": "Oops! This page has wandered off.",
     "description": "The page you're looking for might have been moved, deleted, or never existed in the first place.",
-    "backHome": "Back to Home",
-    "helpCenter": "Help Center"
+    "backHome": "Back to Home"
   }
 }

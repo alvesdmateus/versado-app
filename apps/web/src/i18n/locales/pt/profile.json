@@ -21,7 +21,7 @@
     "dark": "escuro",
     "themeColor": "Cor do Tema",
     "cardTheme": "Tema do Cartão",
-    "dailyGoal": "Meta Diária",
+    "dailyGoal": "Meta diária de flashcards",
     "cards": "{{count}} Cartões",
     "reminderTimes": "Horários de Lembrete",
     "remindersSet": "{{count}} definidos",
@@ -48,7 +48,7 @@
     "byDifficultyDesc": "Cartões mais difíceis são mostrados primeiro"
   },
   "dailyGoalModal": {
-    "title": "Meta Diária",
+    "title": "Meta diária de flashcards",
     "description": "Quantos cartões você quer estudar por dia?",
     "saving": "Salvando...",
     "save": "Salvar",

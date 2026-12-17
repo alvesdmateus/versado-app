@@ -21,7 +21,7 @@
     "dark": "dark",
     "themeColor": "Theme Color",
     "cardTheme": "Card Theme",
-    "dailyGoal": "Daily Goal",
+    "dailyGoal": "Daily flashcard goal",
     "cards": "{{count}} Cards",
     "reminderTimes": "Reminder Times",
     "remindersSet": "{{count}} set",
@@ -48,7 +48,7 @@
     "byDifficultyDesc": "Harder cards are shown first"
   },
   "dailyGoalModal": {
-    "title": "Daily Goal",
+    "title": "Daily flashcard goal",
     "description": "How many cards do you want to study per day?",
     "saving": "Saving...",
     "save": "Save",

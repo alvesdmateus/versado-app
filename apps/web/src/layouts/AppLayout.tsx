@@ -11,6 +11,7 @@ import { TelemetryConsentPrompt } from "@/components/telemetry/TelemetryConsent"
 import { useAuth } from "@/hooks/useAuth";
 import { useTrack } from "@/hooks/useTrack";
 import { useOnResume } from "@/hooks/useOnResume";
+import { useWideScreen } from "@/hooks/useWideScreen";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { profileApi } from "@/lib/profile-api";
 import { learningApi } from "@/lib/learning-api";
@@ -89,6 +90,7 @@ export function AppLayout() {
 
   const active = getActiveKey(location.pathname);
   const firstRun = useFirstRun(user?.id);
+  const wide = useWideScreen();
 
   // The first run ends once a lesson is completed, or when the learner opens flashcards on purpose.
   useEffect(() => {
@@ -111,14 +113,64 @@ export function AppLayout() {
     { key: "profile", label: t("common:nav.profile"), href: "/profile", icon: UserRound },
   ];
 
+  // Drawn at the side it comes first for the keyboard too; as a bottom bar it comes last.
+  const nav = (
+    <nav
+      aria-label={t("learn:nav.label")}
+      className={cn(
+        "gb-surface fixed z-50 border-gb-seam bg-gb-panel",
+        wide
+          ? "inset-y-0 left-0 overflow-y-auto border-r pl-[env(safe-area-inset-left)]"
+          : "inset-x-0 bottom-0 border-t pb-[env(safe-area-inset-bottom)]"
+      )}
+    >
+      <ul className={wide ? "flex w-22 flex-col gap-1 px-1 pt-2" : "mx-auto flex h-16 max-w-md"}>
+        {items.map(({ key, label, href, icon: Icon, badge }) => {
+          const on = key === active;
+          return (
+            <li key={key} className={wide ? "h-16" : "flex-1"}>
+              <button
+                type="button"
+                onClick={() => navigate(href)}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "relative flex h-full w-full flex-col items-center justify-center gap-1 text-2xs transition-colors",
+                  on ? "font-bold text-gb-ink" : "font-semibold text-gb-mute hover:text-gb-ink"
+                )}
+              >
+                <Icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.4 : 1.9} aria-hidden />
+                <span>{label}</span>
+                {/* The active tab is marked by a red peg, the board's only colour in the chrome */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-1.5 h-1.5 w-1.5 rounded-full transition-opacity",
+                    on ? "bg-band-red opacity-100" : "opacity-0"
+                  )}
+                />
+                {badge ? (
+                  <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full border-2 border-gb-panel bg-band-blue px-1 text-2xs font-bold text-gb-panel tabular-nums">
+                    {badge}
+                    <span className="sr-only"> {t("learn:nav.due")}</span>
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-gb-ground">
+    <div className={cn("min-h-screen bg-gb-ground", wide && "pl-[calc(5.5rem+env(safe-area-inset-left))]")}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-gb-panel focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-gb-ink"
       >
         {t("common:skipToContent")}
       </a>
+      {wide && nav}
       <UpdatePrompt />
       <OfflineBanner />
       {/* Verification is never required to learn, so it waits until the first lesson is done. */}
@@ -130,50 +182,10 @@ export function AppLayout() {
           <SyncStatusIndicator />
         </div>
       )}
-      <main id="main-content" className="pb-20">
+      <main id="main-content" className={wide ? undefined : "pb-20"}>
         <Outlet context={{ refreshDue } satisfies AppLayoutContext} />
       </main>
-
-      <nav
-        aria-label={t("learn:nav.label")}
-        className="gb-surface fixed inset-x-0 bottom-0 z-50 border-t border-gb-seam bg-gb-panel pb-[env(safe-area-inset-bottom)]"
-      >
-        <ul className="mx-auto flex h-16 max-w-md">
-          {items.map(({ key, label, href, icon: Icon, badge }) => {
-            const on = key === active;
-            return (
-              <li key={key} className="flex-1">
-                <button
-                  type="button"
-                  onClick={() => navigate(href)}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-full w-full flex-col items-center justify-center gap-1 text-2xs transition-colors",
-                    on ? "font-bold text-gb-ink" : "font-semibold text-gb-mute hover:text-gb-ink"
-                  )}
-                >
-                  <Icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.4 : 1.9} aria-hidden />
-                  <span>{label}</span>
-                  {/* The active tab is marked by a red peg, the board's only colour in the chrome */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute top-1.5 h-1.5 w-1.5 rounded-full transition-opacity",
-                      on ? "bg-band-red opacity-100" : "opacity-0"
-                    )}
-                  />
-                  {badge ? (
-                    <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full border-2 border-gb-panel bg-band-blue px-1 text-2xs font-bold text-gb-panel tabular-nums">
-                      {badge}
-                      <span className="sr-only"> {t("learn:nav.due")}</span>
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {!wide && nav}
     </div>
   );
 }

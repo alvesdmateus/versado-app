@@ -26,9 +26,20 @@ export function createModuleProgress(userId: string, moduleId: string): ModulePr
 }
 
 /**
- * A module is available when all its prerequisites are completed
- * (or, without explicit prerequisites, when the previous module is completed).
+ * What a module waits for: its explicit prerequisites, else the module right before it.
+ * `ordered` is the whole course in course order. The web app uses it to say what opens a lesson.
  */
+export function moduleRequirements(
+  ordered: Pick<LearningModule, "id" | "prerequisites">[],
+  index: number
+): string[] {
+  const module = ordered[index];
+  if (!module) return [];
+  if (module.prerequisites.length > 0) return module.prerequisites;
+  return index > 0 ? [ordered[index - 1]!.id] : [];
+}
+
+/** A module is available when everything it waits for (`moduleRequirements`) is completed. */
 export function resolveModuleStatuses(
   modules: LearningModule[],
   progress: ModuleProgress[],
@@ -44,13 +55,7 @@ export function resolveModuleStatuses(
 
   return ordered.map((module, index) => {
     const p = byModule.get(module.id) ?? null;
-    const requirements =
-      module.prerequisites.length > 0
-        ? module.prerequisites
-        : index > 0
-          ? [ordered[index - 1]!.id]
-          : [];
-    const unlocked = requirements.every((id) => completed.has(id));
+    const unlocked = moduleRequirements(ordered, index).every((id) => completed.has(id));
 
     let progressStatus: ModuleProgressStatus;
     if (p?.completedAt) progressStatus = "completed";

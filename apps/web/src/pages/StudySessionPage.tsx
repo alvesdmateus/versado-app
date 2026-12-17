@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { MASTERED_INTERVAL_DAYS, type ReviewRating } from "@versado/algorithms";
@@ -20,6 +20,8 @@ import { SessionSummary, type SessionAnswer } from "@/components/study/SessionSu
 import { StudyCard, type SwipeDirection } from "@/components/study/StudyCard";
 import { StudyButton, StudyMessage } from "@/components/study/StudyMessage";
 import { useAuth } from "@/hooks/useAuth";
+import { useLeave } from "@/hooks/useLeave";
+import { useTapGuard } from "@/hooks/useTapGuard";
 
 /** The longest answer time the API accepts; a card left open longer still gets its rating saved. */
 const MAX_RESPONSE_MS = 300_000;
@@ -28,9 +30,6 @@ const CONTROLS = "button, a[href], input, select, textarea, summary, [role=butto
 
 /** A swiped card leaves the screen in this time (index.css). */
 const SWIPE_EXIT_MS = 300;
-
-/** The rating buttons appear where "Show answer" was: a double tap must not rate the card. */
-const REVEAL_GUARD_MS = 300;
 
 type SessionState = "loading" | "studying" | "complete" | "empty" | "offline" | "error";
 
@@ -61,7 +60,7 @@ interface StudySessionProps {
 }
 
 function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
-  const navigate = useNavigate();
+  const leave = useLeave();
   const { t } = useTranslation("study");
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
@@ -72,7 +71,6 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const [dueCards, setDueCards] = useState<DueCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const revealedAtRef = useRef(0);
   const [aimed, setAimed] = useState<ReviewRating | null>(null);
   // Named here, so ratings given offline still belong to one session
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -89,6 +87,9 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const cardStartTimeRef = useRef(Date.now());
+
+  // The ratings, the next card's "Show answer" and the summary's buttons share one place on the screen
+  const tap = useTapGuard(`${sessionState}:${currentIndex}:${revealed}`);
 
   const currentCard = dueCards[currentIndex] ?? null;
   const total = dueCards.length;
@@ -130,7 +131,6 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
 
   const handleFlip = useCallback(() => {
     if (submittingRef.current) return;
-    if (!revealed) revealedAtRef.current = Date.now();
     setRevealed(!revealed);
     haptic("light");
     playSound("flip");
@@ -198,8 +198,8 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
 
   const handleClose = useCallback(() => {
     void syncAwareApi.endSession(sessionId);
-    navigate("/flashcards");
-  }, [navigate, sessionId]);
+    leave("/flashcards");
+  }, [leave, sessionId]);
 
   // Space or Enter turns the card, 1 to 4 press the rating buttons, M marks the card as mastered
   const dialogOpen = showOnboard || isLimitReached;
@@ -259,7 +259,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     );
   }
 
-  const backToDeck = () => navigate(`/decks/${deckId}`);
+  const backToDeck = () => leave(`/decks/${deckId}`);
 
   if (sessionState === "offline" || sessionState === "error") {
     return (
@@ -285,8 +285,8 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         deckId={deckId}
         mode={mode}
         answers={answers}
-        onStudy={onStudy}
-        onNavigate={navigate}
+        onStudy={(next) => tap(() => onStudy(next))()}
+        onNavigate={(path) => tap(() => leave(path))()}
         offer={showOffer && <UpgradeBanner className="mt-6" />}
       />
     );
@@ -382,14 +382,12 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
               card={currentCard.progress}
               busy={submitting}
               marked={aimed ?? unsaved?.rating ?? null}
-              onRate={(rating) => {
-                if (Date.now() - revealedAtRef.current > REVEAL_GUARD_MS) void rate(rating);
-              }}
+              onRate={(rating) => tap(() => void rate(rating))()}
             />
           </>
         ) : (
           <div className="w-full max-w-md">
-            <StudyButton primary onClick={handleFlip}>
+            <StudyButton primary onClick={tap(handleFlip)}>
               {t("card.showAnswer")}
             </StudyButton>
           </div>
@@ -401,7 +399,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         onClose={() => {
           setIsLimitReached(false);
           void syncAwareApi.endSession(sessionId);
-          navigate("/flashcards");
+          leave("/flashcards");
         }}
         limit="review"
       />

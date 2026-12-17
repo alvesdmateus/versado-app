@@ -1,14 +1,19 @@
 import { Fragment, forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
-import { learningApi, type PredictionAttempt, type WireModule } from "@/lib/learning-api";
+import { learningApi, type WireModule } from "@/lib/learning-api";
+import { keepProgress, type UnsavedProgress } from "@/lib/unsaved-answers";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
+import { pathBelow, placeBelow } from "@/lib/entry-below";
 import { ApiError } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
+import { useLeave } from "@/hooks/useLeave";
+import { useTapGuard } from "@/hooks/useTapGuard";
+import { useToast } from "@/contexts/ToastContext";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
@@ -17,6 +22,7 @@ import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { keepEquations } from "@/components/learning/equation-text";
 import { practiceStart } from "@/components/learning/practice-start";
+import { useBoardRun } from "@/components/learning/use-board-run";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 type LoadState =
@@ -25,11 +31,15 @@ type LoadState =
   | { kind: "ready"; module: WireModule };
 
 export function LessonPage() {
-  const { lessonId, moduleId: legacyId } = useParams();
+  const { trackId, chapterId, lessonId, moduleId: legacyId } = useParams();
   const moduleId = lessonId ?? legacyId ?? "";
   const navigate = useNavigate();
-  const { t } = useTranslation("learn");
+  const leave = useLeave();
+  const { state: entry } = useLocation();
+  const { t } = useTranslation(["learn", "errors"]);
+  const { showToast } = useToast();
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -38,9 +48,12 @@ export function LessonPage() {
       .getModule(moduleId)
       .then((module) => {
         if (!alive) return;
-        // Keep one URL per lesson: /learn/:id and mismatched parents resolve to the nested path.
+        // Keep one URL per lesson: /learn/:id and mismatched parents resolve to the nested path. Its
+        // chapter is always right under it, so Back goes there also from the hub or a direct link.
         const canonical = lessonPath(module);
-        if (window.location.pathname !== canonical) navigate(canonical, { replace: true });
+        const chapter = chapterPath(module.trackId, module.chapterId);
+        if (pathBelow(entry) !== chapter) navigate(canonical, { state: placeBelow(chapter) });
+        else if (window.location.pathname !== canonical) navigate(canonical, { replace: true, state: entry });
         setLoad({ kind: "ready", module });
       })
       .catch((err) => {
@@ -51,11 +64,14 @@ export function LessonPage() {
     return () => {
       alive = false;
     };
-  }, [moduleId]);
+  }, [moduleId, tries]);
+
+  // Before the lesson is known, its address may still name the chapter.
+  const close = () => leave(trackId && chapterId ? chapterPath(trackId, chapterId) : "/");
 
   if (load.kind === "loading") {
     return (
-      <Shell onClose={() => navigate("/")}>
+      <Shell onClose={close}>
         <div className="flex flex-1 items-center justify-center">
           <Spinner />
         </div>
@@ -65,17 +81,34 @@ export function LessonPage() {
 
   if (load.kind === "error") {
     return (
-      <Shell onClose={() => navigate("/")}>
+      <Shell onClose={close}>
         <div className="flex flex-1 flex-col justify-center gap-4">
-          <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
-          <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
-          <PrimaryButton onClick={() => navigate("/")}>{t("lesson.backToTrack")}</PrimaryButton>
+          <div role="alert" className="flex flex-col gap-4">
+            <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
+            <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
+          </div>
+          {load.reason === "network" ? (
+            <>
+              <PrimaryButton onClick={() => setTries((n) => n + 1)}>{t("home.error.retry")}</PrimaryButton>
+              <SecondaryButton onClick={close}>{t("lesson.backToTrack")}</SecondaryButton>
+            </>
+          ) : (
+            <PrimaryButton onClick={close}>{t("lesson.backToTrack")}</PrimaryButton>
+          )}
         </div>
       </Shell>
     );
   }
 
-  return <LessonPlayer module={load.module} onExit={() => navigate(chapterPath(load.module.trackId, load.module.chapterId))} />;
+  return (
+    <LessonPlayer
+      module={load.module}
+      onExit={() => leave(chapterPath(load.module.trackId, load.module.chapterId))}
+      onLeftUnsaved={(reason) =>
+        showToast(reason === "waiting" ? t("errors:lessonNotSaved", { title: load.module.title }) : t("lesson.predictionLost"), "info")
+      }
+    />
+  );
 }
 
 function Shell({
@@ -258,6 +291,8 @@ function lerpValues(from: Values, to: Values, t: number): Values {
 const GUIDE_SECONDS = 3.5;
 /** One quiet retry of Finish, then the learner gets a button instead of a long spinner. */
 const FINISH_RETRY_DELAYS_MS = [1000];
+/** A Finish still under way this long after the learner left: by now the chapter shows without it, so say why. */
+const LEFT_SENDING_MS = 5000;
 
 /**
  * The 4-stage lesson, then practice. With `sample` (the public sample lesson) nothing is read from or saved
@@ -267,10 +302,13 @@ const FINISH_RETRY_DELAYS_MS = [1000];
 export function LessonPlayer({
   module,
   onExit,
+  onLeftUnsaved,
   sample,
 }: {
   module: WireModule;
   onExit: () => void;
+  /** The learner pressed Finish and left, and it is not saved: it waits on this device, or needs a new answer. */
+  onLeftUnsaved?: (reason: "waiting" | "lost") => void;
   sample?: { end: React.ReactNode; onProgress: (input: { stage: ModuleStage; completed?: boolean }) => void };
 }) {
   const { t } = useTranslation("learn");
@@ -306,10 +344,26 @@ export function LessonPlayer({
   const [done, setDone] = useState(false);
   /** Explore has been worked through: coming back to it from Predict asks for nothing again. */
   const [explored, setExplored] = useState(resumeStage >= 3);
-  const pending = useRef<Promise<unknown>>(Promise.resolve());
-  /** Predictions committed on this module, and the last one the server has not confirmed yet. */
+  /** Predictions committed on this module. */
   const attempts = useRef(module.progress?.predictionAttempts ?? 0);
-  const unsaved = useRef<PredictionAttempt | null>(null);
+  /** Where the last press of Finish stands. A learner who leaves before it is saved is told, once. */
+  const finishState = useRef<"idle" | "sending" | "failed">("idle");
+  const telling = useRef<ReturnType<typeof setTimeout>>();
+  const sayUnsaved = useRef(onLeftUnsaved);
+  sayUnsaved.current = onLeftUnsaved;
+  useEffect(() => {
+    return () => {
+      if (finishState.current === "failed") sayUnsaved.current?.("waiting");
+      else if (finishState.current === "sending") telling.current = setTimeout(() => settleLeft("waiting"), LEFT_SENDING_MS);
+    };
+  }, []);
+  /** Finish ended, or took too long, after the learner left. */
+  const settleLeft = (unsaved?: "waiting" | "lost") => {
+    if (telling.current === undefined) return;
+    clearTimeout(telling.current);
+    telling.current = undefined;
+    if (unsaved) sayUnsaved.current?.(unsaved);
+  };
   const reducedMotion = usePrefersReducedMotion();
   const { soundOn, toggleSound } = useLessonFeedback({ account: !sample });
   const sound = { on: soundOn, toggle: toggleSound };
@@ -318,8 +372,9 @@ export function LessonPlayer({
   const heightsRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<SVGSVGElement>(null);
   const footerRef = useRef<HTMLElement>(null);
-  const revealTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(revealTimer.current), []);
+  const run = useBoardRun();
+  /** The verdict as far as the learner may know it: none while the board is still playing their answer. */
+  const told = run.running ? null : verdict;
   useEffect(() => {
     if (!done) return;
     cue("complete");
@@ -335,34 +390,31 @@ export function LessonPlayer({
   const repeated = module.progress?.completedAt != null;
   const guide = useDemo(item?.fade === "guided", GUIDE_SECONDS, practice ?? -1, { view: boardRef, seen: repeated, still: repeated });
 
+  // The primary button keeps its place while its action changes: what it does now, in one word each.
+  const tap = useTapGuard([stage, practice, done, !!told?.correct, opening.stepping || guide.stepping].join());
+
   const stageLabels = useMemo(() => {
     const base = [t("stage.anchor"), t("stage.explore"), t("stage.predict"), t("stage.formalize")];
     return practiceItems.length > 0 ? [...base, t("stage.practice")] : base;
   }, [t, practiceItems.length]);
 
   const onSampleProgress = sample?.onProgress;
-  // Every save carries the prediction the server has not confirmed yet, so a lost answer goes out
-  // again with the next stage or with Finish itself (numbered: the server counts it once).
+  // Kept on this device first, then sent. A save carries everything the server has not confirmed yet, so a
+  // lost answer goes out again with the next stage, with Finish itself, or when the app is next opened.
   const save = useCallback(
-    async (input: { stage: ModuleStage; completed?: boolean }) => {
+    async (input: UnsavedProgress, retryDelaysMs?: number[]) => {
       if (onSampleProgress) return onSampleProgress(input);
-      const sent = unsaved.current;
-      await learningApi.updateProgress(module.id, sent ? { ...input, predictionAttempt: sent } : input);
-      if (unsaved.current === sent) unsaved.current = null;
+      keepProgress(userId, module.id, input);
+      await withRetry(() => learningApi.sendProgress(userId, module.id), retryDelaysMs);
     },
-    [module.id, onSampleProgress]
+    [userId, module.id, onSampleProgress]
   );
 
-  // Progress updates go out one at a time, in order, and ride out short outages.
-  const track = useCallback(
-    (input: { stage: ModuleStage }) => {
-      pending.current = pending.current.then(() => withRetry(() => save(input))).catch(() => {});
-    },
-    [save]
-  );
+  // Progress updates ride out short outages on their own.
+  const track = useCallback((input: UnsavedProgress) => void save(input).catch(() => {}), [save]);
 
   const resetInteraction = () => {
-    clearTimeout(revealTimer.current);
+    run.cancel();
     setVerdict(null);
     setTouched(false);
     setChanged(null);
@@ -417,7 +469,7 @@ export function LessonPlayer({
   const onControl = (name: string, v: number) => {
     const sound = def?.cue?.(name, v, values, spec, practice !== null ? 3 : stage);
     if (sound) cue(sound);
-    clearTimeout(revealTimer.current);
+    run.cancel();
     setValues((prev) => ({ ...prev, [name]: v }));
     setTouched(true);
     setVerdict(null);
@@ -429,11 +481,10 @@ export function LessonPlayer({
     const goal = item ? item.target : target;
     const result = def.evaluate(values, goal, spec.stage3Prediction.tolerance, spec);
     setVerdict(result);
-    // The run cue answers the commit; the verdict cue and the particles land when the board's reveal ends.
-    const reveal = def.revealMs?.(goal, spec) ?? 0;
+    // The run cue answers the commit; everything that says how it went waits for the board's reveal to end.
+    const reveal = reducedMotion ? 0 : (def.revealMs?.(goal, spec) ?? 0);
     if (reveal > 0) cue("run");
-    clearTimeout(revealTimer.current);
-    revealTimer.current = setTimeout(() => {
+    run.start(reveal, () => {
       cue(result.correct ? "correct" : "miss");
       if (result.correct) {
         // A board may mark where its confirmation happens (the box that took the value) with data-burst.
@@ -441,37 +492,43 @@ export function LessonPlayer({
         const picked = controlsRef.current?.querySelector('[role="radio"][aria-checked="true"]');
         burstFrom(origin ?? picked ?? boardRef.current);
       }
-    }, reveal);
+    });
     setTouched(false);
     setPredictionLost(false);
     if (!item) {
       attempts.current++;
-      // A miss never replaces a right answer that is still waiting to be saved.
-      if (!unsaved.current?.correct) unsaved.current = { correct: result.correct, number: attempts.current };
-      track({ stage: 3 });
+      track({ stage: 3, predictionAttempt: { correct: result.correct, number: attempts.current } });
     } else if (result.correct && practice !== null) {
       rememberPractice(practice + 1);
     }
   };
 
   const finish = async () => {
+    run.cancel();
     setFinishing(true);
     setFinishError(false);
+    finishState.current = "sending";
     try {
-      // Answer and completion travel together: there is nothing queued to wait for.
-      await withRetry(() => save({ stage: 4, completed: true }), FINISH_RETRY_DELAYS_MS);
+      // An answer still waiting travels together with the completion.
+      await save({ stage: 4, completed: true }, FINISH_RETRY_DELAYS_MS);
+      finishState.current = "idle";
+      settleLeft();
       rememberPractice(null);
       setDone(true);
     } catch (err) {
       if (err instanceof ApiError && err.code === "LEARNING_INVALID") {
         // The server has no correct prediction and neither do we: go back to the gate rather
         // than leaving a Finish button that can never succeed.
+        finishState.current = "idle";
+        settleLeft("lost");
         setPractice(null);
         setPractised(false);
         rememberPractice(null);
         goTo(3);
         setPredictionLost(true);
       } else {
+        finishState.current = "failed";
+        settleLeft("waiting");
         setFinishError(true);
       }
     } finally {
@@ -514,7 +571,7 @@ export function LessonPlayer({
                 <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{t("lesson.done.title")}</h1>
                 <p className="text-base text-gb-mute">{t("lesson.done.body", { title: module.title })}</p>
               </div>
-              <PrimaryButton onClick={onExit}>{t("lesson.backToTrack")}</PrimaryButton>
+              <PrimaryButton onClick={tap(onExit)}>{t("lesson.backToTrack")}</PrimaryButton>
             </>
           )}
         </div>
@@ -524,7 +581,10 @@ export function LessonPlayer({
 
   const Board = def.Board;
   const s3 = spec.stage3Prediction;
-  const missed = verdict !== null && !verdict.correct;
+  const missed = told !== null && !told.correct;
+  /** Check, while the board plays the answer: off, but it keeps the focus. */
+  const checking = run.running ? { "aria-disabled": true, onClick: ignore } : undefined;
+  const lockedPick = run.running ? "[&_[aria-checked=true]:disabled]:opacity-100" : "";
 
   // ── Practice phase (faded worked examples) ──────────────────────────────
   if (item && practice !== null) {
@@ -533,14 +593,15 @@ export function LessonPlayer({
     const last = practice + 1 === practiceItems.length;
     const prompt = guided
       ? item.prompt
-      : verdict
-        ? verdict.correct
+      : told
+        ? told.correct
           ? t("practice.correct")
-          : diagnosis(s3.adaptiveFeedback, verdict)
+          : diagnosis(s3.adaptiveFeedback, told)
         : item.prompt;
-    const practiceActive = !guided && !verdict?.correct;
+    const practiceActive = !guided && !told?.correct;
     const practiceControls = def.predictionControls(spec, item.target);
     const practiceSplit = splitControls(def, practiceControls);
+    const fixed = run.running ? practiceControls.map((c) => c.variableName) : item.presetControls;
 
     return (
       <Shell
@@ -573,18 +634,18 @@ export function LessonPlayer({
             anchorT={1}
             changed={changed}
             guide={guided ? guide.t : null}
-            input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: item.presetControls } : undefined}
+            input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: fixed } : undefined}
           />
           </div>
         </BoardPanel>
 
-        <div className="mt-4 short:mt-2" ref={controlsRef}>
+        <div className={`mt-4 short:mt-2 ${lockedPick}`} ref={controlsRef}>
           {practiceActive && practiceSplit.free.length > 0 && (
             <ControlStack
               controls={practiceSplit.free}
               values={values}
               onChange={onControl}
-              locked={item.presetControls}
+              locked={fixed}
             />
           )}
         </div>
@@ -594,16 +655,16 @@ export function LessonPlayer({
         <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
           {guided && replayButton(guide)}
           {guided ? (
-            <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={guide.stepping ? guide.next : nextPractice}>
+            <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={tap(guide.stepping ? guide.next : nextPractice)}>
               {t(guide.stepping ? "lesson.nextStep" : "lesson.continue")}
             </PrimaryButton>
-          ) : verdict?.correct ? (
-            <PrimaryButton onClick={nextPractice} disabled={finishing}>
+          ) : told?.correct ? (
+            <PrimaryButton onClick={tap(nextPractice)} disabled={finishing}>
               {finishing ? <Spinner /> : !last ? t("practice.next") : finishError ? t("lesson.retryFinish") : t("lesson.finish")}
             </PrimaryButton>
           ) : (
-            <PrimaryButton disabled={(verdict !== null && !touched) || unanswered(practiceControls, values)} onClick={check}>
-              {verdict ? t("lesson.checkAgain") : t("lesson.check")}
+            <PrimaryButton disabled={(told !== null && !touched) || unanswered(practiceControls, values)} onClick={tap(check)} {...checking}>
+              {told ? t("lesson.checkAgain") : t("lesson.check")}
             </PrimaryButton>
           )}
         </ActionFooter>
@@ -618,10 +679,10 @@ export function LessonPlayer({
       : stage === 2
         ? spec.stage2Exploration.prompt
         : stage === 3
-          ? verdict
-            ? verdict.correct
+          ? told
+            ? told.correct
               ? s3.adaptiveFeedback.onSuccess
-              : diagnosis(s3.adaptiveFeedback, verdict)
+              : diagnosis(s3.adaptiveFeedback, told)
             : s3.challengePrompt
           : spec.stage4Formalization.caption;
 
@@ -631,7 +692,7 @@ export function LessonPlayer({
       : stage === 3
         ? def.predictionControls(spec, target)
         : [];
-  const controlsActive = controls.length > 0 && !(stage === 3 && verdict?.correct);
+  const controlsActive = controls.length > 0 && !(stage === 3 && told?.correct);
   const { free } = splitControls(def, controls);
 
   const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean } =
@@ -646,12 +707,12 @@ export function LessonPlayer({
             disabled: !touched && !explored,
           }
         : stage === 3
-          ? verdict?.correct
+          ? told?.correct
             ? { label: t("lesson.continue"), onClick: () => goTo(4) }
             : {
-                label: verdict ? t("lesson.checkAgain") : t("lesson.check"),
+                label: told ? t("lesson.checkAgain") : t("lesson.check"),
                 onClick: check,
-                disabled: (verdict !== null && !touched) || unanswered(controls, values),
+                disabled: (told !== null && !touched) || unanswered(controls, values),
               }
           : practiceItems.length > 0 && !practised
             ? { label: t("practice.start"), onClick: () => startPractice(0) }
@@ -681,13 +742,13 @@ export function LessonPlayer({
           verdict={stage === 3 ? verdict : null}
           anchorT={opening.t}
           changed={changed}
-          input={controlsActive ? { controls, onChange: onControl } : undefined}
+          input={controlsActive ? { controls, onChange: onControl, locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
         />
         </div>
       </BoardPanel>
 
-      <div className="mt-4 flex flex-col gap-4 short:mt-2" ref={controlsRef}>
-        {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
+      <div className={`mt-4 flex flex-col gap-4 short:mt-2 ${lockedPick}`} ref={controlsRef}>
+        {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} disabled={run.running} />}
         {stage === 4 && (
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
         )}
@@ -702,12 +763,12 @@ export function LessonPlayer({
         error={predictionLost ? t("lesson.predictionLost") : finishError ? t("lesson.finishError") : undefined}
       >
         {stage === 1 && replayButton(opening)}
-        {stage === 3 && !verdict?.correct && (
+        {stage === 3 && !told?.correct && (
           <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-[48px] shrink-0 px-0">
             <ArrowLeft className="h-5 w-5" />
           </SecondaryButton>
         )}
-        <PrimaryButton disabled={action.disabled} onClick={action.onClick}>
+        <PrimaryButton disabled={action.disabled} onClick={tap(action.onClick)} {...checking}>
           {action.label}
         </PrimaryButton>
       </ActionFooter>

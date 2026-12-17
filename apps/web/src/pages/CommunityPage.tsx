@@ -95,7 +95,7 @@ export function CommunityPage() {
   const filterLabels = CATEGORY_KEYS.map((k) => t(`community:categories.${k}`));
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-xl pb-4">
       <CommunityHeader />
       <MarketplaceSearchBar value={searchQuery} onChange={setSearchQuery} />
       <DeckFilterTabs

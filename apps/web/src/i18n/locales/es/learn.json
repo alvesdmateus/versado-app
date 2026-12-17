@@ -23,7 +23,7 @@
     "progress": "{{done}} de {{total}} módulos",
     "due_one": "{{count}} repaso pendiente",
     "due_other": "{{count}} repasos pendientes",
-    "session": "{{minutes}} de {{total}} minutos hoy",
+    "dueUnknown": "repasos pendientes no disponibles",
     "changeTrack": "Cambiar de ruta",
     "trackDone": "Ruta completada. Tus repasos seguirán volviendo a su tiempo.",
     "empty": {
@@ -38,12 +38,15 @@
   },
   "hub": {
     "title": "Aprender",
-    "count_one": "{{count}} ruta",
-    "count_other": "{{count}} rutas",
-    "soon": "Rutas en camino",
+    "today": "{{minutes}} de {{total}} min hoy",
+    "todaySplit": "Estimación: lecciones {{lessons}} min, repasos {{checks}} min",
+    "todayHow": "Estimación de las lecciones que terminas, más 1 min por repaso",
+    "todayUnknown": "Los minutos de hoy no están disponibles",
+    "dueHint": "Preguntas rápidas sobre lecciones que terminaste",
+    "nextUnknown": "Próxima lección no disponible",
+    "soon": "En camino: {{domains}}",
     "openTrack": "Abrir ruta",
     "seePath": "Ver el camino completo",
-    "current": "(ruta actual)",
     "allTracks": "Todas las rutas",
     "error": {
       "title": "No pudimos cargar las rutas"
@@ -52,7 +55,6 @@
   "track": {
     "chapter": "Capítulo {{n}}",
     "current": "(capítulo actual)",
-    "locked": "Bloqueado",
     "seeChapter": "Ver el camino del capítulo",
     "missing": {
       "title": "Ruta no encontrada",
@@ -69,16 +71,19 @@
   "path": {
     "start": "Empezar",
     "continue": "Continuar",
-    "minutes": "{{minutes}} min",
-    "stageOf": "Etapa {{stage}} de 4 · {{minutes}} min",
+    "minutes": "Unos {{minutes}} min",
+    "stageOf": "Etapa {{stage}} de 4 · unos {{minutes}} min",
     "done": "Hecho",
     "checkDue": "Repaso pendiente",
     "locked": "bloqueado",
     "reviewNow": "Repasar ahora",
-    "practiceAgain": "Practicar de nuevo",
+    "replay": "Repetir",
     "lastCheck": "último repaso {{when}}",
     "nextCheck": "próximo repaso {{when}}",
-    "opensAfter": "Se abre después de “{{title}}”",
+    "lessonName": "“{{title}}”",
+    "opensAfter": "Se abre después de {{lessons}}",
+    "opensAfterIn": "Se abre después de {{lessons}} en {{chapter}}",
+    "goTo": "Ir a “{{title}}”",
     "opensLater": "Se abre cuando termines las lecciones anteriores"
   },
   "lesson": {
