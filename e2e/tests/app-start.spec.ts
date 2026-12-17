@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CHAPTER_PATH, LESSON_PATH, startProductionApp, type ProductionApp } from "./production-app";
+import { CHAPTER_PATH, LESSON, LESSON_PATH, startProductionApp, type ProductionApp } from "./production-app";
 
 /** Starting the app: the parts that only a production build has, because they need its service worker. */
 let app: ProductionApp;
@@ -121,4 +121,88 @@ test.describe("a new version", () => {
     await page.reload();
     await expect(offer(page)).toBeVisible();
   });
+});
+
+test.describe("opening without a connection", () => {
+  const offline = (page: Page) => page.getByRole("heading", { name: "You’re offline" });
+  const lessonIsOpen = (page: Page) => expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
+
+  test("a learner's lesson says so, then opens when the connection returns", async ({ page, context }) => {
+    await openInstalled(page, "/");
+    await context.setOffline(true);
+    await page.goto(app.url + LESSON_PATH);
+    await expect(offline(page)).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeHidden();
+    await expect(page).toHaveURL(app.url + LESSON_PATH);
+
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByText("Still no connection")).toBeVisible();
+    await context.setOffline(false);
+    await lessonIsOpen(page);
+    await expect(page).toHaveURL(app.url + LESSON_PATH);
+  });
+
+  test("Retry opens the lesson once the server answers again", async ({ page }) => {
+    test.slow(); // With a network but no answer, the app asks four times before it gives up.
+    await openInstalled(page, "/");
+    app.session = "down";
+    await page.goto(app.url + LESSON_PATH);
+    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(retry).toBeVisible({ timeout: 15_000 });
+    app.session = "active";
+    await retry.click();
+    await lessonIsOpen(page);
+  });
+
+  test("a visitor who never signed in still sees the landing page", async ({ page, context }) => {
+    app.session = "ended";
+    await page.goto(app.url);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+    await expect(offline(page)).toBeHidden();
+  });
+
+  test("the very first visit is covered too, without opening the app a second time", async ({ page, context }) => {
+    await page.goto(app.url);
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await context.setOffline(true);
+    expect(await page.evaluate(async () => (await fetch("/favicon.svg", { cache: "no-store" })).ok)).toBe(true);
+  });
+
+  test("files next to the app keep their own answer", async ({ page }) => {
+    await openInstalled(page, "/");
+    await page.goto(`${app.url}/robots.txt`);
+    await expect(page.locator("body")).toContainText("Sitemap:");
+  });
+});
+
+test.describe("a session that ended", () => {
+  async function signIn(page: Page) {
+    await page.getByLabel("Email").fill("u@example.com");
+    await page.getByPlaceholder("Enter your password").fill("Password1");
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  }
+
+  test("asks for sign-in, then returns to the same lesson", async ({ page }) => {
+    app.session = "ended";
+    await page.goto(app.url + LESSON_PATH);
+    await expect(page).toHaveURL(/\/auth\/login/);
+    await page.reload(); // The address carries the way back, so a reload keeps it.
+    await signIn(page);
+    await expect(page).toHaveURL(app.url + LESSON_PATH);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(LESSON_PATH).toContain(LESSON.id);
+  });
+
+  for (const next of ["//evil.example/x", "https://evil.example/x", "%2F%2Fevil.example%2Fx", "/%5Cevil.example", "/%09/evil.example", "javascript:alert(1)"]) {
+    test(`never leaves the app for ${next}`, async ({ page }) => {
+      app.session = "ended";
+      await page.goto(`${app.url}/auth/login?next=${next}`);
+      await signIn(page);
+      await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+      expect(page.url()).toBe(`${app.url}/`);
+    });
+  }
 });

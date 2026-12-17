@@ -95,7 +95,13 @@
     "reload": "Recarregar App"
   },
   "offline": {
-    "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar"
+    "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar",
+    "title": "Você está offline",
+    "unreachable": "Não foi possível conectar ao Versado",
+    "description": "Sua página está guardada e abre quando a conexão voltar.",
+    "retry": "Tentar novamente",
+    "trying": "Tentando…",
+    "failed": "Ainda sem conexão."
   },
   "update": {
     "available": "Uma nova versão está disponível",
