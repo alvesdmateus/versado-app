@@ -94,6 +94,11 @@
     "description": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
     "reload": "Recargar aplicación"
   },
+  "page": {
+    "title": "Esta página no se cargó",
+    "description": "Revisa tu conexión y vuelve a intentarlo.",
+    "retry": "Reintentar"
+  },
   "offline": {
     "message": "Estás desconectado — los cambios se sincronizarán cuando te reconectes",
     "title": "Estás sin conexión",

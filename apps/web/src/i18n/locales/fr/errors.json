@@ -94,6 +94,11 @@
     "description": "Une erreur inattendue s'est produite. Veuillez réessayer.",
     "reload": "Recharger l'application"
   },
+  "page": {
+    "title": "Cette page ne s’est pas chargée",
+    "description": "Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
+  },
   "offline": {
     "message": "Vous êtes hors ligne — les modifications seront synchronisées lorsque vous vous reconnecterez",
     "title": "Vous êtes hors ligne",
