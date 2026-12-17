@@ -95,7 +95,20 @@
     "correct": "{{count}} richtig",
     "timeTaken": "Zeit: {{minutes}}m {{seconds}}s",
     "tryAgain": "Erneut versuchen",
-    "backHome": "Zurück zur Startseite",
+    "backToFlashcards": "Zurück zu den Karteikarten",
+    "finishing": "Dein Ergebnis wird abgerufen...",
+    "unavailable": {
+      "title": "Hier gibt es keine Prüfung",
+      "body": "Zu deinen Karteikarten gibt es keine Prüfung. Du kannst stattdessen deine Stapel lernen."
+    },
+    "startFailed": {
+      "title": "Die Prüfung wurde nicht gestartet",
+      "body": "Prüfe deine Verbindung und versuche es erneut."
+    },
+    "resultFailed": {
+      "title": "Dein Ergebnis konnte nicht abgerufen werden",
+      "body": "Deine Antworten bleiben erhalten, solange diese Seite geöffnet ist. Prüfe deine Verbindung und versuche es erneut."
+    },
     "timeUp": "Zeit abgelaufen!",
     "simulate": "Prüfungssimulation",
     "noCards": "Keine Prüfungskarten verfügbar"

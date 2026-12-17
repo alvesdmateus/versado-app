@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -78,6 +78,7 @@ const LANGUAGE_FLAGS: Record<string, string> = {
 /** Scroll-picker tick values: 5, 10, 15, …, 100 */
 const GOAL_TICKS = Array.from({ length: 20 }, (_, i) => (i + 1) * 5);
 const TICK_GAP = 48; // px distance between each tick center
+const DEFAULT_GOAL = 25;
 
 const STEPS = [
   "welcome",
@@ -100,7 +101,9 @@ export function FlashcardSetupPage() {
   const [step, setStep] = useState<Step>("welcome");
   const [nativeLanguage, setNativeLanguage] = useState("en");
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
-  const [dailyGoal, setDailyGoal] = useState(25);
+  const [dailyGoal, setDailyGoal] = useState(DEFAULT_GOAL);
+  /** The wheel's stops: the standard ones, plus a saved goal that falls between them. */
+  const [goalTicks, setGoalTicks] = useState(GOAL_TICKS);
   const [selectedCardTheme, setSelectedCardTheme] = useState(
     () => getCardTheme().key,
   );
@@ -108,46 +111,58 @@ export function FlashcardSetupPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const goalScrollRef = useRef<HTMLDivElement>(null);
-  const ignoreScrollRef = useRef(false);
 
-  // Scroll picker to a tick index — sets flag to ignore resulting scroll events
-  const scrollPickerTo = useCallback((goal: number, animate: boolean) => {
-    const el = goalScrollRef.current;
-    if (!el) return;
-    const nearest = GOAL_TICKS.reduce((prev, curr) =>
-      Math.abs(curr - goal) < Math.abs(prev - goal) ? curr : prev,
-    );
-    const idx = GOAL_TICKS.indexOf(nearest);
-    ignoreScrollRef.current = true;
-    el.scrollTo({ top: idx * TICK_GAP, behavior: animate ? "smooth" : "instant" });
-    // Re-enable scroll handler after animation finishes
-    setTimeout(() => { ignoreScrollRef.current = false; }, animate ? 500 : 60);
-  }, []);
-
-  // Called by preset buttons: set value AND scroll
-  const selectGoalPreset = useCallback((value: number) => {
-    setDailyGoal(value);
-    scrollPickerTo(value, true);
-  }, [scrollPickerTo]);
-
-  // Jump to correct position when goal step first renders
+  // A learner who already has an account set up starts from their saved goal. A new account only
+  // holds the server's default, which nobody chose.
   useEffect(() => {
-    if (step === "goal") {
-      requestAnimationFrame(() => scrollPickerTo(dailyGoal, false));
-    }
-    // Only on step change, not on dailyGoal change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+    let alive = true;
+    profileApi
+      .getPreferences()
+      .then(({ dailyGoal: saved, onboardingCompleted }) => {
+        if (!alive || !onboardingCompleted || !saved) return;
+        setGoalTicks((ticks) => (ticks.includes(saved) ? ticks : [...ticks, saved].sort((a, b) => a - b)));
+        setDailyGoal((goal) => (goal === DEFAULT_GOAL ? saved : goal));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  // Scroll handler — reads position, updates number (NO programmatic scroll back)
-  const handleGoalScroll = useCallback(() => {
-    if (ignoreScrollRef.current) return;
+  // Placed directly, never animated: the number follows the wheel, so every position on the way would
+  // count as a choice, and browsers can drop a smooth scroll over snap points halfway.
+  const moveWheelTo = (goal: number) => {
+    goalScrollRef.current?.scrollTo({ top: goalTicks.indexOf(goal) * TICK_GAP, behavior: "instant" });
+  };
+
+  const selectGoal = (goal: number) => {
+    setDailyGoal(goal);
+    moveWheelTo(goal);
+  };
+
+  // The goal step mounts a new wheel every time. Place it before the first paint: any later, and the
+  // browser has already snapped it to the first tick and reported that as a scroll to 5.
+  useLayoutEffect(() => {
+    if (step === "goal") moveWheelTo(dailyGoal);
+    // Only when the wheel appears or gains a stop, not when the learner turns it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, goalTicks]);
+
+  const handleGoalScroll = () => {
     const el = goalScrollRef.current;
     if (!el) return;
-    const idx = Math.round(el.scrollTop / TICK_GAP);
-    const clamped = Math.max(0, Math.min(idx, GOAL_TICKS.length - 1));
-    setDailyGoal(GOAL_TICKS[clamped] ?? 25);
-  }, []);
+    const index = Math.round(el.scrollTop / TICK_GAP);
+    setDailyGoal(goalTicks[Math.max(0, Math.min(index, goalTicks.length - 1))]!);
+  };
+
+  const handleGoalKey = (e: React.KeyboardEvent) => {
+    const index = goalTicks.indexOf(dailyGoal);
+    const last = goalTicks.length - 1;
+    const target = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: last }[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    selectGoal(goalTicks[Math.max(0, Math.min(target, last))]!);
+  };
 
   const currentIndex = STEPS.indexOf(step);
 
@@ -215,9 +230,9 @@ export function FlashcardSetupPage() {
         await onboardingApi.claimStarterDecks(selectedTopics).catch(() => {});
       }
 
-      // Save avatar if selected
+      // Save avatar if selected. It is optional: losing it must not cost the preferences below.
       if (avatarPreview) {
-        await profileApi.update({ avatarUrl: avatarPreview });
+        await profileApi.update({ avatarUrl: avatarPreview }).catch(() => {});
       }
 
       // Save preferences
@@ -233,7 +248,7 @@ export function FlashcardSetupPage() {
       navigate("/", { replace: true });
     } catch {
       try {
-        await profileApi.updatePreferences({ onboardingCompleted: true });
+        await profileApi.updatePreferences({ dailyGoal, onboardingCompleted: true });
         await refreshUser();
       } catch {
         // Ignore — redirect anyway
@@ -414,7 +429,7 @@ export function FlashcardSetupPage() {
   const renderGoal = () => (
     <div className="flex flex-1 flex-col">
       <div className="pt-4">
-        <h1 className="text-xl font-bold text-neutral-900">
+        <h1 id="goal-heading" className="text-xl font-bold text-neutral-900">
           {t("goal.heading")}
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
@@ -437,17 +452,27 @@ export function FlashcardSetupPage() {
         <div
           ref={goalScrollRef}
           onScroll={handleGoalScroll}
+          onKeyDown={handleGoalKey}
+          role="listbox"
+          tabIndex={0}
+          aria-labelledby="goal-heading"
+          aria-activedescendant={`goal-${dailyGoal}`}
           className="scrollbar-hide flex h-full snap-y snap-mandatory flex-col overflow-y-auto"
           style={{ scrollSnapType: "y mandatory" }}
         >
-          {/* Top spacer so first tick can reach center */}
-          <div className="shrink-0" style={{ height: "calc(50% - 1px)" }} />
-          {GOAL_TICKS.map((val) => {
+          {/* Top spacer so the first tick can reach the center, at scroll position 0 */}
+          <div role="presentation" className="shrink-0" style={{ height: TICK_GAP }} />
+          {goalTicks.map((val) => {
             const isActive = val === dailyGoal;
             return (
               <div
                 key={val}
-                className="flex shrink-0 snap-center items-center justify-center gap-3"
+                id={`goal-${val}`}
+                role="option"
+                aria-selected={isActive}
+                aria-label={`${val} ${t("goal.cardsPerDay")}`}
+                onClick={() => selectGoal(val)}
+                className="flex shrink-0 cursor-pointer snap-center items-center justify-center gap-3"
                 style={{ height: TICK_GAP }}
               >
                 <div
@@ -471,7 +496,7 @@ export function FlashcardSetupPage() {
             );
           })}
           {/* Bottom spacer */}
-          <div className="shrink-0" style={{ height: "calc(50% - 1px)" }} />
+          <div role="presentation" className="shrink-0" style={{ height: TICK_GAP }} />
         </div>
       </div>
 
@@ -481,7 +506,8 @@ export function FlashcardSetupPage() {
           <button
             key={value}
             type="button"
-            onClick={() => selectGoalPreset(value)}
+            onClick={() => selectGoal(value)}
+            aria-pressed={dailyGoal === value}
             className={`flex flex-col items-center gap-1 rounded-xl border-2 py-4 transition-all ${
               dailyGoal === value
                 ? "border-primary-500 bg-primary-50"
@@ -687,6 +713,7 @@ export function FlashcardSetupPage() {
           <button
             type="button"
             onClick={prev}
+            aria-label={t("guide.back")}
             className="absolute left-0 flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-neutral-100"
           >
             <ArrowLeft className="h-5 w-5 text-neutral-700" />
