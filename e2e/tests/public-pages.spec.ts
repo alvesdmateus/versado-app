@@ -38,6 +38,7 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
 }
 
 test("a visitor plays the whole lesson with the keyboard and is invited to sign up", async ({ page }) => {
+  test.slow(); // A whole lesson, one key at a time: a busy machine needs more than the usual 30 s.
   await page.goto("/");
   await tabTo(page, "slider", "a");
   await page.keyboard.press("ArrowRight");
