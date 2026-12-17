@@ -33,7 +33,12 @@ const envSchema = z.object({
   // Any "sk_" placeholder works in development.
   STRIPE_SECRET_KEY: z.string().startsWith("sk_", 'must start with "sk_"'),
   STRIPE_WEBHOOK_SECRET: z.union([z.string().startsWith("whsec_"), z.literal("")]).default(""),
-  STRIPE_PRODUCT_ID_FLUENT: z.union([z.string().startsWith("prod_"), z.literal("")]).default(""),
+  /** One product, or several separated by commas (monthly, quarterly and yearly are separate in Stripe). */
+  STRIPE_PRODUCT_ID_FLUENT: z
+    .string()
+    .transform((ids) => ids.replace(/\s/g, ""))
+    .pipe(z.union([z.literal(""), z.string().regex(/^prod_\w+(,prod_\w+)*$/, 'must be "prod_" ids separated by commas')]))
+    .default(""),
   OPENAI_API_KEY: z.union([z.string().startsWith("sk-"), z.literal("")]).default(""),
   // Required in production. Without it, development logs the email's link instead of sending.
   RESEND_API_KEY: z.union([z.string().startsWith("re_"), z.literal("")]).default(""),

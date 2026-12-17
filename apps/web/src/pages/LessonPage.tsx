@@ -1,20 +1,22 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
-import type { ModuleStage } from "@versado/core";
+import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { learningApi, type PredictionAttempt, type WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { ApiError } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
-import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
+import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
+import { keepEquations } from "@/components/learning/equation-text";
+import { practiceStart } from "@/components/learning/practice-start";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 type LoadState =
@@ -131,24 +133,97 @@ function Shell({
 const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";
 
 /**
- * The scene prompt above the board. `reserve` lists every text the scene can swap in (challenge,
- * diagnoses, success); they sit invisibly in the same grid cell, so the prompt holds the height of the
- * longest and a verdict never pushes the board down while the learner reads the evidence on it.
+ * The scene prompt above the board. `swaps` lists every text this scene can change to (challenge,
+ * diagnoses, success) and `lesson` every text of the whole lesson; they sit invisibly in the same grid
+ * cell, so the prompt holds the height of the longest and neither a verdict nor the next stage pushes
+ * the board down. Four lines is the most a scene holds for the others (124px, not rem): with enlarged
+ * text an opening would otherwise start with a screen of nothing.
  */
-function ScenePrompt({ text, reserve = [], miss }: { text: string; reserve?: string[]; miss: boolean }) {
+function ScenePrompt({ text, lesson, swaps = [], miss }: { text: string; lesson: string[]; swaps?: string[]; miss: boolean }) {
+  const hold = (texts: string[]) =>
+    [...new Set(texts)].map((r) => (
+      <p key={r} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
+        {keepEquations(r)}
+      </p>
+    ));
   return (
     <div className="mt-3 grid min-h-[3.5rem] short:mt-1 short:min-h-[3.25rem]">
-      {[...new Set(reserve)].map((r) => (
-        <p key={r} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
-          {r}
-        </p>
-      ))}
+      <div aria-hidden className="invisible col-start-1 row-start-1 grid max-h-[124px] overflow-hidden">
+        {hold(lesson)}
+      </div>
+      {hold(swaps)}
       <h1 className={PROMPT_TYPE} aria-live="polite" style={miss ? { color: bandColor("red") } : undefined}>
-        {text}
+        {keepEquations(text)}
       </h1>
     </div>
   );
 }
+
+/** Every text the prompt shows anywhere in this lesson. */
+function lessonTexts(spec: ModuleSpec, practised: string): string[] {
+  const { challengePrompt, adaptiveFeedback } = spec.stage3Prediction;
+  const items = spec.practice?.items ?? [];
+  return [
+    spec.stage1Anchoring.caption,
+    spec.stage2Exploration.prompt,
+    challengePrompt,
+    adaptiveFeedback.onSuccess,
+    ...allDiagnoses(adaptiveFeedback),
+    spec.stage4Formalization.caption,
+    ...(items.length > 0 ? [...items.map((i) => i.prompt), practised] : []),
+  ];
+}
+
+/** Stage 2's controls in the shape the control stack and the boards read. */
+function exploreControls(spec: ModuleSpec): ControlDef[] {
+  return spec.stage2Exploration.controls.map((c) => ({
+    variableName: c.variableName,
+    label: c.label,
+    min: c.min,
+    max: c.max,
+    step: c.step,
+    colorToken: c.colorToken,
+    // A toggle is two named states, picked like a choice (never a 0..1 slider).
+    ...(c.controlType === "toggle" && c.stateLabels ? { choices: [c.min, c.max], optionLabels: c.stateLabels } : {}),
+  }));
+}
+
+const ignore = () => {};
+
+/**
+ * What each stage puts under the board. Never seen, and out of the page except for the moment in which
+ * `useBoardFit` shows it to itself to read how tall it gets.
+ */
+const StageHeights = memo(
+  forwardRef<HTMLDivElement, { def: InteractiveDefinition; spec: ModuleSpec }>(function StageHeights({ def, spec }, ref) {
+    const target = spec.stage3Prediction.target;
+    const stack = (controls: ControlDef[], values: Values) => {
+      const own = controls.filter((c) => def.ownsBelow?.(c.variableName, spec));
+      return (
+        <div>
+          {own.length > 0 && (
+            <div className="pt-4 short:pt-2">
+              <ControlStack controls={own} values={values} onChange={ignore} />
+            </div>
+          )}
+          <ControlStack controls={splitControls(def, controls).free} values={values} onChange={ignore} />
+        </div>
+      );
+    };
+    return (
+      <div ref={ref} aria-hidden className="relative h-0 shrink-0 overflow-hidden" style={{ display: "none", visibility: "hidden" }}>
+        {stack(exploreControls(spec), def.initialValues(spec, 2, target))}
+        {stack(def.predictionControls(spec, target), def.initialValues(spec, 3, target))}
+        {(spec.practice?.items ?? [])
+          .filter((item) => item.fade !== "guided")
+          .map((item, i) => (
+            <Fragment key={i}>{stack(def.predictionControls(spec, item.target), practiceStart(def, spec, item))}</Fragment>
+          ))}
+        <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
+      </div>
+    );
+  })
+);
 
 /**
  * Pinned action footer: one primary action in the same thumb spot, with any error set above it. Sticky,
@@ -205,7 +280,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   /** Every item solved but the module not finished yet: Finish is all that is left. */
   const [practised, setPractised] = useState(resumed !== null && resumed >= practiceItems.length);
   const [values, setValues] = useState<Values>(() =>
-    practice !== null ? practiceStart(practice) : (def?.initialValues(spec, resumeStage, target) ?? {})
+    def && practice !== null ? practiceStart(def, spec, practiceItems[practice]!) : (def?.initialValues(spec, resumeStage, target) ?? {})
   );
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [touched, setTouched] = useState(false);
@@ -226,6 +301,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   const sound = { on: soundOn, toggle: toggleSound };
   const boardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const heightsRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<SVGSVGElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const revealTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -237,7 +313,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   }, [done]);
 
   const item = practice !== null ? practiceItems[practice] : undefined;
-  useBoardFit(boardRef, footerRef, `${practice ?? ""}:${stage}:${done}`);
+  useBoardFit(boardRef, footerRef, `${practice ?? ""}:${stage}:${done}`, { below: controlsRef, tallest: heightsRef });
+  const texts = useMemo(() => lessonTexts(spec, t("practice.correct")), [spec, t]);
   // A lesson worked on before has shown its opening already: it still plays, but holds nobody back.
   const seen = module.progress !== null;
   const opening = useDemo(stage === 1 && practice === null, spec.stage1Anchoring.durationSeconds, "opening", { view: boardRef, seen, still: seen });
@@ -314,19 +391,10 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
     if (userId && !module.progress?.completedAt) savePracticeDone(userId, module.id, done);
   };
 
-  /** Start values for a practice item: neutral controls, with assisted presets already solved. */
-  function practiceStart(index: number): Values {
-    const it = practiceItems[index]!;
-    const v = def?.initialValues(spec, 3, it.target) ?? {};
-    const solution = def?.solve(it.target, spec) ?? {};
-    for (const name of it.presetControls) v[name] = solution[name] ?? v[name]!;
-    return v;
-  }
-
   const startPractice = (index: number) => {
     setPractice(index);
     rememberPractice(index);
-    setValues(practiceStart(index));
+    setValues(def ? practiceStart(def, spec, practiceItems[index]!) : {});
     resetInteraction();
   };
 
@@ -441,7 +509,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
   // ── Practice phase (faded worked examples) ──────────────────────────────
   if (item && practice !== null) {
     const guided = item.fade === "guided";
-    const shown = guided ? lerpValues(practiceStart(practice), def.solve(item.target, spec), guide.t) : values;
+    const shown = guided ? lerpValues(practiceStart(def, spec, item), def.solve(item.target, spec), guide.t) : values;
     const last = practice + 1 === practiceItems.length;
     const prompt = guided
       ? item.prompt
@@ -468,7 +536,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       >
         <ScenePrompt
           text={prompt}
-          reserve={guided ? [] : [item.prompt, t("practice.correct"), ...allDiagnoses(s3.adaptiveFeedback)]}
+          lesson={texts}
+          swaps={guided ? [] : [item.prompt, t("practice.correct"), ...allDiagnoses(s3.adaptiveFeedback)]}
           miss={missed}
         />
 
@@ -489,16 +558,17 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
           </div>
         </BoardPanel>
 
-        {practiceActive && practiceSplit.free.length > 0 && (
-          <div className="mt-4 short:mt-2" ref={controlsRef}>
+        <div className="mt-4 short:mt-2" ref={controlsRef}>
+          {practiceActive && practiceSplit.free.length > 0 && (
             <ControlStack
               controls={practiceSplit.free}
               values={values}
               onChange={onControl}
               locked={item.presetControls}
             />
-          </div>
-        )}
+          )}
+        </div>
+        <StageHeights ref={heightsRef} def={def} spec={spec} />
 
         {/* One primary button in one slot across states, so it keeps keyboard focus as its label changes */}
         <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
@@ -537,16 +607,7 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
 
   const controls =
     stage === 2
-      ? spec.stage2Exploration.controls.map((c) => ({
-          variableName: c.variableName,
-          label: c.label,
-          min: c.min,
-          max: c.max,
-          step: c.step,
-          colorToken: c.colorToken,
-          // A toggle is two named states, picked like a choice (never a 0..1 slider).
-          ...(c.controlType === "toggle" && c.stateLabels ? { choices: [c.min, c.max], optionLabels: c.stateLabels } : {}),
-        }))
+      ? exploreControls(spec)
       : stage === 3
         ? def.predictionControls(spec, target)
         : [];
@@ -585,7 +646,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
       <ParticleLayer />
       <ScenePrompt
         text={prompt}
-        reserve={stage === 3 ? [s3.challengePrompt, s3.adaptiveFeedback.onSuccess, ...allDiagnoses(s3.adaptiveFeedback)] : []}
+        lesson={texts}
+        swaps={stage === 3 ? [s3.challengePrompt, s3.adaptiveFeedback.onSuccess, ...allDiagnoses(s3.adaptiveFeedback)] : []}
         miss={stage === 3 && missed}
       />
 
@@ -610,6 +672,8 @@ function LessonPlayer({ module, onExit }: { module: WireModule; onExit: () => vo
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
         )}
       </div>
+
+      <StageHeights ref={heightsRef} def={def} spec={spec} />
 
       {/* The action stays pinned to the bottom of the screen (thumb zone), same place on every stage.
           One primary button in one slot, so keyboard focus survives the stage change. */}

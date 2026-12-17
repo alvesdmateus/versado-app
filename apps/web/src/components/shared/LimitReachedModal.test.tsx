@@ -1,71 +1,63 @@
-import { describe, test, expect, afterEach, beforeEach } from "bun:test";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import i18n from "@/i18n";
 import { LimitReachedModal } from "./LimitReachedModal";
 
+const realFetch = globalThis.fetch;
+
 beforeEach(async () => {
   await i18n.changeLanguage("en");
+  globalThis.fetch = (async () => new Response(JSON.stringify({ prices: [] }))) as unknown as typeof fetch;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+});
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
 
-function renderWithRouter(ui: React.ReactElement) {
-  return render(<MemoryRouter>{ui}</MemoryRouter>);
+function show(isOpen: boolean) {
+  const onClose = mock(() => {});
+  const auth = { refreshUser: () => Promise.resolve() } as AuthContextValue;
+  render(
+    <AuthContext.Provider value={auth}>
+      <LimitReachedModal isOpen={isOpen} onClose={onClose} />
+    </AuthContext.Provider>
+  );
+  return onClose;
 }
 
 describe("LimitReachedModal", () => {
   test("renders nothing when closed", () => {
-    renderWithRouter(
-      <LimitReachedModal isOpen={false} onClose={() => {}} />
-    );
-    expect(screen.queryByText(/daily limit/i)).toBeNull();
+    show(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  test("renders when open", () => {
-    renderWithRouter(
-      <LimitReachedModal isOpen={true} onClose={() => {}} />
-    );
-    expect(screen.getByText(/daily limit/i)).toBeTruthy();
+  test("says the limit was reached, and stays usable when prices cannot load", async () => {
+    show(true);
+    expect(screen.getByRole("dialog").textContent).toMatch(/daily review limit/i);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/load plans/i);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 
-  test("shows Go Fluent buttons", () => {
-    renderWithRouter(
-      <LimitReachedModal isOpen={true} onClose={() => {}} />
-    );
-    const goFluentButtons = screen.getAllByText("Go Fluent");
-    expect(goFluentButtons.length).toBeGreaterThanOrEqual(1);
+  test.each(["Maybe Later", "Close"])("%s asks once what will be missed, then closes", async (name) => {
+    const onClose = show(true);
+    fireEvent.click(await screen.findByRole("button", { name }));
+    const question = screen.getByRole("dialog", { name: "Are you sure?" });
+    expect(question.textContent).toContain("Unlimited daily reviews");
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue without Fluent" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("calls onClose when Maybe Later is clicked", () => {
-    let closed = false;
-    renderWithRouter(
-      <LimitReachedModal
-        isOpen={true}
-        onClose={() => { closed = true; }}
-      />
-    );
-    fireEvent.click(screen.getByText("Maybe Later"));
-    expect(closed).toBe(true);
-  });
-
-  test("calls onClose when X button is clicked", () => {
-    let closed = false;
-    renderWithRouter(
-      <LimitReachedModal
-        isOpen={true}
-        onClose={() => { closed = true; }}
-      />
-    );
-    // The X close button is the first button
-    const buttons = document.querySelectorAll("button");
-    fireEvent.click(buttons[0]!); // X button
-    expect(closed).toBe(true);
-  });
-
-  test("shows social proof text", () => {
-    renderWithRouter(
-      <LimitReachedModal isOpen={true} onClose={() => {}} />
-    );
-    expect(screen.getByText(/fluent learners/i)).toBeTruthy();
+  test("a learner who stays is not asked again", async () => {
+    const onClose = show(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Maybe Later" }));
+    fireEvent.click(screen.getByRole("button", { name: "Go Fluent" }));
+    expect(screen.queryByRole("dialog", { name: "Are you sure?" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Maybe Later" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

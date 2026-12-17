@@ -74,6 +74,7 @@ export {
 } from "./marketplace";
 
 export {
+  confirmCheckoutSchema,
   createCheckoutSchema,
   type CreateCheckoutInput,
 } from "./billing";

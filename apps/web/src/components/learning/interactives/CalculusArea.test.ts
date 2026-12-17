@@ -1,8 +1,9 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render as mount } from "@testing-library/react";
 import type { ModuleSpec } from "@versado/core";
+import i18n from "@/i18n";
 import { areaAt, calculusArea, edgeHeight, leftSum } from "./CalculusArea";
 import type { BoardProps, Values } from "./types";
 
@@ -16,6 +17,8 @@ const render = (spec: ModuleSpec, props: Partial<BoardProps> = {}) => renderToSt
   spec, stage: 3, values: calculusArea.initialValues(spec, 3, spec.stage3Prediction.target),
   target: spec.stage3Prediction.target, verdict: null, anchorT: 1, changed: null, ...props,
 }));
+
+beforeAll(() => i18n.changeLanguage("en"));
 
 describe("calculusArea finite slices", () => {
   it("sums left endpoints and preserves a finite error at 200 slices", () => {
@@ -134,9 +137,12 @@ describe("calculusArea stages and fading", () => {
     const input = { controls: calculusArea.predictionControls(ftc, target), onChange() {} };
     const placing = render(ftc, { target, input, values: { sweep_x: 0.5 } });
     expect(placing).not.toContain('data-calculus="rate-choice"');
+    // The empty place of the answers says what brings them.
+    expect(placing).toContain("Set “Sweep edge” to 1 to see the answers.");
     expect(placing).toContain("gb-handle");
     const positioned = render(ftc, { target, input, values: { sweep_x: 1 } });
     expect(positioned).toContain('data-calculus="rate-choice"');
+    expect(positioned).not.toContain("data-setup-note");
     expect(positioned).toContain('data-locked="true"');
     expect(positioned).not.toContain("gb-handle");
     const assisted = ftc.practice!.items[1]!;
@@ -144,6 +150,20 @@ describe("calculusArea stages and fading", () => {
     for (const key of assisted.presetControls ?? []) assistedValues[key] = calculusArea.solve(assisted.target, ftc)[key]!;
     expect(assistedValues.answer).toBeUndefined();
     expect(render(ftc, { target: assisted.target, values: assistedValues, input: { controls: calculusArea.predictionControls(ftc, assisted.target), onChange() {}, locked: assisted.presetControls } })).toContain('data-calculus="rate-choice"');
+  });
+
+  it("catches the sweep edge within a finger's reach of the spot it asks for", () => {
+    const target = { sweep_x: 1, answer: 3 };
+    const step = (from: number) => {
+      const calls: [string, number][] = [];
+      const input = { controls: calculusArea.predictionControls(ftc, target), onChange: (name: string, value: number) => calls.push([name, value]) };
+      const view = mount(createElement(calculusArea.Board, { spec: ftc, stage: 3, target, values: { sweep_x: from }, verdict: null, anchorT: 1, changed: null, input }));
+      fireEvent.keyDown(view.getByRole("slider", { name: "Sweep edge" }), { key: "ArrowRight" });
+      view.unmount();
+      return calls[0]![1];
+    };
+    expect(step(0.5)).toBeCloseTo(0.6);
+    expect(step(0.7)).toBe(1);
   });
 
   it("supports the position-to-rate keyboard sequence and respects both assisted locks", () => {

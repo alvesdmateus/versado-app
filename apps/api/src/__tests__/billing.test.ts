@@ -1,0 +1,256 @@
+import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+import { eq } from "drizzle-orm";
+import { app, authRequest, cleanDatabase, createTestUser } from "./setup";
+import { db } from "../db";
+import { subscriptions, users } from "../db/schema";
+import { env, parseEnv } from "../env";
+import { stripe } from "../lib/stripe";
+
+setDefaultTimeout(30_000);
+
+const MONTHLY = "prod_month";
+const YEARLY = "prod_year";
+const HOUR = 3600;
+const now = Math.floor(Date.now() / 1000);
+
+type Spy = ReturnType<typeof spyOn>;
+let spies: Record<"prices" | "retrieveSub" | "createSession" | "listSessions" | "retrieveSession" | "createCustomer" | "portal", Spy>;
+/** What Stripe would return for the subscription right now. */
+let sub: Record<string, unknown>;
+const configured = env.STRIPE_PRODUCT_ID_FLUENT;
+
+const price = (id: string, interval: string, interval_count: number, unit_amount: number, more = {}) => ({
+  id,
+  currency: "brl",
+  unit_amount,
+  recurring: { interval, interval_count, usage_type: "licensed" },
+  ...more,
+});
+
+function subscription(changes = {}) {
+  return {
+    id: "sub_1",
+    customer: "cus_1",
+    status: "active",
+    cancel_at_period_end: false,
+    current_period_start: now,
+    current_period_end: now + HOUR,
+    metadata: {},
+    latest_invoice: { status: "paid" },
+    items: { data: [{ price: { id: "price_year", product: YEARLY } }] },
+    ...changes,
+  };
+}
+
+beforeEach(async () => {
+  await cleanDatabase();
+  env.STRIPE_PRODUCT_ID_FLUENT = `${MONTHLY},${YEARLY}`;
+  sub = subscription();
+  spies = {
+    prices: spyOn(stripe.prices, "list").mockImplementation((({ product }: { product: string }) =>
+      Promise.resolve({
+        data:
+          product === MONTHLY
+            ? [price("price_month", "month", 1, 2990), price("price_weekly", "week", 1, 900)]
+            : [price("price_year", "year", 1, 24990), price("price_free", "year", 1, 0)],
+      })) as never),
+    retrieveSub: spyOn(stripe.subscriptions, "retrieve").mockImplementation((() => Promise.resolve(sub)) as never),
+    createSession: spyOn(stripe.checkout.sessions, "create").mockResolvedValue({ url: "https://stripe.test/new" } as never),
+    listSessions: spyOn(stripe.checkout.sessions, "list").mockResolvedValue({ data: [] } as never),
+    retrieveSession: spyOn(stripe.checkout.sessions, "retrieve"),
+    createCustomer: spyOn(stripe.customers, "create").mockResolvedValue({ id: "cus_1" } as never),
+    portal: spyOn(stripe.billingPortal.sessions, "create").mockResolvedValue({ url: "https://stripe.test/portal" } as never),
+  };
+});
+
+afterEach(() => {
+  for (const spy of Object.values(spies)) spy.mockRestore();
+  env.STRIPE_PRODUCT_ID_FLUENT = configured;
+});
+
+async function webhook(type: string, object: unknown) {
+  const payload = JSON.stringify({ type, data: { object } });
+  const signature = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret: env.STRIPE_WEBHOOK_SECRET });
+  return app.request("/webhooks/stripe", { method: "POST", headers: { "stripe-signature": signature }, body: payload });
+}
+
+const paidSession = (changes = {}) => ({
+  id: "cs_1",
+  mode: "subscription",
+  subscription: "sub_1",
+  payment_status: "paid",
+  metadata: {},
+  client_reference_id: null,
+  ...changes,
+});
+
+async function account(userId: string) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  const records = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
+  return { tier: user!.tier, customer: user!.stripeCustomerId, records };
+}
+
+const post = (path: string, token: string, body: unknown) =>
+  authRequest(`/api/billing/${path}`, token, { method: "POST", body: JSON.stringify(body) });
+
+describe("plans and checkout", () => {
+  test("the variable takes one product or a list, and rejects anything else", () => {
+    const base = { DATABASE_URL: "postgresql://db", JWT_SECRET: "x".repeat(32), STRIPE_SECRET_KEY: "sk_1" };
+    const read = (value: string) => {
+      const result = parseEnv({ ...base, STRIPE_PRODUCT_ID_FLUENT: value });
+      return result.ok ? result.env.STRIPE_PRODUCT_ID_FLUENT : null;
+    };
+    expect(read("")).toBe("");
+    expect(read("prod_a")).toBe("prod_a");
+    expect(read("prod_a, prod_b")).toBe("prod_a,prod_b");
+    expect(read("prod_a,price_b")).toBeNull();
+  });
+
+  test("plans come from every Fluent product, without prices that cannot be shown", async () => {
+    const { token } = await createTestUser();
+    const { prices } = (await (await authRequest("/api/billing/prices", token)).json()) as { prices: { id: string }[] };
+    expect(prices.map(({ id }) => id)).toEqual(["price_month", "price_year"]);
+  });
+
+  test("checkout names the learner everywhere Stripe can send it back from", async () => {
+    const { user, token } = await createTestUser();
+    const res = await post("checkout", token, { priceId: "price_year" });
+    expect(await res.json()).toEqual({ url: "https://stripe.test/new" });
+    expect(spies.createSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: "cus_1",
+        client_reference_id: user.id,
+        metadata: { userId: user.id, priceId: "price_year" },
+        subscription_data: { metadata: { userId: user.id } },
+        success_url: expect.stringContaining("session_id={CHECKOUT_SESSION_ID}"),
+      })
+    );
+    expect((await account(user.id)).customer).toBe("cus_1");
+  });
+
+  test("resuming reopens only the learner's session for the same plan", async () => {
+    const { user, token } = await createTestUser();
+    spies.listSessions.mockResolvedValue({
+      data: [
+        { metadata: { userId: user.id, priceId: "price_month" }, url: "https://stripe.test/other" },
+        { metadata: { userId: user.id, priceId: "price_year" }, url: "https://stripe.test/open" },
+      ],
+    } as never);
+    const res = await post("checkout", token, { priceId: "price_year", resume: true });
+    expect(await res.json()).toEqual({ url: "https://stripe.test/open" });
+    expect(spies.createSession).not.toHaveBeenCalled();
+  });
+
+  test("prices outside Fluent, and learners who already have it, cannot check out", async () => {
+    const { user, token } = await createTestUser();
+    expect((await post("checkout", token, { priceId: "price_other" })).status).toBe(400);
+    // The token still says "free": the purchase happened after it was signed.
+    await db.update(users).set({ tier: "fluent" }).where(eq(users.id, user.id));
+    expect((await post("checkout", token, { priceId: "price_year" })).status).toBe(409);
+    expect(spies.createSession).not.toHaveBeenCalled();
+  });
+
+  test("a failed renewal leads to fixing the card, not to a second subscription", async () => {
+    const { user, token } = await createTestUser();
+    await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
+    sub = subscription({ status: "past_due" });
+    await webhook("invoice.payment_failed", { parent: { subscription_details: { subscription: "sub_1" } } });
+    const res = await post("checkout", token, { priceId: "price_month" });
+    expect(await res.json()).toEqual({ url: "https://stripe.test/portal" });
+    expect(spies.createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("access", () => {
+  test.each([
+    ["our checkout", (id: string) => ({ metadata: { userId: id } })],
+    ["Stripe's pricing table", (id: string) => ({ client_reference_id: id })],
+  ])("a payment through %s grants Fluent", async (_name, owner) => {
+    const { user } = await createTestUser();
+    const res = await webhook("checkout.session.completed", paidSession(owner(user.id)));
+    expect(res.status).toBe(200);
+    const { tier, customer, records } = await account(user.id);
+    expect(tier).toBe("fluent");
+    expect(customer).toBe("cus_1");
+    expect(records).toMatchObject([{ stripeSubscriptionId: "sub_1", stripePriceId: "price_year", status: "active" }]);
+  });
+
+  test("no access without a payment, for another product or for an unknown buyer", async () => {
+    const { user } = await createTestUser();
+    const mine = { metadata: { userId: user.id } };
+    await webhook("checkout.session.completed", paidSession({ ...mine, payment_status: "unpaid" }));
+    sub = subscription({ latest_invoice: { status: "open" } });
+    await webhook("checkout.session.completed", paidSession(mine));
+    sub = subscription({ items: { data: [{ price: { id: "price_x", product: "prod_other" } }] } });
+    await webhook("checkout.session.completed", paidSession(mine));
+    sub = subscription();
+    expect((await webhook("checkout.session.completed", paidSession({ client_reference_id: "someone" }))).status).toBe(200);
+    expect(await account(user.id)).toMatchObject({ tier: "free", records: [] });
+  });
+
+  test("the webhook and the return page together leave one record", async () => {
+    const { user, token } = await createTestUser();
+    const session = paidSession({ metadata: { userId: user.id } });
+    spies.retrieveSession.mockResolvedValue(session as never);
+    const answers = await Promise.all([
+      webhook("checkout.session.completed", session),
+      post("confirm", token, { sessionId: "cs_1" }),
+    ]);
+    expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    const { tier, records } = await account(user.id);
+    expect([tier, records.length]).toEqual(["fluent", 1]);
+  });
+
+  test("nobody can confirm someone else's payment", async () => {
+    const { user } = await createTestUser();
+    const other = await createTestUser();
+    spies.retrieveSession.mockResolvedValue(paidSession({ metadata: { userId: user.id } }) as never);
+    expect((await post("confirm", other.token, { sessionId: "cs_1" })).status).toBe(404);
+    expect((await account(other.user.id)).tier).toBe("free");
+  });
+
+  // The live endpoint sends API version 2026-01-28.clover: no billing period on the subscription,
+  // and the invoice names its subscription under `parent`.
+  test("renewal, failed payment, recovery and cancellation follow Stripe", async () => {
+    const { user } = await createTestUser();
+    await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
+
+    sub = subscription({ current_period_end: now + 9 * HOUR, cancel_at_period_end: true });
+    expect((await webhook("customer.subscription.updated", { id: "sub_1", items: { data: [{}] } })).status).toBe(200);
+    let state = await account(user.id);
+    expect(state.tier).toBe("fluent");
+    expect(state.records[0]).toMatchObject({ cancelAtPeriodEnd: true, currentPeriodEnd: new Date((now + 9 * HOUR) * 1000) });
+
+    sub = subscription({ status: "past_due", latest_invoice: { status: "open" } });
+    await webhook("invoice.payment_failed", { parent: { subscription_details: { subscription: "sub_1" } } });
+    expect((await account(user.id)).tier).toBe("free");
+
+    sub = subscription();
+    await webhook("customer.subscription.updated", { id: "sub_1" });
+    expect((await account(user.id)).tier).toBe("fluent");
+
+    sub = subscription({ status: "canceled" });
+    await webhook("customer.subscription.deleted", { id: "sub_1" });
+    state = await account(user.id);
+    expect([state.tier, state.records[0]!.status]).toEqual(["free", "canceled"]);
+  });
+
+  test("an old subscription ending does not touch the one that replaced it", async () => {
+    const { user } = await createTestUser();
+    await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
+    sub = subscription({ id: "sub_old", status: "canceled", metadata: { userId: user.id } });
+    await webhook("customer.subscription.deleted", { id: "sub_old" });
+    expect(await account(user.id)).toMatchObject({ tier: "fluent", records: [{ stripeSubscriptionId: "sub_1" }] });
+  });
+
+  test("a forged event is refused", async () => {
+    const { user } = await createTestUser();
+    const res = await app.request("/webhooks/stripe", {
+      method: "POST",
+      headers: { "stripe-signature": "t=1,v1=00" },
+      body: JSON.stringify({ type: "checkout.session.completed", data: { object: paidSession({ metadata: { userId: user.id } }) } }),
+    });
+    expect(res.status).toBe(400);
+    expect((await account(user.id)).tier).toBe("free");
+  });
+});

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render as mount } from "@testing-library/react";
@@ -6,6 +6,8 @@ import type { ModuleSpec } from "@versado/core";
 import type { LearningModuleInput } from "@versado/validation";
 import { bridgeSlope, calculusSlope, practiceInput, slopeCase, slopeGraph } from "./CalculusSlope";
 import { splitControls, unanswered } from "../controls";
+import { diagnosis } from "../diagnosis";
+import i18n from "@/i18n";
 import { getInteractive } from "./index";
 import type { BoardProps, Values } from "./types";
 
@@ -24,6 +26,8 @@ function render(spec: ModuleSpec, overrides: Partial<BoardProps> = {}) {
     verdict: null, anchorT: 1, changed: null, ...overrides,
   }));
 }
+
+beforeAll(() => i18n.changeLanguage("en"));
 
 describe("calculusSlope", () => {
   it("registers the board and solves every real lesson, review, and practice target", () => {
@@ -86,8 +90,10 @@ describe("calculusSlope", () => {
       [derivative, review(derivative), { answer: 7 }, "intercept"],
       [derivative, review(derivative), { answer: 8 }, "flat"],
       [extrema, goal(extrema), { surfer_x: 0 }, "height"],
-      [extrema, goal(extrema), { surfer_x: 1 }, "swapped"],
-      [extrema, review(extrema), { surfer_x: -1 }, "swapped"],
+      [extrema, goal(extrema), { surfer_x: 1 }, "valley"],
+      [extrema, review(extrema), { surfer_x: -1 }, "hilltop"],
+      [extrema, goal(extrema), { surfer_x: -1.6 }, "climbing"],
+      [extrema, goal(extrema), { surfer_x: 0.5 }, "falling"],
       [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 0 }, "shelf"],
       [extrema, { surfer_x: -1, answer: -1 }, { surfer_x: -1, answer: 1 }, "reversed"],
     ];
@@ -96,6 +102,36 @@ describe("calculusSlope", () => {
       expect(result.correct).toBe(false);
       expect(result.kind).toBe(kind as typeof result.kind);
       expect(s.stage3Prediction.adaptiveFeedback.byKind?.[kind]).toBeDefined();
+    }
+  });
+
+  it("says which way the hillside on the board goes when the rail leans the other way", () => {
+    const told = (target: Values, answer: number) => diagnosis(secant.stage3Prediction.adaptiveFeedback, calculusSlope.evaluate({ answer }, target, 0, secant));
+    expect(slopeCase(goal(secant), secant).anchor).toBeGreaterThan(0); // right of the bowl's bottom: climbing
+    expect(told(goal(secant), -2)).toMatch(/rail falls.*hillside rises/);
+    expect(slopeCase(review(secant), secant).anchor).toBeLessThan(0);
+    expect(told(review(secant), 2)).toMatch(/rail rises.*hillside falls/);
+  });
+
+  it("describes the hill at every spot a pin can stand, in the lesson, its review and its practice", () => {
+    const f = (x: number) => x ** 3 - 3 * x;
+    const { tolerance, adaptiveFeedback } = extrema.stage3Prediction;
+    const targets = [goal(extrema), review(extrema), ...extrema.practice!.items.map((i) => i.target)];
+    for (const target of targets) {
+      const [pin] = calculusSlope.predictionControls(extrema, target);
+      for (let i = 0; i <= (pin!.max - pin!.min) / pin!.step; i++) {
+        const x = Number((pin!.min + i * pin!.step).toFixed(6));
+        if (Math.abs(x - target.surfer_x!) <= tolerance) continue;
+        const verdict = calculusSlope.evaluate({ surfer_x: x, answer: target.answer ?? 0 }, target, tolerance, extrema);
+        const text = diagnosis(adaptiveFeedback, verdict);
+        const said = { x, text };
+        const turn = f(x) > f(x - 0.1) && f(x) > f(x + 0.1) ? "hilltop" : f(x) < f(x - 0.1) && f(x) < f(x + 0.1) ? "valley" : null;
+        const slope = 3 * x * x - 3;
+        expect({ ...said, hilltop: /hilltop/.test(text) }).toEqual({ ...said, hilltop: turn === "hilltop" });
+        expect({ ...said, valley: /valley/.test(text) }).toEqual({ ...said, valley: turn === "valley" });
+        if (/crosses the floor/.test(text)) expect({ ...said, atFloor: Math.abs(f(x)) < 0.5 }).toEqual({ ...said, atFloor: true });
+        else if (!turn) expect({ ...said, way: /still climbs/.test(text) ? 1 : /still falls/.test(text) ? -1 : 0 }).toEqual({ ...said, way: Math.sign(slope) });
+      }
     }
   });
 
@@ -176,6 +212,41 @@ describe("calculusSlope", () => {
     }
   });
 
+  it("lets a finger reach the answers: a setup close to the asked-for value is taken as that value", () => {
+    for (const s of [secant, derivative]) {
+      const item = s.practice!.items.find((i) => i.fade === "autonomous")!;
+      const controls = calculusSlope.predictionControls(s, item.target);
+      const setup = controls.find((c) => !c.choices)!;
+      const asked = item.target[setup.variableName]!;
+      const calls: [string, number][] = [];
+      const input = practiceInput({ controls, onChange: (n, v) => calls.push([n, v]) }, calculusSlope.initialValues(s, 3, item.target), item.target, s)!;
+      // A slider of some 100 px on a 360 px phone: three pixels either way still count.
+      const wobble = (3 * (setup.max - setup.min)) / 100;
+      for (const v of [asked - wobble, asked + wobble].filter((v) => v >= setup.min && v <= setup.max)) input.onChange(setup.variableName, v);
+      for (const call of calls) expect(call).toEqual([setup.variableName, asked]);
+      expect(calls.length).toBeGreaterThan(0);
+      // Further away the slider stays the learner's own.
+      const far = setup.min + (setup.max - setup.min) / 2 === asked ? setup.max : setup.min + (setup.max - setup.min) / 2;
+      input.onChange(setup.variableName, far);
+      expect(calls[calls.length - 1]).toEqual([setup.variableName, far]);
+    }
+  });
+
+  it("says what to set first while the answers wait, without placing a predicted pin", () => {
+    for (const [s, words] of [[secant, "Set “Pin gap” to 1 to see the answers."], [extrema, "Move “x” to see the answers."]] as const) {
+      const { target } = s.practice!.items.find((i) => i.fade === "autonomous")!;
+      const input = { controls: calculusSlope.predictionControls(s, target), onChange() {} };
+      const waiting = render(s, { target, input });
+      expect(waiting).not.toContain('role="radiogroup"');
+      expect(waiting).toContain(words);
+      const ready = render(s, { target, input, values: calculusSlope.solve(target, s) });
+      expect(ready).toContain('role="radiogroup"');
+      expect(ready).not.toContain("data-setup-note");
+      // Nothing to set first: the gate itself never shows the note.
+      expect(render(s, { input: { controls: calculusSlope.predictionControls(s, goal(s)), onChange() {} } })).not.toContain("data-setup-note");
+    }
+  });
+
   it("keeps anchoring silent, changes geometry over time, and retains informative final ghosts", () => {
     for (const s of specs) {
       const first = render(s, { stage: 1, anchorT: 0 });
@@ -253,7 +324,7 @@ describe("calculusSlope", () => {
     expect(hidden).not.toContain('data-slope="surfer"');
     expect(hidden).toContain('data-slope="trace"');
     expect(hidden).toContain('data-slope="hidden-pin"');
-    const revealed = render(extrema, { values: { surfer_x: 1 }, verdict: { correct: false, delta: 2, kind: "swapped" } });
+    const revealed = render(extrema, { values: { surfer_x: 1 }, verdict: { correct: false, delta: 2, kind: "valley" } });
     expect(revealed).toContain('data-slope="curve"');
     expect(revealed).toContain('data-slope="surfer"');
     expect(revealed).toContain('data-slope="level"');

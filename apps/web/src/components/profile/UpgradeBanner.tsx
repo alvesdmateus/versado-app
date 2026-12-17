@@ -1,29 +1,36 @@
-import { useNavigate } from "react-router";
+import { ArrowRight } from "lucide-react";
+import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Sparkles } from "lucide-react";
+import { cn } from "@versado/ui";
+import { OriArt } from "@/components/billing/FluentStage";
 import { isTwaSession } from "@/lib/twa";
 
-export function UpgradeBanner() {
-  const navigate = useNavigate();
-  const { t } = useTranslation("profile");
+/** The one standing offer of Fluent. It sits in the page and never covers it. */
+export function UpgradeBanner({ className }: { className?: string }) {
+  const { t } = useTranslation("billing");
+  const { pathname } = useLocation();
 
   if (isTwaSession()) return null;
 
   return (
-    <div className="mx-5 mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-5">
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-5 w-5 text-white" />
-        <h3 className="text-lg font-bold text-white">{t("upgrade.goFluent")}</h3>
-      </div>
-      <p className="mt-1 text-sm text-primary-100">
-        {t("upgrade.description")}
-      </p>
-      <button
-        onClick={() => navigate("/fluent")}
-        className="mt-3 rounded-full bg-neutral-0 px-6 py-2 text-sm font-semibold text-primary-600 transition-all hover:bg-primary-50 active:scale-95"
-      >
-        {t("upgrade.goFluent")}
-      </button>
-    </div>
+    <Link
+      to="/billing"
+      // A finished session cannot be reopened, so it is no place to come back to.
+      state={{ from: pathname.startsWith("/study/") ? "/flashcards" : pathname }}
+      className={cn("fluent-stage group flex items-center overflow-hidden rounded-panel text-left", className)}
+    >
+      <span className="min-w-0 flex-1 py-4 pl-4">
+        <span className="block text-lg font-extrabold leading-tight tracking-tight">{t("fluentPlanName")}</span>
+        <span className="mt-1 block text-sm text-blue-100">{t("checkout.banner")}</span>
+        <span className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-control bg-white px-3.5 text-sm font-bold text-[#142854]">
+          {t("checkout.plans")}
+          <ArrowRight
+            aria-hidden
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+          />
+        </span>
+      </span>
+      <OriArt pose="crown" className="-mr-2 mt-2 w-36 shrink-0 self-end sm:mr-4" />
+    </Link>
   );
 }

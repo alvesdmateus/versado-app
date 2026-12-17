@@ -120,6 +120,49 @@ const answerArea = async () => {
 };
 const AT_GATE: Partial<ModuleProgress> = { moduleId: AREA.id, stage: 3 };
 
+/** A lesson at one of its stages, with every lesson it needs already done. */
+const openAt = (module: LearningModule, stage: 1 | 2 | 3 | 4) => {
+  const done = math!.modules.filter((m) => m.id !== module.id).map((m) => ({ moduleId: m.id, stage: 4 as const, predictionCorrect: 1, completedAt: new Date() }));
+  setup([{ moduleId: module.id, stage, predictionCorrect: stage === 4 ? 1 : 0 }, ...done]);
+  return open(module);
+};
+
+describe("prompt", () => {
+  it("never breaks an equation at its sign", async () => {
+    const general = math!.modules.find((m) => m.id === "math-quad-general-01")!;
+    expect(general.spec.stage3Prediction.adaptiveFeedback.onSuccess).toContain("c = 3");
+    openAt(general, 3);
+    await screen.findByText(general.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    const texts = [...document.querySelectorAll("h1, h1 ~ p, .grid > p")].map((p) => p.textContent ?? "");
+    expect(texts.some((text) => text.includes("c\u00a0=\u00a03"))).toBe(true);
+    for (const text of texts) expect(text).not.toContain(" = ");
+  });
+
+  it("holds room for the same texts in every stage and in practice, so the board below never moves", async () => {
+    const secant = math!.modules.find((m) => m.id === "math-secant-01")!;
+    const { stage1Anchoring, stage2Exploration, stage3Prediction, stage4Formalization, practice } = secant.spec;
+    const held: string[][] = [];
+    const read = async (text: string) => {
+      const title = await screen.findByText(text, { selector: "h1" });
+      held.push([...title.parentElement!.firstElementChild!.children].map((p) => p.textContent!).sort());
+    };
+    for (const [stage, text] of [
+      [1, stage1Anchoring.caption],
+      [2, stage2Exploration.prompt],
+      [3, stage3Prediction.challengePrompt],
+      [4, stage4Formalization.caption],
+    ] as const) {
+      openAt(secant, stage);
+      await read(text);
+      if (stage < 4) cleanup();
+    }
+    fireEvent.click(button("Practice"));
+    await read(practice!.items[0]!.prompt);
+    expect(held[0]).toEqual(expect.arrayContaining([stage3Prediction.adaptiveFeedback.onSuccess, practice!.items[2]!.prompt]));
+    for (const texts of held) expect(texts).toEqual(held[0]!);
+  });
+});
+
 beforeEach(async () => {
   localStorage.clear();
   await i18n.changeLanguage("en");

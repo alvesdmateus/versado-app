@@ -104,14 +104,6 @@
     "simulate": "Simulation d'Examen",
     "noCards": "Aucune carte d'examen disponible"
   },
-  "limitReached": {
-    "imageAlt": "Limite quotidienne atteinte",
-    "heading": "Vous avez atteint votre limite quotidienne",
-    "message": "Mais ne vous découragez pas ! Continuez à travailler sur vos objectifs et",
-    "goFluent": "Go Fluent",
-    "maybeLater": "Plus tard",
-    "socialProof": "Rejoignez d'autres apprenants fluides"
-  },
   "saving": {
     "offlineHeading": "Vous êtes hors ligne",
     "offlineMessage": "Ce deck n'est pas enregistré sur cet appareil. Reconnectez-vous pour l'étudier.",

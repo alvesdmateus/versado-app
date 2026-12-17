@@ -1,6 +1,38 @@
 {
-  "heroTitle": "From curious to fluent.",
-  "heroSubtitle": "Unlock the full potential of your study experience",
+  "checkout": {
+    "banner": "Create unlimited flashcards and review as often as you like.",
+    "plans": "See plans",
+    "includes": "What Fluent includes",
+    "choose": "Choose your plan",
+    "save": "Save {{percent}}%",
+    "continue": "Continue to checkout",
+    "secure": "Secure checkout with Stripe",
+    "paused": "Finish your upgrade?",
+    "resume": "Resume checkout",
+    "noPrices": "We couldn’t load plans. Please try again.",
+    "failed": "We couldn’t open Stripe. Check your connection and try again.",
+    "confirming": "Checking your subscription",
+    "pending": "We’re still waiting for confirmation. Check again before starting another payment.",
+    "check": "Check again",
+    "confirmed": "Welcome to Fluent! Your subscription is active.",
+    "subscriptionUnavailable": "Subscription details are unavailable. Please reload to try again.",
+    "renews": {
+      "monthly": "Renews monthly. Cancel anytime.",
+      "quarterly": "Renews every 3 months. Cancel anytime.",
+      "yearly": "Renews yearly. Cancel anytime."
+    },
+    "startLearning": "Start learning"
+  },
+  "leave": {
+    "title": "Are you sure?",
+    "lead": "Here’s what you’ll be missing:",
+    "confirm": "Continue without Fluent"
+  },
+  "per": {
+    "monthly": "/month",
+    "quarterly": "/3 months",
+    "yearly": "/year"
+  },
   "yourPlan": "Your Plan",
   "manageSubtitle": "Manage your subscription and billing",
   "freeFeatures": {
@@ -39,30 +71,16 @@
   "cancelSubscription": "Cancel Subscription",
   "freePlanName": "Free",
   "freePrice": "$0",
-  "perMonth": "/month",
-  "perYear": "/year",
   "currentPlan": "Current Plan",
   "recommended": "Recommended",
   "monthly": "Monthly",
+  "quarterly": "Every 3 months",
   "yearly": "Yearly",
   "goFluent": "Go Fluent",
   "redirecting": "Redirecting...",
-  "successWelcome": "Welcome to Fluent! Your learning just became unforgettable.",
-  "checkoutCanceled": "Checkout canceled",
   "canceledAtEnd": "Subscription will be canceled at end of billing period",
   "subscriptionResumed": "Subscription resumed!",
   "cancelDialogTitle": "Cancel Subscription",
   "cancelDialogMessage": "Your Fluent features will remain active until the end of your current billing period. You can resume anytime before then.",
-  "goFluent.headline": "Unlock Your Full Potential",
-  "goFluent.subtitle.limit": "You've hit your free plan limit. Upgrade to keep going!",
-  "goFluent.subtitle.session": "You're making great progress! Go Fluent to learn without limits.",
-  "goFluent.subtitle.feature": "This feature is available on the Fluent plan.",
-  "goFluent.saleTag": "30% off first month",
-  "goFluent.firstMonth": "First month only, then regular price",
-  "goFluent.benefits.unlimitedReviews": "Unlimited daily reviews",
-  "goFluent.benefits.unlimitedAI": "Unlimited AI card generation",
-  "goFluent.benefits.offlineMode": "Offline study mode",
-  "goFluent.cta": "Start for {{price}}",
-  "goFluent.maybeLater": "Maybe Later",
-  "goFluent.socialProof": "Join thousands of fluent learners"
+  "goFluent.maybeLater": "Maybe Later"
 }
