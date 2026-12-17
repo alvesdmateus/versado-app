@@ -19,6 +19,7 @@ import { FluentPage } from "./pages/FluentPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { AuthCallbackPage } from "./pages/AuthCallbackPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { FlashcardSetupPage } from "./pages/FlashcardSetupPage";
 import { TrackSelectionPage } from "./pages/TrackSelectionPage";
 import { StudyHistoryPage } from "./pages/StudyHistoryPage";
 import { StudyStatsPage } from "./pages/StudyStatsPage";
@@ -100,6 +101,15 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <OnboardingPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    // Legacy flashcard setup, unlinked; it lived at /onboarding before Ori's guide.
+    path: "/onboarding/flashcards",
+    element: (
+      <ProtectedRoute>
+        <FlashcardSetupPage />
       </ProtectedRoute>
     ),
   },

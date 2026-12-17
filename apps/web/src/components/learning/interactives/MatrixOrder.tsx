@@ -9,7 +9,10 @@ import type { BoardProps, InteractiveDefinition, Values } from "./types";
  * comes from fixed/target; learner x/y always belong to the prediction marker. */
 const W = 340;
 const FLOOR_H = 240;
-const FLOOR_GAP = 60;
+/** The rail runs in the empty strip under its own floor, so the floors sit close and draw larger. */
+const FLOOR_GAP = 30;
+const RAIL_DROP = 6;
+const RAIL_ROOM = 24;
 const H = FLOOR_H * 2 + FLOOR_GAP;
 type Point = { x: number; y: number };
 type Matrix = { a: number; b: number; c: number; d: number };
@@ -79,7 +82,8 @@ function trail(s: PlaneScale, c: OrderCase, order: number, step: number, progres
   }).join(" ");
 }
 
-const TAG = 12;
+/** Both floors share one phone screen, so the labels are drawn large for this board. */
+export const TAG = 14;
 type Address = { text: string } & Spot;
 const address = (p: Point) => `(${fmt(p.x)}, ${fmt(p.y)})`;
 
@@ -145,7 +149,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
       {stage !== 1 && (
         <g>
           {/* The line joins the moves from the first one's words on, so it never strikes them through. */}
-          <line x1={labelBox(move(0), { x: s.x(-3) + 18, y: badgeY, anchor: "start" }, 11).x1 + 4} x2={s.x(3) - 12} y1={badgeY} y2={badgeY} stroke={selected ? slate : SEAM} strokeWidth={selected ? 3 : 1.5} />
+          <line x1={labelBox(move(0), { x: s.x(-3) + 18, y: badgeY, anchor: "start" }, TAG).x1 + 4} x2={s.x(3) - 12} y1={badgeY} y2={badgeY} stroke={selected ? slate : SEAM} strokeWidth={selected ? 3 : 1.5} />
           {[0, 1].map((i) => {
             const stretch = (order === 0) === (i === 0);
             const x = s.x(i === 0 ? -3 : 3);
@@ -154,7 +158,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
               {stretch
                 ? <rect x={x - 7} y={badgeY - 3} width={14} height={6} fill="none" stroke={blue} strokeWidth={2} />
                 : <><path d={c.turn >= 0 ? `M${x + 5},${badgeY + 4} A7,7 0 1 0 ${x - 5},${badgeY + 4}` : `M${x - 5},${badgeY + 4} A7,7 0 1 1 ${x + 5},${badgeY + 4}`} fill="none" stroke={amber} strokeWidth={2} /><Arrow x1={x + (c.turn >= 0 ? -7 : 7)} y1={badgeY + 1} x2={x + (c.turn >= 0 ? -3 : 3)} y2={badgeY + 5} color={amber} width={1.5} head={5} /></>}
-              <Tag x={x + 18} y={badgeY + 4} color={colors[i]} anchor="start" size={11}>{move(i)}</Tag>
+              <Tag x={x + 18} y={badgeY + 5} color={colors[i]} anchor="start" size={TAG}>{move(i)}</Tag>
             </g>;
           })}
         </g>
@@ -203,10 +207,10 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
             : <Tag x={places.start.x} y={places.start.y} color={rose} anchor={places.start.anchor} size={TAG}>{places.start.text}</Tag>}
           {/* A landing near the top edge takes its address below, clear of the move badges. */}
           {!formal && settled && places.end && <Tag x={places.end.x} y={places.end.y} color={rose} anchor={places.end.anchor} size={TAG}>{places.end.text}</Tag>}
-          {formal && <Tag x={s.x(final.x) + 10} y={s.y(final.y) - 10 - 12 < badgeY + 14 ? s.y(final.y) + 20 : s.y(final.y) - 10} color={rose} anchor="start" size={12}>{`(${fmt(final.x)}, ${fmt(final.y)})`}</Tag>}
+          {formal && <Tag x={s.x(final.x) + 10} y={s.y(final.y) - 10 - 12 < badgeY + 14 ? s.y(final.y) + 20 : s.y(final.y) - 10} color={rose} anchor="start" size={TAG}>{`(${fmt(final.x)}, ${fmt(final.y)})`}</Tag>}
           {!hidden && formal && <>
-            <Tag x={s.x(midway.x) + 12} y={s.y(midway.y) + 20} color={colors[0]} anchor="start" size={12}>{order === 0 ? "S" : "R"}</Tag>
-            <Tag x={s.x(final.x) - 12} y={s.y(final.y) + 20} color={colors[1]} anchor="end" size={12}>{order === 0 ? "R" : "S"}</Tag>
+            <Tag x={s.x(midway.x) + 12} y={s.y(midway.y) + 20} color={colors[0]} anchor="start" size={TAG}>{order === 0 ? "S" : "R"}</Tag>
+            <Tag x={s.x(final.x) - 12} y={s.y(final.y) + 20} color={colors[1]} anchor="end" size={TAG}>{order === 0 ? "R" : "S"}</Tag>
           </>}
           <PlaneTicks s={s} yStep={2} avoid={[source, ...(hidden ? [] : [final, midway]), ...(selected && stage === 3 ? [marker] : [])]} clear={formal ? [] : places.labels} />
         </>
@@ -240,7 +244,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const mark = places[c.order]!.mark;
   const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage3Prediction.challengePrompt;
   return (
-    <Svg width={W} height={H} label={label} anchoring={stage === 1} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
+    <Svg width={W} height={H} label={label} anchoring={stage === 1} gutter={{ left: RAIL_GUTTER, bottom: RAIL_ROOM }}>
       <line x1={base.x(0)} x2={lower.x(0)} y1={FLOOR_H + 4} y2={FLOOR_H + FLOOR_GAP - 4} stroke={SEAM} strokeWidth={1.5} strokeDasharray="3 5" />
       {[base, lower].map((plane, order) => <g key={order}>
         <Floor s={plane} c={c} order={order} stage={stage} t={stage === 2 && c.order !== order ? 1 : t} hidden={hidden} selected={c.order === order} missed={missed} marker={marker} places={places[order]!} verdict={verdict} pulse={pulse} clip={`${id}-${order}`} />
@@ -251,7 +255,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {mark && <Tag x={mark.x} y={mark.y} color={missed ? bandColor("red") : bandColor("rose")} anchor={mark.anchor} size={TAG}>{mark.text}</Tag>}
       </g>}
       <Rails input={stage === 1 ? undefined : input} values={values} bind={{
-        x: { axis: "x", at: s.x, cross: c.order === 0 ? FLOOR_H + RAIL_CROSS : H + RAIL_CROSS, reach: s.y(marker.y) },
+        x: { axis: "x", at: s.x, cross: (c.order === 0 ? FLOOR_H : H) + RAIL_DROP, reach: s.y(marker.y) },
         y: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(marker.x) },
       }} />
       {stage === 3 && guide == null && (board.can("x") || board.can("y")) && <PlaneHandle x={s.x(marker.x)} y={s.y(marker.y)} color={bandColor("rose")} onDrag={(pt) => { board.set("x", s.fromX(pt.x)); board.set("y", s.fromY(pt.y)); }} />}

@@ -1,4 +1,39 @@
 {
+  "guide": {
+    "replay": "Revoir le guide de Ori",
+    "back": "Retour",
+    "language": "Langue",
+    "finish": "Retour au profil",
+    "skip": "Passer aux parcours",
+    "move": "Déplacez Ori jusqu’au 3",
+    "position": "Ori est sur le {{n}}",
+    "choosePeg": "Choisissez où je vais atterrir",
+    "arrived": "Me voilà sur le 3. Encore deux sauts ?",
+    "short_one": "Il manque un saut. Essayez le point suivant à droite.",
+    "short_other": "Il manque {{count}} sauts. Comptez vers la droite.",
+    "far_one": "Un saut de trop. Reculez d’un point vers la gauche.",
+    "far_other": "{{count}} sauts de trop. Comptez vers la gauche.",
+    "welcome": {
+      "title": "Bienvenue sur Versado",
+      "body": "Moi, c’est Ori, votre guide. Voyons comment quelques sauts deviennent une équation.",
+      "action": "Essayer une leçon"
+    },
+    "explore": {
+      "title": "Amenez-moi au 3",
+      "body": "Faites-moi glisser sur la ligne ou touchez le chiffre 3.",
+      "action": "Faire une prédiction"
+    },
+    "predict": {
+      "title": "Où vais-je atterrir ?",
+      "body": "Depuis le 3, je saute de deux points vers la droite. Choisissez un nombre.",
+      "action": "Vérifier ma prédiction"
+    },
+    "reveal": {
+      "title": "Vous l’aviez prévu !",
+      "body": "Deux sauts depuis le 3 m’ont mené au 5. C’est l’addition en mouvement.",
+      "action": "Choisir un parcours"
+    }
+  },
   "stepOf": "Étape {{current}} sur {{total}}",
   "steps": {
     "welcome": "Bienvenue",

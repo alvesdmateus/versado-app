@@ -94,7 +94,7 @@ export const Plate = memo(function Plate({ geo }: { geo: Geometry }) {
     return (
       <g key={line}>
         <line x1={a.x - 0.3 * P} x2={b.x + 0.3 * P} y1={a.y + dy} y2={b.y + dy} stroke={plus ? PLUS : MINUS} strokeWidth={1.5} strokeLinecap="round" opacity={plus ? 0.9 : 0.55} />
-        <text x={a.x - 0.62 * P} y={a.y + 4} fontSize={11} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
+        <text x={a.x - 0.62 * P} y={a.y + 5.5} fontSize={16} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
           {plus ? "+" : "−"}
         </text>
       </g>
@@ -447,7 +447,7 @@ export function Supplies({ build, labels }: { build: Build; labels: boolean }) {
             <rect x={s.box.x + s.box.w * 0.3} y={s.turned ? s.box.y + s.box.h : s.box.y - 0.3 * P} width={s.box.w * 0.4} height={0.3 * P} rx={1.5} fill={INK} />
             <rect x={s.box.x} y={s.box.y} width={s.box.w} height={s.box.h} rx={5} fill={INK} />
             {labels && (
-              <text x={s.box.x + s.box.w / 2} y={s.box.y + s.box.h / 2 + 5} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>
+              <text x={s.box.x + s.box.w / 2} y={s.box.y + s.box.h / 2 + 6} fontSize={`${volts}`.length > 1 ? 13 : 17} fontWeight={700} textAnchor="middle" fill={GROUND}>
                 {`${volts} V`}
               </text>
             )}
@@ -457,8 +457,8 @@ export function Supplies({ build, labels }: { build: Build; labels: boolean }) {
             <circle cx={s.minus.x} cy={s.minus.y} r={0.3 * P} fill={PANEL} stroke={MINUS} strokeWidth={2.5} />
             {labels && (
               <>
-                <text x={s.box.x + s.box.w / 2} y={s.turned ? s.box.y + s.box.h - 0.45 * P + 4 : s.box.y + 0.55 * P + 4} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>+</text>
-                <text x={s.box.x + s.box.w / 2} y={s.turned ? s.box.y + 0.55 * P + 4 : s.box.y + s.box.h - 0.45 * P + 4} fontSize={13} fontWeight={700} textAnchor="middle" fill={GROUND}>−</text>
+                <text x={s.box.x + s.box.w / 2} y={s.turned ? s.box.y + s.box.h - 0.45 * P + 4 : s.box.y + 0.55 * P + 5} fontSize={17} fontWeight={700} textAnchor="middle" fill={GROUND}>+</text>
+                <text x={s.box.x + s.box.w / 2} y={s.turned ? s.box.y + 0.55 * P + 4 : s.box.y + s.box.h - 0.45 * P + 5} fontSize={17} fontWeight={700} textAnchor="middle" fill={GROUND}>−</text>
               </>
             )}
           </g>

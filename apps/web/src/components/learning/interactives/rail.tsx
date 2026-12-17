@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { bandColor, fmt, PANEL, SEAM } from "../bands";
+import { useLabelSize, useLabelSizeBefore } from "./board-kit";
 import type { Axis, BoardInput, ControlDef, Values } from "./types";
 
 /**
@@ -90,6 +91,9 @@ export function AxisRail({
   const color = bandColor(control.colorToken);
   const p0 = at(control.min);
   const p1 = at(control.max);
+  const above = useLabelSize(11);
+  const before = useLabelSizeBefore(Math.min(p0, p1) - 16, control.label, 11);
+  const size = axis === "y" ? above : before;
   const pv = at(Math.min(control.max, Math.max(control.min, value)));
   const seg = (a: number, b: number) =>
     axis === "y" ? { x1: cross, x2: cross, y1: a, y2: b } : { x1: a, x2: b, y1: cross, y2: cross };
@@ -114,7 +118,7 @@ export function AxisRail({
 
   // The name sits past the low end of a horizontal rail and above the top of a vertical one. A name
   // too wide to centre on a left-gutter rail starts at the gutter's edge, so the viewBox never clips it.
-  const halfWidth = control.label.length * 3.4;
+  const halfWidth = control.label.length * size * 0.31;
   const clipsLeft = axis === "y" && cross < 0 && cross - halfWidth < -RAIL_GUTTER + 2;
   // A rail that reaches the top row of pegs leaves less room above: the name stays inside the board.
   const nameY = Math.max(10, Math.min(p0, p1) - 20);
@@ -184,7 +188,7 @@ export function AxisRail({
         x={labelPos.x}
         y={labelPos.y}
         textAnchor={labelPos.anchor}
-        fontSize={11}
+        fontSize={size}
         fontWeight={700}
         fill={color}
         pointerEvents="none"

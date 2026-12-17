@@ -1,4 +1,39 @@
 {
+  "guide": {
+    "replay": "Replay Ori’s guide",
+    "back": "Back",
+    "language": "Language",
+    "finish": "Return to profile",
+    "skip": "Skip to tracks",
+    "move": "Move Ori to 3",
+    "position": "Ori is on {{n}}",
+    "choosePeg": "Choose a landing spot",
+    "arrived": "I’m on 3. Ready for two more jumps?",
+    "short_one": "One jump short. Try the next peg to the right.",
+    "short_other": "{{count}} jumps short. Count to the right.",
+    "far_one": "One jump too far. Move left one peg.",
+    "far_other": "{{count}} jumps too far. Count to the left.",
+    "welcome": {
+      "title": "Welcome to Versado",
+      "body": "I’m Ori, your guide. Let’s see how a few jumps turn into an equation.",
+      "action": "Try a quick lesson"
+    },
+    "explore": {
+      "title": "Move me to 3",
+      "body": "Drag me along the line or tap the number 3.",
+      "action": "Make a prediction"
+    },
+    "predict": {
+      "title": "Where will I land?",
+      "body": "I’ll jump two pegs to the right from 3. Pick a number.",
+      "action": "Check my prediction"
+    },
+    "reveal": {
+      "title": "You saw it coming!",
+      "body": "Two jumps from 3 landed me on 5. That’s addition in motion.",
+      "action": "Choose a track"
+    }
+  },
   "stepOf": "Step {{current}} of {{total}}",
   "steps": {
     "welcome": "Welcome",

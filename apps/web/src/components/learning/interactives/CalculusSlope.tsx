@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, clamp, fmt, GROUND, SEAM, signed } from "../bands";
 import { ChoiceGrid, ControlStack } from "../controls";
-import { Arrow, DirectionArrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { Arrow, labelBox, DirectionArrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import { catching, OwnControls, SetupNote } from "./setup-note";
 import type { BoardInput, BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -102,7 +102,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
   return [
     ...(target[setup] !== undefined ? [control(spec, setup)] : []),
     {
-      variableName: "answer", label: mode === 2 ? "f′(x)" : "f′", min: Math.min(...choices), max: Math.max(...choices), step: 1,
+      variableName: "answer", label: mode === 2 ? "Slope trail" : "Steepness", min: Math.min(...choices), max: Math.max(...choices), step: 1,
       colorToken: "emerald", choices,
       // Four short slopes sit in one row, so the bridge and its choices fit a small phone.
       ...(mode === 1 ? { columns: 4 } : {}),
@@ -249,6 +249,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const lensY = 78;
   // A direction miss with the pin in place shows the chosen heading against the true one, not a gap.
   const pinOff = mode === 3 && Math.abs((values.surfer_x ?? NaN) - (solution.surfer_x ?? NaN)) > Math.max(spec.stage3Prediction.tolerance, 0) + EPS;
+  // How far off the pin is; the axis numbers under it step aside.
+  const missTag = tags && wrong && mode === 3 && pinOff
+    ? { text: `Δx ${signed(probe - solution.surfer_x!)}`, x: low.x((probe + solution.surfer_x!) / 2), y: low.y(0) + 22, anchor: "middle" as const }
+    : undefined;
   const label = anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : formal ? spec.stage4Formalization.caption : spec.stage3Prediction.challengePrompt;
 
   return <>
@@ -347,8 +351,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         </g>
         {tags && (mode === 3 || !hidden) && <Tag x={low.x(topPoint) + 10} y={low.y(df(topPoint)) + (df(topPoint) < -0.5 ? 18 : -12)} anchor="start" color={emerald}>{formal ? mode === 2 ? straight ? "3" : "2x" : "f′(x)" : fmt(df(topPoint))}</Tag>}
         {tags && wrong && mode === 2 && candidate !== undefined && <Tag x={low.x(-1) + 10} y={low.y((slopeGraph(candidate, -1) + df(-1)) / 2)} anchor="start" color={red}>{`Δ ${signed(slopeGraph(candidate, -1) - df(-1))}`}</Tag>}
-        {tags && wrong && mode === 3 && pinOff && <Tag x={low.x((probe + solution.surfer_x!) / 2)} y={low.y(0) + 22} color={red}>{`Δx ${signed(probe - solution.surfer_x!)}`}</Tag>}
-        {!anchoring && <PlaneTicks s={low} yStep={2} avoid={[{ x: topPoint, y: df(topPoint) }]} />}
+        {missTag && <Tag x={missTag.x} y={missTag.y} color={red}>{missTag.text}</Tag>}
+        {!anchoring && <PlaneTicks s={low} yStep={2} avoid={[{ x: topPoint, y: df(topPoint) }]} clear={missTag ? [labelBox(missTag.text, missTag, 13)] : []} />}
       </g>}
       {mode !== 1 && showTop && <line x1={top.x(probe)} x2={top.x(probe)} y1={PANEL_H - 24} y2={lower + 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.4} />}
 

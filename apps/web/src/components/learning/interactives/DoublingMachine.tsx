@@ -1,6 +1,6 @@
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
-import { Arrow, Lattice, span, Svg, Tag, useSettle } from "./board-kit";
+import { Arrow, Lattice, span, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -107,7 +107,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const safeInput = anchoring || guided || c.review ? undefined : input;
 
   return (
-    <Svg width={W} height={H} label={spec.targetSkill} anchoring={anchoring} gutter={{ left: RAIL_GUTTER }}>
+    <Svg width={W} height={H} label={sceneLabel(spec, stage)} anchoring={anchoring} gutter={{ left: RAIL_GUTTER }}>
       <Lattice cols={11} rows={9} unit={28} ox={14} oy={28} />
       <line x1={14} x2={326} y1={FLOOR} y2={FLOOR} stroke={SEAM} strokeWidth={1.5} />
       {/* In the reduced-motion final frame the growing copies still tell the whole story. */}

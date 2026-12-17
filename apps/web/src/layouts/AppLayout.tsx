@@ -67,7 +67,7 @@ export function AppLayout() {
         // Legacy flashcard tracks are folded into "custom".
         initFromPreferences("custom");
         if (!prefs.activeLearningTrackId && !prefs.onboardingCompleted) {
-          navigate("/select-track", { replace: true });
+          navigate("/onboarding", { replace: true });
         }
       })
       .catch(() => {});
