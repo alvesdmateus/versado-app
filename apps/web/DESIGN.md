@@ -324,6 +324,9 @@ Solid and tactile. Four variants, three sizes (`sm` 40px, `md` 44px, `lg` 48px, 
 - **ProgressBar:** a 4px ink band on a seam rail. Text beside it states the same numbers ("5 of 14 mastered"); pass `label` when no text does.
 - **CircularProgress:** older screens only; new screens use the bar.
 
+### Update prompt
+`UpdatePrompt` is a strip above the page: panel fill, a seam under it, on the 576px column. One line of text, a secondary "Refresh" (the page keeps its own primary action) and an `IconButton` to put it off. It stays in view while the page scrolls, and never appears during a lesson, review, study session or exam.
+
 ### Ori (the one mascot exception)
 Ori is a blue origami swallow with two places: he guides the first run (`/onboarding`, replayed from Profile), and he presents Fluent on its stage (see **Fluent**). In the first run his art is drawn in code in `components/onboarding/Ori.tsx`, with four poses besides the greeting: ready, think, hint, cheer.
 - **He acts on the board.** He lands on a peg, jumps along the line, leans toward a gap. He is never decoration beside text, so he is absent from track selection, settings and forms.

@@ -51,6 +51,10 @@ test.describe("a new version", () => {
     await findUpdate(page, "2");
     await expect(offer(page)).toBeVisible();
     expect(await version(page)).toBe("1");
+    for (const name of ["Refresh", "Not now"]) {
+      const box = await page.getByRole("button", { name }).boundingBox();
+      expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
+    }
 
     const loads = countLoads(page);
     await refresh(page).click();
@@ -91,24 +95,28 @@ test.describe("a new version", () => {
     expect(loads.count).toBe(0);
   });
 
-  test("taken in one tab, leaves a lesson open in another alone", async ({ page, context }) => {
+  test("taken in one tab, leaves a lesson open in another with its answer", async ({ page, context }) => {
     await openInstalled(page, "/");
     const lesson = await context.newPage();
     await lesson.emulateMedia({ reducedMotion: "reduce" });
     await lesson.goto(app.url + LESSON_PATH);
-    await expect(lesson.getByRole("button", { name: "Check my prediction" })).toBeVisible();
+    const answer = lesson.getByRole("radio", { name: "13" });
+    await answer.check({ force: true }); // The tile covers its radio.
     await findUpdate(page, "2");
     const loads = countLoads(lesson);
 
     await refresh(page).click();
     await expect.poll(() => version(page).catch(() => null)).toBe("2");
     await lesson.waitForTimeout(1_000);
+    await expect(answer).toBeChecked();
+    await lesson.getByRole("button", { name: "Check my prediction" }).click();
+    await expect(lesson.getByRole("button", { name: "Check again" })).toBeVisible();
     expect(loads.count).toBe(0);
 
-    // Nothing is waiting any more, but this tab still runs the old version.
+    // The chapter's file went with the old version, so leaving the lesson brings this tab to the new one.
     await lesson.getByRole("button", { name: "Close lesson" }).click();
-    await refresh(lesson).click();
     await expect.poll(() => version(lesson).catch(() => null)).toBe("2");
+    await expect(lesson).toHaveURL(app.url + CHAPTER_PATH);
   });
 
   test("put off with the close button, stays away until the next start", async ({ page }) => {
