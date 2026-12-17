@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -12,7 +12,10 @@ import { loadLearningContent } from "../../apps/api/src/content";
  */
 export interface ProductionApp {
   url: string;
-  /** Puts another version online: a changed page, and the changed service worker that announces it. */
+  /**
+   * Puts another version online: a changed page, and the changed service worker that announces it. As in a real
+   * release, the app's scripts get new names and the server no longer has the old ones.
+   */
   deploy(version: string): void;
   /** What the API says about the session cookie; "down" drops every API call. */
   session: "active" | "ended" | "down";
@@ -55,14 +58,21 @@ export async function startProductionApp(): Promise<ProductionApp> {
   const dist = mkdtempSync(join(tmpdir(), "versado-e2e-"));
   let version = "1";
 
+  /** Version 1 has the scripts under the names they were built with; later versions add their number. */
+  let scripts: string[] = [];
+  const suffix = () => (version === "1" ? ".js" : `-${version}.js`);
+  const renamed = (text: string) => scripts.reduce((all, name) => all.replaceAll(name, name.replace(".js", suffix())), text);
+
   /** The same rules as apps/web/vercel.json: a file that exists, or else the app. */
   function file(path: string): { body: Buffer | string; type: string } | null {
     if (app.missing?.test(path)) return null;
-    const asked = join(dist, path);
+    const script = scripts.find((name) => path === `/assets/${name.replace(".js", suffix())}`);
+    if (!script && /^\/assets\/.*\.js$/.test(path)) return null;
+    const asked = join(dist, script ? `assets/${script}` : path);
     const exists = statSync(asked, { throwIfNoEntry: false })?.isFile();
     if (!exists && path.startsWith("/assets/")) return null;
     const name = exists ? asked : join(dist, "index.html");
-    const body = readFileSync(name);
+    const body = /\.(html|js)$/.test(name) ? renamed(readFileSync(name, "utf8")) : readFileSync(name);
     if (name.endsWith("index.html")) return { body: body.toString().replace("<html", `<html data-version="${version}"`), type: "text/html" };
     if (path === "/sw.js") {
       const changed = body.toString().replace(/("revision":")([^"]+)(","url":"index\.html")/, `$1$2-${version}$3`);
@@ -116,5 +126,6 @@ export async function startProductionApp(): Promise<ProductionApp> {
     env: { ...process.env, NODE_ENV: "production", VITE_API_URL: url },
     stdio: ["ignore", "ignore", "inherit"],
   });
+  scripts = readdirSync(join(dist, "assets")).filter((name) => name.endsWith(".js"));
   return app;
 }
