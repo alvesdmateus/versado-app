@@ -99,7 +99,20 @@
     "correct": "{{count}} correctas",
     "timeTaken": "Tiempo: {{minutes}}m {{seconds}}s",
     "tryAgain": "Intentar de Nuevo",
-    "backHome": "Volver al Inicio",
+    "backToFlashcards": "Volver a las tarjetas",
+    "finishing": "Obteniendo tu resultado...",
+    "unavailable": {
+      "title": "Aquí no hay examen",
+      "body": "Tus tarjetas no tienen un examen. Puedes estudiar tus mazos."
+    },
+    "startFailed": {
+      "title": "El examen no empezó",
+      "body": "Revisa tu conexión e inténtalo de nuevo."
+    },
+    "resultFailed": {
+      "title": "No pudimos obtener tu resultado",
+      "body": "Tus respuestas se guardan mientras esta página siga abierta. Revisa tu conexión e inténtalo de nuevo."
+    },
     "timeUp": "¡Se Acabó el Tiempo!",
     "simulate": "Simulación de Examen",
     "noCards": "Sin tarjetas de examen disponibles"

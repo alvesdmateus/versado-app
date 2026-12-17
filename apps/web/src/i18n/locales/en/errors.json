@@ -92,7 +92,13 @@
   "boundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred. Please try again.",
-    "reload": "Reload App"
+    "reload": "Reload app",
+    "home": "Back to home"
+  },
+  "page": {
+    "title": "This page did not load",
+    "description": "Check your connection, then try again.",
+    "retry": "Try again"
   },
   "offline": {
     "message": "You're offline — changes will sync when you reconnect",

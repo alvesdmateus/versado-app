@@ -92,7 +92,13 @@
   "boundary": {
     "title": "Etwas ist schief gelaufen",
     "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
-    "reload": "App neu laden"
+    "reload": "App neu laden",
+    "home": "Zurück zur Startseite"
+  },
+  "page": {
+    "title": "Diese Seite wurde nicht geladen",
+    "description": "Prüfe deine Verbindung und versuche es erneut.",
+    "retry": "Erneut versuchen"
   },
   "offline": {
     "message": "Sie sind offline – Änderungen werden synchronisiert, wenn Sie sich wieder verbinden",

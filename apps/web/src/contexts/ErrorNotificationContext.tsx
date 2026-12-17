@@ -45,7 +45,8 @@ export function ErrorNotificationProvider({
 }: {
   children: ReactNode;
 }) {
-  const { t } = useTranslation("errors");
+  // Never waits for the language file: this sits above every screen, and would hold up signing in.
+  const { t } = useTranslation("errors", { useSuspense: false });
   const [errorState, setErrorState] = useState<ErrorState | null>(null);
 
   const showErrorNotification = useCallback(

@@ -103,7 +103,6 @@
     "title": "Page introuvable",
     "heading": "Oups ! Cette page s'est égarée.",
     "description": "La page que vous recherchez a peut-être été déplacée, supprimée, ou n'a jamais existé.",
-    "backHome": "Retour à l'accueil",
-    "helpCenter": "Centre d'aide"
+    "backHome": "Retour à l'accueil"
   }
 }

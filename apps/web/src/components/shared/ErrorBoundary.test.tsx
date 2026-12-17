@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, test, expect, afterEach, beforeEach, spyOn } from "bun:test";
 import { render, screen, cleanup } from "@testing-library/react";
+import "@/i18n";
 import { ErrorBoundary } from "./ErrorBoundary";
 
 afterEach(cleanup);
@@ -50,6 +51,6 @@ describe("ErrorBoundary", () => {
         <ThrowingComponent />
       </ErrorBoundary>
     );
-    expect(screen.getByText("Reload App")).toBeTruthy();
+    expect(screen.getByText("Reload app")).toBeTruthy();
   });
 });
