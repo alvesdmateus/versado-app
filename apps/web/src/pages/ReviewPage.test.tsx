@@ -27,7 +27,8 @@ type Course = { track: LearningTrack; chapters: LearningChapter[]; modules: Lear
 // A variable keeps the API's sources out of the web type check.
 const contentPath = "../../../api/src/content";
 const { loadLearningContent } = (await import(contentPath)) as { loadLearningContent: () => Course[] };
-const [math] = loadLearningContent();
+const courses = loadLearningContent();
+const [math] = courses;
 const DAY = 86_400_000;
 const realFetch = globalThis.fetch;
 const realTimeout = AbortSignal.timeout;
@@ -48,7 +49,12 @@ function setup(due: string[]) {
     userId: "u", moduleId, stage: 4, predictionAttempts: 1, predictionCorrect: 1, completedAt: new Date(Date.now() - DAY),
     easeFactor: 2.5, interval: 1, repetitions: 1, nextReviewAt: new Date(Date.now() - DAY + i), lastReviewedAt: null,
   });
-  repos = createMemoryLearningRepositories({ tracks: [math!.track], chapters: math!.chapters, modules: math!.modules, progress: due.map(row) });
+  repos = createMemoryLearningRepositories({
+    tracks: courses.map((c) => c.track),
+    chapters: courses.flatMap((c) => c.chapters),
+    modules: courses.flatMap((c) => c.modules),
+    progress: due.map(row),
+  });
   service = new LearningService(repos);
 }
 
@@ -80,8 +86,11 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   return json(200, { onboardingCompleted: true });
 }
 
+/** Where else in the app the learner is, once they leave the review page. */
+let router: ReturnType<typeof createMemoryRouter>;
+
 function open() {
-  const router = createMemoryRouter([{ path: "/", element: <AppLayout />, children: [{ path: "review", element: <ReviewPage /> }] }], {
+  router = createMemoryRouter([{ path: "/", element: <AppLayout />, children: [{ path: "review", element: <ReviewPage /> }, { path: "*", element: <p>elsewhere</p> }] }], {
     initialEntries: ["/review"],
   });
   return render(
@@ -389,6 +398,66 @@ describe("ReviewPage: sound and haptics", () => {
     fireEvent.click(button("Show the answer"));
     await wait(50);
     expect(sounds).toEqual(["miss", "snap"]);
+  });
+
+  describe("on a board that runs the answer", () => {
+    const VARIABLE = "py-variable-01"; // review: x = 9, x = 2 prints 2
+    const { spacedReviewPrompt, reviewOnSuccess } = courses.flatMap((c) => c.modules).find((m) => m.id === VARIABLE)!.spec.retentionHooks;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
+    });
+    /** Let time pass while the board moves; `act` would hold on until it stopped. */
+    const watch = (ms: number) => {
+      const until = performance.now() + ms;
+      return waitFor(() => expect(performance.now()).toBeGreaterThanOrEqual(until), { interval: 10 });
+    };
+    const prompt = () => document.querySelector("h2")!.textContent;
+    const verdicts = () => sounds.filter((s) => ["correct", "miss"].includes(s));
+    const pick = async (label: string) => {
+      fireEvent.click(await screen.findByRole("radio", { name: label }));
+      await wait(50);
+      fireEvent.pointerDown(document.body);
+      await wait(20);
+      sounds.length = 0;
+      fireEvent.click(button(/^Check/));
+    };
+
+    it("says how it went, and what comes next, only when the run ends", async () => {
+      setup([VARIABLE]);
+      open();
+      await pick("9");
+      await watch(300);
+      expect(prompt()).toBe(spacedReviewPrompt);
+      expect(screen.queryByText(/left$/)).toBeNull();
+      expect(verdicts()).toEqual([]);
+      await waitFor(() => expect(prompt()).not.toBe(spacedReviewPrompt));
+      expect(screen.getByText("2 tries left")).toBeTruthy();
+      await waitFor(() => expect(verdicts()).toEqual(["miss"]), { timeout: 60 });
+
+      await pick("2");
+      await watch(300); // saved by now, but the program is still running
+      expect((await stored(VARIABLE)).repetitions).toBe(2);
+      expect(prompt()).toBe(spacedReviewPrompt);
+      expect(screen.getByRole("status").textContent).toBe("2 tries left");
+      expect(button("Check my prediction").getAttribute("aria-disabled")).toBe("true");
+      expect(verdicts()).toEqual([]);
+      await waitFor(() => expect(prompt()).toBe(reviewOnSuccess));
+      expect(button("Next").disabled).toBe(false);
+      expect(screen.getByRole("status").textContent).toContain("Next check:");
+      await waitFor(() => expect(verdicts()).toEqual(["correct"]), { timeout: 60 });
+    });
+
+    it("makes no sound after the learner left the page", async () => {
+      setup([VARIABLE]);
+      open();
+      await pick("2");
+      await watch(100);
+      await act(() => router.navigate("/profile"));
+      await screen.findByText("elsewhere");
+      sounds.length = 0;
+      await watch(2000); // past the run, and past the cue of the save
+      expect(sounds).toEqual([]);
+    });
   });
 
   it("respects sound and haptics separately", async () => {

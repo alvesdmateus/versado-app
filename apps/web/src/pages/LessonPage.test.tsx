@@ -849,6 +849,97 @@ describe("LessonPage: sound and haptics", () => {
     return { miss, hit, done: await heard() };
   };
 
+  describe("on a board that runs the answer", () => {
+    const programming = courses.find((c) => c.track.id === "programming")!;
+    const VARIABLE = programming.modules.find((m) => m.id === "py-variable-01")!; // prints 8
+    const TYPES = programming.modules.find((m) => m.id === "py-types-01")!; // prints 52
+    /** Let time pass while the board moves; `act` would hold on until it stopped. */
+    const watch = (ms: number) => {
+      const until = performance.now() + ms;
+      return waitFor(() => expect(performance.now()).toBeGreaterThanOrEqual(until), { interval: 10 });
+    };
+    const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+    const primary = () => {
+      const footer = document.querySelector("footer")!;
+      return footer.querySelector<HTMLButtonElement>("button:last-of-type")!;
+    };
+    const pick = async (module: LearningModule, label: string, progress: Partial<ModuleProgress> = { stage: 3 }) => {
+      const done = programming.modules.filter((m) => m.id !== module.id).map((m) => ({ moduleId: m.id, stage: 4 as const, predictionCorrect: 1, completedAt: new Date() }));
+      setup([{ moduleId: module.id, ...progress }, ...done]);
+      posts = [];
+      open(module);
+      await screen.findByRole("radio", { name: label });
+      await settle();
+      fireEvent.pointerDown(document.body);
+      await heard();
+      fireEvent.click(screen.getByRole("radio", { name: label }));
+      await heard();
+    };
+    const verdicts = () => sounds.filter((s) => ["correct", "miss", "complete"].includes(s));
+
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never;
+    });
+
+    for (const [module, right, wrong, kind] of [
+      [VARIABLE, "8", "3", "first"],
+      [TYPES, "52", "7", "numeric"],
+    ] as const) {
+      const { challengePrompt, adaptiveFeedback } = module.spec.stage3Prediction;
+
+      it(`${module.interactive}: text, button and sound arrive together when the run ends`, async () => {
+        for (const [label, said, next, sound] of [
+          [wrong, adaptiveFeedback.byKind![kind]!, "Check again", "miss"],
+          [right, adaptiveFeedback.onSuccess, "Continue", "correct"],
+        ] as const) {
+          await pick(module, label);
+          const check = button("Check my prediction");
+          check.focus();
+          fireEvent.click(check);
+          await watch(300);
+          // Running: the question stays, and nothing gives the result away or can be changed.
+          expect(heading()).toBe(challengePrompt);
+          expect(primary().textContent).toBe("Check my prediction");
+          expect(primary().getAttribute("aria-disabled")).toBe("true");
+          expect(document.activeElement === primary()).toBe(true);
+          expect(screen.getAllByRole("radio").every((r) => (r as HTMLButtonElement).disabled)).toBe(true);
+          expect(verdicts()).toEqual([]);
+          readFirst();
+          fireEvent.click(primary());
+          expect(posts.filter((b) => b.predictionAttempt)).toHaveLength(1);
+
+          await waitFor(() => expect(heading()).toBe(said));
+          expect(primary().textContent).toBe(next);
+          await waitFor(() => expect(verdicts()).toEqual([sound]), { timeout: 60 });
+          expect(document.activeElement === primary()).toBe(true);
+          cleanup();
+        }
+      });
+    }
+
+    it("shows the result right away with reduced motion", async () => {
+      window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} })) as never;
+      await pick(VARIABLE, "8");
+      fireEvent.click(button("Check my prediction"));
+      expect(heading()).toBe(VARIABLE.spec.stage3Prediction.adaptiveFeedback.onSuccess);
+      expect(primary().textContent).toBe("Continue");
+      await settle();
+      expect(verdicts()).toEqual(["correct"]);
+    });
+
+    it("drops a result still waiting when the learner leaves", async () => {
+      for (const leave of [() => fireEvent.click(button("Close lesson")), () => fireEvent.click(button("Explore again"))]) {
+        await pick(VARIABLE, "8");
+        fireEvent.click(button("Check my prediction"));
+        await watch(300);
+        leave();
+        await watch(1500);
+        expect(verdicts()).toEqual([]);
+        cleanup();
+      }
+    });
+  });
+
   it("gives a miss, a hit and a completion one cue each, all different", async () => {
     expect(await run()).toEqual({ miss: [["miss"], [MISS]], hit: [["correct"], [CORRECT]], done: [["complete"], [COMPLETE]] });
   });

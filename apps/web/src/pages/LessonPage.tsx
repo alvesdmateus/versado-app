@@ -20,6 +20,7 @@ import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { keepEquations } from "@/components/learning/equation-text";
 import { practiceStart } from "@/components/learning/practice-start";
+import { useBoardRun } from "@/components/learning/use-board-run";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 type LoadState =
@@ -329,8 +330,9 @@ export function LessonPlayer({
   const heightsRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<SVGSVGElement>(null);
   const footerRef = useRef<HTMLElement>(null);
-  const revealTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(revealTimer.current), []);
+  const run = useBoardRun();
+  /** The verdict as far as the learner may know it: none while the board is still playing their answer. */
+  const told = run.running ? null : verdict;
   useEffect(() => {
     if (!done) return;
     cue("complete");
@@ -347,7 +349,7 @@ export function LessonPlayer({
   const guide = useDemo(item?.fade === "guided", GUIDE_SECONDS, practice ?? -1, { view: boardRef, seen: repeated, still: repeated });
 
   // The primary button keeps its place while its action changes: what it does now, in one word each.
-  const tap = useTapGuard([stage, practice, done, !!verdict?.correct, opening.stepping || guide.stepping].join());
+  const tap = useTapGuard([stage, practice, done, !!told?.correct, opening.stepping || guide.stepping].join());
 
   const stageLabels = useMemo(() => {
     const base = [t("stage.anchor"), t("stage.explore"), t("stage.predict"), t("stage.formalize")];
@@ -376,7 +378,7 @@ export function LessonPlayer({
   );
 
   const resetInteraction = () => {
-    clearTimeout(revealTimer.current);
+    run.cancel();
     setVerdict(null);
     setTouched(false);
     setChanged(null);
@@ -431,7 +433,7 @@ export function LessonPlayer({
   const onControl = (name: string, v: number) => {
     const sound = def?.cue?.(name, v, values, spec, practice !== null ? 3 : stage);
     if (sound) cue(sound);
-    clearTimeout(revealTimer.current);
+    run.cancel();
     setValues((prev) => ({ ...prev, [name]: v }));
     setTouched(true);
     setVerdict(null);
@@ -443,11 +445,10 @@ export function LessonPlayer({
     const goal = item ? item.target : target;
     const result = def.evaluate(values, goal, spec.stage3Prediction.tolerance, spec);
     setVerdict(result);
-    // The run cue answers the commit; the verdict cue and the particles land when the board's reveal ends.
-    const reveal = def.revealMs?.(goal, spec) ?? 0;
+    // The run cue answers the commit; everything that says how it went waits for the board's reveal to end.
+    const reveal = reducedMotion ? 0 : (def.revealMs?.(goal, spec) ?? 0);
     if (reveal > 0) cue("run");
-    clearTimeout(revealTimer.current);
-    revealTimer.current = setTimeout(() => {
+    run.start(reveal, () => {
       cue(result.correct ? "correct" : "miss");
       if (result.correct) {
         // A board may mark where its confirmation happens (the box that took the value) with data-burst.
@@ -455,7 +456,7 @@ export function LessonPlayer({
         const picked = controlsRef.current?.querySelector('[role="radio"][aria-checked="true"]');
         burstFrom(origin ?? picked ?? boardRef.current);
       }
-    }, reveal);
+    });
     setTouched(false);
     setPredictionLost(false);
     if (!item) {
@@ -469,6 +470,7 @@ export function LessonPlayer({
   };
 
   const finish = async () => {
+    run.cancel();
     setFinishing(true);
     setFinishError(false);
     try {
@@ -538,7 +540,10 @@ export function LessonPlayer({
 
   const Board = def.Board;
   const s3 = spec.stage3Prediction;
-  const missed = verdict !== null && !verdict.correct;
+  const missed = told !== null && !told.correct;
+  /** Check, while the board plays the answer: off, but it keeps the focus. */
+  const checking = run.running ? { "aria-disabled": true, onClick: ignore } : undefined;
+  const lockedPick = run.running ? "[&_[aria-checked=true]:disabled]:opacity-100" : "";
 
   // ── Practice phase (faded worked examples) ──────────────────────────────
   if (item && practice !== null) {
@@ -547,14 +552,15 @@ export function LessonPlayer({
     const last = practice + 1 === practiceItems.length;
     const prompt = guided
       ? item.prompt
-      : verdict
-        ? verdict.correct
+      : told
+        ? told.correct
           ? t("practice.correct")
-          : diagnosis(s3.adaptiveFeedback, verdict)
+          : diagnosis(s3.adaptiveFeedback, told)
         : item.prompt;
-    const practiceActive = !guided && !verdict?.correct;
+    const practiceActive = !guided && !told?.correct;
     const practiceControls = def.predictionControls(spec, item.target);
     const practiceSplit = splitControls(def, practiceControls);
+    const fixed = run.running ? practiceControls.map((c) => c.variableName) : item.presetControls;
 
     return (
       <Shell
@@ -587,18 +593,18 @@ export function LessonPlayer({
             anchorT={1}
             changed={changed}
             guide={guided ? guide.t : null}
-            input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: item.presetControls } : undefined}
+            input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: fixed } : undefined}
           />
           </div>
         </BoardPanel>
 
-        <div className="mt-4 short:mt-2" ref={controlsRef}>
+        <div className={`mt-4 short:mt-2 ${lockedPick}`} ref={controlsRef}>
           {practiceActive && practiceSplit.free.length > 0 && (
             <ControlStack
               controls={practiceSplit.free}
               values={values}
               onChange={onControl}
-              locked={item.presetControls}
+              locked={fixed}
             />
           )}
         </div>
@@ -611,13 +617,13 @@ export function LessonPlayer({
             <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={tap(guide.stepping ? guide.next : nextPractice)}>
               {t(guide.stepping ? "lesson.nextStep" : "lesson.continue")}
             </PrimaryButton>
-          ) : verdict?.correct ? (
+          ) : told?.correct ? (
             <PrimaryButton onClick={tap(nextPractice)} disabled={finishing}>
               {finishing ? <Spinner /> : !last ? t("practice.next") : finishError ? t("lesson.retryFinish") : t("lesson.finish")}
             </PrimaryButton>
           ) : (
-            <PrimaryButton disabled={(verdict !== null && !touched) || unanswered(practiceControls, values)} onClick={tap(check)}>
-              {verdict ? t("lesson.checkAgain") : t("lesson.check")}
+            <PrimaryButton disabled={(told !== null && !touched) || unanswered(practiceControls, values)} onClick={tap(check)} {...checking}>
+              {told ? t("lesson.checkAgain") : t("lesson.check")}
             </PrimaryButton>
           )}
         </ActionFooter>
@@ -632,10 +638,10 @@ export function LessonPlayer({
       : stage === 2
         ? spec.stage2Exploration.prompt
         : stage === 3
-          ? verdict
-            ? verdict.correct
+          ? told
+            ? told.correct
               ? s3.adaptiveFeedback.onSuccess
-              : diagnosis(s3.adaptiveFeedback, verdict)
+              : diagnosis(s3.adaptiveFeedback, told)
             : s3.challengePrompt
           : spec.stage4Formalization.caption;
 
@@ -645,7 +651,7 @@ export function LessonPlayer({
       : stage === 3
         ? def.predictionControls(spec, target)
         : [];
-  const controlsActive = controls.length > 0 && !(stage === 3 && verdict?.correct);
+  const controlsActive = controls.length > 0 && !(stage === 3 && told?.correct);
   const { free } = splitControls(def, controls);
 
   const action: { label: React.ReactNode; onClick: () => void; disabled?: boolean } =
@@ -660,12 +666,12 @@ export function LessonPlayer({
             disabled: !touched && !explored,
           }
         : stage === 3
-          ? verdict?.correct
+          ? told?.correct
             ? { label: t("lesson.continue"), onClick: () => goTo(4) }
             : {
-                label: verdict ? t("lesson.checkAgain") : t("lesson.check"),
+                label: told ? t("lesson.checkAgain") : t("lesson.check"),
                 onClick: check,
-                disabled: (verdict !== null && !touched) || unanswered(controls, values),
+                disabled: (told !== null && !touched) || unanswered(controls, values),
               }
           : practiceItems.length > 0 && !practised
             ? { label: t("practice.start"), onClick: () => startPractice(0) }
@@ -695,13 +701,13 @@ export function LessonPlayer({
           verdict={stage === 3 ? verdict : null}
           anchorT={opening.t}
           changed={changed}
-          input={controlsActive ? { controls, onChange: onControl } : undefined}
+          input={controlsActive ? { controls, onChange: onControl, locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
         />
         </div>
       </BoardPanel>
 
-      <div className="mt-4 flex flex-col gap-4 short:mt-2" ref={controlsRef}>
-        {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} />}
+      <div className={`mt-4 flex flex-col gap-4 short:mt-2 ${lockedPick}`} ref={controlsRef}>
+        {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} disabled={run.running} />}
         {stage === 4 && (
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
         )}
@@ -716,12 +722,12 @@ export function LessonPlayer({
         error={predictionLost ? t("lesson.predictionLost") : finishError ? t("lesson.finishError") : undefined}
       >
         {stage === 1 && replayButton(opening)}
-        {stage === 3 && !verdict?.correct && (
+        {stage === 3 && !told?.correct && (
           <SecondaryButton onClick={exploreAgain} aria-label={t("lesson.exploreAgain")} title={t("lesson.exploreAgain")} className="w-[48px] shrink-0 px-0">
             <ArrowLeft className="h-5 w-5" />
           </SecondaryButton>
         )}
-        <PrimaryButton disabled={action.disabled} onClick={tap(action.onClick)}>
+        <PrimaryButton disabled={action.disabled} onClick={tap(action.onClick)} {...checking}>
           {action.label}
         </PrimaryButton>
       </ActionFooter>

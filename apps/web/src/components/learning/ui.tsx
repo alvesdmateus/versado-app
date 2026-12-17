@@ -12,7 +12,12 @@ export function PrimaryButton({ children, className, ...rest }: ButtonHTMLAttrib
       type="button"
       size="lg"
       fullWidth
-      className={cn("min-w-0 px-[min(1.25rem,20px)] wrap-anywhere", className)}
+      className={cn(
+        "min-w-0 px-[min(1.25rem,20px)] wrap-anywhere",
+        // Off for a moment but still focused, so the keyboard is where it was when the button is back.
+        "aria-disabled:cursor-default aria-disabled:bg-gb-seam aria-disabled:text-gb-mute aria-disabled:active:scale-100",
+        className
+      )}
       {...rest}
     >
       {children}
