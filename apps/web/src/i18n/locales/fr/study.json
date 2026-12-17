@@ -99,7 +99,20 @@
     "correct": "{{count}} correctes",
     "timeTaken": "Temps : {{minutes}}m {{seconds}}s",
     "tryAgain": "Réessayer",
-    "backHome": "Retour à l'accueil",
+    "backToFlashcards": "Retour aux cartes",
+    "finishing": "Récupération de votre résultat...",
+    "unavailable": {
+      "title": "Pas d'examen ici",
+      "body": "Vos cartes n'ont pas d'examen. Vous pouvez étudier vos paquets."
+    },
+    "startFailed": {
+      "title": "L'examen n'a pas démarré",
+      "body": "Vérifiez votre connexion et réessayez."
+    },
+    "resultFailed": {
+      "title": "Impossible d'obtenir votre résultat",
+      "body": "Vos réponses sont conservées tant que cette page reste ouverte. Vérifiez votre connexion et réessayez."
+    },
     "timeUp": "Temps écoulé !",
     "simulate": "Simulation d'Examen",
     "noCards": "Aucune carte d'examen disponible"

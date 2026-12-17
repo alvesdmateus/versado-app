@@ -95,7 +95,20 @@
     "correct": "{{count}} correct",
     "timeTaken": "Time: {{minutes}}m {{seconds}}s",
     "tryAgain": "Try Again",
-    "backHome": "Back to Home",
+    "backToFlashcards": "Back to flashcards",
+    "finishing": "Getting your result...",
+    "unavailable": {
+      "title": "No exam here",
+      "body": "Your flashcards do not have an exam. You can study your decks instead."
+    },
+    "startFailed": {
+      "title": "The exam did not start",
+      "body": "Check your connection and try again."
+    },
+    "resultFailed": {
+      "title": "We could not get your result",
+      "body": "Your answers are kept while this page is open. Check your connection and try again."
+    },
     "timeUp": "Time's Up!",
     "simulate": "Exam Simulation",
     "noCards": "No exam cards available yet"
