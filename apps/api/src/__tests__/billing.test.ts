@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import Stripe from "stripe";
 import { app, authRequest, cleanDatabase, createTestUser } from "./setup";
 import { db } from "../db";
 import { subscriptions, users } from "../db/schema";
@@ -95,6 +96,15 @@ async function account(userId: string) {
   return { tier: user!.tier, customer: user!.stripeCustomerId, records };
 }
 
+/** What Stripe answers for an id it does not know, such as one created with a test key. */
+const missing = (param: string) =>
+  new Stripe.errors.StripeInvalidRequestError({
+    type: "invalid_request_error",
+    code: "resource_missing",
+    param,
+    message: `No such ${param}`,
+  });
+
 const post = (path: string, token: string, body: unknown) =>
   authRequest(`/api/billing/${path}`, token, { method: "POST", body: JSON.stringify(body) });
 
@@ -167,6 +177,50 @@ describe("plans and checkout", () => {
       expect(await res.json()).toEqual({ url: "https://stripe.test/portal" });
     }
     expect(spies.createSession).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])("a customer Stripe does not have is replaced (resume: %p)", async (resume) => {
+    const { user, token } = await createTestUser();
+    await db.update(users).set({ stripeCustomerId: "cus_gone" }).where(eq(users.id, user.id));
+    const answer = (value: unknown) => (({ customer }: { customer: string }) =>
+      customer === "cus_gone" ? Promise.reject(missing("customer")) : Promise.resolve(value)) as never;
+    spies.listSessions.mockImplementation(answer({ data: [] }));
+    spies.createSession.mockImplementation(answer({ url: "https://stripe.test/new" }));
+
+    const res = await post("checkout", token, { priceId: "price_year", resume });
+    expect(await res.json()).toEqual({ url: "https://stripe.test/new" });
+    expect(spies.createCustomer).toHaveBeenCalledTimes(1);
+    // Stripe would repeat the missing customer for the key that created it.
+    expect(spies.createCustomer.mock.calls[0]![1]).toEqual({ idempotencyKey: `fluent-customer-${user.id}-cus_gone` });
+    expect((await account(user.id)).customer).toBe("cus_1");
+  });
+
+  test("any other Stripe failure keeps the stored customer", async () => {
+    const { user, token } = await createTestUser();
+    await db.update(users).set({ stripeCustomerId: "cus_kept" }).where(eq(users.id, user.id));
+    spies.createSession.mockRejectedValue(missing("line_items[0][price]"));
+    expect((await post("checkout", token, { priceId: "price_year" })).status).toBe(500);
+    expect(spies.createCustomer).not.toHaveBeenCalled();
+    expect((await account(user.id)).customer).toBe("cus_kept");
+  });
+
+  test("a failed renewal whose customer is gone can check out again", async () => {
+    const { user, token } = await createTestUser();
+    await webhook("checkout.session.completed", paidSession({ metadata: { userId: user.id } }));
+    sub = failedRenewal(4);
+    await webhook("invoice.payment_failed", paymentFailed);
+    spies.portal.mockRejectedValue(missing("customer"));
+    const res = await post("checkout", token, { priceId: "price_month" });
+    expect(await res.json()).toEqual({ url: "https://stripe.test/new" });
+  });
+
+  test("the billing portal says there is no account when Stripe has no customer", async () => {
+    const { user, token } = await createTestUser();
+    await db.update(users).set({ stripeCustomerId: "cus_gone" }).where(eq(users.id, user.id));
+    spies.portal.mockRejectedValue(missing("customer"));
+    const res = await post("portal", token, {});
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: "NO_BILLING_ACCOUNT" });
   });
 });
 

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { stripe } from "../lib/stripe";
 import { db } from "../db";
 import { users, subscriptions } from "../db/schema";
@@ -61,18 +61,21 @@ export async function getProductPrices(): Promise<FormattedPrice[]> {
 
 // --- Customer & checkout ---
 
-async function getOrCreateStripeCustomer(
-  userId: string,
-  email: string,
-  existingId: string | null
-): Promise<string> {
-  if (existingId) return existingId;
-
-  // Two quick taps must not leave two customers behind.
-  const customer = await stripe.customers.create(
-    { email, metadata: { userId } },
-    { idempotencyKey: `fluent-customer-${userId}` }
+/**
+ * A stored customer can be unknown to Stripe: created with a test key, or deleted in the dashboard.
+ * It then has no subscription and nothing to pay, so a new customer can take its place.
+ */
+function isMissingCustomer(err: unknown): boolean {
+  return (
+    err instanceof Stripe.errors.StripeError && err.code === "resource_missing" && err.param === "customer"
   );
+}
+
+async function createStripeCustomer(userId: string, email: string, replacedId?: string): Promise<string> {
+  // Two quick taps must not leave two customers behind. The replaced id is part of the key because
+  // Stripe repeats its first answer for a day, which could be the customer that is now missing.
+  const idempotencyKey = ["fluent-customer", userId, replacedId].filter(Boolean).join("-");
+  const customer = await stripe.customers.create({ email, metadata: { userId } }, { idempotencyKey });
 
   await db
     .update(users)
@@ -118,15 +121,34 @@ export async function createCheckoutSession(
   // Before the plan check: a failed renewal keeps Fluent for a while, and what helps is a new card.
   const current = await getSubscription(userId);
   if (current && COLLECTING.includes(current.status) && user.stripeCustomerId) {
-    return createBillingPortalSession(user.stripeCustomerId);
+    try {
+      return await createBillingPortalSession(user.stripeCustomerId);
+    } catch (err) {
+      // No customer means no subscription left to collect: a new checkout cannot charge twice.
+      if (!(err instanceof AppError && err.code === "NO_BILLING_ACCOUNT")) throw err;
+    }
   }
   // The token can be older than the purchase, so the database decides.
   if (user.tier === "fluent") {
     throw new AppError(409, "Already on Fluent plan", "ALREADY_FLUENT");
   }
 
-  const customerId = await getOrCreateStripeCustomer(userId, email, user.stripeCustomerId);
+  const customerId = user.stripeCustomerId ?? (await createStripeCustomer(userId, email));
+  try {
+    return await openCheckout(customerId, userId, priceId, resume);
+  } catch (err) {
+    if (!isMissingCustomer(err)) throw err;
+    const replacement = await createStripeCustomer(userId, email, customerId);
+    return openCheckout(replacement, userId, priceId, false);
+  }
+}
 
+async function openCheckout(
+  customerId: string,
+  userId: string,
+  priceId: string,
+  resume: boolean
+): Promise<string> {
   // On a return visit, reopen the learner's own session for this exact plan.
   if (resume) {
     const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open" });
@@ -264,11 +286,16 @@ export async function syncSubscription(subscriptionId: string, buyerId?: string)
 export async function createBillingPortalSession(
   stripeCustomerId: string
 ): Promise<string> {
-  const session = await stripe.billingPortal.sessions.create({
-    customer: stripeCustomerId,
-    return_url: `${env.WEB_URL}/profile`,
-  });
-  return session.url;
+  try {
+    const session = await stripe.billingPortal.sessions.create({
+      customer: stripeCustomerId,
+      return_url: `${env.WEB_URL}/profile`,
+    });
+    return session.url;
+  } catch (err) {
+    if (isMissingCustomer(err)) throw new AppError(400, "No billing account", "NO_BILLING_ACCOUNT");
+    throw err;
+  }
 }
 
 export async function getSubscription(userId: string) {
