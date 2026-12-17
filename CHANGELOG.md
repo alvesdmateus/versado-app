@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.39](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.38...versado-v0.1.39) (2026-12-17)
+
+
+### Features
+
+* **web,core:** clearer learn hub and a side rail on wide screens ([#207](https://github.com/alvesdmateus/versado-app/issues/207)) ([47812c5](https://github.com/alvesdmateus/versado-app/commit/47812c5f82b73e9021b725ec7e2025bb5d253a5f))
+
+
+### Bug Fixes
+
+* **web:** keep lesson and review answers, taps and back predictable ([#206](https://github.com/alvesdmateus/versado-app/issues/206)) ([07b88fc](https://github.com/alvesdmateus/versado-app/commit/07b88fcbdc564acc26ef46afa93bce8f98e3e151))
+* **web:** keep the daily goal and give exam and missing pages a way back ([#202](https://github.com/alvesdmateus/versado-app/issues/202)) ([efd8e4d](https://github.com/alvesdmateus/versado-app/commit/efd8e4d786c8baae4646d8d614fde7278c9b84a5))
+* **web:** make the update prompt easy to read and tap ([#208](https://github.com/alvesdmateus/versado-app/issues/208)) ([851a3a2](https://github.com/alvesdmateus/versado-app/commit/851a3a21037fde119f6e35c5438c5260fa4699ac))
+* **web:** show our own error page when a page crashes ([#205](https://github.com/alvesdmateus/versado-app/issues/205)) ([7bce1a1](https://github.com/alvesdmateus/versado-app/commit/7bce1a11f8fa16c9e9e9cc785854472355352c9e))
+
 ## [0.1.38](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.37...versado-v0.1.38) (2026-12-17)
 
 
