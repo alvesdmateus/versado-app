@@ -16,6 +16,8 @@ export interface ProductionApp {
   deploy(version: string): void;
   /** What the API says about the session cookie; "down" drops every API call. */
   session: "active" | "ended" | "down";
+  /** Files the server pretends not to have. */
+  missing: RegExp | null;
   close(): void;
 }
 
@@ -55,6 +57,7 @@ export async function startProductionApp(): Promise<ProductionApp> {
 
   /** The same rules as apps/web/vercel.json: a file that exists, or else the app. */
   function file(path: string): { body: Buffer | string; type: string } | null {
+    if (app.missing?.test(path)) return null;
     const asked = join(dist, path);
     const exists = statSync(asked, { throwIfNoEntry: false })?.isFile();
     if (!exists && path.startsWith("/assets/")) return null;
@@ -72,7 +75,8 @@ export async function startProductionApp(): Promise<ProductionApp> {
     if (app.session === "down") return void req.socket.destroy();
     const reply = (status: number, body: unknown) =>
       void res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
-    if (path === "/auth/login") {
+    if (path === "/auth/forgot-password" || path === "/auth/reset-password") return reply(200, { success: true });
+    if (path === "/auth/login" || path === "/auth/register") {
       app.session = "active";
       return reply(200, { accessToken: "stub", user });
     }
@@ -96,6 +100,7 @@ export async function startProductionApp(): Promise<ProductionApp> {
   const app: ProductionApp = {
     url,
     session: "active",
+    missing: null,
     deploy: (next) => void (version = next),
     close() {
       server.closeAllConnections();

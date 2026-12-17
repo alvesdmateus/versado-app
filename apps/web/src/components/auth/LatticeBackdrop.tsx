@@ -17,6 +17,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { watchFrameRate } from "@/lib/frame-rate";
 
 /**
  * Auth backdrop: the Geoboard peg lattice laid out as a floor in perspective.
@@ -27,6 +28,7 @@ import {
  *
  * Light mode: band-blue pegs. Dark mode: white pegs.
  * Reduced motion: one still frame; the pointer only lifts pegs, no oscillation.
+ * Slow frames: it stops for good on the frame it has, and no longer answers the pointer.
  */
 
 // Floor lattice: equidistant pegs, wrapped in z so the scroll never ends.
@@ -373,11 +375,13 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = motionQuery.matches;
+    let frozen = false;
 
     let time = 0;
     let scroll = 0;
 
     const onPointer = (e: PointerEvent) => {
+      if (frozen) return;
       const rect = canvas.getBoundingClientRect();
       ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
@@ -411,7 +415,7 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
     };
     const onLeave = () => {
       hover.active = false;
-      if (!running) render();
+      if (!running && !frozen) render();
     };
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("pointerdown", onPointer, { passive: true });
@@ -452,7 +456,14 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
     let running = false;
     let raf = 0;
     let last = 0;
+    let isTooSlow = watchFrameRate();
     const tick = (now: number) => {
+      if (isTooSlow(now)) {
+        frozen = true;
+        stop();
+        settle();
+        return;
+      }
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
       last = now;
       time += dt;
@@ -465,9 +476,10 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
     };
 
     const start = () => {
-      if (running || reduced || document.hidden) return;
+      if (running || reduced || frozen || document.hidden) return;
       running = true;
       last = 0;
+      isTooSlow = watchFrameRate(); // The time away does not count.
       raf = requestAnimationFrame(tick);
     };
     const stop = () => {
@@ -475,13 +487,19 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
       cancelAnimationFrame(raf);
     };
 
+    /** A clean still frame: no peg caught in the middle of a wobble. */
+    const settle = () => {
+      impulses.forEach((p) => (p[3] = 0));
+      hover.active = false;
+      render();
+    };
+
     const onVisibility = () => (document.hidden ? stop() : start());
     const onMotionChange = () => {
       reduced = motionQuery.matches;
       if (reduced) {
         stop();
-        impulses.forEach((p) => (p[3] = 0));
-        render();
+        settle();
       } else {
         start();
       }

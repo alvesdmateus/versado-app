@@ -13,6 +13,7 @@ test.afterAll(() => app?.close());
 test.beforeEach(async ({ page }) => {
   app.deploy("1");
   app.session = "active";
+  app.missing = null;
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
@@ -205,4 +206,90 @@ test.describe("a session that ended", () => {
       expect(page.url()).toBe(`${app.url}/`);
     });
   }
+});
+
+test.describe("the background of the account pages", () => {
+  const BACKDROP = /LatticeBackdrop/;
+  const still = (page: Page) => page.locator(".lattice-still");
+
+  test.beforeEach(async ({ page }) => {
+    app.session = "ended";
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  });
+
+  /** The forms, each used to its end. */
+  const forms = {
+    "sign-in": async (page: Page) => {
+      await page.goto(`${app.url}/auth/login`);
+      await page.getByLabel("Email").fill("u@example.com");
+      await page.getByPlaceholder("Enter your password").fill("Password1");
+      await page.getByRole("button", { name: "Sign In", exact: true }).click();
+      await expect(page).toHaveURL(`${app.url}/`);
+    },
+    "sign-up": async (page: Page) => {
+      await page.goto(`${app.url}/auth/register`);
+      await page.getByLabel("Display name").fill("Alex");
+      await page.getByLabel("Email").fill("u@example.com");
+      await page.getByLabel("Password", { exact: true }).fill("Sample-pass-1");
+      await page.getByLabel("Confirm password").fill("Sample-pass-1");
+      await page.getByRole("checkbox").check();
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page).toHaveURL(`${app.url}/onboarding`);
+    },
+    "asking for a new password": async (page: Page) => {
+      await page.goto(`${app.url}/auth/forgot-password`);
+      await page.getByLabel("Email").fill("u@example.com");
+      await page.locator("form button[type=submit]").click();
+      await expect(page.getByText("u@example.com")).toBeVisible();
+    },
+    "setting a new password": async (page: Page) => {
+      await page.goto(`${app.url}/auth/reset-password?token=abc`);
+      for (const field of await page.locator("input[type=password]").all()) await field.fill("Sample-pass-2");
+      await page.locator("form button[type=submit]").click();
+      await expect(page.getByText("Password Reset!")).toBeVisible();
+    },
+  };
+
+  for (const [name, use] of Object.entries(forms)) {
+    test(`its download fails: ${name} works on a plain ground`, async ({ page }) => {
+      app.missing = BACKDROP;
+      const asked = page.waitForResponse((r) => BACKDROP.test(r.url()) && r.status() === 404);
+      await Promise.all([asked, use(page)]);
+    });
+  }
+
+  test("a phone with little memory gets a picture and never downloads the animation", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { value: 2 }));
+    const requests: string[] = [];
+    page.on("request", (r) => requests.push(r.url()));
+    await page.goto(`${app.url}/auth/login`, { waitUntil: "networkidle" });
+    await expect(still(page)).toBeVisible();
+    await expect(page.locator("canvas")).toHaveCount(0);
+    // The service worker stores files for later; what matters is what this page ran.
+    expect(await page.evaluate(() => performance.getEntriesByType("resource").map((r) => r.name).join())).not.toMatch(BACKDROP);
+    expect(requests.some((url) => url.includes("lattice-still"))).toBe(true);
+  });
+
+  test("slow frames stop the animation on the picture it has", async ({ page }) => {
+    await page.addInitScript(() => {
+      const frames = { asked: 0 };
+      Object.assign(window, { frames });
+      window.requestAnimationFrame = (draw) => (frames.asked++, window.setTimeout(() => draw(performance.now()), 60));
+      window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+    });
+    await page.goto(`${app.url}/auth/login`);
+    await expect(page.locator("canvas")).toBeVisible();
+    const asked = () => page.evaluate(() => (window as unknown as { frames: { asked: number } }).frames.asked);
+    await expect.poll(async () => {
+      const before = await asked();
+      await page.waitForTimeout(500);
+      return (await asked()) - before;
+    }, { timeout: 15_000 }).toBe(0);
+    await expect(page.locator("canvas")).toBeVisible();
+    // Touching the form draws nothing either.
+    await page.getByLabel("Email").click();
+    await page.mouse.move(100, 100);
+    await page.mouse.move(200, 300);
+    expect(await asked()).toBeLessThan(120);
+  });
 });
