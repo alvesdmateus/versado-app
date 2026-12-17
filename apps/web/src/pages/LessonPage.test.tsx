@@ -47,6 +47,10 @@ let service: LearningService;
 let repos: ReturnType<typeof createMemoryLearningRepositories>;
 let fault: (body: Body) => Fault;
 let posts: Body[];
+/** Answers the next loads of a lesson instead of the service, one each. */
+let loads: ((signal?: AbortSignal | null) => Promise<Response>)[];
+/** The limits the app set on its requests, in ms. */
+let limits: number[];
 /** What `/api/profile/preferences` answers; a pending or failing promise breaks it. */
 let preferences: () => Promise<{ soundFeedback?: boolean; hapticFeedback?: boolean }>;
 /** Preferences the page tried to save. */
@@ -79,7 +83,7 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const [, id, write] = path.match(/^\/api\/learn\/modules\/([^/]+)(\/progress)?$/) ?? [];
   if (!id) return json(200, {});
   try {
-    if (!write) return json(200, { module: await service.getModule("u", id) });
+    if (!write) return loads.shift()?.(init?.signal) ?? json(200, { module: await service.getModule("u", id) });
     const body = JSON.parse(String(init!.body)) as Body;
     posts.push(body);
     const broken = fault(body);
@@ -197,14 +201,17 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   fault = () => undefined;
   posts = [];
+  loads = [];
+  limits = [];
   patches = [];
   preferences = async () => ({});
   globalThis.fetch = server as typeof fetch;
   // Retry delays (lib/retry.ts) and request timeouts are seconds long: run them in milliseconds.
   globalThis.setTimeout = ((fn: () => void, ms = 0) => real.setTimeout(fn, [500, 1000, 1500, 4000].includes(ms) ? 10 : ms)) as typeof setTimeout;
-  AbortSignal.timeout = () => {
+  AbortSignal.timeout = (ms) => {
+    limits.push(ms);
     const c = new AbortController();
-    real.setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), 30);
+    real.setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), ms >= 15_000 ? 800 : 30);
     return c.signal;
   };
   window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} })) as never;
@@ -448,6 +455,60 @@ describe("LessonPage: coming back to unfinished work", () => {
     await answerArea();
     expect(screen.queryByRole("button", { name: "Explore again" })).toBeNull();
     await waitFor(async () => expect(await stored()).toMatchObject({ stage: 3, predictionAttempts: 2, predictionCorrect: 1 }));
+  });
+});
+
+describe("LessonPage: loading over a bad connection", () => {
+  const caption = () => screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h1" });
+
+  it("says so after 15 seconds, and Retry loads the same lesson on the same page", async () => {
+    setup();
+    loads = [hang, hang];
+    open();
+    expect(await screen.findByRole("button", { name: "Close lesson" })).toBeTruthy();
+    const said = await screen.findByRole("alert");
+    expect(said.textContent).toContain("We couldn't load this module");
+    expect(limits[0]).toBe(15_000);
+
+    await press("Try again");
+    expect(screen.queryByRole("alert")).toBeNull(); // trying, not failed
+    await screen.findByRole("alert"); // the second try took too long as well
+    const address = window.location.pathname;
+    await press("Try again");
+    await caption();
+    expect(window.location.pathname).toBe(address);
+    fireEvent.click(button("Close lesson"));
+    await screen.findByText(`at ${chapterPath(AREA.trackId, AREA.chapterId)}`);
+  });
+
+  it("offers Retry at once when there is no connection, and none for a locked lesson", async () => {
+    setup();
+    loads = [() => Promise.reject(new TypeError("Failed to fetch"))];
+    open();
+    await press("Try again");
+    await caption();
+    cleanup();
+    open(POINT); // opens after the first lesson
+    await screen.findByText("This module is locked");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("ignores a reply that arrives after the learner tried again", async () => {
+    setup();
+    const late: ((r: Response) => void)[] = [];
+    const slow = () => new Promise<Response>((r) => late.push(r)); // deaf to the abort
+    loads = [slow, slow];
+    open();
+    await screen.findByRole("alert");
+    const reply = async () => json(200, { module: { ...(await service.getModule("u", AREA.id)), title: "late" } });
+    await act(async () => late[0]!(await reply()));
+    expect(screen.getByRole("alert")).toBeTruthy(); // the message stays until the learner moves on
+    await press("Try again");
+    await waitFor(() => expect(late).toHaveLength(2));
+    await act(async () => late[1]!(json(200, { module: await service.getModule("u", AREA.id) })));
+    await caption();
+    expect(screen.getByText(AREA.title)).toBeTruthy();
+    expect(screen.queryByText("late")).toBeNull();
   });
 });
 

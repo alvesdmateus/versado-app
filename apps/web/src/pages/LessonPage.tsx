@@ -36,6 +36,7 @@ export function LessonPage() {
   const { state: entry } = useLocation();
   const { t } = useTranslation("learn");
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -60,7 +61,7 @@ export function LessonPage() {
     return () => {
       alive = false;
     };
-  }, [moduleId]);
+  }, [moduleId, tries]);
 
   // Before the lesson is known, its address may still name the chapter.
   const close = () => leave(trackId && chapterId ? chapterPath(trackId, chapterId) : "/");
@@ -79,9 +80,18 @@ export function LessonPage() {
     return (
       <Shell onClose={close}>
         <div className="flex flex-1 flex-col justify-center gap-4">
-          <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
-          <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
-          <PrimaryButton onClick={close}>{t("lesson.backToTrack")}</PrimaryButton>
+          <div role="alert" className="flex flex-col gap-4">
+            <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
+            <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
+          </div>
+          {load.reason === "network" ? (
+            <>
+              <PrimaryButton onClick={() => setTries((n) => n + 1)}>{t("home.error.retry")}</PrimaryButton>
+              <SecondaryButton onClick={close}>{t("lesson.backToTrack")}</SecondaryButton>
+            </>
+          ) : (
+            <PrimaryButton onClick={close}>{t("lesson.backToTrack")}</PrimaryButton>
+          )}
         </div>
       </Shell>
     );

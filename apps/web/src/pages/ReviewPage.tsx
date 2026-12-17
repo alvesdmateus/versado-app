@@ -112,7 +112,7 @@ export function ReviewPage() {
       <div className="mx-auto max-w-md px-5 pb-28 pt-5 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
-            <p className="text-lg font-bold">{t("review.error")}</p>
+            <p role="alert" className="text-lg font-bold">{t("review.error")}</p>
             <PrimaryButton onClick={() => void load()}>{t("home.error.retry")}</PrimaryButton>
           </div>
         )}

@@ -6,7 +6,7 @@ import type {
   ModuleWithStatus,
   TrackSummary,
 } from "@versado/core";
-import { apiClient } from "./api-client";
+import { ApiError, apiClient } from "./api-client";
 import { trackEvent } from "./telemetry";
 
 /** JSON dates arrive as ISO strings. */
@@ -33,6 +33,20 @@ export interface ReviewQueue {
 
 /** A save must be acknowledged within this time; after it the app or the learner retries. */
 const SAVE_TIMEOUT_MS = 8000;
+/** A lesson or a review must be here within this time; after it the learner can try again. */
+const LOAD_TIMEOUT_MS = 15_000;
+
+/**
+ * Read for a screen that shows nothing until it has this. The limit covers the whole wait, a renewed
+ * session and a reply that stops halfway included, and an answer that arrives after it is dropped.
+ */
+function load<T>(path: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const signal = AbortSignal.timeout(LOAD_TIMEOUT_MS);
+    signal.addEventListener("abort", () => reject(new ApiError(0, "Took too long to load", "TIMEOUT")));
+    apiClient<T>(path, { signal }).then(resolve, reject);
+  });
+}
 
 /** One committed prediction. `number` counts the learner's attempts, so a resend is recorded once. */
 export interface PredictionAttempt {
@@ -52,9 +66,7 @@ export const learningApi = {
   },
 
   getModule(moduleId: string) {
-    return apiClient<{ module: WireModule }>(
-      `/api/learn/modules/${encodeURIComponent(moduleId)}`
-    ).then(({ module }) => {
+    return load<{ module: WireModule }>(`/api/learn/modules/${encodeURIComponent(moduleId)}`).then(({ module }) => {
       // Progress is first saved on leaving stage 1, so none yet means a fresh start.
       if (!module.progress) trackEvent({ name: "lesson_started", moduleId });
       return module;
@@ -77,7 +89,7 @@ export const learningApi = {
   },
 
   getReviewQueue() {
-    return apiClient<ReviewQueue>("/api/learn/reviews/due").then((r) => ({
+    return load<ReviewQueue>("/api/learn/reviews/due").then((r) => ({
       reviews: r.reviews,
       nextReviewAt: r.nextReviewAt ?? null,
     }));

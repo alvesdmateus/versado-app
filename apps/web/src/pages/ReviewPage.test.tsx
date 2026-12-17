@@ -40,6 +40,10 @@ let repos: ReturnType<typeof createMemoryLearningRepositories>;
 /** How the next review submissions fail; "lost" stores the review but never answers. */
 let faults: Fault[];
 let submissions: number;
+/** Answers the next loads of the queue instead of the service, one each. */
+let loads: ((signal?: AbortSignal | null) => Promise<Response>)[];
+/** The limits the app set on its requests, in ms. */
+let limits: number[];
 let preferences: { soundFeedback?: boolean; hapticFeedback?: boolean };
 
 const stored = (id: string) => repos.progress.find("u", id) as Promise<ModuleProgress>;
@@ -67,7 +71,7 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const file = sfxFile(path);
   if (file) return file;
   if (path === "/api/profile/preferences") return json(200, { onboardingCompleted: true, ...preferences });
-  if (path === "/api/learn/reviews/due") return json(200, await service.getReviewQueue("u"));
+  if (path === "/api/learn/reviews/due") return loads.shift()?.(init?.signal) ?? json(200, await service.getReviewQueue("u"));
   const review = path.match(/^\/api\/learn\/modules\/(.+)\/review$/);
   if (review) {
     submissions++;
@@ -126,11 +130,14 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   faults = [];
   submissions = 0;
+  loads = [];
+  limits = [];
   preferences = {};
   globalThis.fetch = server as typeof fetch;
-  AbortSignal.timeout = () => {
+  AbortSignal.timeout = (ms) => {
+    limits.push(ms);
     const c = new AbortController();
-    setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), 30);
+    setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), ms >= 15_000 ? 800 : 30);
     return c.signal;
   };
   // Reduced motion: the worked correction is shown at once instead of playing for seconds.
@@ -205,6 +212,21 @@ describe("ReviewPage", () => {
     fireEvent.click(button("Try again"));
     await waitFor(() => expect(button("Next").disabled).toBe(false));
     expect((await stored(SLOPE)).repetitions).toBe(2);
+  });
+
+  it("says so when the queue takes more than 15 seconds, loads it on Retry and ignores the late reply", async () => {
+    setup([SLOPE]);
+    const late: ((r: Response) => void)[] = [];
+    const slow = () => new Promise<Response>((r) => late.push(r)); // deaf to the abort
+    loads = [slow, slow]; // the page and the tab's badge both ask
+    open();
+    await screen.findByText("We couldn't load your checks.");
+    expect(limits).toEqual(expect.arrayContaining([15_000]));
+    fireEvent.click(button("Try again"));
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    await act(async () => late.forEach((reply) => reply(json(200, { reviews: [], nextReviewAt: null }))));
+    expect(screen.getByText("Tilt the line through the ringed point.", { selector: "h2" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/review");
   });
 
   it("ignores double taps on Check, Retry and Next", async () => {
