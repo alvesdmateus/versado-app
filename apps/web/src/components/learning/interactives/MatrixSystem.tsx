@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, fmt, signed } from "../bands";
-import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
+import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, sceneLabel, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -180,7 +180,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   }
 
   return (
-    <Svg anchoring={anchoring} width={SIZE} height={SIZE} label={spec.targetSkill} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
+    <Svg anchoring={anchoring} width={SIZE} height={SIZE} label={sceneLabel(spec, stage)} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
       <defs><clipPath id={clip}><rect x={s.x(s.xMin)} y={s.y(s.yMax)} width={280} height={formal ? 168 : 280} /></clipPath></defs>
       <PlaneGrid s={s} />
       <g clipPath={`url(#${clip})`}>

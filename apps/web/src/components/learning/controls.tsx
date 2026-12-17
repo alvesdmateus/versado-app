@@ -163,8 +163,9 @@ export function BandSlider({
   const stepBtn =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-gb-seam text-gb-ink transition-colors hover:border-gb-mute active:bg-gb-seam/60 disabled:opacity-35";
   return (
-    <div className="flex items-center gap-2">
-      <label className="flex min-w-0 flex-1 items-center gap-3">
+    // With enlarged text the name and track take a row of their own, above the value and its buttons.
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex min-w-0 flex-1 basis-[8.5rem] items-center gap-3">
         <span className="w-20 shrink-0 text-sm font-semibold leading-tight" style={{ color }}>
           {control.label}
         </span>
@@ -181,7 +182,7 @@ export function BandSlider({
           aria-valuetext={fmt(value)}
         />
       </label>
-      <button type="button" className={stepBtn} onClick={() => nudge(-1)} disabled={disabled || value <= control.min} aria-label={t("lesson.decrease", { label: control.label })}>
+      <button type="button" className={`${stepBtn} ml-auto`} onClick={() => nudge(-1)} disabled={disabled || value <= control.min} aria-label={t("lesson.decrease", { label: control.label })}>
         <Minus className="h-4 w-4" strokeWidth={2.5} />
       </button>
       <span className="w-9 shrink-0 text-center text-base font-bold tabular-nums">{fmt(value)}</span>
