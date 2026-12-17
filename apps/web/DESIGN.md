@@ -325,7 +325,7 @@ Solid and tactile. Four variants, three sizes (`sm` 40px, `md` 44px, `lg` 48px, 
 - **CircularProgress:** older screens only; new screens use the bar.
 
 ### Update prompt
-`UpdatePrompt` is a strip above the page: panel fill, a seam under it, on the 576px column. One line of text, a secondary "Refresh" (the page keeps its own primary action) and an `IconButton` to put it off. It stays in view while the page scrolls, and never appears during a lesson, review, study session or exam.
+`UpdatePrompt` is a strip above the page: panel fill, a seam under it, as wide as the Learn pages (576px, or 1024px from 44rem). One line of text, a secondary "Refresh" (the page keeps its own primary action) and an `IconButton` to put it off. It stays in view while the page scrolls, and never appears during a lesson, review, study session or exam.
 
 ### Ori (the one mascot exception)
 Ori is a blue origami swallow with two places: he guides the first run (`/onboarding`, replayed from Profile), and he presents Fluent on its stage (see **Fluent**). In the first run his art is drawn in code in `components/onboarding/Ori.tsx`, with four poses besides the greeting: ready, think, hint, cheer.

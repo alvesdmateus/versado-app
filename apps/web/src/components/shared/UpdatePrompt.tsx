@@ -14,8 +14,8 @@ export function UpdatePrompt() {
   const taking = state === "taking";
 
   return (
-    <div role="status" aria-live="polite" className="gb-surface sticky top-0 z-50 border-b border-gb-seam bg-gb-panel">
-      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-end gap-x-3 px-5 py-2">
+    <div role="status" aria-live="polite" className="gb-surface @container sticky top-0 z-50 border-b border-gb-seam bg-gb-panel">
+      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-end gap-x-3 px-5 py-2 @min-[44rem]:max-w-5xl">
         {/* Enlarged text or a long translation sends the buttons to a row of their own. */}
         <p className="flex min-w-[min(10rem,100%)] flex-1 items-center gap-3 text-sm font-semibold">
           <RefreshCw aria-hidden className={cn("h-4 w-4 shrink-0", taking && "animate-spin motion-reduce:animate-none")} />
