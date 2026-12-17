@@ -268,7 +268,7 @@ export const matrixArea: InteractiveDefinition = {
   predictionControls(spec, target) {
     const controls: ControlDef[] = spec.stage2Exploration.controls.map(({ variableName, label, min, max, step, colorToken }) => ({ variableName, label, min, max, step, colorToken }));
     if (modeOf(spec) === "collapse" && "answer" in target) controls.push({
-      variableName: "answer", label: "Au, Av", min: 0, max: 1, step: 1, colorToken: "rose", choices: [0, 1],
+      variableName: "answer", label: "Landings", min: 0, max: 1, step: 1, colorToken: "rose", choices: [0, 1],
       choiceLabels: { 0: "lesson.choice.matrix-area.overlapping", 1: "lesson.choice.matrix-area.separate" },
     });
     return controls;

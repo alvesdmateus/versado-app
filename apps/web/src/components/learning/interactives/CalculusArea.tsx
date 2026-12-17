@@ -27,7 +27,7 @@ function rateControl(target: Values): ControlDef {
   const x = target.sweep_x ?? 2;
   const choices = [edgeHeight(x), areaAt(x), x, 4 - 2 * x];
   // Four short rates sit in one row, so the practice board fits a small phone.
-  return { variableName: "answer", label: "A′(x)", colorToken: "emerald", min: Math.min(...choices), max: Math.max(...choices), step: 1 / 3, choices: [...new Set(choices)], columns: 4 };
+  return { variableName: "answer", label: "Growth rate", colorToken: "emerald", min: Math.min(...choices), max: Math.max(...choices), step: 1 / 3, choices: [...new Set(choices)], columns: 4 };
 }
 
 /** The area outline is sampled from the same function as the strips, never from their sum. */

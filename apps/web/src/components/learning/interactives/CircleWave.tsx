@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
-import { Arrow, Lattice, Svg, Tag, useSettle } from "./board-kit";
+import { Arrow, Lattice, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -130,7 +130,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const shadow = mode === 1 ? { x: bead.x, y: CY } : { x: CX, y: bead.y };
 
   return (
-    <Svg width={W} height={H} anchoring={anchoring} label={spec.targetSkill} gutter={{ left: RAIL_GUTTER }}>
+    <Svg width={W} height={H} anchoring={anchoring} label={sceneLabel(spec, stage)} gutter={{ left: RAIL_GUTTER }}>
       <defs><clipPath id={clip}><rect x={LEFT - 2} y={64} width={RIGHT - LEFT + 4} height={180} /></clipPath></defs>
       <Lattice cols={14} rows={10} unit={28} ox={2} oy={10} />
       <line x1={CX - 78} y1={CY} x2={RIGHT} y2={CY} stroke={SEAM} strokeWidth={1.5} />

@@ -5,7 +5,7 @@ import { loadLearningContent } from "../../apps/api/src/content";
  * Every published lesson and review check keeps its whole scene (prompt, board, answers, Check) on a
  * 360 x 640 phone. The API is stubbed with the real content, so each lesson opens straight at its gate.
  * The web font is blocked: the wider system font is the harder case (a learner whose font did not load),
- * and the result no longer depends on whether the machine running this reaches Google Fonts.
+ * and the result no longer depends on whether the font arrived before the measurement.
  */
 const PHONE = { width: 360, height: 640 };
 const lessons = loadLearningContent().flatMap((course) => {
@@ -24,7 +24,7 @@ const progress = {
 async function stub(page: Page, due: { current?: Lesson } = {}) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize(PHONE);
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  await page.route(/\.woff2(\?|$)/, (route) => route.abort());
   const reply = (path: string) => {
     if (path === "/auth/refresh") return { accessToken: "stub" };
     if (path === "/auth/me") return { id: "u", email: "u@example.com", displayName: "U", tier: "free", emailVerified: true, preferences: {} };
@@ -57,10 +57,21 @@ const measure = (page: Page, action: string) =>
       below: Math.max(0, Math.round(bar.parentElement!.getBoundingClientRect().bottom + scrollY - limit)),
       sideways: document.documentElement.scrollWidth - innerWidth,
       hidden: answers.filter((el) => el.getBoundingClientRect().bottom > top + 1).length,
+      // Asked for and refused: the scene really is drawn in the system font.
+      figtree: [...document.fonts].find((f) => /Figtree/.test(f.family) && f.status !== "unloaded")?.status,
     };
   }, action);
 
-const FITS = { below: 0, sideways: 0, hidden: 0 };
+/** Board labels printed too small to read. A rail's name may stay smaller where the board's edge would cut it. */
+const tinyLabels = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<SVGTextElement>("svg[viewBox] text")]
+      .filter((el) => !el.closest(".gb-rail") && el.getBoundingClientRect().width > 0)
+      .filter((el) => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM()!.a < 9)
+      .map((el) => el.textContent)
+  );
+
+const FITS = { below: 0, sideways: 0, hidden: 0, figtree: "error" };
 
 test("every published prediction gate fits a short phone", async ({ page }) => {
   test.setTimeout(300_000);
@@ -69,6 +80,7 @@ test("every published prediction gate fits a short phone", async ({ page }) => {
     await page.goto(url(lesson));
     await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
     await expect.poll(() => measure(page, "footer"), { message: lesson.id }).toEqual(FITS);
+    await expect.poll(() => tinyLabels(page), { message: `${lesson.id}: board text under 9 px` }).toEqual([]);
   }
 });
 
@@ -97,6 +109,11 @@ test("with enlarged text Check stays on screen and every answer scrolls clear of
     const out = await check.evaluate((button) => button.getBoundingClientRect().right - button.parentElement!.getBoundingClientRect().right);
     expect(out, `past its row at ${size}`).toBeLessThan(0.5);
     await expect(check).toBeInViewport({ ratio: 1 });
+    // The stage's name stays clear of the sound button beside it.
+    const gap = await page.evaluate(
+      () => document.querySelector("header button:last-child")!.getBoundingClientRect().left - document.querySelector("header ol + span")!.getBoundingClientRect().right
+    );
+    expect(gap, `stage name at ${size}`).toBeGreaterThanOrEqual(0);
   }
   await page.getByRole("radio").first().focus();
   for (let i = 0; i < 4; i++) {
