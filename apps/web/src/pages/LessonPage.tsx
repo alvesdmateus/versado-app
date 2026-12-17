@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
-import { learningApi, type PredictionAttempt, type WireModule } from "@/lib/learning-api";
+import { learningApi, type WireModule } from "@/lib/learning-api";
+import { keepProgress, type UnsavedProgress } from "@/lib/unsaved-answers";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { pathBelow, placeBelow } from "@/lib/entry-below";
 import { ApiError } from "@/lib/api-client";
@@ -12,6 +13,7 @@ import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
 import { useLeave } from "@/hooks/useLeave";
 import { useTapGuard } from "@/hooks/useTapGuard";
+import { useToast } from "@/contexts/ToastContext";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
@@ -34,7 +36,8 @@ export function LessonPage() {
   const navigate = useNavigate();
   const leave = useLeave();
   const { state: entry } = useLocation();
-  const { t } = useTranslation("learn");
+  const { t } = useTranslation(["learn", "errors"]);
+  const { showToast } = useToast();
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
   const [tries, setTries] = useState(0);
 
@@ -97,7 +100,15 @@ export function LessonPage() {
     );
   }
 
-  return <LessonPlayer module={load.module} onExit={() => leave(chapterPath(load.module.trackId, load.module.chapterId))} />;
+  return (
+    <LessonPlayer
+      module={load.module}
+      onExit={() => leave(chapterPath(load.module.trackId, load.module.chapterId))}
+      onLeftUnsaved={(reason) =>
+        showToast(reason === "waiting" ? t("errors:lessonNotSaved", { title: load.module.title }) : t("lesson.predictionLost"), "info")
+      }
+    />
+  );
 }
 
 function Shell({
@@ -280,6 +291,8 @@ function lerpValues(from: Values, to: Values, t: number): Values {
 const GUIDE_SECONDS = 3.5;
 /** One quiet retry of Finish, then the learner gets a button instead of a long spinner. */
 const FINISH_RETRY_DELAYS_MS = [1000];
+/** A Finish still under way this long after the learner left: by now the chapter shows without it, so say why. */
+const LEFT_SENDING_MS = 5000;
 
 /**
  * The 4-stage lesson, then practice. With `sample` (the public sample lesson) nothing is read from or saved
@@ -289,10 +302,13 @@ const FINISH_RETRY_DELAYS_MS = [1000];
 export function LessonPlayer({
   module,
   onExit,
+  onLeftUnsaved,
   sample,
 }: {
   module: WireModule;
   onExit: () => void;
+  /** The learner pressed Finish and left, and it is not saved: it waits on this device, or needs a new answer. */
+  onLeftUnsaved?: (reason: "waiting" | "lost") => void;
   sample?: { end: React.ReactNode; onProgress: (input: { stage: ModuleStage; completed?: boolean }) => void };
 }) {
   const { t } = useTranslation("learn");
@@ -328,10 +344,26 @@ export function LessonPlayer({
   const [done, setDone] = useState(false);
   /** Explore has been worked through: coming back to it from Predict asks for nothing again. */
   const [explored, setExplored] = useState(resumeStage >= 3);
-  const pending = useRef<Promise<unknown>>(Promise.resolve());
-  /** Predictions committed on this module, and the last one the server has not confirmed yet. */
+  /** Predictions committed on this module. */
   const attempts = useRef(module.progress?.predictionAttempts ?? 0);
-  const unsaved = useRef<PredictionAttempt | null>(null);
+  /** Where the last press of Finish stands. A learner who leaves before it is saved is told, once. */
+  const finishState = useRef<"idle" | "sending" | "failed">("idle");
+  const telling = useRef<ReturnType<typeof setTimeout>>();
+  const sayUnsaved = useRef(onLeftUnsaved);
+  sayUnsaved.current = onLeftUnsaved;
+  useEffect(() => {
+    return () => {
+      if (finishState.current === "failed") sayUnsaved.current?.("waiting");
+      else if (finishState.current === "sending") telling.current = setTimeout(() => settleLeft("waiting"), LEFT_SENDING_MS);
+    };
+  }, []);
+  /** Finish ended, or took too long, after the learner left. */
+  const settleLeft = (unsaved?: "waiting" | "lost") => {
+    if (telling.current === undefined) return;
+    clearTimeout(telling.current);
+    telling.current = undefined;
+    if (unsaved) sayUnsaved.current?.(unsaved);
+  };
   const reducedMotion = usePrefersReducedMotion();
   const { soundOn, toggleSound } = useLessonFeedback({ account: !sample });
   const sound = { on: soundOn, toggle: toggleSound };
@@ -367,25 +399,19 @@ export function LessonPlayer({
   }, [t, practiceItems.length]);
 
   const onSampleProgress = sample?.onProgress;
-  // Every save carries the prediction the server has not confirmed yet, so a lost answer goes out
-  // again with the next stage or with Finish itself (numbered: the server counts it once).
+  // Kept on this device first, then sent. A save carries everything the server has not confirmed yet, so a
+  // lost answer goes out again with the next stage, with Finish itself, or when the app is next opened.
   const save = useCallback(
-    async (input: { stage: ModuleStage; completed?: boolean }) => {
+    async (input: UnsavedProgress, retryDelaysMs?: number[]) => {
       if (onSampleProgress) return onSampleProgress(input);
-      const sent = unsaved.current;
-      await learningApi.updateProgress(module.id, sent ? { ...input, predictionAttempt: sent } : input);
-      if (unsaved.current === sent) unsaved.current = null;
+      keepProgress(userId, module.id, input);
+      await withRetry(() => learningApi.sendProgress(userId, module.id), retryDelaysMs);
     },
-    [module.id, onSampleProgress]
+    [userId, module.id, onSampleProgress]
   );
 
-  // Progress updates go out one at a time, in order, and ride out short outages.
-  const track = useCallback(
-    (input: { stage: ModuleStage }) => {
-      pending.current = pending.current.then(() => withRetry(() => save(input))).catch(() => {});
-    },
-    [save]
-  );
+  // Progress updates ride out short outages on their own.
+  const track = useCallback((input: UnsavedProgress) => void save(input).catch(() => {}), [save]);
 
   const resetInteraction = () => {
     run.cancel();
@@ -471,9 +497,7 @@ export function LessonPlayer({
     setPredictionLost(false);
     if (!item) {
       attempts.current++;
-      // A miss never replaces a right answer that is still waiting to be saved.
-      if (!unsaved.current?.correct) unsaved.current = { correct: result.correct, number: attempts.current };
-      track({ stage: 3 });
+      track({ stage: 3, predictionAttempt: { correct: result.correct, number: attempts.current } });
     } else if (result.correct && practice !== null) {
       rememberPractice(practice + 1);
     }
@@ -483,21 +507,28 @@ export function LessonPlayer({
     run.cancel();
     setFinishing(true);
     setFinishError(false);
+    finishState.current = "sending";
     try {
-      // Answer and completion travel together: there is nothing queued to wait for.
-      await withRetry(() => save({ stage: 4, completed: true }), FINISH_RETRY_DELAYS_MS);
+      // An answer still waiting travels together with the completion.
+      await save({ stage: 4, completed: true }, FINISH_RETRY_DELAYS_MS);
+      finishState.current = "idle";
+      settleLeft();
       rememberPractice(null);
       setDone(true);
     } catch (err) {
       if (err instanceof ApiError && err.code === "LEARNING_INVALID") {
         // The server has no correct prediction and neither do we: go back to the gate rather
         // than leaving a Finish button that can never succeed.
+        finishState.current = "idle";
+        settleLeft("lost");
         setPractice(null);
         setPractised(false);
         rememberPractice(null);
         goTo(3);
         setPredictionLost(true);
       } else {
+        finishState.current = "failed";
+        settleLeft("waiting");
         setFinishError(true);
       }
     } finally {

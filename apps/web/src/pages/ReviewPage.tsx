@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import { learningApi, type DueReview } from "@/lib/learning-api";
-import { ApiError } from "@/lib/api-client";
 import { formatDueDate } from "@/lib/due-date";
 import { withRetry } from "@/lib/retry";
+import { keepReview, readUnsaved } from "@/lib/unsaved-answers";
+import { useAuth } from "@/hooks/useAuth";
 import { useOnResume } from "@/hooks/useOnResume";
 import { useTapGuard } from "@/hooks/useTapGuard";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
@@ -176,14 +177,20 @@ function ReviewCheck({
   onNext: () => void;
 }) {
   const { t, i18n } = useTranslation("learn");
+  const userId = useAuth().user?.id ?? "";
   const { module } = review;
+  const dueAt = review.progress.nextReviewAt ?? "";
   const def = getInteractive(module.interactive)!;
   const spec = module.spec;
   const target = spec.retentionHooks.reviewTarget;
   const feedback = spec.stage3Prediction.adaptiveFeedback;
   const [values, setValues] = useState<Values>(() => startValues(def, spec, target));
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [attempts, setAttempts] = useState(0);
+  /** Tries already spent on this same check count on, also after a reload. */
+  const [attempts, setAttempts] = useState(() => {
+    const spent = readUnsaved(userId).reviews[module.id];
+    return spent?.dueAt === dueAt ? spent.attempts : 0;
+  });
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
   const [correcting, setCorrecting] = useState(false);
@@ -223,22 +230,16 @@ function ReviewCheck({
       ? def.evaluate({ ...values, ...answer }, target, spec.stage3Prediction.tolerance, spec)
       : null;
 
-  const submit = async (outcome: { correct: boolean; attempts: number }) => {
+  /** Send the finished check, as `check` stored it. */
+  const submit = async () => {
     if (saving.current) return;
     saving.current = true;
     setSave({ kind: "saving" });
     try {
-      const next = await withRetry(() => learningApi.submitReview(module.id, outcome), SAVE_RETRY_DELAYS_MS)
-        .then((progress) => progress.nextReviewAt)
-        .catch((err) => {
-          // 409: the server already counted this check (a timed-out try that did arrive, another
-          // tab). It is saved; only its new date is missing here.
-          if (!(err instanceof ApiError && err.status === 409)) throw err;
-          return learningApi.getModule(module.id).then(
-            (m) => m.progress?.nextReviewAt ?? null,
-            () => null
-          );
-        });
+      // No progress: the check was counted before this try, so only its new date is missing here.
+      const saved = await withRetry(() => learningApi.sendReview(userId, module.id), SAVE_RETRY_DELAYS_MS);
+      const progress = saved ?? (await learningApi.getModule(module.id).then((m) => m.progress, () => null));
+      const next = progress?.nextReviewAt ?? null;
       setSave({ kind: "saved", nextReviewAt: next });
       // Only a stored check says so.
       onSaved(next, Math.max(0, verdictAt.current + SAVED_CUE_GAP_MS - performance.now()));
@@ -255,7 +256,10 @@ function ReviewCheck({
     setVerdict(v);
     setAttempts(used);
     setTouched(false);
-    if (v.correct || used >= MAX_ATTEMPTS) void submit({ correct: v.correct, attempts: used });
+    const over = v.correct || used >= MAX_ATTEMPTS;
+    // On this device first: a reload neither gives a spent try back nor loses the answer.
+    keepReview(userId, module.id, { dueAt, attempts: used, ...(over && { correct: v.correct }) });
+    if (over) void submit();
     const reveal = reducedMotion ? 0 : (def.revealMs?.(target, spec) ?? 0);
     verdictAt.current = performance.now() + reveal;
     if (reveal > 0) cue("run");
@@ -301,11 +305,11 @@ function ReviewCheck({
           onClick: () => {
             run.cancel();
             setCorrecting(true);
-            if (save.kind === "failed") void submit({ correct: false, attempts });
+            if (save.kind === "failed") void submit();
           },
         }
       : saveFailed
-        ? { label: t("lesson.retryFinish"), onClick: () => void submit({ correct: solved, attempts }) }
+        ? { label: t("lesson.retryFinish"), onClick: () => void submit() }
         : {
             label: save.kind === "saved" ? t("review.next") : <Spinner />,
             onClick: onNext,

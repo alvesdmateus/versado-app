@@ -97,6 +97,7 @@
   "offline": {
     "message": "You're offline — changes will sync when you reconnect"
   },
+  "lessonNotSaved": "\"{{title}}\" is not saved yet. It is kept on this device and will be sent when the connection works.",
   "update": {
     "available": "A new version is available",
     "refresh": "Refresh"

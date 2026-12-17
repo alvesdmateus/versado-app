@@ -8,8 +8,10 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { TrackProvider } from "@/contexts/TrackContext";
+import { setAccessToken } from "@/lib/api-client";
 import { AppLayout } from "@/layouts/AppLayout";
 import { plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
+import { senderOf, tokenOf } from "@/__tests__/access-token";
 import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
 import { ReviewPage } from "./ReviewPage";
 
@@ -40,6 +42,8 @@ let repos: ReturnType<typeof createMemoryLearningRepositories>;
 /** How the next review submissions fail; "lost" stores the review but never answers. */
 let faults: Fault[];
 let submissions: number;
+/** What each submission said. */
+let sent: { correct: boolean; attempts: number }[];
 /** Answers the next loads of the queue instead of the service, one each. */
 let loads: ((signal?: AbortSignal | null) => Promise<Response>)[];
 /** The limits the app set on its requests, in ms. */
@@ -71,15 +75,16 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const file = sfxFile(path);
   if (file) return file;
   if (path === "/api/profile/preferences") return json(200, { onboardingCompleted: true, ...preferences });
-  if (path === "/api/learn/reviews/due") return loads.shift()?.(init?.signal) ?? json(200, await service.getReviewQueue("u"));
+  if (path === "/api/learn/reviews/due") return loads.shift()?.(init?.signal) ?? json(200, await service.getReviewQueue(senderOf(init)));
   const review = path.match(/^\/api\/learn\/modules\/(.+)\/review$/);
   if (review) {
     submissions++;
+    sent.push(JSON.parse(String(init!.body)));
     const fault = faults.shift();
     if (fault === "500") return json(500, { message: "boom" });
     if (fault === "hang") return hang(init?.signal);
     try {
-      const progress = await service.submitReview("u", review[1]!, JSON.parse(String(init!.body)));
+      const progress = await service.submitReview(senderOf(init), review[1]!, JSON.parse(String(init!.body)));
       return fault === "lost" ? hang(init?.signal) : json(200, { progress });
     } catch (err) {
       return json((err as LearningError).kind === "conflict" ? 409 : 400, { message: "no" });
@@ -130,6 +135,9 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   faults = [];
   submissions = 0;
+  sent = [];
+  localStorage.clear();
+  setAccessToken(tokenOf("u"));
   loads = [];
   limits = [];
   preferences = {};
@@ -148,6 +156,7 @@ afterEach(() => {
   restoreClock();
 });
 afterAll(() => {
+  setAccessToken(null);
   globalThis.fetch = realFetch;
   AbortSignal.timeout = realTimeout;
   window.matchMedia = realMatchMedia;
@@ -286,21 +295,68 @@ describe("ReviewPage", () => {
     expect(button("Show the answer")).toBeTruthy();
   });
 
-  it("brings an unsaved check back after a refresh, and a saved one not", async () => {
+  it("counts the misses made before a reload", async () => {
+    setup([SLOPE]);
+    const page = open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    for (const _ of [1, 2]) {
+      move("Decrease", "m", 1);
+      fireEvent.click(button(/^Check/));
+    }
+    page.unmount();
+    open();
+    await screen.findByText("1 try left");
+    await answerSlope();
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    expect(sent).toEqual([{ correct: true, attempts: 3 }]);
+  });
+
+  it("sends an answer it could not save after a refresh, instead of asking again", async () => {
     setup([SLOPE]);
     faults = ["500", "500"];
     const page = open();
     await answerSlope();
     await screen.findByRole("button", { name: "Try again" });
     page.unmount();
-    const again = open();
-    await answerSlope();
-    await waitFor(() => expect(button("Next").disabled).toBe(false));
-    again.unmount();
     open();
     await screen.findByText("Nothing due");
     expect(screen.getByText(/^Next check: /)).toBeTruthy();
     expect(badge()).toBe("Review");
+    expect(submissions).toBe(3);
+    expect((await stored(SLOPE)).repetitions).toBe(2);
+  });
+
+  it("does not ask an answered check again while it still cannot be saved", async () => {
+    setup([SLOPE, PARABOLA]);
+    faults = Array<Fault>(9).fill("500");
+    const page = open();
+    await answerSlope();
+    await screen.findByRole("button", { name: "Try again" });
+    page.unmount();
+    open();
+    await screen.findByText("Bend the curve through the ringed point.", { selector: "h2" });
+    expect(screen.getByText("1 / 1")).toBeTruthy();
+    faults = [];
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await waitFor(async () => expect((await stored(SLOPE)).repetitions).toBe(2));
+    expect((await stored(PARABOLA)).repetitions).toBe(1);
+  });
+
+  it("never gives an old answer to the module's next check", async () => {
+    setup([SLOPE]);
+    faults = ["lost", "500"]; // counted, but nobody heard
+    const page = open();
+    await answerSlope();
+    await screen.findByRole("button", { name: "Try again" });
+    page.unmount();
+    // Days later the module is due again.
+    const row = await stored(SLOPE);
+    await repos.progress.save({ ...row, nextReviewAt: new Date(Date.now() - DAY / 2) });
+    open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    expect(screen.queryByText(/left/)).toBeNull();
+    expect(submissions).toBe(2);
+    expect((await stored(SLOPE)).repetitions).toBe(2);
   });
 
   it("shows a worked correction after the third miss, then comes back tomorrow", async () => {

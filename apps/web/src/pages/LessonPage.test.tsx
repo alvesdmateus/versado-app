@@ -14,13 +14,17 @@ import {
 } from "@versado/core";
 import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
+import { ToastProvider } from "@/contexts/ToastContext";
+import { setAccessToken, setUnauthorizedHandler } from "@/lib/api-client";
 import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
 import { device, plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
+import { senderOf, tokenOf } from "@/__tests__/access-token";
 import { closeTab, openTab, reloadTab } from "@/__tests__/browser-history";
 import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
+import { ChapterPage } from "./ChapterPage";
 import { LessonPage } from "./LessonPage";
 
-configure({ asyncUtilTimeout: 5000 });
+configure({ asyncUtilTimeout: 4500 }); // Not 5000: a test shortens the app's timers of that length, and would shorten this one too.
 
 const user = { id: "u", email: "u@example.test", displayName: "U", emailVerified: true, tier: "free" } as unknown as PublicProfile;
 
@@ -47,6 +51,8 @@ let service: LearningService;
 let repos: ReturnType<typeof createMemoryLearningRepositories>;
 let fault: (body: Body) => Fault;
 let posts: Body[];
+/** Whose each of the posts was. */
+let senders: string[];
 /** Answers the next loads of a lesson instead of the service, one each. */
 let loads: ((signal?: AbortSignal | null) => Promise<Response>)[];
 /** The limits the app set on its requests, in ms. */
@@ -80,16 +86,21 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
     if (init?.method === "PATCH") patches.push(JSON.parse(String(init.body)));
     return preferences().then((p) => json(200, p), () => json(500, { message: "boom" }));
   }
+  const who = senderOf(init);
+  if (path === "/api/learn/tracks") return json(200, { tracks: await service.listTracks(who) });
+  if (path === `/api/learn/tracks/${AREA.trackId}`) return json(200, await service.getTrack(who, AREA.trackId));
+  if (path === "/api/learn/reviews/due") return json(200, await service.getReviewQueue(who));
   const [, id, write] = path.match(/^\/api\/learn\/modules\/([^/]+)(\/progress)?$/) ?? [];
   if (!id) return json(200, {});
   try {
-    if (!write) return loads.shift()?.(init?.signal) ?? json(200, { module: await service.getModule("u", id) });
+    if (!write) return loads.shift()?.(init?.signal) ?? json(200, { module: await service.getModule(who, id) });
     const body = JSON.parse(String(init!.body)) as Body;
     posts.push(body);
+    senders.push(who);
     const broken = fault(body);
     if (broken === "500") return json(500, { message: "boom" });
     if (broken === "hang") return hang(init?.signal);
-    const progress = await service.updateProgress("u", id, body as Parameters<LearningService["updateProgress"]>[2]);
+    const progress = await service.updateProgress(who, id, body as Parameters<LearningService["updateProgress"]>[2]);
     return broken === "lost" ? hang(init?.signal) : json(200, { progress });
   } catch (err) {
     if (!(err instanceof LearningError)) throw err;
@@ -103,12 +114,13 @@ function Elsewhere() {
   return <p>at {useLocation().pathname}</p>;
 }
 
-function open(module: LearningModule = AREA, { from = lessonPath(module), modern = true } = {}) {
+function open(module: LearningModule = AREA, { from = lessonPath(module), modern = true, chapter = false } = {}) {
   closeTab();
   router = openTab(
     [
       { path: "/tracks/:trackId/chapters/:chapterId/lessons/:lessonId", element: <LessonPage /> },
       { path: "/learn/:moduleId", element: <LessonPage /> },
+      ...(chapter ? [{ path: "/tracks/:trackId/chapters/:chapterId", element: <ChapterPage /> }] : []),
       { path: "*", element: <Elsewhere /> },
     ],
     from,
@@ -120,7 +132,9 @@ function open(module: LearningModule = AREA, { from = lessonPath(module), modern
 const show = () =>
   render(
     <AuthContext.Provider value={{ user, isAuthenticated: true, isLoading: false } as AuthContextValue}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </AuthContext.Provider>
   );
 
@@ -201,6 +215,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   fault = () => undefined;
   posts = [];
+  senders = [];
+  setAccessToken(tokenOf("u"));
   loads = [];
   limits = [];
   patches = [];
@@ -223,6 +239,7 @@ afterEach(() => {
   globalThis.setTimeout = real.setTimeout;
 });
 afterAll(() => {
+  setAccessToken(null);
   globalThis.fetch = real.fetch;
   AbortSignal.timeout = real.timeout;
   window.matchMedia = real.matchMedia;
@@ -330,6 +347,223 @@ describe("LessonPage: finishing over a bad connection", () => {
     await press("Continue");
     await press("Finish module");
     await screen.findByText("Module complete");
+  });
+});
+
+describe("LessonPage: answers the server does not have yet", () => {
+  let offline: boolean;
+  beforeEach(() => {
+    offline = true;
+    fault = () => (offline ? "500" : undefined);
+  });
+  const waiting = (userId = "u") => localStorage.getItem(`versado:unsaved:${userId}`);
+  /** Every quiet retry is over and nothing more is coming. */
+  const quiet = async () => {
+    for (let n = -1; n !== posts.length; ) {
+      n = posts.length;
+      await act(() => new Promise<void>((r) => void real.setTimeout(r, 120)));
+    }
+  };
+  const online = async () => {
+    offline = false;
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await quiet();
+  };
+  const title = () => screen.findByText(AREA.spec.stage4Formalization.caption, { selector: "h1" });
+
+  it("keep the gate passed when the app is closed offline and opened again", async () => {
+    setup([AT_GATE]);
+    open();
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    climb(1);
+    fireEvent.click(button("Check my prediction")); // a miss first: attempts stay counted
+    climb(2);
+    fireEvent.click(button(/^Check/));
+    cleanup(); // closed before any retry
+    await quiet();
+    expect(await stored()).toMatchObject({ predictionAttempts: 0, predictionCorrect: 0 });
+
+    offline = false;
+    open();
+    await title();
+    expect(await stored()).toMatchObject({ predictionAttempts: 2, predictionCorrect: 1 });
+    expect(waiting()).toBeNull();
+    await press("Finish module");
+    await screen.findByText("Module complete");
+  });
+
+  it("keep the gate passed also while saving still fails", async () => {
+    setup([AT_GATE]);
+    open();
+    await answerArea();
+    cleanup();
+    open();
+    await title();
+    expect((await stored()).predictionCorrect).toBe(0);
+    offline = false;
+    await press("Finish module");
+    await screen.findByText("Module complete");
+    expect(await stored()).toMatchObject({ predictionAttempts: 1, predictionCorrect: 1 });
+  });
+
+  it("go out once when the connection returns, without another press", async () => {
+    setup([AT_GATE]);
+    open();
+    await answerArea();
+    await press("Continue");
+    await press("Finish module");
+    await screen.findByRole("button", { name: "Try again" });
+    cleanup();
+    await quiet();
+    posts = [];
+    await online();
+    expect(posts).toEqual([{ stage: 4, predictionAttempt: { correct: true, number: 1 }, completed: true }]);
+    expect((await stored()).completedAt).not.toBeNull();
+    expect(waiting()).toBeNull();
+    await online();
+    expect(posts).toHaveLength(1);
+  });
+
+  it("are never sent for another account, and wait for their own", async () => {
+    setup([AT_GATE]);
+    open();
+    await answerArea();
+    cleanup();
+    await quiet();
+    posts = [];
+    senders = [];
+    setAccessToken(tokenOf("someone-else"));
+    await online();
+    open();
+    // Their own lesson, from the start.
+    await screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h1" });
+    expect(posts).toEqual([]);
+    cleanup();
+    setAccessToken(tokenOf("u"));
+    await online();
+    expect(senders).toEqual(["u"]);
+    expect((await stored()).predictionCorrect).toBe(1);
+  });
+
+  it("are not sent for an account that took over while they travelled", async () => {
+    setup([AT_GATE]);
+    const answered = globalThis.fetch;
+    // The token has expired, and the session this browser renews is by now another person's.
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== "POST") return answered(input, init);
+      senders.push(senderOf(init));
+      return senderOf(init) === "u" ? json(401, {}) : answered(input, init);
+    }) as typeof fetch;
+    setUnauthorizedHandler(async () => {
+      setAccessToken(tokenOf("someone-else"));
+      return tokenOf("someone-else");
+    });
+    open();
+    await answerArea();
+    await quiet();
+    setUnauthorizedHandler(null);
+    expect(senders).not.toContain("someone-else");
+    expect(waiting()).not.toBeNull();
+  });
+
+  it("survive a device that refuses to store them, for as long as the app is open", async () => {
+    setup([AT_GATE]);
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    try {
+      open();
+      await answerArea();
+      cleanup();
+      offline = false;
+      open();
+      await title();
+      expect((await stored()).predictionCorrect).toBe(1);
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+  });
+
+  it("ignores damaged storage", async () => {
+    for (const bad of ["{", "null", "[1]", `{"lessons":{"${AREA.id}":{"stage":9}},"reviews":3}`]) {
+      setup([AT_GATE]);
+      localStorage.setItem("versado:unsaved:u", bad);
+      open();
+      await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+      cleanup();
+    }
+    expect(posts).toEqual([]);
+  });
+
+  describe("after Finish is left on a slow connection", () => {
+    const passed = { ...AT_GATE, stage: 4 as const, predictionAttempts: 1, predictionCorrect: 1 };
+    const finishAndLeave = async () => {
+      setup([passed]);
+      open(AREA, { chapter: true });
+      await press("Finish module");
+      await waitFor(() => expect(posts).toHaveLength(1));
+      fireEvent.click(button("Close lesson"));
+    };
+    const finished = (n: number) => screen.findByText(new RegExp(`${n} of \\d+`));
+
+    it("the chapter shows the finished lesson", async () => {
+      let arrive = () => {};
+      const reply = new Promise<void>((r) => (arrive = r));
+      const answered = globalThis.fetch;
+      offline = false;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== "POST") return answered(input, init);
+        posts.push(JSON.parse(String(init.body)));
+        await reply;
+        return answered(input, init);
+      }) as typeof fetch;
+      await finishAndLeave();
+      await act(() => new Promise<void>((r) => void real.setTimeout(r, 60)));
+      arrive();
+      await finished(1);
+      expect(screen.queryByText(/is not saved yet/)).toBeNull();
+    });
+
+    it("the learner is told when it could not be saved, and the chapter catches up later", async () => {
+      await finishAndLeave();
+      expect((await screen.findAllByText(`"${AREA.title}" is not saved yet. It is kept on this device and will be sent when the connection works.`))).toHaveLength(1);
+      await finished(0);
+      await online();
+      await finished(1);
+    });
+
+    it("the learner is told with the chapter when the save is still under way by then", async () => {
+      const scaled = globalThis.setTimeout;
+      globalThis.setTimeout = ((fn: () => void, ms = 0) => scaled(fn, ms === 5000 ? 50 : ms)) as typeof setTimeout;
+      const answered = globalThis.fetch;
+      let arrive = () => {};
+      const reply = new Promise<void>((r) => (arrive = r));
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== "POST") return answered(input, init);
+        posts.push(JSON.parse(String(init.body)));
+        await reply;
+        return answered(input, init);
+      }) as typeof fetch;
+      offline = false;
+      await finishAndLeave();
+      await screen.findByText(/is not saved yet/);
+      await finished(0);
+      arrive();
+      await finished(1);
+      await quiet();
+      expect(screen.getAllByText(/is not saved yet/)).toHaveLength(1);
+    });
+
+    it("the learner is told when they leave after seeing it fail", async () => {
+      setup([passed]);
+      open(AREA, { chapter: true });
+      await press("Finish module");
+      await screen.findByRole("button", { name: "Try again" });
+      expect(screen.queryByText(/is not saved yet/)).toBeNull();
+      fireEvent.click(button("Close lesson"));
+      await screen.findByText(/is not saved yet/);
+    });
   });
 });
 
