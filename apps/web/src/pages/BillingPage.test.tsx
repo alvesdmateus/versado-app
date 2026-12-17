@@ -97,7 +97,8 @@ test("a plan in good standing keeps its date, and a canceled one leads to the pl
   expect(screen.queryByText(update)).toBeNull();
 });
 
-test.each(["en", "pt", "es", "fr", "de"])("every line exists in %s", (language) => {
+test.each(["en", "pt", "es", "fr", "de"])("every line exists in %s", async (language) => {
+  await i18n.loadLanguages(language);
   const own = i18n.getResourceBundle(language, "billing").paymentFailed as typeof billing.paymentFailed;
   for (const line of [own.update, ...Object.values(own.retrying), ...Object.values(own.ended)]) expect(line).toBeTruthy();
   if (language !== "en") expect(own.update).not.toBe(update);

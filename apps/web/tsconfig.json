@@ -9,5 +9,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*", "vite.config.ts", "vite-public-pages.ts", "brand/previews/**/*"]
+  "include": ["src/**/*", "vite.config.ts", "vite-public-pages.ts", "brand/previews/**/*", "scripts/**/*"]
 }

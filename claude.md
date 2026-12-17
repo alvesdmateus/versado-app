@@ -170,7 +170,11 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
   `/select-track`. Bottom nav: Learn · Review · Flashcards · Profile.
 - **Legacy flashcard tracks:** `packages/core/src/tracks.ts` (`TRACKS`) / `useTrack()` — the web app now always
   runs them as `custom`; CKA/AWS/DevOps are no longer offered. Skill tracks use `activeLearningTrackId`.
-- **i18n:** `react-i18next`, 5 languages — never hardcode user-facing strings.
+- **First load:** only sign-in, the Learn hub and the lesson player are imported in `router.tsx`; every other page is a
+  `lazyPage` (`components/shared/lazy-page.tsx`: quiet wait, retry, reload after a deploy). CI fails when the first load
+  passes the budget in `apps/web/scripts/first-load.ts` (`bun run size` after a build).
+- **i18n:** `react-i18next`, 5 languages — never hardcode user-facing strings. English is in the first load, each other
+  language is its own file: add a new namespace to all five `i18n/locales/<lang>/index.ts`.
 - **UI imports:**
   ```typescript
   import { Button, Input, CircularProgress } from "@versado/ui";
