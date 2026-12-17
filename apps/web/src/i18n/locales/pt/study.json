@@ -99,7 +99,20 @@
     "correct": "{{count}} corretas",
     "timeTaken": "Tempo: {{minutes}}m {{seconds}}s",
     "tryAgain": "Tentar Novamente",
-    "backHome": "Voltar ao Início",
+    "backToFlashcards": "Voltar aos flashcards",
+    "finishing": "Buscando seu resultado...",
+    "unavailable": {
+      "title": "Nenhum exame aqui",
+      "body": "Seus flashcards não têm um exame. Você pode estudar seus baralhos."
+    },
+    "startFailed": {
+      "title": "O exame não começou",
+      "body": "Verifique sua conexão e tente novamente."
+    },
+    "resultFailed": {
+      "title": "Não conseguimos obter seu resultado",
+      "body": "Suas respostas ficam guardadas enquanto esta página estiver aberta. Verifique sua conexão e tente novamente."
+    },
     "timeUp": "Tempo Esgotado!",
     "simulate": "Simulado do Exame",
     "noCards": "Sem cards de exame disponíveis"
