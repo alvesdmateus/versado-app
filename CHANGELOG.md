@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.37](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.36...versado-v0.1.37) (2026-12-17)
+
+
+### Features
+
+* **web,api:** public sample lesson and landing page ([#194](https://github.com/alvesdmateus/versado-app/issues/194)) ([1097066](https://github.com/alvesdmateus/versado-app/commit/1097066cb262b0ed616be60647399d36bab6a979))
+* **web:** guide the first run with ori and a first prediction ([#192](https://github.com/alvesdmateus/versado-app/issues/192)) ([3edee23](https://github.com/alvesdmateus/versado-app/commit/3edee23323337dc5685927efef58a67cec16a9b4))
+* **web:** say when a fluent payment failed and how to fix it ([#195](https://github.com/alvesdmateus/versado-app/issues/195)) ([6d22259](https://github.com/alvesdmateus/versado-app/commit/6d2225964b749bd403095b02b119aab7ca28d043))
+
+
+### Bug Fixes
+
+* **api:** keep fluent while stripe retries a failed payment ([#193](https://github.com/alvesdmateus/versado-app/issues/193)) ([895e4ad](https://github.com/alvesdmateus/versado-app/commit/895e4ad93305f33e248aae690905e7476a1e4440))
+* **web,api:** keep board labels readable and formal terms for stage 4 ([#196](https://github.com/alvesdmateus/versado-app/issues/196)) ([d4c4694](https://github.com/alvesdmateus/versado-app/commit/d4c4694663119e84dced0556aa2c9ac3df195311))
+
+
+### Performance
+
+* **web:** serve figtree and jetbrains mono from versado ([#198](https://github.com/alvesdmateus/versado-app/issues/198)) ([83e4125](https://github.com/alvesdmateus/versado-app/commit/83e41258bab5b348a04f30bbd7f76a2170208779))
+
+
+### Miscellaneous
+
+* **web:** play store art with ori for phones, tablets and chromebooks ([#191](https://github.com/alvesdmateus/versado-app/issues/191)) ([4efbeb2](https://github.com/alvesdmateus/versado-app/commit/4efbeb2c197585d8fb0d74bc16c482ac39cf7d19))
+
 ## [0.1.36](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.35...versado-v0.1.36) (2026-12-16)
 
 
