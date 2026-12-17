@@ -99,7 +99,8 @@
   },
   "update": {
     "available": "Una nueva versión está disponible",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "later": "Ahora no"
   },
   "emailVerification": {
     "message": "Por favor, verifica tu dirección de correo electrónico.",

@@ -11,6 +11,11 @@ declare let self: ServiceWorkerGlobalScope;
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
+// A new version waits until the learner takes it (lib/app-update.ts).
+self.addEventListener("message", (event) => {
+  if ((event.data as { type?: string } | null)?.type === "SKIP_WAITING") void self.skipWaiting();
+});
+
 // Fonts are precached with the app. Earlier versions kept copies from Google Fonts: drop them.
 self.addEventListener("activate", (event) => {
   event.waitUntil(Promise.all(["google-fonts-cache", "gstatic-fonts-cache"].map((name) => caches.delete(name))));
