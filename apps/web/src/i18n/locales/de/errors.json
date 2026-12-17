@@ -95,11 +95,18 @@
     "reload": "App neu laden"
   },
   "offline": {
-    "message": "Sie sind offline – Änderungen werden synchronisiert, wenn Sie sich wieder verbinden"
+    "message": "Sie sind offline – Änderungen werden synchronisiert, wenn Sie sich wieder verbinden",
+    "title": "Du bist offline",
+    "unreachable": "Versado ist nicht erreichbar",
+    "description": "Deine Seite bleibt gemerkt und öffnet sich, sobald die Verbindung zurück ist.",
+    "retry": "Erneut versuchen",
+    "trying": "Wird versucht…",
+    "failed": "Immer noch keine Verbindung."
   },
   "update": {
     "available": "Eine neue Version ist verfügbar",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "later": "Nicht jetzt"
   },
   "emailVerification": {
     "message": "Bitte überprüfen Sie Ihre E-Mail-Adresse.",

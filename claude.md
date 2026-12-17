@@ -169,6 +169,11 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
   (includes `BottomNav`); `ProtectedRoute` guards auth. `AppLayout` redirects new users to
   `/select-track`. Tabs: Learn · Review · Flashcards · Profile, at the bottom, or in a side rail from 840px
   (`useWideScreen`). Learn pages sit in `LearnPage`, whose container query gives two columns from 44rem.
+- **Starting the app:** new versions wait for the learner (`lib/app-update.ts`; a screen that must never be interrupted goes in its
+  `LEARNING` list). The service worker answers every page with the app shell, so pages open offline. `ProtectedRoute` shows
+  `OfflineScreen` while the session is unknown, and sends an ended one to sign-in with a way back (`lib/return-path.ts`, in-app
+  paths only). `e2e/tests/app-start.spec.ts` tests all of it on a production build (`production-app.ts`); the dev server has no
+  service worker.
 - **Legacy flashcard tracks:** `packages/core/src/tracks.ts` (`TRACKS`) / `useTrack()` — the web app now always
   runs them as `custom`; CKA/AWS/DevOps are no longer offered. Skill tracks use `activeLearningTrackId`.
 - **i18n:** `react-i18next`, 5 languages — never hardcode user-facing strings.

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { loginSchema } from "@versado/validation";
@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
 import { authErrorMessage } from "@/lib/auth-errors";
+import { returnPath } from "@/lib/return-path";
 
 interface FormErrors {
   email?: string;
@@ -17,6 +18,7 @@ interface FormErrors {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const next = returnPath(useSearchParams()[0].get("next"));
   const { login, isAuthenticated } = useAuth();
   const google = useGoogleSignIn();
   const { t } = useTranslation("auth");
@@ -29,7 +31,7 @@ export function LoginPage() {
 
   async function handleGoogleSignIn() {
     setErrors({});
-    if (!(await google.start())) setErrors({ general: t("login.googleUnavailable") });
+    if (!(await google.start(next))) setErrors({ general: t("login.googleUnavailable") });
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -53,7 +55,7 @@ export function LoginPage() {
 
     try {
       await login(result.data.email, result.data.password);
-      navigate("/", { replace: true });
+      navigate(next, { replace: true });
     } catch (err) {
       setErrors({ general: authErrorMessage(t, err) });
     } finally {
@@ -62,7 +64,7 @@ export function LoginPage() {
   }
 
   // The session was restored meanwhile, or Android's back button returned here.
-  if (isAuthenticated) return <Navigate to="/" replace />;
+  if (isAuthenticated) return <Navigate to={next} replace />;
 
   return (
     <div className="flex flex-col items-center">

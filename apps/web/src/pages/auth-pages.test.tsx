@@ -1,9 +1,13 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, spyOn, type Mock } from "bun:test";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/hooks/useAuth";
+import { setSignedIn } from "@/lib/signed-out";
+import errors from "@/i18n/locales/en/errors.json";
 import { authApi } from "@/lib/auth-api";
 import { ApiError, setAccessToken } from "@/lib/api-client";
 import en from "@/i18n/locales/en/auth.json";
@@ -35,6 +39,7 @@ beforeAll(() => i18n.changeLanguage("en"));
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   setAccessToken(null);
   const ok = { success: true };
   api = {
@@ -58,6 +63,7 @@ function open(url: string) {
   const router = createMemoryRouter(
     [
       { path: "/", element: <p>Learn hub</p> },
+      { path: "/lesson", element: <ProtectedRoute><LessonStub /></ProtectedRoute> },
       { path: "/auth/login", element: <LoginPage /> },
       { path: "/auth/callback", element: <AuthCallbackPage /> },
       { path: "/auth/verify-email", element: <VerifyEmailPage /> },
@@ -71,6 +77,12 @@ function open(url: string) {
       <RouterProvider router={router} />
     </AuthProvider>
   );
+}
+
+function LessonStub() {
+  const { search, hash } = useLocation();
+  const { logout } = useAuth();
+  return <button onClick={() => void logout()}>{`Lesson${search}${hash}`}</button>;
 }
 
 const button = (name: string) => screen.findByRole("button", { name });
@@ -186,12 +198,75 @@ describe("reset password", () => {
   });
 });
 
+async function submitLogin() {
+  fireEvent.change(await screen.findByLabelText(en.login.emailLabel), { target: { value: "me@example.com" } });
+  fireEvent.change(screen.getByPlaceholderText(en.login.passwordPlaceholder), { target: { value: "Password1" } });
+  fireEvent.click(screen.getByRole("button", { name: en.login.signIn }));
+}
+
+describe("a page that needs an account", () => {
+  // Not retried with a delay, so the tests stay fast; the app treats it like any answer that is not a rejection.
+  const outage = () => new ApiError(400, "Unreachable");
+
+  test("opens after signing in, exactly as it was asked for", async () => {
+    open("/lesson?mode=practice#two");
+    await submitLogin();
+    expect(await button("Lesson?mode=practice#two")).toBeTruthy();
+  });
+
+  test("opens after signing in with Google", async () => {
+    api.getGoogleAuthUrl.mockResolvedValue({ url: "#google" });
+    open("/lesson");
+    fireEvent.click(await button(en.login.google));
+    await waitFor(() => expect(api.getGoogleAuthUrl).toHaveBeenCalled());
+    cleanup();
+    open("/auth/callback#token=abc");
+    expect(await button("Lesson")).toBeTruthy();
+    // The way back is used once.
+    cleanup();
+    open("/auth/callback#token=abc");
+    expect(await screen.findByText("Learn hub")).toBeTruthy();
+  });
+
+  test("is not handed to whoever signs in after a sign-out", async () => {
+    api.refresh.mockResolvedValue({ accessToken: "restored" });
+    open("/lesson");
+    fireEvent.click(await button("Lesson"));
+    await submitLogin();
+    expect(await screen.findByText("Learn hub")).toBeTruthy();
+  });
+
+  test("with a saved session and no connection, waits for it instead of asking to sign in", async () => {
+    setSignedIn(true);
+    api.refresh.mockRejectedValue(outage());
+    open("/lesson");
+    fireEvent.click(await button(errors.offline.retry));
+    expect(await screen.findByText(errors.offline.failed)).toBeTruthy();
+    expect(screen.queryByLabelText(en.login.emailLabel)).toBeNull();
+
+    api.refresh.mockResolvedValue({ accessToken: "restored" });
+    fireEvent.click(await button(errors.offline.retry));
+    expect(await button("Lesson")).toBeTruthy();
+  });
+
+  test("asks for sign-in once the server says the session is over", async () => {
+    setSignedIn(true);
+    api.refresh.mockRejectedValueOnce(outage());
+    open("/lesson");
+    fireEvent.click(await button(errors.offline.retry));
+    await submitLogin();
+    expect(await button("Lesson")).toBeTruthy();
+  });
+
+  test("asks a device that was never signed in, connection or not", async () => {
+    api.refresh.mockRejectedValue(outage());
+    open("/lesson");
+    expect(await screen.findByLabelText(en.login.emailLabel)).toBeTruthy();
+  });
+});
+
 describe("login", () => {
-  async function submit() {
-    fireEvent.change(await screen.findByLabelText(en.login.emailLabel), { target: { value: "me@example.com" } });
-    fireEvent.change(screen.getByPlaceholderText(en.login.passwordPlaceholder), { target: { value: "Password1" } });
-    fireEvent.click(screen.getByRole("button", { name: en.login.signIn }));
-  }
+  const submit = submitLogin;
 
   test("opens the app", async () => {
     open("/auth/login");
