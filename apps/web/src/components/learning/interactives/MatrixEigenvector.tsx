@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, SEAM, signed } from "../bands";
-import { Arrow, lerp, PlaneGrid, Svg, Tag, span, usePlane, useSettle, type PlaneScale } from "./board-kit";
+import { Arrow, lerp, PlaneGrid, sceneLabel, Svg, Tag, span, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, useBoardInput } from "./rail";
 import type { ControlDef, BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -165,7 +165,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const pulse = changed ? `${changed.name}-${changed.tick}` : "still";
 
   return (
-    <Svg anchoring={anchoring} width={W} height={H} label={spec.targetSkill} gutter={{ left: 0, bottom: 0 }}>
+    <Svg anchoring={anchoring} width={W} height={H} label={sceneLabel(spec, stage)} gutter={{ left: 0, bottom: 0 }}>
       <defs><clipPath id={clip}><rect x={s.x(s.xMin)} y={s.y(s.yMax)} width={s.x(s.xMax) - s.x(s.xMin)} height={s.y(s.yMin) - s.y(s.yMax)} /></clipPath></defs>
       <PlaneGrid s={s} />
       <g clipPath={`url(#${clip})`}>
@@ -239,7 +239,7 @@ export const matrixEigenvector: InteractiveDefinition = {
     if (target.answer === undefined) return [angle];
     const letters = landingLetters(target, spec);
     return [angle, {
-      variableName: "answer", label: "?", min: 0, max: 1, step: 1, colorToken: "slate",
+      variableName: "answer", label: "Landing", min: 0, max: 1, step: 1, colorToken: "slate",
       // Buttons read A, B in the same order as the lettered landings on the board.
       choices: letters[0] === "a" ? [0, 1] : [1, 0],
       choiceLabels: { 0: `lesson.choice.matrix-eigenvector.${letters[0]}`, 1: `lesson.choice.matrix-eigenvector.${letters[1]}` },
