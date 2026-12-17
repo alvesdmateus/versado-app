@@ -1,12 +1,13 @@
 {
   "name": "@versado/web",
-  "version": "0.1.37",
+  "version": "0.1.38",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "size": "bun scripts/first-load.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

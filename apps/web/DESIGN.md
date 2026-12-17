@@ -335,6 +335,9 @@ Ori is a blue origami swallow with two places: he guides the first run (`/onboar
 ### Loading screen
 The square-root block mark (the app icon) on the ground colour in either theme, drawn by `index.html` before the script loads and by `LoadingScreen` after. The mark is still under reduced motion.
 
+### Error screen
+`ErrorScreen` takes the whole screen when a page or the app crashes: the mark, a peg square whose band has one side missing (dashed red, still), a title, one line that names the way out, then "Reload" as the one primary action with a ghost link home under it. No Ori. A page whose file did not download is not a crash: `lazyPage` retries it in place.
+
 ### Compatibility Layer
 Older screens spell their look out in utilities. Two things translate them, and neither is for new work:
 - **Aliased scales** (`index.css`): `primary-*`, `neutral-*`, `success-*`, `warning-*` and `error-*` hold no colour of their own; each step is a graphite or band value that follows the theme.

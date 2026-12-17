@@ -92,7 +92,13 @@
   "boundary": {
     "title": "Une erreur s'est produite",
     "description": "Une erreur inattendue s'est produite. Veuillez réessayer.",
-    "reload": "Recharger l'application"
+    "reload": "Recharger l'application",
+    "home": "Retour à l'accueil"
+  },
+  "page": {
+    "title": "Cette page ne s’est pas chargée",
+    "description": "Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
   },
   "offline": {
     "message": "Vous êtes hors ligne — les modifications seront synchronisées lorsque vous vous reconnecterez",
@@ -103,6 +109,7 @@
     "trying": "Nouvel essai…",
     "failed": "Toujours pas de connexion."
   },
+  "lessonNotSaved": "« {{title}} » n’est pas encore enregistré. La progression est gardée sur cet appareil et sera envoyée quand la connexion fonctionnera.",
   "update": {
     "available": "Une nouvelle version est disponible",
     "refresh": "Actualiser",

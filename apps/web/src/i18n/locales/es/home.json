@@ -103,7 +103,6 @@
     "title": "Página no encontrada",
     "heading": "¡Ups! Esta página se ha perdido.",
     "description": "La página que buscas pudo haber sido movida, eliminada, o nunca existió.",
-    "backHome": "Volver al inicio",
-    "helpCenter": "Centro de ayuda"
+    "backHome": "Volver al inicio"
   }
 }

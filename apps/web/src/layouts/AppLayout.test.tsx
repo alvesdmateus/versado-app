@@ -35,7 +35,7 @@ beforeEach(async () => {
     };
   }) as unknown as typeof window.matchMedia;
   globalThis.fetch = (async (input: RequestInfo | URL) =>
-    new Response(JSON.stringify(String(input).includes("/reviews/due") ? { reviews: [{}, {}, {}], nextReviewAt: null } : { onboardingCompleted: true, tracks: [] }))) as typeof fetch;
+    new Response(JSON.stringify(String(input).includes("/reviews/due") ? { reviews: ["a", "b", "c"].map((id) => ({ module: { id }, progress: {} })), nextReviewAt: null } : { onboardingCompleted: true, tracks: [] }))) as typeof fetch;
 });
 afterEach(cleanup);
 afterAll(() => {
