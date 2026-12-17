@@ -1,10 +1,9 @@
-import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
 import { useTrackData } from "@/hooks/useTrackData";
-import { LearnHeader, minutesToday } from "@/components/learning/session";
+import { LearnHeader } from "@/components/learning/session";
 import { BackLink, ErrorBlock, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
 import { PegPath } from "@/components/learning/PegPath";
 
@@ -14,7 +13,6 @@ export function ChapterPage() {
   const navigate = useNavigate();
   const { t } = useTranslation("learn");
   const { state, retry } = useTrackData(trackId);
-  const minutes = useMemo(() => (state.kind === "ready" ? minutesToday(state.modules) : 0), [state]);
 
   const index = state.kind === "ready" ? state.chapters.findIndex((c) => c.id === chapterId) : -1;
   const chapter = state.kind === "ready" ? state.chapters[index] : undefined;
@@ -22,7 +20,7 @@ export function ChapterPage() {
 
   return (
     <div className="gb-surface min-h-full">
-      <LearnHeader minutes={minutes} />
+      <LearnHeader />
       <div className="mx-auto max-w-xl">
         {state.kind === "loading" && <LoadingBlock />}
         {state.kind === "error" && <ErrorBlock title={t("home.error.title")} onRetry={retry} />}
@@ -45,7 +43,7 @@ export function ChapterPage() {
               <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{chapter.title}</h1>
               <MetaLine
                 parts={[t("track.chapter", { n: index + 1 }), t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })]}
-                due={chapter.modules.filter((m) => state.dueIds.has(m.id)).length}
+                dueUnknown={state.dueUnknown}
               />
               {chapter.subtitle && <p className="mt-3 text-sm text-gb-mute">{chapter.subtitle}</p>}
             </section>
@@ -54,7 +52,8 @@ export function ChapterPage() {
                 <PegPath
                   modules={chapter.modules}
                   dueIds={state.dueIds}
-                  allModules={state.modules}
+                  course={state.modules}
+                  chapters={state.chapters}
                   onContinue={(id) => {
                     const m = chapter.modules.find((x) => x.id === id);
                     if (m) navigate(lessonPath(m));

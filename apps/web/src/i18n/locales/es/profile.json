@@ -21,7 +21,7 @@
     "dark": "oscuro",
     "themeColor": "Color del tema",
     "cardTheme": "Tema de tarjetas",
-    "dailyGoal": "Meta diaria",
+    "dailyGoal": "Meta diaria de tarjetas",
     "cards": "{{count}} tarjetas",
     "reminderTimes": "Horarios de recordatorio",
     "remindersSet": "{{count}} configurados",
@@ -48,7 +48,7 @@
     "byDifficultyDesc": "Las tarjetas más difíciles se muestran primero"
   },
   "dailyGoalModal": {
-    "title": "Meta diaria",
+    "title": "Meta diaria de tarjetas",
     "description": "¿Cuántas tarjetas quieres estudiar por día?",
     "saving": "Guardando...",
     "save": "Guardar",

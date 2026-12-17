@@ -23,7 +23,7 @@
     "progress": "{{done}} sur {{total}} modules",
     "due_one": "{{count}} révision en attente",
     "due_other": "{{count}} révisions en attente",
-    "session": "{{minutes}} sur {{total}} minutes aujourd'hui",
+    "dueUnknown": "révisions en attente indisponibles",
     "changeTrack": "Changer de parcours",
     "trackDone": "Parcours terminé. Vos révisions reviendront au bon moment.",
     "empty": {
@@ -38,12 +38,15 @@
   },
   "hub": {
     "title": "Apprendre",
-    "count_one": "{{count}} parcours",
-    "count_other": "{{count}} parcours",
-    "soon": "Parcours en préparation",
+    "today": "{{minutes}} min sur {{total}} aujourd'hui",
+    "todaySplit": "Estimation : leçons {{lessons}} min, révisions {{checks}} min",
+    "todayHow": "Estimation selon les leçons terminées, plus 1 min par révision",
+    "todayUnknown": "Les minutes d'aujourd'hui ne sont pas disponibles",
+    "dueHint": "Questions rapides sur les leçons terminées",
+    "nextUnknown": "Prochaine leçon indisponible",
+    "soon": "En préparation : {{domains}}",
     "openTrack": "Ouvrir le parcours",
     "seePath": "Voir tout le chemin",
-    "current": "(parcours actuel)",
     "allTracks": "Tous les parcours",
     "error": {
       "title": "Impossible de charger les parcours"
@@ -52,7 +55,6 @@
   "track": {
     "chapter": "Chapitre {{n}}",
     "current": "(chapitre en cours)",
-    "locked": "Verrouillé",
     "seeChapter": "Voir le chemin du chapitre",
     "missing": {
       "title": "Parcours introuvable",
@@ -69,16 +71,19 @@
   "path": {
     "start": "Commencer",
     "continue": "Continuer",
-    "minutes": "{{minutes}} min",
-    "stageOf": "Étape {{stage}} sur 4 · {{minutes}} min",
+    "minutes": "Environ {{minutes}} min",
+    "stageOf": "Étape {{stage}} sur 4 · environ {{minutes}} min",
     "done": "Terminé",
     "checkDue": "Révision en attente",
     "locked": "verrouillé",
     "reviewNow": "Réviser maintenant",
-    "practiceAgain": "S'entraîner à nouveau",
+    "replay": "Rejouer",
     "lastCheck": "dernière révision {{when}}",
     "nextCheck": "prochaine révision {{when}}",
-    "opensAfter": "S'ouvre après « {{title}} »",
+    "lessonName": "« {{title}} »",
+    "opensAfter": "S'ouvre après {{lessons}}",
+    "opensAfterIn": "S'ouvre après {{lessons}} dans {{chapter}}",
+    "goTo": "Aller à « {{title}} »",
     "opensLater": "S'ouvre quand les leçons précédentes sont terminées"
   },
   "lesson": {

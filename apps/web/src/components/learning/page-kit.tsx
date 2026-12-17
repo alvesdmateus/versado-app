@@ -46,20 +46,11 @@ export function MissingBlock({ title, body, back, backLabel }: { title: string; 
   );
 }
 
-/** "Domain · 3 of 11 modules · 2 checks due": the meta line under a page title. */
-export function MetaLine({ parts, due }: { parts: string[]; due: number }) {
+/**
+ * "Chapter 1 · 3 of 11 modules": the meta line under a page title. Due checks are counted on the cards
+ * they belong to; only a count that could not be loaded is said here.
+ */
+export function MetaLine({ parts, dueUnknown }: { parts: string[]; dueUnknown: boolean }) {
   const { t } = useTranslation("learn");
-  return (
-    <p className="mt-2 text-sm text-gb-mute">
-      {parts.join(" · ")}
-      {due > 0 && (
-        <>
-          {" · "}
-          <Link to="/review" className="whitespace-nowrap font-semibold text-band-blue underline-offset-4 hover:underline">
-            {t("home.due", { count: due })}
-          </Link>
-        </>
-      )}
-    </p>
-  );
+  return <p className="mt-2 text-sm text-gb-mute">{[...parts, ...(dueUnknown ? [t("home.dueUnknown")] : [])].join(" · ")}</p>;
 }

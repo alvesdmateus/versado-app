@@ -23,7 +23,7 @@
     "progress": "{{done}} von {{total}} Modulen",
     "due_one": "{{count}} Check fällig",
     "due_other": "{{count}} Checks fällig",
-    "session": "{{minutes}} von {{total}} Minuten heute",
+    "dueUnknown": "fällige Checks nicht verfügbar",
     "changeTrack": "Lernpfad wechseln",
     "trackDone": "Lernpfad abgeschlossen. Deine Checks kommen weiter planmäßig zurück.",
     "empty": {
@@ -38,12 +38,15 @@
   },
   "hub": {
     "title": "Lernen",
-    "count_one": "{{count}} Lernpfad",
-    "count_other": "{{count}} Lernpfade",
-    "soon": "Lernpfade in Vorbereitung",
+    "today": "Heute {{minutes}} von {{total}} Min.",
+    "todaySplit": "Geschätzt: Lektionen {{lessons}} Min., Checks {{checks}} Min.",
+    "todayHow": "Geschätzt aus abgeschlossenen Lektionen, plus 1 Min. pro Check",
+    "todayUnknown": "Die Minuten von heute sind nicht verfügbar",
+    "dueHint": "Kurze Fragen zu abgeschlossenen Lektionen",
+    "nextUnknown": "Nächste Lektion nicht verfügbar",
+    "soon": "In Vorbereitung: {{domains}}",
     "openTrack": "Lernpfad öffnen",
     "seePath": "Ganzen Pfad ansehen",
-    "current": "(aktueller Lernpfad)",
     "allTracks": "Alle Lernpfade",
     "error": {
       "title": "Die Lernpfade konnten nicht geladen werden"
@@ -52,7 +55,6 @@
   "track": {
     "chapter": "Kapitel {{n}}",
     "current": "(aktuelles Kapitel)",
-    "locked": "Gesperrt",
     "seeChapter": "Kapitelpfad ansehen",
     "missing": {
       "title": "Lernpfad nicht gefunden",
@@ -69,16 +71,19 @@
   "path": {
     "start": "Starten",
     "continue": "Weiter",
-    "minutes": "{{minutes}} Min.",
-    "stageOf": "Schritt {{stage}} von 4 · {{minutes}} Min.",
+    "minutes": "Etwa {{minutes}} Min.",
+    "stageOf": "Schritt {{stage}} von 4 · etwa {{minutes}} Min.",
     "done": "Erledigt",
     "checkDue": "Check fällig",
     "locked": "gesperrt",
     "reviewNow": "Jetzt wiederholen",
-    "practiceAgain": "Noch einmal üben",
+    "replay": "Wiederholen",
     "lastCheck": "zuletzt geprüft {{when}}",
     "nextCheck": "nächste Prüfung {{when}}",
-    "opensAfter": "Öffnet nach „{{title}}“",
+    "lessonName": "„{{title}}“",
+    "opensAfter": "Öffnet nach {{lessons}}",
+    "opensAfterIn": "Öffnet nach {{lessons}} in {{chapter}}",
+    "goTo": "Zu „{{title}}“",
     "opensLater": "Öffnet, wenn die Lektionen davor abgeschlossen sind"
   },
   "lesson": {

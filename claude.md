@@ -58,7 +58,7 @@ Principles for the refactor:
   `0012_course_chapters` moves existing modules/preferences without changing module ids or progress).
 - **API:** `/api/learn/tracks`, `/tracks/:id`, `/modules/:id`, `POST /modules/:id/progress`,
   `GET /reviews/due`, `POST /modules/:id/review`.
-- **Web:** `/` Learn hub (every track grouped by domain under `PegDivider`s; the active track opens into a Continue panel),
+- **Web:** `/` Learn hub (the next lesson in a Continue panel, one row for due checks, then the other tracks grouped by domain under `PegDivider`s),
   `/tracks/:trackId` (course: chapters in order, one `PegDivider` each; the current chapter opens into Continue),
   `/tracks/:trackId/chapters/:chapterId` (the chapter's peg path), `/tracks/:trackId/chapters/:chapterId/lessons/:lessonId`
   (full-screen 4-stage lesson; exits back to its chapter; build URLs with `lib/learn-routes.ts`; legacy `/learn/:moduleId` redirects),
