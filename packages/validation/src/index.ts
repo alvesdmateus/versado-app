@@ -136,6 +136,8 @@ export {
 
 export {
   FUNNEL_STEPS,
+  VISIT_EVENTS,
+  visitEventSchema,
   funnelBatchSchema,
   funnelEventSchema,
   toFunnelEvent,
@@ -146,4 +148,5 @@ export {
   type FunnelBatch,
   type FunnelEvent,
   type FunnelRecord,
+  type VisitEvent,
 } from "./telemetry";

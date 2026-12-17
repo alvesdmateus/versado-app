@@ -32,6 +32,7 @@ import {
   subscriptions,
   marketplaceReviews,
   follows,
+  visitorCounts,
 } from "../db/schema";
 import type { UserTier } from "@versado/core/entities";
 
@@ -144,4 +145,5 @@ export async function cleanDatabase() {
   await db.delete(emailVerificationTokens);
   await db.delete(refreshTokens);
   await db.delete(users);
+  await db.delete(visitorCounts);
 }

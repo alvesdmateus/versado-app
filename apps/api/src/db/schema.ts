@@ -7,12 +7,13 @@ import {
   integer,
   real,
   jsonb,
+  date,
   pgEnum,
   uniqueIndex,
   index,
   primaryKey,
 } from "drizzle-orm/pg-core";
-import type { FunnelEvent } from "@versado/validation";
+import type { FunnelEvent, VisitEvent } from "@versado/validation";
 
 // Enums
 export const userTierEnum = pgEnum("user_tier", ["free", "fluent"]);
@@ -564,4 +565,18 @@ export const funnelEvents = pgTable(
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("funnel_events_user_idx").on(table.userId)]
+);
+
+/**
+ * How often visitors without an account reached a step of the sample lesson, per UTC day. Only totals:
+ * there is no row, time or ID for a single visit, so nothing here belongs to a person.
+ */
+export const visitorCounts = pgTable(
+  "visitor_counts",
+  {
+    day: date("day").notNull(),
+    name: text("name").$type<VisitEvent>().notNull(),
+    total: integer("total").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.name] })]
 );

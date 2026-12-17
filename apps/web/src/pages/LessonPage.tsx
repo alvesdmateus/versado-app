@@ -261,9 +261,18 @@ const FINISH_RETRY_DELAYS_MS = [1000];
 
 /**
  * The 4-stage lesson, then practice. With `sample` (the public sample lesson) nothing is read from or saved
- * to an account, and `sample.end` takes the place of the closing message.
+ * to an account: `sample.onProgress` hears what would have been saved, and `sample.end` takes the place of the
+ * closing message.
  */
-export function LessonPlayer({ module, onExit, sample }: { module: WireModule; onExit: () => void; sample?: { end: React.ReactNode } }) {
+export function LessonPlayer({
+  module,
+  onExit,
+  sample,
+}: {
+  module: WireModule;
+  onExit: () => void;
+  sample?: { end: React.ReactNode; onProgress: (input: { stage: ModuleStage; completed?: boolean }) => void };
+}) {
   const { t } = useTranslation("learn");
   const { user } = useAuth();
   const userId = sample ? "" : (user?.id ?? "");
@@ -331,17 +340,17 @@ export function LessonPlayer({ module, onExit, sample }: { module: WireModule; o
     return practiceItems.length > 0 ? [...base, t("stage.practice")] : base;
   }, [t, practiceItems.length]);
 
-  const isSample = sample !== undefined;
+  const onSampleProgress = sample?.onProgress;
   // Every save carries the prediction the server has not confirmed yet, so a lost answer goes out
   // again with the next stage or with Finish itself (numbered: the server counts it once).
   const save = useCallback(
     async (input: { stage: ModuleStage; completed?: boolean }) => {
-      if (isSample) return;
+      if (onSampleProgress) return onSampleProgress(input);
       const sent = unsaved.current;
       await learningApi.updateProgress(module.id, sent ? { ...input, predictionAttempt: sent } : input);
       if (unsaved.current === sent) unsaved.current = null;
     },
-    [module.id, isSample]
+    [module.id, onSampleProgress]
   );
 
   // Progress updates go out one at a time, in order, and ride out short outages.
