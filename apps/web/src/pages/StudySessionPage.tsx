@@ -20,6 +20,7 @@ import { SessionSummary, type SessionAnswer } from "@/components/study/SessionSu
 import { StudyCard, type SwipeDirection } from "@/components/study/StudyCard";
 import { StudyButton, StudyMessage } from "@/components/study/StudyMessage";
 import { useAuth } from "@/hooks/useAuth";
+import { useTapGuard } from "@/hooks/useTapGuard";
 
 /** The longest answer time the API accepts; a card left open longer still gets its rating saved. */
 const MAX_RESPONSE_MS = 300_000;
@@ -28,9 +29,6 @@ const CONTROLS = "button, a[href], input, select, textarea, summary, [role=butto
 
 /** A swiped card leaves the screen in this time (index.css). */
 const SWIPE_EXIT_MS = 300;
-
-/** The rating buttons appear where "Show answer" was: a double tap must not rate the card. */
-const REVEAL_GUARD_MS = 300;
 
 type SessionState = "loading" | "studying" | "complete" | "empty" | "offline" | "error";
 
@@ -72,7 +70,6 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const [dueCards, setDueCards] = useState<DueCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const revealedAtRef = useRef(0);
   const [aimed, setAimed] = useState<ReviewRating | null>(null);
   // Named here, so ratings given offline still belong to one session
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -89,6 +86,9 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const cardStartTimeRef = useRef(Date.now());
+
+  // The ratings, the next card's "Show answer" and the summary's buttons share one place on the screen
+  const tap = useTapGuard(`${sessionState}:${currentIndex}:${revealed}`);
 
   const currentCard = dueCards[currentIndex] ?? null;
   const total = dueCards.length;
@@ -130,7 +130,6 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
 
   const handleFlip = useCallback(() => {
     if (submittingRef.current) return;
-    if (!revealed) revealedAtRef.current = Date.now();
     setRevealed(!revealed);
     haptic("light");
     playSound("flip");
@@ -285,8 +284,8 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         deckId={deckId}
         mode={mode}
         answers={answers}
-        onStudy={onStudy}
-        onNavigate={navigate}
+        onStudy={(next) => tap(() => onStudy(next))()}
+        onNavigate={(path) => tap(() => navigate(path))()}
         offer={showOffer && <UpgradeBanner className="mt-6" />}
       />
     );
@@ -382,14 +381,12 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
               card={currentCard.progress}
               busy={submitting}
               marked={aimed ?? unsaved?.rating ?? null}
-              onRate={(rating) => {
-                if (Date.now() - revealedAtRef.current > REVEAL_GUARD_MS) void rate(rating);
-              }}
+              onRate={(rating) => tap(() => void rate(rating))()}
             />
           </>
         ) : (
           <div className="w-full max-w-md">
-            <StudyButton primary onClick={handleFlip}>
+            <StudyButton primary onClick={tap(handleFlip)}>
               {t("card.showAnswer")}
             </StudyButton>
           </div>

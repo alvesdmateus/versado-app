@@ -10,6 +10,7 @@ import { ToastProvider } from "@/contexts/ToastContext";
 import { TrackProvider } from "@/contexts/TrackContext";
 import { AppLayout } from "@/layouts/AppLayout";
 import { plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
+import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
 import { ReviewPage } from "./ReviewPage";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -96,7 +97,11 @@ function open() {
   );
 }
 
-const button = (name: RegExp | string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+/** A button the learner has found and read. */
+const button = (name: RegExp | string) => {
+  readFirst();
+  return screen.getByRole("button", { name }) as HTMLButtonElement;
+};
 const badge = () => screen.getByRole("button", { name: /^Review/ }).textContent;
 const move = (dir: "Increase" | "Decrease", label: string, times: number) => {
   for (let i = 0; i < times; i++) fireEvent.click(button(`${dir} ${label}`));
@@ -108,6 +113,7 @@ const answerSlope = async () => {
 };
 
 beforeEach(async () => {
+  usePressClock();
   await i18n.changeLanguage("en");
   faults = [];
   submissions = 0;
@@ -121,7 +127,10 @@ beforeEach(async () => {
   // Reduced motion: the worked correction is shown at once instead of playing for seconds.
   window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  restoreClock();
+});
 afterAll(() => {
   globalThis.fetch = realFetch;
   AbortSignal.timeout = realTimeout;
@@ -158,6 +167,7 @@ describe("ReviewPage", () => {
     expect((document.querySelector("input[type=range]") as HTMLInputElement).value).toBe("1.5");
     expect(badge()).toContain("1");
 
+    readFirst();
     fireEvent.click(retry);
     await waitFor(() => expect(button("Next").disabled).toBe(false));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -182,7 +192,8 @@ describe("ReviewPage", () => {
     faults = ["hang", "hang"];
     open();
     await answerSlope();
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await screen.findByRole("button", { name: "Try again" });
+    fireEvent.click(button("Try again"));
     await waitFor(() => expect(button("Next").disabled).toBe(false));
     expect((await stored(SLOPE)).repetitions).toBe(2);
   });
@@ -213,6 +224,35 @@ describe("ReviewPage", () => {
     expect(screen.queryByText(/tries left/)).toBeNull();
     await act(async () => {});
     expect(submissions).toBe(3);
+  });
+
+  it("keeps the result of a double-tapped Check on screen, even when the save is instant", async () => {
+    setup([SLOPE, PARABOLA]);
+    open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    move("Increase", "m", 3);
+    const check = button("Check my prediction");
+    fireEvent.click(check);
+    await waitFor(() => expect(check.disabled).toBe(false)); // saved: the same button now says Next
+    expect(check.textContent).toBe("Next");
+    fireEvent.click(check);
+    expect(screen.getByText("Up 3 over 2 steps: m is 1.5.", { selector: "h2" })).toBeTruthy();
+    fireEvent.click(button("Next"));
+    await screen.findByText("Bend the curve through the ringed point.", { selector: "h2" });
+  });
+
+  it("keeps the third miss's diagnosis when its Check is double-tapped", async () => {
+    setup([SLOPE]);
+    open();
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    for (const _ of [1, 2, 3]) {
+      move("Decrease", "m", 1);
+      const check = button(/^Check/);
+      fireEvent.click(check);
+      fireEvent.click(check);
+    }
+    expect(screen.getByText(/Your line falls to the right/, { selector: "h2" })).toBeTruthy();
+    expect(button("Show the answer")).toBeTruthy();
   });
 
   it("brings an unsaved check back after a refresh, and a saved one not", async () => {

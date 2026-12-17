@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api-client";
 import { formatDueDate } from "@/lib/due-date";
 import { withRetry } from "@/lib/retry";
 import { useOnResume } from "@/hooks/useOnResume";
+import { useTapGuard } from "@/hooks/useTapGuard";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, splitControls, unanswered, useDemo } from "@/components/learning/controls";
@@ -298,6 +299,7 @@ function ReviewCheck({
             onClick: onNext,
             disabled: save.kind !== "saved" || (correcting && !corrected),
           };
+  const tap = useTapGuard(!finished ? "check" : !solved && !correcting ? "show" : save.kind);
 
   return (
     <section className="flex flex-col gap-3 short:gap-2">
@@ -353,7 +355,7 @@ function ReviewCheck({
             {t("review.saveError")}
           </p>
         )}
-        <PrimaryButton onClick={action.onClick} disabled={action.disabled}>
+        <PrimaryButton onClick={tap(action.onClick)} disabled={action.disabled}>
           {action.label}
         </PrimaryButton>
         <p className="mt-1.5 min-h-5 text-center text-sm short:mt-0.5 font-semibold text-gb-mute" role="status">

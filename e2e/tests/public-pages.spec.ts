@@ -51,21 +51,27 @@ test("a visitor plays the whole lesson with the keyboard and signs up into the f
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(LESSON);
 
+  // A press right after the button changed its action is taken for a double tap: read it first.
+  const pressPrimary = async () => {
+    await page.waitForTimeout(450);
+    await page.keyboard.press("Enter");
+  };
+
   const prompt = page.getByRole("heading", { level: 1 });
   await tabTo(page, "button", "Next step");
-  while (await page.getByRole("button", { name: "Next step" }).isVisible()) await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter"); // Continue keeps the focus.
+  while (await page.getByRole("button", { name: "Next step" }).isVisible()) await pressPrimary();
+  await pressPrimary(); // Continue keeps the focus.
   await tabTo(page, "slider", "a");
   await page.keyboard.press("ArrowRight");
   await tabTo(page, "button", "Continue");
-  await page.keyboard.press("Enter");
+  await pressPrimary();
 
   await tabTo(page, "radio", "10");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight"); // 13: both strips forgotten
   await expect(page.getByRole("radio", { name: "13" })).toBeChecked();
   await tabTo(page, "button", "Check my prediction");
-  await page.keyboard.press("Enter");
+  await pressPrimary();
   await expect(prompt).toHaveText("The dashed strips are the pieces your answer left out.");
   await page.keyboard.press("Shift+Tab"); // Explore again
   await page.keyboard.press("Shift+Tab"); // The answer picked
@@ -73,10 +79,10 @@ test("a visitor plays the whole lesson with the keyboard and signs up into the f
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "25" })).toBeChecked();
   await tabTo(page, "button", "Check my prediction");
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter"); // Continue
+  await pressPrimary();
+  await pressPrimary(); // Continue
   await expect(page.getByRole("figure").getByLabel("(a + b)² = a² + 2ab + b²")).toBeVisible();
-  await page.keyboard.press("Enter"); // Finish module
+  await pressPrimary(); // Finish module
 
   await tabTo(page, "link", "Create an account");
   await page.keyboard.press("Enter");

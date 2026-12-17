@@ -16,6 +16,7 @@ import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { lessonPath } from "@/lib/learn-routes";
 import { device, plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
+import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
 import { LessonPage } from "./LessonPage";
 
 configure({ asyncUtilTimeout: 5000 });
@@ -106,8 +107,22 @@ function open(module: LearningModule = AREA) {
   );
 }
 
-const button = (name: RegExp | string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-const press = async (name: RegExp | string) => fireEvent.click(await screen.findByRole("button", { name }));
+/** A button the learner has found and read. */
+const button = (name: RegExp | string) => {
+  readFirst();
+  return screen.getByRole("button", { name }) as HTMLButtonElement;
+};
+const press = async (name: RegExp | string) => {
+  const found = await screen.findByRole("button", { name });
+  readFirst();
+  fireEvent.click(found);
+};
+/** Two presses on the same spot, whatever the button there says by the second one. */
+const doubleTap = (name: RegExp | string) => {
+  const footer = button(name).parentElement!;
+  fireEvent.click(footer.lastElementChild!);
+  fireEvent.click(footer.lastElementChild!);
+};
 const rail = (label: string) => document.querySelector(`.gb-rail[aria-label="${label}"]`)!;
 const climb = (times: number) => {
   for (let i = 0; i < times; i++) fireEvent.keyDown(rail("Height"), { key: "ArrowUp" });
@@ -164,6 +179,7 @@ describe("prompt", () => {
 });
 
 beforeEach(async () => {
+  usePressClock();
   localStorage.clear();
   await i18n.changeLanguage("en");
   fault = () => undefined;
@@ -182,6 +198,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  restoreClock();
   globalThis.setTimeout = real.setTimeout;
 });
 afterAll(() => {
@@ -248,6 +265,7 @@ describe("LessonPage: finishing over a bad connection", () => {
     await answerArea();
     await press("Continue");
     const finish = await screen.findByRole("button", { name: "Finish module" });
+    readFirst();
     fireEvent.click(finish);
     fireEvent.click(finish);
     const accepted = await waitFor(async () => {
@@ -416,6 +434,71 @@ describe("LessonPage: coming back to unfinished work", () => {
     await answerArea();
     expect(screen.queryByRole("button", { name: "Explore again" })).toBeNull();
     await waitFor(async () => expect(await stored()).toMatchObject({ stage: 3, predictionAttempts: 2, predictionCorrect: 1 }));
+  });
+});
+
+describe("LessonPage: double taps", () => {
+  const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const { challengePrompt, adaptiveFeedback } = AREA.spec.stage3Prediction;
+
+  it("on Continue shows the question and answers nothing", async () => {
+    openAt(AREA, 2);
+    await screen.findByText(AREA.spec.stage2Exploration.prompt, { selector: "h1" });
+    climb(1);
+    doubleTap("Continue");
+    expect(heading()).toBe(challengePrompt);
+    await waitFor(async () => expect((await stored()).stage).toBe(3));
+    expect((await stored()).predictionAttempts).toBe(0);
+    expect(posts.filter((b) => b.predictionAttempt)).toEqual([]);
+  });
+
+  it("on a right Check leaves the explanation and the reveal on screen", async () => {
+    setup([AT_GATE]);
+    open();
+    await screen.findByText(challengePrompt, { selector: "h1" });
+    climb(3);
+    doubleTap("Check my prediction");
+    expect(heading()).toBe(adaptiveFeedback.onSuccess);
+    fireEvent.click(button("Continue")); // once read, it moves on
+    expect(heading()).toBe(AREA.spec.stage4Formalization.caption);
+  });
+
+  it("on a held Enter key stops at the question too", async () => {
+    openAt(AREA, 2);
+    await screen.findByText(AREA.spec.stage2Exploration.prompt, { selector: "h1" });
+    climb(1);
+    const primary = button("Continue");
+    const now = Date.now;
+    let held = 0;
+    Date.now = () => now() + held;
+    for (let i = 0; i < 40; i++, held += 33) fireEvent.click(primary); // a button clicks on every repeat
+    expect(heading()).toBe(challengePrompt);
+    expect(posts.filter((b) => b.predictionAttempt)).toEqual([]);
+  });
+
+  it("on Next in practice does not answer the next item, and on Check does not skip the result", async () => {
+    const { items } = POINT.spec.practice!;
+    localStorage.setItem("versado:practice:u", JSON.stringify({ [POINT.id]: 1 }));
+    openAt(POINT, 4);
+    await screen.findByText(items[1]!.prompt, { selector: "h1" });
+    const y = POINT.spec.stage2Exploration.controls.find((c) => c.variableName === "y")!.label;
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(rail(y), { key: "ArrowDown" });
+    doubleTap("Check my prediction");
+    expect(heading()).toBe(i18n.t("learn:practice.correct"));
+    doubleTap(i18n.t("learn:practice.next"));
+    expect(heading()).toBe(items[2]!.prompt);
+  });
+
+  it("still takes an untouched starting value as the answer, when it is chosen on purpose", async () => {
+    setup([AT_GATE]);
+    open();
+    await screen.findByText(challengePrompt, { selector: "h1" });
+    const check = button("Check my prediction");
+    expect(check.disabled).toBe(false);
+    expect(check.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(check);
+    await waitFor(async () => expect((await stored()).predictionAttempts).toBe(1));
+    expect(heading()).not.toBe(challengePrompt);
   });
 });
 

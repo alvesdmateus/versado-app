@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
+import { useTapGuard } from "@/hooks/useTapGuard";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
@@ -335,6 +336,9 @@ export function LessonPlayer({
   const repeated = module.progress?.completedAt != null;
   const guide = useDemo(item?.fade === "guided", GUIDE_SECONDS, practice ?? -1, { view: boardRef, seen: repeated, still: repeated });
 
+  // The primary button keeps its place while its action changes: what it does now, in one word each.
+  const tap = useTapGuard([stage, practice, done, !!verdict?.correct, opening.stepping || guide.stepping].join());
+
   const stageLabels = useMemo(() => {
     const base = [t("stage.anchor"), t("stage.explore"), t("stage.predict"), t("stage.formalize")];
     return practiceItems.length > 0 ? [...base, t("stage.practice")] : base;
@@ -514,7 +518,7 @@ export function LessonPlayer({
                 <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{t("lesson.done.title")}</h1>
                 <p className="text-base text-gb-mute">{t("lesson.done.body", { title: module.title })}</p>
               </div>
-              <PrimaryButton onClick={onExit}>{t("lesson.backToTrack")}</PrimaryButton>
+              <PrimaryButton onClick={tap(onExit)}>{t("lesson.backToTrack")}</PrimaryButton>
             </>
           )}
         </div>
@@ -594,15 +598,15 @@ export function LessonPlayer({
         <ActionFooter ref={footerRef} error={finishError ? t("lesson.finishError") : undefined}>
           {guided && replayButton(guide)}
           {guided ? (
-            <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={guide.stepping ? guide.next : nextPractice}>
+            <PrimaryButton disabled={!guide.stepping && !guide.watched} onClick={tap(guide.stepping ? guide.next : nextPractice)}>
               {t(guide.stepping ? "lesson.nextStep" : "lesson.continue")}
             </PrimaryButton>
           ) : verdict?.correct ? (
-            <PrimaryButton onClick={nextPractice} disabled={finishing}>
+            <PrimaryButton onClick={tap(nextPractice)} disabled={finishing}>
               {finishing ? <Spinner /> : !last ? t("practice.next") : finishError ? t("lesson.retryFinish") : t("lesson.finish")}
             </PrimaryButton>
           ) : (
-            <PrimaryButton disabled={(verdict !== null && !touched) || unanswered(practiceControls, values)} onClick={check}>
+            <PrimaryButton disabled={(verdict !== null && !touched) || unanswered(practiceControls, values)} onClick={tap(check)}>
               {verdict ? t("lesson.checkAgain") : t("lesson.check")}
             </PrimaryButton>
           )}
@@ -707,7 +711,7 @@ export function LessonPlayer({
             <ArrowLeft className="h-5 w-5" />
           </SecondaryButton>
         )}
-        <PrimaryButton disabled={action.disabled} onClick={action.onClick}>
+        <PrimaryButton disabled={action.disabled} onClick={tap(action.onClick)}>
           {action.label}
         </PrimaryButton>
       </ActionFooter>
