@@ -92,7 +92,12 @@
   "boundary": {
     "title": "Algo deu errado",
     "description": "Um erro inesperado ocorreu. Tente novamente.",
-    "reload": "Recarregar App"
+    "reload": "Recarregar app",
+    "home": "Voltar ao início",
+    "missingFile": {
+      "title": "Esta página não carregou",
+      "description": "O Versado pode ter sido atualizado. Verifique sua conexão e recarregue."
+    }
   },
   "offline": {
     "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar"

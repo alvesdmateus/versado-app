@@ -92,7 +92,12 @@
   "boundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred. Please try again.",
-    "reload": "Reload App"
+    "reload": "Reload app",
+    "home": "Back to home",
+    "missingFile": {
+      "title": "This page did not load",
+      "description": "Versado may have been updated. Check your connection, then reload."
+    }
   },
   "offline": {
     "message": "You're offline — changes will sync when you reconnect"

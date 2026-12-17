@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, type RouteObject } from "react-router";
 import { AuthLayout } from "./layouts/AuthLayout";
 import { AppLayout } from "./layouts/AppLayout";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -36,8 +36,9 @@ import { LandingPage } from "./pages/LandingPage";
 import { SampleLessonPage } from "./pages/SampleLessonPage";
 import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
 import { ReviewPage } from "./pages/ReviewPage";
+import { RouteErrorPage } from "./pages/RouteErrorPage";
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     path: "/auth",
     element: <AuthLayout />,
@@ -153,4 +154,7 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
   },
-]);
+];
+
+/** One parent over every page, so a crash in any of them shows our error page instead of React Router's. */
+export const router = createBrowserRouter([{ errorElement: <RouteErrorPage />, children: routes }]);

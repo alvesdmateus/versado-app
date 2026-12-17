@@ -98,6 +98,7 @@ own the address. A verified account keeps them. An address that Google reports a
 | Cache `api-cache` | deck, study and dashboard answers, up to 1 day | cleared on the device used to delete |
 | localStorage `versado*` | dashboard stats, onboarding flags, session count, unfinished sign-out, account ID during the first run | cleared on the device used to delete. Sign-out clears only the dashboard stats and its own mark |
 | localStorage `versado:practice:<user ID>` | per unfinished lesson: how many practice items are done | removed when the lesson is finished; cleared on the device used to delete, not on sign-out |
+| sessionStorage `versado:reloaded-releases` | app versions this tab already reloaded by itself to fetch missing files | not personal; ends with the tab |
 | sessionStorage `versado:twa-session` | whether the page was opened by the Android app | not personal; ends with the tab |
 | localStorage `versado:telemetry-consent` | the answer about sharing | cleared on sign-out and on deletion; waiting events are dropped, not sent |
 | localStorage `theme`, `i18nextLng` | theme and language | kept |

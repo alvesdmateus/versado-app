@@ -16,6 +16,17 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(Promise.all(["google-fonts-cache", "gstatic-fonts-cache"].map((name) => caches.delete(name))));
 });
 
+// The error page asks for this before it reloads (lib/app-update.ts). Taking over drops the previous
+// release's files, which a lesson open in another window may still need, so then it keeps waiting.
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "ACTIVATE_IF_ALONE") return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      if (windows.length <= 1) return self.skipWaiting();
+    })
+  );
+});
+
 // Runtime caching — API data (network-first with 3s timeout)
 registerRoute(
   /^https?:\/\/.*\/api\/(decks|flashcards|study|dashboard)/,
