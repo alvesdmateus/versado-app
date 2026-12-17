@@ -11,7 +11,7 @@ import { ACCESS_TOKEN_EXPIRY } from "@versado/auth";
 import { authApi } from "@/lib/auth-api";
 import { ApiError, setAccessToken, setUnauthorizedHandler } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
-import { clearCachedUserData, isLogoutPending, setLogoutPending } from "@/lib/signed-out";
+import { clearCachedUserData, isLogoutPending, setLogoutPending, setSignedIn } from "@/lib/signed-out";
 
 export interface AuthContextValue {
   user: PublicProfile | null;
@@ -72,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearRefreshTimer();
     setAccessToken(null);
     setUser(null);
+    setSignedIn(false);
     clearCachedUserData();
   }, [clearRefreshTimer]);
 
@@ -118,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       acceptToken(accessToken);
       setUser(profile);
       setIsLoading(false);
+      setSignedIn(true);
       setLogoutPending(false); // The new session's cookie replaced the old one.
       restoreFailedRef.current = false;
       scheduleRefreshRef.current(ACCESS_TOKEN_EXPIRY * 1000 - REFRESH_LEAD_MS);
@@ -171,8 +173,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Signed out for now either way, but only a rejection means there is no session.
         setAccessToken(null);
         setUser(null);
-        if (sessionRejected(err)) clearCachedUserData();
-        else restoreFailedRef.current = true;
+        if (sessionRejected(err)) {
+          setSignedIn(false);
+          clearCachedUserData();
+        } else restoreFailedRef.current = true;
       } finally {
         if (!cancelled) setIsLoading(false);
       }

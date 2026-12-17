@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "home": {
+      "title": "Versado: la fórmula llega al final",
+      "description": "Mueve la idea, predice qué hará y solo entonces lee la fórmula. Matemáticas, programación y electrónica en lecciones cortas. Juega una sin crear cuenta.",
+      "imageAlt": "Un cuadrado en un tablero de clavijas, cortado en cuatro piezas de colores, junto a la frase: La fórmula llega al final."
+    },
+    "sample": {
+      "title": "El cuadrado de una suma: una lección para jugar | Versado",
+      "description": "Un cuadrado mide 3 + 2 unidades de lado. Predice su área y mira qué piezas dejó fuera tu respuesta. Unos 4 minutos, sin crear cuenta.",
+      "imageAlt": "Un cuadrado de 3 + 2 unidades de lado, cortado en cuatro piezas con el área oculta, junto a la pregunta: ¿cuál es su área?"
+    }
+  },
+  "signIn": "Iniciar sesión",
+  "createAccount": "Crear cuenta",
+  "play": "Jugar la lección",
+  "hero": {
+    "title": "La fórmula llega al final.",
+    "support": "Muévelo. Predícelo. Después lee la fórmula.",
+    "note": "4 minutos, en inglés. Sin cuenta.",
+    "prompt": "Desliza a y b.",
+    "moved": "Siempre cuatro piezas. ¿Por qué?"
+  },
+  "steps": {
+    "title": "Cómo es una lección",
+    "anchor": "Una figura se separa. Todavía no hay nada que memorizar.",
+    "explore": "Mueves una o dos cosas y la figura responde.",
+    "predict": "Respondes antes que el tablero. Si fallas, dibuja la pieza que te faltó.",
+    "formalize": "Los símbolos llegan al final, con los colores de las piezas que moviste."
+  },
+  "courses": {
+    "title": "Qué puedes aprender",
+    "mathematics": {
+      "title": "Matemáticas",
+      "body": "Álgebra, vectores y matrices, trigonometría, crecimiento y cálculo, siempre a partir de figuras que puedes mover.",
+      "imageAlt": "Un punto en un círculo proyecta una sombra azul en horizontal y una rosa en vertical."
+    },
+    "programming": {
+      "title": "Programación",
+      "body": "Primeros pasos en Python. Pon valores en cajas, ejecuta una línea cada vez y predice qué se imprime. Un capítulo por ahora.",
+      "imageAlt": "Líneas de Python junto a una caja llamada x con un número dentro."
+    },
+    "electronics": {
+      "title": "Electrónica",
+      "body": "Monta un circuito en una protoboard y descubre por qué no se enciende la luz. Un capítulo por ahora.",
+      "imageAlt": "Una protoboard con una batería y un LED encendido."
+    },
+    "english": "Por ahora las lecciones están en inglés. Los menús están en tu idioma."
+  },
+  "close": {
+    "title": "Empieza con un cuadrado.",
+    "body": "No necesitas cuenta. Si te gusta, crea una para no perder tu sitio.",
+    "haveAccount": "¿Ya tienes una cuenta?"
+  },
+  "terms": "Términos",
+  "privacy": "Privacidad",
+  "end": {
+    "title": "Así es cada lección.",
+    "body": "Aquí no se ha guardado nada. Con una cuenta sigues donde lo dejaste, y cada lección terminada vuelve al día siguiente como una pregunta rápida.",
+    "signedIn": "Esta es la copia pública de la lección, así que no se ha guardado nada en tu cuenta.",
+    "again": "Jugar otra vez",
+    "back": "Volver a tus lecciones"
+  }
+}

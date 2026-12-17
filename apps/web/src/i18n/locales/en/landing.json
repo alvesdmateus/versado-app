@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "home": {
+      "title": "Versado: the formula comes last",
+      "description": "Move the idea, predict what it does, and only then read the formula. Maths, programming and electronics in short lessons. Play one without an account.",
+      "imageAlt": "A square on a peg board, cut into four coloured pieces, beside the words: The formula comes last."
+    },
+    "sample": {
+      "title": "The square of a sum: a lesson you can play | Versado",
+      "description": "A square is 3 + 2 units wide. Predict its area, then see which pieces your answer left out. About 4 minutes, no account needed.",
+      "imageAlt": "A square 3 + 2 units wide, cut into four pieces whose areas are hidden, beside the question: What is its area?"
+    }
+  },
+  "signIn": "Sign in",
+  "createAccount": "Create an account",
+  "play": "Play the lesson",
+  "hero": {
+    "title": "The formula comes last.",
+    "support": "Move it. Predict it. Then read the formula.",
+    "note": "About 4 minutes. No account needed.",
+    "prompt": "Slide a and b.",
+    "moved": "Always four pieces. Why?"
+  },
+  "steps": {
+    "title": "How a lesson goes",
+    "anchor": "A shape comes apart. There is nothing to memorise yet.",
+    "explore": "You move one or two things, and the shape answers.",
+    "predict": "You answer before the board does. If you miss, it draws the piece you left out.",
+    "formalize": "The symbols arrive last, in the colours of the pieces you moved."
+  },
+  "courses": {
+    "title": "What you can learn",
+    "mathematics": {
+      "title": "Mathematics",
+      "body": "Algebra, vectors and matrices, trigonometry, growth and calculus, all from shapes you can move.",
+      "imageAlt": "A point on a circle casts a blue shadow across and a pink shadow up."
+    },
+    "programming": {
+      "title": "Programming",
+      "body": "First steps in Python. Put values in boxes, run one line at a time, and predict what prints. One chapter so far.",
+      "imageAlt": "Lines of Python beside a box named x that holds a number."
+    },
+    "electronics": {
+      "title": "Electronics",
+      "body": "Wire a circuit on a breadboard and find out why the light stays off. One chapter so far.",
+      "imageAlt": "A breadboard with a battery and a lit LED."
+    },
+    "english": "Lessons are in English for now. Menus are in your language."
+  },
+  "close": {
+    "title": "Start with a square.",
+    "body": "No account needed. If you like it, create one to keep your place.",
+    "haveAccount": "Already have an account?"
+  },
+  "terms": "Terms",
+  "privacy": "Privacy",
+  "end": {
+    "title": "That is how every lesson goes.",
+    "body": "Nothing here was saved. An account keeps your place, and each lesson you finish comes back the next day as a quick check.",
+    "signedIn": "This is the public copy of the lesson, so nothing was saved to your account.",
+    "again": "Play it again",
+    "back": "Back to your lessons"
+  }
+}

@@ -32,6 +32,9 @@ import { TrackPage } from "./pages/TrackPage";
 import { ChapterPage } from "./pages/ChapterPage";
 import { LearnHubPage } from "./pages/LearnHubPage";
 import { LessonPage } from "./pages/LessonPage";
+import { LandingPage } from "./pages/LandingPage";
+import { SampleLessonPage } from "./pages/SampleLessonPage";
+import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
 import { ReviewPage } from "./pages/ReviewPage";
 
 export const router = createBrowserRouter([
@@ -50,7 +53,7 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute publicHome={<LandingPage />}>
         <AppLayout />
       </ProtectedRoute>
     ),
@@ -75,6 +78,10 @@ export const router = createBrowserRouter([
       { path: "not-found", element: <NotFoundPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
+  },
+  {
+    path: SAMPLE_LESSON_PATH,
+    element: <SampleLessonPage />,
   },
   {
     path: "/privacy",

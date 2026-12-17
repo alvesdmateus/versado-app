@@ -5,6 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
 import { fileURLToPath, URL } from "url";
 import { readFileSync } from "fs";
+import { publicPages } from "./vite-public-pages";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 // Same format as the API's release tag, so a crash on either side names one deploy.
@@ -38,6 +39,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     react(),
+    publicPages(),
     VitePWA({
       strategies: "injectManifest",
       srcDir: "src",
@@ -47,7 +49,7 @@ export default defineConfig({
       manifest: {
         name: "Versado",
         short_name: "Versado",
-        description: "Study smarter with spaced repetition",
+        description: "Learn by moving things, predicting, and only then reading the formula.",
         theme_color: "#eef1f4",
         background_color: "#ffffff",
         display: "standalone",
@@ -63,7 +65,7 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,mp3}"],
         // Downloaded only by learners who agree to share crash reports.
-        globIgnores: ["**/node_modules/**/*", "assets/sentry-*.js"],
+        globIgnores: ["**/node_modules/**/*", "assets/sentry-*.js", "images/previews/**", "try/**"],
         // The service worker is a separate build, which would publish the map made for Sentry.
         sourcemap: false,
       },
