@@ -95,12 +95,19 @@
     "reload": "Recharger l'application"
   },
   "offline": {
-    "message": "Vous êtes hors ligne — les modifications seront synchronisées lorsque vous vous reconnecterez"
+    "message": "Vous êtes hors ligne — les modifications seront synchronisées lorsque vous vous reconnecterez",
+    "title": "Vous êtes hors ligne",
+    "unreachable": "Versado est injoignable",
+    "description": "Votre page est gardée et s’ouvrira au retour de la connexion.",
+    "retry": "Réessayer",
+    "trying": "Nouvel essai…",
+    "failed": "Toujours pas de connexion."
   },
   "lessonNotSaved": "« {{title}} » n’est pas encore enregistré. La progression est gardée sur cet appareil et sera envoyée quand la connexion fonctionnera.",
   "update": {
     "available": "Une nouvelle version est disponible",
-    "refresh": "Actualiser"
+    "refresh": "Actualiser",
+    "later": "Pas maintenant"
   },
   "emailVerification": {
     "message": "Veuillez vérifier votre adresse e-mail.",

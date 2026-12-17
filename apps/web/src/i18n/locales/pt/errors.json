@@ -95,12 +95,19 @@
     "reload": "Recarregar App"
   },
   "offline": {
-    "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar"
+    "message": "Você está offline — as alterações serão sincronizadas quando você se reconectar",
+    "title": "Você está offline",
+    "unreachable": "Não foi possível conectar ao Versado",
+    "description": "Sua página está guardada e abre quando a conexão voltar.",
+    "retry": "Tentar novamente",
+    "trying": "Tentando…",
+    "failed": "Ainda sem conexão."
   },
   "lessonNotSaved": "\"{{title}}\" ainda não foi salvo. O progresso está guardado neste aparelho e será enviado quando a conexão funcionar.",
   "update": {
     "available": "Uma nova versão está disponível",
-    "refresh": "Atualizar"
+    "refresh": "Atualizar",
+    "later": "Agora não"
   },
   "emailVerification": {
     "message": "Verifique seu endereço de email.",

@@ -95,12 +95,19 @@
     "reload": "Reload App"
   },
   "offline": {
-    "message": "You're offline — changes will sync when you reconnect"
+    "message": "You're offline — changes will sync when you reconnect",
+    "title": "You’re offline",
+    "unreachable": "Versado can’t be reached",
+    "description": "Your page is kept, and opens when the connection returns.",
+    "retry": "Retry",
+    "trying": "Trying…",
+    "failed": "Still no connection."
   },
   "lessonNotSaved": "\"{{title}}\" is not saved yet. It is kept on this device and will be sent when the connection works.",
   "update": {
     "available": "A new version is available",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "later": "Not now"
   },
   "emailVerification": {
     "message": "Please verify your email address.",

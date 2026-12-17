@@ -6,6 +6,7 @@ import { Button } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { isTransient } from "@/lib/retry";
+import { keepReturnPath, keptReturnPath } from "@/lib/return-path";
 
 type Failure = "cancelled" | "expired" | "unavailable" | "unreachable" | "incomplete";
 
@@ -39,7 +40,8 @@ export function AuthCallbackPage() {
     setFailure(null);
     try {
       await loginWithToken(token);
-      navigate("/", { replace: true });
+      navigate(keptReturnPath(), { replace: true });
+      keepReturnPath("/"); // Used once.
     } catch (err) {
       setFailure(isTransient(err) ? "unreachable" : "expired");
     }
@@ -54,7 +56,7 @@ export function AuthCallbackPage() {
   async function retry() {
     // Google already said yes; only our own server was out of reach.
     if (failure === "unreachable") return finish();
-    if (!(await google.start())) setFailure("unavailable");
+    if (!(await google.start(keptReturnPath()))) setFailure("unavailable");
   }
 
   // Reopened on this address after signing in, e.g. from Android's recent apps.
