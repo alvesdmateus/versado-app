@@ -168,6 +168,11 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
 - **Routing:** React Router v7 `createBrowserRouter` (`src/router.tsx`). Layout route wraps `AppLayout`
   (includes `BottomNav`); `ProtectedRoute` guards auth. `AppLayout` redirects new users to
   `/select-track`. Bottom nav: Learn · Review · Flashcards · Profile.
+- **Starting the app:** new versions wait for the learner (`lib/app-update.ts`; a screen that must never be interrupted goes in its
+  `LEARNING` list). The service worker answers every page with the app shell, so pages open offline. `ProtectedRoute` shows
+  `OfflineScreen` while the session is unknown, and sends an ended one to sign-in with a way back (`lib/return-path.ts`, in-app
+  paths only). `e2e/tests/app-start.spec.ts` tests all of it on a production build (`production-app.ts`); the dev server has no
+  service worker.
 - **Legacy flashcard tracks:** `packages/core/src/tracks.ts` (`TRACKS`) / `useTrack()` — the web app now always
   runs them as `custom`; CKA/AWS/DevOps are no longer offered. Skill tracks use `activeLearningTrackId`.
 - **First load:** only sign-in, the Learn hub and the lesson player are imported in `router.tsx`; every other page is a

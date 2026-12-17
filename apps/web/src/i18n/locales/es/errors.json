@@ -100,11 +100,18 @@
     "retry": "Reintentar"
   },
   "offline": {
-    "message": "Estás desconectado — los cambios se sincronizarán cuando te reconectes"
+    "message": "Estás desconectado — los cambios se sincronizarán cuando te reconectes",
+    "title": "Estás sin conexión",
+    "unreachable": "No se puede conectar con Versado",
+    "description": "Tu página queda guardada y se abre cuando vuelva la conexión.",
+    "retry": "Reintentar",
+    "trying": "Intentando…",
+    "failed": "Sigue sin haber conexión."
   },
   "update": {
     "available": "Una nueva versión está disponible",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "later": "Ahora no"
   },
   "emailVerification": {
     "message": "Por favor, verifica tu dirección de correo electrónico.",
