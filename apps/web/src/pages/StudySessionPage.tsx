@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { MASTERED_INTERVAL_DAYS, type ReviewRating } from "@versado/algorithms";
@@ -20,6 +20,7 @@ import { SessionSummary, type SessionAnswer } from "@/components/study/SessionSu
 import { StudyCard, type SwipeDirection } from "@/components/study/StudyCard";
 import { StudyButton, StudyMessage } from "@/components/study/StudyMessage";
 import { useAuth } from "@/hooks/useAuth";
+import { useLeave } from "@/hooks/useLeave";
 import { useTapGuard } from "@/hooks/useTapGuard";
 
 /** The longest answer time the API accepts; a card left open longer still gets its rating saved. */
@@ -59,7 +60,7 @@ interface StudySessionProps {
 }
 
 function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
-  const navigate = useNavigate();
+  const leave = useLeave();
   const { t } = useTranslation("study");
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
@@ -197,8 +198,8 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
 
   const handleClose = useCallback(() => {
     void syncAwareApi.endSession(sessionId);
-    navigate("/flashcards");
-  }, [navigate, sessionId]);
+    leave("/flashcards");
+  }, [leave, sessionId]);
 
   // Space or Enter turns the card, 1 to 4 press the rating buttons, M marks the card as mastered
   const dialogOpen = showOnboard || isLimitReached;
@@ -258,7 +259,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
     );
   }
 
-  const backToDeck = () => navigate(`/decks/${deckId}`);
+  const backToDeck = () => leave(`/decks/${deckId}`);
 
   if (sessionState === "offline" || sessionState === "error") {
     return (
@@ -285,7 +286,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         mode={mode}
         answers={answers}
         onStudy={(next) => tap(() => onStudy(next))()}
-        onNavigate={(path) => tap(() => navigate(path))()}
+        onNavigate={(path) => tap(() => leave(path))()}
         offer={showOffer && <UpgradeBanner className="mt-6" />}
       />
     );
@@ -398,7 +399,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         onClose={() => {
           setIsLimitReached(false);
           void syncAwareApi.endSession(sessionId);
-          navigate("/flashcards");
+          leave("/flashcards");
         }}
         limit="review"
       />

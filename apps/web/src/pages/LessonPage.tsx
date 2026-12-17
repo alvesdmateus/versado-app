@@ -1,14 +1,16 @@
 import { Fragment, forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { learningApi, type PredictionAttempt, type WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
+import { pathBelow, placeBelow } from "@/lib/entry-below";
 import { ApiError } from "@/lib/api-client";
 import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
+import { useLeave } from "@/hooks/useLeave";
 import { useTapGuard } from "@/hooks/useTapGuard";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
@@ -26,9 +28,11 @@ type LoadState =
   | { kind: "ready"; module: WireModule };
 
 export function LessonPage() {
-  const { lessonId, moduleId: legacyId } = useParams();
+  const { trackId, chapterId, lessonId, moduleId: legacyId } = useParams();
   const moduleId = lessonId ?? legacyId ?? "";
   const navigate = useNavigate();
+  const leave = useLeave();
+  const { state: entry } = useLocation();
   const { t } = useTranslation("learn");
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
 
@@ -39,9 +43,12 @@ export function LessonPage() {
       .getModule(moduleId)
       .then((module) => {
         if (!alive) return;
-        // Keep one URL per lesson: /learn/:id and mismatched parents resolve to the nested path.
+        // Keep one URL per lesson: /learn/:id and mismatched parents resolve to the nested path. Its
+        // chapter is always right under it, so Back goes there also from the hub or a direct link.
         const canonical = lessonPath(module);
-        if (window.location.pathname !== canonical) navigate(canonical, { replace: true });
+        const chapter = chapterPath(module.trackId, module.chapterId);
+        if (pathBelow(entry) !== chapter) navigate(canonical, { state: placeBelow(chapter) });
+        else if (window.location.pathname !== canonical) navigate(canonical, { replace: true, state: entry });
         setLoad({ kind: "ready", module });
       })
       .catch((err) => {
@@ -54,9 +61,12 @@ export function LessonPage() {
     };
   }, [moduleId]);
 
+  // Before the lesson is known, its address may still name the chapter.
+  const close = () => leave(trackId && chapterId ? chapterPath(trackId, chapterId) : "/");
+
   if (load.kind === "loading") {
     return (
-      <Shell onClose={() => navigate("/")}>
+      <Shell onClose={close}>
         <div className="flex flex-1 items-center justify-center">
           <Spinner />
         </div>
@@ -66,17 +76,17 @@ export function LessonPage() {
 
   if (load.kind === "error") {
     return (
-      <Shell onClose={() => navigate("/")}>
+      <Shell onClose={close}>
         <div className="flex flex-1 flex-col justify-center gap-4">
           <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
           <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
-          <PrimaryButton onClick={() => navigate("/")}>{t("lesson.backToTrack")}</PrimaryButton>
+          <PrimaryButton onClick={close}>{t("lesson.backToTrack")}</PrimaryButton>
         </div>
       </Shell>
     );
   }
 
-  return <LessonPlayer module={load.module} onExit={() => navigate(chapterPath(load.module.trackId, load.module.chapterId))} />;
+  return <LessonPlayer module={load.module} onExit={() => leave(chapterPath(load.module.trackId, load.module.chapterId))} />;
 }
 
 function Shell({

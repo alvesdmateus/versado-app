@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { RouterProvider, useLocation } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import {
   createMemoryLearningRepositories,
@@ -14,8 +14,9 @@ import {
 } from "@versado/core";
 import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
-import { lessonPath } from "@/lib/learn-routes";
+import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
 import { device, plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
+import { closeTab, openTab, reloadTab } from "@/__tests__/browser-history";
 import { readFirst, restoreClock, usePressClock } from "@/__tests__/press-clock";
 import { LessonPage } from "./LessonPage";
 
@@ -92,20 +93,32 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   }
 }
 
-function open(module: LearningModule = AREA) {
-  const router = createMemoryRouter(
+let router: ReturnType<typeof openTab>;
+
+function Elsewhere() {
+  return <p>at {useLocation().pathname}</p>;
+}
+
+function open(module: LearningModule = AREA, { from = lessonPath(module), modern = true } = {}) {
+  closeTab();
+  router = openTab(
     [
       { path: "/tracks/:trackId/chapters/:chapterId/lessons/:lessonId", element: <LessonPage /> },
-      { path: "*", element: <p>elsewhere</p> },
+      { path: "/learn/:moduleId", element: <LessonPage /> },
+      { path: "*", element: <Elsewhere /> },
     ],
-    { initialEntries: [lessonPath(module)] }
+    from,
+    { modern }
   );
-  return render(
+  return show();
+}
+
+const show = () =>
+  render(
     <AuthContext.Provider value={{ user, isAuthenticated: true, isLoading: false } as AuthContextValue}>
       <RouterProvider router={router} />
     </AuthContext.Provider>
   );
-}
 
 /** A button the learner has found and read. */
 const button = (name: RegExp | string) => {
@@ -198,6 +211,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  closeTab();
   restoreClock();
   globalThis.setTimeout = real.setTimeout;
 });
@@ -434,6 +448,109 @@ describe("LessonPage: coming back to unfinished work", () => {
     await answerArea();
     expect(screen.queryByRole("button", { name: "Explore again" })).toBeNull();
     await waitFor(async () => expect(await stored()).toMatchObject({ stage: 3, predictionAttempts: 2, predictionCorrect: 1 }));
+  });
+});
+
+describe("LessonPage: Back", () => {
+  const CHAPTER = chapterPath(AREA.trackId, AREA.chapterId);
+  const TRACK = trackPath(AREA.trackId);
+  const at = (path: string) => screen.findByText(`at ${path}`);
+  const go = (path: string) => act(() => router.navigate(path));
+  const back = () => act(async () => window.history.back());
+  const inLesson = (text = AREA.spec.stage3Prediction.challengePrompt) => screen.findByText(text, { selector: "h1" });
+  const finish = async () => {
+    await answerArea();
+    await press("Continue");
+    await press("Finish module");
+    await screen.findByText("Module complete");
+    await press("Back to track");
+  };
+
+  for (const [name, leave] of [
+    ["X", async () => void fireEvent.click(button("Close lesson"))],
+    ["a double tap on X", async () => {
+      const close = button("Close lesson");
+      fireEvent.click(close);
+      fireEvent.click(close);
+    }],
+    ["Finish", finish],
+  ] as const) {
+    it(`after ${name}, leads to the page before the chapter`, async () => {
+      setup([AT_GATE]);
+      open(AREA, { from: "/" });
+      await go(TRACK);
+      await go(CHAPTER);
+      await go(lessonPath(AREA));
+      await inLesson();
+      await leave();
+      await at(CHAPTER);
+      await back();
+      await at(TRACK);
+    });
+  }
+
+  it("after a lesson opened from the hub, goes to the chapter and then the hub", async () => {
+    for (const close of [true, false]) {
+      setup([AT_GATE]);
+      open(AREA, { from: "/" });
+      await go(lessonPath(AREA));
+      await inLesson();
+      if (close) fireEvent.click(button("Close lesson"));
+      else await back(); // the phone's own Back, in the middle of the lesson
+      await at(CHAPTER);
+      await back();
+      await at("/");
+      cleanup();
+    }
+  });
+
+  it("during a lesson goes to the chapter, also from a direct link, and keeps the stage", async () => {
+    for (const from of [lessonPath(AREA), `/learn/${AREA.id}`]) {
+      setup([{ moduleId: AREA.id, stage: 2 }]);
+      open(AREA, { from });
+      await inLesson(AREA.spec.stage2Exploration.prompt);
+      expect(window.location.pathname).toBe(lessonPath(AREA));
+      climb(1);
+      await press("Continue");
+      await waitFor(async () => expect((await stored()).stage).toBe(3));
+      await back();
+      await at(CHAPTER);
+      await go(lessonPath(AREA));
+      await inLesson();
+      fireEvent.click(button("Close lesson"));
+      await at(CHAPTER);
+      expect(window.history.state.idx).toBe(0); // nothing of the lesson is left under it
+      cleanup();
+    }
+  });
+
+  it("does not stack the chapter again when the lesson is reloaded", async () => {
+    setup([AT_GATE]);
+    open(AREA, { from: "/" });
+    await go(lessonPath(AREA));
+    await inLesson();
+    expect(window.history.state.idx).toBe(2); // hub, chapter, lesson
+    cleanup();
+    router = reloadTab();
+    show();
+    await inLesson();
+    expect(window.history.state.idx).toBe(2); // hub, chapter, lesson
+    fireEvent.click(button("Close lesson"));
+    await at(CHAPTER);
+    await back();
+    await at("/");
+  });
+
+  it("never falls into the closed lesson in a browser that cannot say what is below", async () => {
+    setup([AT_GATE]);
+    open(AREA, { from: "/", modern: false });
+    await go(CHAPTER);
+    await go(lessonPath(AREA));
+    await inLesson();
+    fireEvent.click(button("Close lesson"));
+    await at(CHAPTER);
+    await back();
+    expect(screen.queryByRole("button", { name: "Close lesson" })).toBeNull();
   });
 });
 

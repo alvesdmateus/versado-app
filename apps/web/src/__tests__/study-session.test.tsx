@@ -1,7 +1,7 @@
 /** The flashcard study screen against a small fake of the study API. */
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { RouterProvider } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import { scheduleReview, type ReviewRating } from "@versado/algorithms";
 import i18n from "@/i18n";
@@ -10,6 +10,7 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import * as feedback from "@/lib/feedback";
 import type { DueCard } from "@/lib/study-api";
 import { StudySessionPage } from "@/pages/StudySessionPage";
+import { closeTab, openTab } from "./browser-history";
 import { readFirst, restoreClock, usePressClock } from "./press-clock";
 
 const DAY = 86_400_000;
@@ -96,6 +97,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup();
+  closeTab();
   restoreClock();
 });
 afterAll(() => {
@@ -104,12 +106,13 @@ afterAll(() => {
 
 function open(path = "/study/d1") {
   const auth = { user: { id: "u1", tier: "free" } as PublicProfile, isAuthenticated: true } as AuthContextValue;
-  const router = createMemoryRouter(
+  closeTab();
+  const router = openTab(
     [
       { path: "/study/:deckId", element: <StudySessionPage /> },
       { path: "*", element: <p>elsewhere</p> },
     ],
-    { initialEntries: [path] }
+    path
   );
   render(
     <AuthContext.Provider value={auth}>
@@ -224,6 +227,40 @@ describe("nothing due", () => {
     open();
     expect(await screen.findByText(english.empty.noCardsHeading)).toBeTruthy();
     expect(screen.queryByText(english.empty.practice)).toBeNull();
+  });
+});
+
+describe("Back after a session", () => {
+  const back = () => act(async () => window.history.back());
+
+  for (const [from, after] of [
+    ["/flashcards", "/decks"],
+    ["/decks/d1", "/decks/d1"],
+  ] as const) {
+    test(`closed, when it was opened from ${from}: never the session again`, async () => {
+      cards = [card("a", -1)];
+      const router = open("/decks");
+      await act(() => router.navigate(from));
+      await act(() => router.navigate("/study/d1"));
+      fireEvent.click(await screen.findByRole("button", { name: english.session.closeSession }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/flashcards"));
+      await back();
+      expect(router.state.location.pathname).toBe(after);
+    });
+  }
+
+  test("finished, then back to the deck it came from: the page before the deck", async () => {
+    cards = [card("a", -1)];
+    const router = open("/decks");
+    await act(() => router.navigate("/decks/d1"));
+    await act(() => router.navigate("/study/d1"));
+    fireEvent.click(within(await reveal()).getByText("Good"));
+    const leave = await screen.findByText(english.complete.backToDeck);
+    readFirst();
+    fireEvent.click(leave);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/decks/d1"));
+    await back();
+    expect(router.state.location.pathname).toBe("/decks");
   });
 });
 
