@@ -167,7 +167,8 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
 
 - **Routing:** React Router v7 `createBrowserRouter` (`src/router.tsx`). Layout route wraps `AppLayout`
   (includes `BottomNav`); `ProtectedRoute` guards auth. `AppLayout` redirects new users to
-  `/select-track`. Bottom nav: Learn · Review · Flashcards · Profile.
+  `/select-track`. Tabs: Learn · Review · Flashcards · Profile, at the bottom, or in a side rail from 840px
+  (`useWideScreen`). Learn pages sit in `LearnPage`, whose container query gives two columns from 44rem.
 - **Legacy flashcard tracks:** `packages/core/src/tracks.ts` (`TRACKS`) / `useTrack()` — the web app now always
   runs them as `custom`; CKA/AWS/DevOps are no longer offered. Skill tracks use `activeLearningTrackId`.
 - **i18n:** `react-i18next`, 5 languages — never hardcode user-facing strings.

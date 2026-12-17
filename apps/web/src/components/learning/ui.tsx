@@ -79,7 +79,7 @@ export function PegDivider({ label, count, id, className }: { label: string; cou
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-gb-peg" />
-      <h2 id={id} className="shrink-0 text-xs font-semibold text-gb-mute">
+      <h2 id={id} className="min-w-0 text-xs font-semibold text-gb-mute">
         {label}
       </h2>
       <span aria-hidden className="h-px flex-1 bg-gb-seam" />
@@ -93,8 +93,8 @@ export function PegDivider({ label, count, id, className }: { label: string; cou
   );
 }
 
-/** A track's mark: one band hooked across a 3×3 peg square. Dashed = not here yet. */
-export function TrackGlyph({ color, dashed, className }: { color: string; dashed?: boolean; className?: string }) {
+/** A track's mark: one band hooked across a 3×3 peg square. */
+export function TrackGlyph({ color, className }: { color: string; className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={cn("h-12 w-12 shrink-0", className)} aria-hidden>
       {[8, 24, 40].map((x) => [8, 24, 40].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r={2} fill="var(--color-gb-peg)" />))}
@@ -104,7 +104,6 @@ export function TrackGlyph({ color, dashed, className }: { color: string; dashed
         stroke={color}
         strokeWidth={3.5}
         strokeLinejoin="round"
-        strokeDasharray={dashed ? "4 4" : undefined}
       />
     </svg>
   );

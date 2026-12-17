@@ -9,8 +9,9 @@ import { profileApi } from "@/lib/profile-api";
 import { useFirstRun } from "@/lib/first-run";
 import { useAuth } from "@/hooks/useAuth";
 import { bandColor } from "@/components/learning/bands";
-import { LearnHeader, lessonTime, listOf, minutesToday, startLabel, TodayMeter } from "@/components/learning/session";
-import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail, Spinner, TrackGlyph } from "@/components/learning/ui";
+import { ErrorBlock, LearnPage, LoadingBlock } from "@/components/learning/page-kit";
+import { lessonTime, listOf, minutesToday, startLabel, TodayMeter } from "@/components/learning/session";
+import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail, TrackGlyph } from "@/components/learning/ui";
 import { lessonPath, trackPath } from "@/lib/learn-routes";
 
 /** Domains in the order the product introduces them; the ones without a track are named once, at the end. */
@@ -48,26 +49,11 @@ export function LearnHubPage() {
   }, [reload]);
 
   return (
-    <div className="gb-surface min-h-full">
-      <LearnHeader />
-      <div className="mx-auto max-w-xl">
-        {state.kind === "loading" && (
-          <div className="flex h-64 items-center justify-center">
-            <Spinner />
-          </div>
-        )}
-
-        {state.kind === "error" && (
-          <section className="flex flex-col gap-4 px-5 py-10">
-            <h1 className="text-2xl font-extrabold">{t("hub.error.title")}</h1>
-            <p className="text-gb-mute">{t("home.error.body")}</p>
-            <PrimaryButton onClick={() => setReload((r) => r + 1)}>{t("home.error.retry")}</PrimaryButton>
-          </section>
-        )}
-
-        {state.kind === "ready" && <HubContent data={state.data} />}
-      </div>
-    </div>
+    <LearnPage>
+      {state.kind === "loading" && <LoadingBlock />}
+      {state.kind === "error" && <ErrorBlock title={t("hub.error.title")} onRetry={() => setReload((r) => r + 1)} />}
+      {state.kind === "ready" && <HubContent data={state.data} />}
+    </LearnPage>
   );
 }
 
@@ -99,19 +85,22 @@ function HubContent({ data }: { data: Loaded }) {
   const coming = DOMAINS.filter((domain) => !tracks.some((tr) => tr.domain === domain)).map((domain) => t(`domain.${domain}`));
 
   return (
-    <div className="px-5 pb-28 pt-6">
-      <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{t("hub.title")}</h1>
-      {/* Minutes add up over every course, so one that did not load leaves the total unknown */}
-      <TodayMeter minutes={details.size === tracks.length ? minutesToday([...details.values()].flatMap((d) => d.modules)) : null} />
+    // Two columns read as one: what to do now, then everything else.
+    <div className="grid grid-cols-1 gap-x-10 gap-y-8 px-5 pb-28 pt-6 @min-[44rem]:grid-cols-2">
+      <div>
+        <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{t("hub.title")}</h1>
+        {/* Minutes add up over every course, so one that did not load leaves the total unknown */}
+        <TodayMeter minutes={details.size === tracks.length ? minutesToday([...details.values()].flatMap((d) => d.modules)) : null} />
 
-      {current && <ContinuePanel track={current} detail={details.get(current.id)} due={reviewNext ? due : 0} />}
-      {due === null ? (
-        <p className="mt-4 text-sm text-gb-mute first-letter:uppercase">{t("home.dueUnknown")}</p>
-      ) : (
-        due > 0 && !reviewNext && <DueRow count={due} />
-      )}
+        {current && <ContinuePanel track={current} detail={details.get(current.id)} due={reviewNext ? due : 0} />}
+        {due === null ? (
+          <p className="mt-4 text-sm text-gb-mute first-letter:uppercase">{t("home.dueUnknown")}</p>
+        ) : (
+          due > 0 && !reviewNext && <DueRow count={due} />
+        )}
+      </div>
 
-      <div className="mt-8 space-y-6">
+      <div className="space-y-6">
         {DOMAINS.map((domain) => {
           const others = tracks.filter((tr) => tr.domain === domain && tr.id !== current?.id);
           return (

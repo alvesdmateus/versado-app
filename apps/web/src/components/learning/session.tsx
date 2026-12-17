@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Logo } from "@versado/ui";
 import type { WireModule } from "@/lib/learning-api";
 import { ProgressRail } from "./ui";
 
@@ -47,15 +46,3 @@ export const startLabel = (lesson: WireModule, t: TFunction<"learn">) =>
 
 /** "A, B and C" in the UI language. */
 export const listOf = (items: string[], lang: string) => new Intl.ListFormat(lang, { type: "conjunction" }).format(items);
-
-/** The skill-track header: the wordmark over a seam. */
-export function LearnHeader() {
-  return (
-    <header className="mx-auto flex h-14 max-w-xl items-center border-b border-gb-seam px-5">
-      <span className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight">
-        <Logo size="xs" />
-        Versado
-      </span>
-    </header>
-  );
-}

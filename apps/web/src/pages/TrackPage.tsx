@@ -5,8 +5,8 @@ import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { chapterOpeners } from "@/lib/unlocks";
 import { useTrackData } from "@/hooks/useTrackData";
-import { LearnHeader, lessonTime, startLabel } from "@/components/learning/session";
-import { BackLink, ErrorBlock, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
+import { lessonTime, startLabel } from "@/components/learning/session";
+import { BackLink, ErrorBlock, LearnPage, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
 import { LockReason } from "@/components/learning/LockReason";
 import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail } from "@/components/learning/ui";
 
@@ -17,49 +17,45 @@ export function TrackPage() {
   const { state, retry } = useTrackData(trackId);
 
   return (
-    <div className="gb-surface min-h-full">
-      <LearnHeader />
-      <div className="mx-auto max-w-xl">
-        {state.kind === "loading" && <LoadingBlock />}
-        {state.kind === "error" && <ErrorBlock title={t("home.error.title")} onRetry={retry} />}
-        {state.kind === "missing" && (
-          <MissingBlock title={t("track.missing.title")} body={t("track.missing.body")} back="/" backLabel={t("hub.allTracks")} />
-        )}
+    <LearnPage>
+      {state.kind === "loading" && <LoadingBlock />}
+      {state.kind === "error" && <ErrorBlock title={t("home.error.title")} onRetry={retry} />}
+      {state.kind === "missing" && (
+        <MissingBlock title={t("track.missing.title")} body={t("track.missing.body")} back="/" backLabel={t("hub.allTracks")} />
+      )}
 
-        {state.kind === "ready" && (
-          <>
-            <section className="px-5 pb-6 pt-4">
-              <BackLink to="/">{t("hub.allTracks")}</BackLink>
-              <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{state.track.title}</h1>
-              <MetaLine
-                parts={[t(`domain.${state.track.domain}`), t("home.progress", { done: state.track.completedCount, total: state.track.moduleCount })]}
-                dueUnknown={state.dueUnknown}
-              />
-            </section>
+      {state.kind === "ready" && (
+        <>
+          <section className="px-5 pb-6 pt-4">
+            <BackLink to="/">{t("hub.allTracks")}</BackLink>
+            <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{state.track.title}</h1>
+            <MetaLine
+              parts={[t(`domain.${state.track.domain}`), t("home.progress", { done: state.track.completedCount, total: state.track.moduleCount })]}
+              dueUnknown={state.dueUnknown}
+            />
+          </section>
 
-            <div className="space-y-8 px-5 pb-28">
-              {state.chapters.map((chapter, i) => {
-                const current = chapter.modules.some((m) => m.id === state.track.nextModuleId);
-                const due = chapter.modules.filter((m) => state.dueIds.has(m.id)).length;
-                return (
-                  <section key={chapter.id} aria-labelledby={`chapter-${chapter.id}`}>
-                    <PegDivider id={`chapter-${chapter.id}`} label={t("track.chapter", { n: i + 1 })} />
-                    {current ? (
-                      <div className="pt-3">
-                        <ChapterContinue chapter={chapter} nextId={state.track.nextModuleId} due={due} />
-                      </div>
-                    ) : (
-                      <ChapterRow chapter={chapter} due={due} course={state.modules} chapters={state.chapters} nextId={state.track.nextModuleId} />
-                    )}
-                  </section>
-                );
-              })}
-              {state.track.moduleCount > 0 && state.track.completedCount >= state.track.moduleCount && <p className="text-sm text-gb-mute">{t("home.trackDone")}</p>}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          {/* Side by side, chapters still read in course order: across, then down. */}
+          <div className="grid grid-cols-1 gap-8 px-5 pb-28 @min-[44rem]:grid-cols-2">
+            {state.chapters.map((chapter, i) => {
+              const current = chapter.modules.some((m) => m.id === state.track.nextModuleId);
+              const due = chapter.modules.filter((m) => state.dueIds.has(m.id)).length;
+              return (
+                <section key={chapter.id} className="flex min-w-0 flex-col gap-3" aria-labelledby={`chapter-${chapter.id}`}>
+                  <PegDivider id={`chapter-${chapter.id}`} label={t("track.chapter", { n: i + 1 })} />
+                  {current ? (
+                    <ChapterContinue chapter={chapter} nextId={state.track.nextModuleId} due={due} />
+                  ) : (
+                    <ChapterRow chapter={chapter} due={due} course={state.modules} chapters={state.chapters} nextId={state.track.nextModuleId} />
+                  )}
+                </section>
+              );
+            })}
+            {state.track.moduleCount > 0 && state.track.completedCount >= state.track.moduleCount && <p className="col-span-full text-sm text-gb-mute">{t("home.trackDone")}</p>}
+          </div>
+        </>
+      )}
+    </LearnPage>
   );
 }
 
@@ -69,7 +65,7 @@ function ChapterContinue({ chapter, nextId, due }: { chapter: WireChapter; nextI
   const navigate = useNavigate();
   const next = chapter.modules.find((m) => m.id === nextId);
   return (
-    <div className="rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <div className="flex-1 rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <h3 className="text-lg font-extrabold leading-tight">
         {chapter.title}
         <span className="sr-only"> {t("track.current")}</span>
@@ -117,7 +113,7 @@ function ChapterRow({
 
   if (locked) {
     return (
-      <div className="mt-3 flex flex-col gap-1 rounded-[6px] border border-gb-seam px-4 py-4">
+      <div className="flex flex-1 flex-col gap-1 rounded-[6px] border border-gb-seam px-4 py-4">
         <h3 className="text-base font-extrabold leading-tight text-gb-mute">
           {chapter.title}
           <span className="sr-only"> ({t("path.locked")})</span>
@@ -130,9 +126,9 @@ function ChapterRow({
   return (
     <Link
       to={chapterPath(chapter.trackId, chapter.id)}
-      className="group mt-3 flex items-center gap-4 rounded-[6px] border border-gb-seam bg-gb-panel px-4 py-4 transition-colors duration-150 hover:border-gb-mute"
+      className="group flex flex-1 items-center gap-4 rounded-[6px] border border-gb-seam bg-gb-panel px-4 py-4 transition-colors duration-150 hover:border-gb-mute"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-1 self-start">
         <h3 className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">{chapter.title}</h3>
         {chapter.subtitle && <span className="text-sm text-gb-mute">{chapter.subtitle}</span>}
         <ProgressCaption

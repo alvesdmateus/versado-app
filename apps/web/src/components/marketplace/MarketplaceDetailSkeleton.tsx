@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 
 export function MarketplaceDetailSkeleton() {
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-xl pb-4">
       {/* Header */}
       <div className="flex items-center gap-2 px-5 py-4">
         <Skeleton className="h-5 w-16" />
