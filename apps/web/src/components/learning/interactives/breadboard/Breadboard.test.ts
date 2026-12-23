@@ -16,7 +16,9 @@ type Lesson = { id: string; interactive: string; status?: string; spec: ModuleSp
 const contentPath = "../../../../../../api/src/content/electronics";
 const content = (await import(contentPath)) as Record<"loopsModules" | "resistanceModules" | "devBoardsModules" | "buildsModules", Lesson[]>;
 const chapter1 = content.loopsModules;
-const lesson = (id: string) => chapter1.find((m) => m.id === id)!.spec;
+/** Every lesson whose mode the board draws: chapter 1, then chapter 2 as its lessons are built. */
+const built = [...chapter1, ...content.resistanceModules].filter((m) => BUILT_MODES.includes(m.spec.stage2Exploration.fixed!.mode!));
+const lesson = (id: string) => built.find((m) => m.id === id)!.spec;
 
 // Boards print translated text, whichever test file loaded i18n first.
 beforeAll(() => i18n.changeLanguage("en"));
@@ -60,13 +62,17 @@ function allScenes(): Scene[] {
   return out;
 }
 
-describe("chapter-1 content resolves on the board", () => {
+describe("published content resolves on the board", () => {
   it("has the four loop lessons, all on the breadboard", () => {
     expect(chapter1.map((m) => m.id)).toEqual(["el-loop-01", "el-led-direction-01", "el-strips-01", "el-switch-01"]);
     for (const m of chapter1) expect(m.interactive).toBe("breadboard");
   });
 
-  for (const m of chapter1) {
+  it("draws every published lesson", () => {
+    for (const m of [...chapter1, ...content.resistanceModules].filter((x) => x.status === "published")) expect(built).toContain(m);
+  });
+
+  for (const m of built) {
     describe(m.id, () => {
       const spec = m.spec;
       const mode = spec.stage2Exploration.fixed?.mode;
@@ -122,10 +128,10 @@ describe("chapter-1 content resolves on the board", () => {
     });
   }
 
-  it("leaves chapters 2–4 (modes 4–16) to do, drawing an empty bench without failing", () => {
-    const later = [...content.resistanceModules, ...content.devBoardsModules, ...content.buildsModules];
+  it("leaves modes 5–16 to do, drawing an empty bench without failing", () => {
+    const later = [...content.resistanceModules.filter((m) => !built.includes(m)), ...content.devBoardsModules, ...content.buildsModules];
     const modes = [...new Set(later.map((m) => m.spec.stage2Exploration.fixed?.mode))].sort((a, b) => a! - b!);
-    expect(modes).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(modes).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     for (const m of later) {
       expect(modeDef(m.spec.stage2Exploration.fixed?.mode)).toBeUndefined();
       expect(render(m.spec, { stage: 2 })).toContain("data-workbench");
@@ -135,7 +141,7 @@ describe("chapter-1 content resolves on the board", () => {
 
 describe("practice", () => {
   // Faded worked examples: no item may pass before the learner does anything.
-  for (const m of chapter1.filter((l) => l.status === "published")) {
+  for (const m of built.filter((l) => l.status === "published")) {
     for (const item of m.spec.practice!.items.filter((i) => i.fade !== "guided")) {
       it(`${m.id} (${item.fade}): the start does not already pass`, () => {
         const solution = breadboard.solve(item.target, m.spec);
@@ -238,6 +244,61 @@ describe("switch", () => {
   });
 });
 
+describe("protect", () => {
+  const spec = lesson("el-resistor-01");
+  const target = spec.stage3Prediction.target;
+  const missed = { correct: false, delta: 0, kind: "bare" } as const;
+
+  it("Stage 1 races, burns, then glows behind the resistor, with no numbers", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    expect(at(0.1)).toContain("data-glow");
+    expect(at(0.1)).not.toContain('data-fault="burnt"');
+    expect(at(0.4)).toContain('data-fault="burnt"');
+    expect(at(0.4)).not.toContain("data-glow");
+    expect(at(0.65)).toContain('data-bb-loose="r1"');
+    expect(at(1)).toContain("data-glow");
+    for (const t of [0.1, 0.4, 1]) expect(at(t)).not.toMatch(/mA<|Ω<| V</);
+  });
+
+  it("writes the current on the wire, and in red the current that burnt the LED", () => {
+    const fitted = render(spec, { stage: 2, values: { resistor: 1 } });
+    expect(fitted).toContain('data-meter="back">13 mA<');
+    expect(fitted).toContain('data-tag="ohms">220 Ω<');
+    const bare = render(spec, { stage: 2, values: { resistor: 0 } });
+    expect(bare).toContain('data-meter="back">0 mA<');
+    expect(bare).toMatch(/fill="var\(--color-band-red\)"[^>]*data-meter="led1">297 mA</);
+    expect(bare).toContain('data-fault="burnt"');
+  });
+
+  it("burns three gate boards after the check and lights the fourth", () => {
+    expect(render(spec, { stage: 3, target })).not.toContain("data-fault");
+    const html = render(spec, { stage: 3, target, values: { answer: 10 }, verdict: missed });
+    expect(html.match(/data-fault="burnt"/g)).toHaveLength(3);
+    expect(html.match(/data-glow/g)).toHaveLength(1);
+  });
+
+  it("shows the clips before Power only on the assisted item", () => {
+    expect(render(spec, { stage: 3, target })).not.toContain("data-clips");
+    expect(render(spec, { stage: 3, target: spec.practice!.items[1]!.target }).match(/data-clips/g)).toHaveLength(4);
+  });
+
+  it("puts the review's working resistor after the LED", () => {
+    const working = modeDef(4)!.board!(0, { fixed: {}, target: spec.retentionHooks.reviewTarget })!;
+    const at = (id: string) => Object.values(working.build.parts.find((p) => p.id === id)!.pins).map((h) => Number(h!.slice(1)));
+    expect(Math.max(...at("led1"))).toBeLessThanOrEqual(Math.min(...at("r1")));
+  });
+
+  it("practice places the resistor: beside the LED and in one column burn it", () => {
+    const build = spec.practice!.items[2]!.target;
+    const [control] = breadboard.predictionControls(spec, build);
+    expect(control!.choices).toEqual([9, 2, 8]);
+    expect(control!.optionLabels).toBeUndefined();
+    expect([9, 2, 8].map((resistor) => breadboard.evaluate({ resistor }, build, 0, spec).kind)).toEqual(["parallel", undefined, "bypass"]);
+    expect(breadboard.evaluate({ resistor: 2 }, build, 0, spec).correct).toBe(true);
+    expect(breadboard.evaluate({}, build, 0, spec).kind).toBe("bare");
+  });
+});
+
 describe("builds", () => {
   it("only use holes that exist and footprints the workbench can snap to", () => {
     for (const s of allScenes()) {
@@ -248,6 +309,11 @@ describe("builds", () => {
         const pts = FOOTPRINTS[part.kind].map(([pin]) => geo.at(part.pins[pin]!)!);
         const [a, b] = [pts[0]!, pts[pts.length - 1]!];
         const span = FOOTPRINTS[part.kind][FOOTPRINTS[part.kind].length - 1]![1];
+        // A resistor bent into a single strip (the bypass mistake) leaves a hole at each end for the wires.
+        if (part.kind === "resistor" && a.x === b.x) {
+          expect(Math.abs(b.y - a.y)).toBe(40);
+          continue;
+        }
         expect(Math.round(Math.hypot(b.x - a.x, b.y - a.y))).toBe(span * 20);
       }
     }

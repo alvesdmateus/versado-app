@@ -64,10 +64,15 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   dots stand still in both wires. Build: `side` is graded too; kinds unchanged (the LED is still
  *   lit), swap (dark, but the switch sits on the other side).
  *
- * Chapter 2 (USB supply { volts: 5 }, rails on, columns 16–20).
- * mode 4 protect: preset supply on rails, red LED, wires. Tray: resistor, wire. Control resistor
- *   (0 left out, 1 in the loop); a burnt LED restores on tap in Stage 2. Pick a board: options
- *   0, 10, 9, 8. Kinds: bare, parallel, bypass. Seed 4 puts the working resistor after the LED.
+ * Chapter 2 (5 V supply on the top rails, columns 16–20), framed close up on the top rails and rows
+ * a–e. The LED stays green (fixed.color = 2), except where its colour is the lesson's variable. The
+ * wire back to − shows its current in mA. An overloaded LED flares for a moment, then burns; the
+ * current that burnt it is written beside it in red.
+ * mode 4 protect: preset supply on rails, LED, wires. Tray: resistor, wire. Control resistor (0 left
+ *   out: a plain wire takes its place, 1 in the loop; swapping it brings a new LED). Pick a board:
+ *   options 0, 10, 9, 8. Kinds: bare, parallel, bypass. target.side = 1 puts the working resistor
+ *   after the LED; target.clips = 1 shows the clips before Power (the assisted item's help). Build:
+ *   the resistor's place is picked: 2 after the LED, 9 beside it (parallel), 8 in one column (bypass).
  * mode 5 dim: preset supply, red LED, resistor. Control ohms (100..1000, snaps to E6: 100 150
  *   220 330 470 680 1000). Pick an outcome: answer -1 dimmer, 0 same, 1 brighter for the swap
  *   target.fromOhms → target.toOhms. Kinds: bigger (wrong sign), same (0).
@@ -144,7 +149,7 @@ export const resistanceChapter: LearningChapterInput = {
   title: "Resistance",
   subtitle: "A resistor is a narrow pipe that keeps the LED alive.",
   description: "Save an LED with a resistor, dim it with a bigger one, pick the right value, chain and branch LEDs, and build a knob dimmer.",
-  status: "draft",
+  status: "published",
 };
 
 export const devBoardsChapter: LearningChapterInput = {
@@ -583,18 +588,18 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-switch-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "On a strong supply an LED needs a resistor in its loop to limit the current.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "A firehose blasts a paper windmill and tears it apart. A narrow nozzle goes on the same hose: the windmill spins steadily.",
-        caption: "Too much flow tears it apart. A narrow nozzle saves it.",
+          "Light races round a loop into a little dome; the dome flares, smokes and goes dark. A narrow part takes the place of a stretch of wire: the light slows to a stream and a new dome glows steadily.",
+        caption: "Too much flow burns it out. A narrow part saves it.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Narrow nozzle", colorToken: "amber" },
-          { label: "Windmill", colorToken: "emerald" },
+          { label: "Narrow part", colorToken: "amber" },
+          { label: "Glowing dome", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -610,13 +615,13 @@ export const resistanceModules: LearningModuleInput[] = [
             initial: 1,
             colorToken: "amber",
             stateLabels: ["Left out", "In the loop"],
-            visualSignaling: "Without it the dots race and the LED flares and burns; with it the dots slow and the LED glows.",
+            visualSignaling: "Left out, a plain wire takes its place: the dots race, the LED flares and burns. Back in, the dots slow and a new LED glows.",
           },
         ],
-        fixed: { mode: 4, columns: 16, rails: 1, volts: 5, color: 0 },
+        fixed: { mode: 4, columns: 16, rails: 1, volts: 5, color: 2 },
         spatialContiguityRules: [
-          "The current tag rides the wire and turns red above the burn limit.",
-          "Tap a burnt LED to replace it.",
+          "The current is written beside the wire back to −.",
+          "The current that burnt the LED is written in red beside the LED.",
         ],
       },
       stage3Prediction: {
@@ -641,25 +646,27 @@ export const resistanceModules: LearningModuleInput[] = [
           { symbol: "─▭─", matchesVisual: "Resistor", colorToken: "amber" },
           { symbol: "▷|", matchesVisual: "LED", colorToken: "emerald" },
           { symbol: "+", matchesVisual: "+ rail", colorToken: "rose" },
+          { symbol: "→", matchesVisual: "Dots running round the loop", colorToken: "violet" },
+          { symbol: "−", matchesVisual: "− rail", colorToken: "slate" },
         ],
       },
       retentionHooks: {
         interleavedVariation: "The working board has its resistor after the LED.",
         spacedReviewPrompt: "Which LED survives Power?",
-        reviewTarget: { answer: 0, seed: 4 },
+        reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "After the LED works too: it is still in the loop.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the resistor slow the dots.", fade: "guided", target: { answer: 0, seed: 2 } },
+          { prompt: "Watch the resistor slow the dots.", fade: "guided", target: { build: 1, lit: 1, faults: 0 } },
           {
-            prompt: "The resistor is in. Which LED survives?",
+            prompt: "The metal clips show. Which LED survives?",
             fade: "assisted",
-            target: { answer: 0, seed: 3, resistor: 1 },
-            presetControls: ["resistor"],
+            target: { answer: 0, seed: 3, clips: 1 },
+            presetControls: ["clips"],
           },
-          { prompt: "Fit the resistor so the LED survives.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          { prompt: "Place the resistor so the LED survives.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
         ],
       },
     },

@@ -161,7 +161,10 @@
         "dim": "Wird schwächer",
         "lights": "Geht an",
         "staysDark": "Bleibt aus",
-        "dimly": "Glimmt nur"
+        "dimly": "Glimmt nur",
+        "across": "Neben der LED",
+        "after": "Hinter der LED",
+        "oneColumn": "In einer Spalte"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -285,7 +288,8 @@
       "led": "LED, langes Bein in {{anode}}, kurzes Bein in {{cathode}}",
       "part": "{{part}} von {{from}} nach {{to}}",
       "wire": "Kabel von {{from}} nach {{to}}",
-      "terminal": "Batterie {{sign}}"
+      "terminal": "Batterie {{sign}}",
+      "rail": "der {{sign}}-Schiene"
     }
   },
   "code": {
@@ -473,7 +477,12 @@
       "isBefore": "Der Schalter sitzt vor der LED.",
       "isAfter": "Der Schalter sitzt hinter der LED.",
       "stops": "Bei offenem Schalter steht der Strom in beiden Kabeln still.",
-      "runs": "Bei geschlossenem Schalter fließt derselbe Strom durch den ganzen Kreis."
+      "runs": "Bei geschlossenem Schalter fließt derselbe Strom durch den ganzen Kreis.",
+      "rails": "Die +-Schiene und die −-Schiene verlaufen oben. Die Quelle liefert 5 Volt.",
+      "resistorFree": "Der Kreis führt von der +-Schiene durch die LED zur −-Schiene. Den Widerstand setzt du ein.",
+      "noResistor": "Im Kreis sitzt kein Widerstand.",
+      "besideLed": "Der Widerstand verbindet beide Seiten der LED, und ein einfacher Draht speist die LED.",
+      "sameColumn": "Beide Beine des Widerstands stecken in einer Spalte."
     }
   },
   "pictures": {

@@ -10,6 +10,7 @@ function holeName(h: HoleId | null, t: T): string {
   if (!h) return "?";
   const p = parseHole(h);
   if (p?.area === "pin") return t("breadboard.describe.terminal", { sign: p.pin === "+" ? "+" : p.pin === "-" ? "−" : p.pin });
+  if (p?.area === "rail") return t("breadboard.describe.rail", { sign: p.line.startsWith("+") ? "+" : "−" });
   return h;
 }
 

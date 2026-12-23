@@ -38,7 +38,7 @@ import {
   type ViewBounds,
   type Geometry,
 } from "./geometry";
-import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
@@ -47,6 +47,25 @@ export const BENCH_H = 392;
 /** Height of the tray strip under the viewport when the bench is editable. */
 const TRAY_H = 76;
 const ZOOM_STEP = 1.4;
+/** How long an overloaded LED flares, its dots racing, before it burns out. */
+const SURGE_MS = 900;
+
+/**
+ * True while the LEDs named in `burnt` are on their way to burning out: from the moment they appear, for
+ * `SURGE_MS`. A board that opens with one already burnt, or reduced motion, goes straight to the result.
+ */
+export function useSurge(burnt: string, reduced: boolean): boolean {
+  const [spent, setSpent] = useState(burnt);
+  useEffect(() => {
+    if (burnt === spent) return;
+    if (!burnt || reduced) return setSpent(burnt);
+    const timer = setTimeout(() => setSpent(burnt), SURGE_MS);
+    return () => clearTimeout(timer);
+  }, [burnt, spent, reduced]);
+  return !reduced && burnt !== "" && burnt !== spent;
+}
+
+export const burntLeds = (sim: SimResult | null) => (sim ? Object.keys(sim.parts).filter((id) => sim.parts[id]!.state === "burnt").join() : "");
 
 export interface WorkbenchProps {
   layout: BoardLayout;
@@ -70,7 +89,7 @@ export interface WorkbenchProps {
   labels?: boolean;
   /**
    * Wires drawn with their second end lifted off the board, left out of the circuit until `t` reaches 1:
-   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0. An LED here turns round in place, or comes down into its holes (`drop`).
+   * Stage 1 swings one in (t 0 → 1); a lesson's "loose" toggle holds one at t = 0. An LED here turns round in place; with `drop`, any part comes down into its holes.
    */
   loose?: readonly { wireId: string; t: number; drop?: boolean }[];
   /** Holes whose strips glow, e.g. under a wire end the learner moves with a rail. */
@@ -83,6 +102,10 @@ export interface WorkbenchProps {
   faults?: boolean;
   /** An open loop's dots stand still in every wire, not just up to the break: the ring was running and stopped. */
   frozen?: boolean;
+  /** Wires that carry their current as a number (Stage 2 on). */
+  meters?: readonly string[];
+  /** Films: show the instant before an LED burns out. Left out, a board plays that surge by itself. */
+  surge?: boolean;
   /** Written beside both battery terminals (Stage 4's "I = 0": the same on either side of the loop). */
   currentTag?: string;
   /** Show the clips under the plastic, 0 (hidden) → 1. */
@@ -165,6 +188,8 @@ export function Workbench({
   legTags,
   frozen = false,
   currentTag,
+  meters = [],
+  surge,
   xray = 0,
   grid = false,
   clipTags = [],
@@ -202,10 +227,15 @@ export function Workbench({
     () => (looseKey ? { parts: build.parts.filter((p) => !looseKey.split(",").includes(p.id)) } : build),
     [build, looseKey],
   );
-  const sim = useMemo(() => (simOverride !== undefined ? simOverride : powered ? simulate(shown, layout) : null), [simOverride, powered, shown, layout]);
+  const settled = useMemo(() => (simOverride !== undefined ? simOverride : powered ? simulate(shown, layout) : null), [simOverride, powered, shown, layout]);
+  const surging = useSurge(burntLeds(settled), reduced);
+  const flaring = surge ?? surging;
+  const sim = useMemo(() => (flaring && settled ? simulate(shown, layout, { burn: false }) : settled), [flaring, settled, shown, layout]);
   const marks = useMemo(() => {
-    if (!sim || !faults || !labels) return [];
+    if (!sim) return [];
     const found = faultMarks(sim, shown, geo);
+    // A burnt LED smokes in a film too: it is what happens, not a verdict.
+    if (!faults || !labels) return found.filter((m) => m.type === "burnt");
     const hanging = looseWires.filter((l) => l.t === 0).flatMap(({ part }): FaultMark[] => {
       const [a, b] = [geo.at(part.pins.a ?? ""), geo.at(part.pins.b ?? "")];
       return a && b ? [{ type: "gap", a: looseEnd(a, b, 0), b, holes: [part.pins.a!, part.pins.b!] }] : [];
@@ -225,7 +255,7 @@ export function Workbench({
     return [...stalledFlows(sim, shown, geo, frozen), ...tips];
   }, [sim, shown, geo, looseWires, build, frozen]);
   /** What a read-only board shows, for screen readers: a control change or a check turns the LED on or off. */
-  const status = !editable && sim && shown.parts.some((p) => p.kind === "led") ? t(litLeds(sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark") : "";
+  const status = !editable && sim && shown.parts.some((p) => p.kind === "led") ? t(litLeds(settled ?? sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark") : "";
   const live = useMemo(() => (sim ? liveHoles(sim, shown) : []), [sim, shown]);
 
   // ── Viewport ──
@@ -658,6 +688,7 @@ export function Workbench({
             <FlowDots flows={currents} reduced={reduced} />
             <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
+            {labels && sim && meters.length > 0 && <Meters build={shown} geo={geo} sim={sim} wires={meters} />}
             {clipTags.map(({ hole, text, color }) => {
               // Beside the strip it names, or in the centre gap.
               const r = hole ? geo.stripRect(hole) : null;
@@ -746,9 +777,9 @@ function TurningLed({ part, t, geo }: { part: Part; t: number; geo: Geometry }) 
   );
 }
 
-/** A wire whose second end is off the board: it swings in from its first end as `t` goes to 1. */
+/** A part on its way in: a wire swings in from its first end as `t` goes to 1; with `drop` the whole part comes down. */
 function LooseWire({ part, t, drop = false, geo }: { part: Part; t: number; drop?: boolean; geo: Geometry }) {
-  if (part.kind === "led" && drop) {
+  if (drop) {
     return (
       <g data-bb-loose={part.id} transform={`translate(0 ${-(1 - t) * 2 * P})`} opacity={Math.min(1, t * 4)}>
         <PartGlyph part={part} pts={pinPoints(part, geo)} />

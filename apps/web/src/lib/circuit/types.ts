@@ -123,6 +123,8 @@ export interface SimResult {
 export interface SimulateOptions {
   /** Pin modes for every mcu part, keyed by "<partId>.<pin>". */
   pinModes?: Record<string, PinMode>;
+  /** false: LEDs never burn out, so the result is the instant before one does (the surge a board plays first). */
+  burn?: boolean;
 }
 
 export type Simulate = (build: Build, layout: BoardLayout, options?: SimulateOptions) => SimResult;

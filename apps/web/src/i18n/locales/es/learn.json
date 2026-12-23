@@ -161,7 +161,10 @@
         "dim": "Se atenúa",
         "lights": "Se enciende",
         "staysDark": "Sigue apagado",
-        "dimly": "Brilla poco"
+        "dimly": "Brilla poco",
+        "across": "Junto al LED",
+        "after": "Después del LED",
+        "oneColumn": "En una columna"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -285,7 +288,8 @@
       "led": "LED, pata larga en {{anode}}, pata corta en {{cathode}}",
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "cable de {{from}} a {{to}}",
-      "terminal": "batería {{sign}}"
+      "terminal": "batería {{sign}}",
+      "rail": "el riel {{sign}}"
     }
   },
   "code": {
@@ -473,7 +477,12 @@
       "isBefore": "El interruptor está antes del LED.",
       "isAfter": "El interruptor está después del LED.",
       "stops": "Con el interruptor abierto, la corriente se detiene en los dos cables.",
-      "runs": "Con el interruptor cerrado, la misma corriente recorre todo el circuito."
+      "runs": "Con el interruptor cerrado, la misma corriente recorre todo el circuito.",
+      "rails": "El riel + y el riel − recorren la parte superior. La fuente da 5 voltios.",
+      "resistorFree": "El circuito va del riel +, por el LED, al riel −. La resistencia la colocas tú.",
+      "noResistor": "No hay resistencia en el circuito.",
+      "besideLed": "La resistencia une los dos lados del LED, y un cable simple alimenta el LED.",
+      "sameColumn": "Las dos patas de la resistencia están en una misma columna."
     }
   },
   "pictures": {
