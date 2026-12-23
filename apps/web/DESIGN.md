@@ -192,7 +192,7 @@ Every idea is a coloured elastic band stretched between pegs on a lattice: pulle
 
 Density is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.
 
-This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots, with one scoped exception: Ori, who works the board (see **Ori**). One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.
+This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots, with one scoped exception: Ori, the learner's guide (see **Ori**). One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.
 
 **Key Characteristics:**
 - Frosted ground plus 28px peg lattice; graphite ink; 1px seams instead of shadows.
@@ -328,11 +328,16 @@ Solid and tactile. Four variants, three sizes (`sm` 40px, `md` 44px, `lg` 48px, 
 `UpdatePrompt` is a strip above the page: panel fill, a seam under it, as wide as the Learn pages (576px, or 1024px from 44rem). One line of text, a secondary "Refresh" (the page keeps its own primary action) and an `IconButton` to put it off. It stays in view while the page scrolls, and never appears during a lesson, review, study session or exam.
 
 ### Ori (the one mascot exception)
-Ori is a blue origami swallow with two places: he guides the first run (`/onboarding`, replayed from Profile), and he presents Fluent on its stage (see **Fluent**). In the first run his art is drawn in code in `components/onboarding/Ori.tsx`, with four poses besides the greeting: ready, think, hint, cheer.
-- **He acts on the board.** He lands on a peg, jumps along the line, leans toward a gap. He is never decoration beside text, so he is absent from track selection, settings and forms.
+Ori is a blue origami swallow with three places: he guides the first run (`/onboarding`, replayed from Profile), he stands in the header of the learning screens (**Companion**, below), and he presents Fluent on its stage (see **Fluent**). In the first two his art is drawn in code in `components/onboarding/Ori.tsx`, with four poses besides the greeting: ready, think, hint, cheer.
+- **He has a job wherever he is.** In the guide he acts on the board: he lands on a peg, jumps along the line, leans toward a gap. As a companion he answers when asked. He is never decoration beside text, so he is absent from track selection, settings and forms.
 - **He is silent and still** during Anchoring and while a learner is choosing a prediction. He moves only in answer to the learner: the jump they made, the miss they just checked, the reveal.
 - **He never appears sad, disappointed or pleading,** and has no role on cancellation, payment failure or missed-day screens. One recorded exception: the Fluent `LeaveDialog`, where a sad Ori asks once. Don't extend it. A miss is shown on the board in red; Ori only looks closer.
-- **Everything works without him:** hidden, muted or under reduced motion. He is `aria-hidden`, and the peg, the number and the text carry every state he shows.
+- **Everything works without him:** hidden, muted or under reduced motion. The drawing is `aria-hidden`, and the peg, the number and the text carry every state he shows.
+- **Companion (`components/ori/`):** one Ori for the whole app. `OriProvider` holds him, and a screen gives him a place with `OriPerch`; only the Learn hub, the chapter page, the lesson and Review have one. A new perch must be added here first.
+  - **Place:** a 44px button at the end of the header, never on the board, over a control or in the scene. What he says when tapped is one line of 60 characters or so at 13px, laid over the header's words but never its buttons, for 8 seconds or until he is tapped again.
+  - **Behaviour:** `machine.ts` decides it. He thinks while the learner watches the opening or predicts, and cannot be asked then. In Full he reacts once to an answer or a finished lesson (1.6s). A request interrupts a reaction; a reaction never interrupts an answer; nothing queues, and leaving the screen ends it all. He has no sound of his own yet: the cues are the lesson's.
+  - **The learner decides** (Profile, `oriCompanion`): **Full companion**, the default; **Hints only**, still until tapped; **Hidden**, not drawn, his room given back to the header, also in the guide. Fluent's stage is not the companion and does not follow this setting.
+  - **Reduced motion:** the pose still changes, without moving.
 - His blues and cream belong to him. They are not tokens and never colour a control, a band or the chrome.
 
 ### Loading screen

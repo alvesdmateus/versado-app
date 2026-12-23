@@ -216,6 +216,11 @@ describe("updateProfileSchema", () => {
 });
 
 describe("updatePreferencesSchema", () => {
+  test("accepts the three ways Ori can be there, and nothing else", () => {
+    for (const oriCompanion of ["full", "hints", "hidden"] as const) expect(updatePreferencesSchema.parse({ oriCompanion })).toEqual({ oriCompanion });
+    expect(updatePreferencesSchema.safeParse({ oriCompanion: "loud" }).success).toBe(false);
+  });
+
   test("accepts empty object", () => {
     expect(() => updatePreferencesSchema.parse({})).not.toThrow();
   });

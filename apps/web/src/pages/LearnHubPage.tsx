@@ -49,7 +49,7 @@ export function LearnHubPage() {
   }, [reload]);
 
   return (
-    <LearnPage>
+    <LearnPage ori={state.kind === "ready" ? t("ori.hub") : ""}>
       {state.kind === "loading" && <LoadingBlock />}
       {state.kind === "error" && <ErrorBlock title={t("hub.error.title")} onRetry={() => setReload((r) => r + 1)} />}
       {state.kind === "ready" && <HubContent data={state.data} />}

@@ -142,5 +142,14 @@
     "terms": "AGB",
     "privacy": "Datenschutz",
     "support": "Support"
+  },
+  "ori": {
+    "title": "Ori, dein Begleiter",
+    "full": "Voller Begleiter",
+    "fullDesc": "Reagiert auf deine Antworten und hilft, wenn du ihn antippst.",
+    "hints": "Nur Hinweise",
+    "hintsDesc": "Bleibt still, bis du ihn antippst.",
+    "hidden": "Ausgeblendet",
+    "hiddenDesc": "Erscheint nicht beim Lernen. Alle anderen Bedienelemente bleiben."
   }
 }

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "bun:test";
-import { CUE_GAP_MS, CUES, shouldPlay } from "./cues";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { cancelPendingCues, CUE_GAP_MS, CUES, muteCues, playCue, setCuesEnabled, shouldPlay } from "./cues";
+import { plugIn, sounds } from "./feedback-probe";
 import { advance, spawn } from "./particles";
 
 describe("feedback cues", () => {
@@ -15,6 +16,36 @@ describe("feedback cues", () => {
 
   it("never throttles a verdict away", () => {
     for (const cue of ["run", "correct", "miss", "complete"] as const) expect(shouldPlay(cue, 1000, 1000, true)).toBe(true);
+  });
+});
+
+describe("cues still on their way", () => {
+  const realFetch = globalThis.fetch;
+  let arrive: () => void;
+  beforeEach(() => {
+    plugIn();
+    globalThis.fetch = (() => new Promise((r) => (arrive = () => r(new Response("step"))))) as unknown as typeof fetch;
+    setCuesEnabled(true);
+  });
+  afterEach(() => {
+    setCuesEnabled(false);
+    globalThis.fetch = realFetch;
+  });
+
+  it("are dropped by mute, also when sound comes back before the file, and by leaving the screen", async () => {
+    playCue("step");
+    muteCues();
+    setCuesEnabled(true);
+    arrive();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(sounds).toEqual([]);
+    playCue("complete");
+    cancelPendingCues();
+    arrive();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(sounds).toEqual([]);
+    playCue("step"); // Loaded now: a new one plays.
+    expect(sounds).toEqual(["step"]);
   });
 });
 

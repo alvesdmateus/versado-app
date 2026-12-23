@@ -3,20 +3,23 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { cn, Logo } from "@versado/ui";
+import { OriPerch } from "@/components/ori";
 import { PrimaryButton, Spinner } from "./ui";
 
 /**
  * The frame of a Learn page: the wordmark over a seam, then the page. It is the container its page asks
  * for room: from 44rem (`@min-[44rem]:`) there are two columns, and the frame grows to hold them.
+ * `ori` is what Ori says there when asked (empty while the page loads); without it he has no place on the page.
  */
-export function LearnPage({ children }: { children: ReactNode }) {
+export function LearnPage({ children, ori }: { children: ReactNode; ori?: string }) {
   const width = "mx-auto max-w-xl @min-[44rem]:max-w-5xl";
   return (
     <div className="gb-surface @container min-h-full">
       <header className="border-b border-gb-seam">
-        <div className={cn(width, "flex h-14 items-center gap-2 px-5 text-[19px] font-extrabold tracking-tight")}>
+        <div className={cn(width, "relative flex h-14 items-center gap-2 px-5 text-[19px] font-extrabold tracking-tight")}>
           <Logo size="xs" />
           Versado
+          {ori !== undefined && <OriPerch answer={ori} className="ml-auto" />}
         </div>
       </header>
       <div className={width}>{children}</div>

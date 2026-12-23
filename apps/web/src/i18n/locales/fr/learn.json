@@ -499,5 +499,14 @@
     "path": "Premier déplacement {{u}} ; deuxième déplacement {{v}} ; raccourci {{s}}",
     "stretch": "La flèche horizontale arrive à {{a}}, la flèche verticale à {{d}}",
     "columns": "La flèche horizontale arrive à {{a}} ; la flèche verticale arrive à {{b}}"
+  },
+  "ori": {
+    "ask": "Demander à Ori quoi faire ici",
+    "hub": "Continuez votre leçon ou choisissez un autre cours.",
+    "chapter": "Chaque carte est une leçon, dans l’ordre. Touchez-en une.",
+    "explore": "Déplacez un réglage coloré et voyez ce qui change.",
+    "miss": "Lisez la phrase au-dessus du plateau. Elle dit où regarder.",
+    "next": "Lisez la phrase au-dessus du plateau, puis continuez.",
+    "review": "Les révisions reviennent ici au bon moment."
   }
 }

@@ -9,6 +9,7 @@ import { LearnHubPage } from "./pages/LearnHubPage";
 import { LessonPage } from "./pages/LessonPage";
 import { ErrorScreen } from "./components/shared/ErrorScreen";
 import { LoadingScreen } from "./components/shared/LoadingScreen";
+import { OriProvider } from "./components/ori";
 import { lazyPage, type LazyPage } from "./components/shared/lazy-page";
 import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
 import { wasSignedIn } from "./lib/signed-out";
@@ -139,7 +140,9 @@ export const router = createBrowserRouter([
     // Waits for the learner's language file, behind the same picture as the splash screen.
     element: (
       <Suspense fallback={<LoadingScreen />}>
-        <Outlet />
+        <OriProvider>
+          <Outlet />
+        </OriProvider>
       </Suspense>
     ),
     // A crash in any page ends here. Without it React Router shows its own developer screen.

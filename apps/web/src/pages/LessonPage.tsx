@@ -23,6 +23,7 @@ import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { keepEquations } from "@/components/learning/equation-text";
 import { practiceStart } from "@/components/learning/practice-start";
 import { useBoardRun } from "@/components/learning/use-board-run";
+import { OriPerch } from "@/components/ori";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 type LoadState =
@@ -116,12 +117,15 @@ function Shell({
   onClose,
   rail,
   title,
+  ori,
   sound,
 }: {
   children: React.ReactNode;
   onClose: () => void;
   rail?: React.ReactNode;
   title?: string;
+  /** Ori's perch, left of the switch. */
+  ori?: React.ReactNode;
   /** Sound-effects switch (the learner's `soundFeedback` preference), right of the rail. */
   sound?: { on: boolean; toggle: () => void };
 }) {
@@ -129,7 +133,7 @@ function Shell({
   return (
     <main className="gb-surface gb-scene flex min-h-dvh flex-col">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
-        <header className="flex h-12 items-center gap-3">
+        <header className="relative flex h-12 items-center gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -144,6 +148,7 @@ function Shell({
               {rail}
             </div>
           )}
+          {ori}
           {sound && (
             <button
               type="button"
@@ -382,6 +387,16 @@ export function LessonPlayer({
   }, [done]);
 
   const item = practice !== null ? practiceItems[practice] : undefined;
+  // Ori is still through the opening and until an answer is in; the public sample has no account to ask.
+  const exploring = !item && stage === 2;
+  const ori = !sample && (
+    <OriPerch
+      className="ml-auto [--ori-from:44px] [--ori-to:100px]"
+      thinking={!done && !told && !exploring && (!!item || stage !== 4)}
+      outcome={done ? "done" : told && (told.correct ? "correct" : "miss")}
+      answer={done ? undefined : t(exploring ? "ori.explore" : told && !told.correct ? "ori.miss" : "ori.next")}
+    />
+  );
   useBoardFit(boardRef, footerRef, `${practice ?? ""}:${stage}:${done}`, { below: controlsRef, tallest: heightsRef });
   const texts = useMemo(() => lessonTexts(spec, t("practice.correct")), [spec, t]);
   // A lesson worked on before has shown its opening already: it still plays, but holds nobody back.
@@ -556,7 +571,7 @@ export function LessonPlayer({
 
   if (done) {
     return (
-      <Shell onClose={onExit}>
+      <Shell onClose={onExit} ori={ori}>
         <ParticleLayer />
         <div className="flex flex-1 flex-col justify-center gap-6">
           <svg ref={doneRef} viewBox="0 0 120 40" className="h-10 w-32" aria-hidden>
@@ -607,6 +622,7 @@ export function LessonPlayer({
       <Shell
         onClose={onExit}
         title={module.title}
+        ori={ori}
         sound={sound}
         rail={
           <StageRail
@@ -723,7 +739,7 @@ export function LessonPlayer({
               };
 
   return (
-    <Shell onClose={onExit} title={module.title} sound={sound} rail={<StageRail stage={stage} labels={stageLabels} />}>
+    <Shell onClose={onExit} title={module.title} ori={ori} sound={sound} rail={<StageRail stage={stage} labels={stageLabels} />}>
       <ParticleLayer />
       <ScenePrompt
         text={prompt}

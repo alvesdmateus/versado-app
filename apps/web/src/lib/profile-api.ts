@@ -1,4 +1,5 @@
 import type { PublicProfile } from "@versado/auth";
+import type { CompanionMode } from "@/components/ori";
 import { apiClient } from "./api-client";
 import { trackEvent } from "./telemetry";
 
@@ -16,6 +17,8 @@ export interface UserPreferences {
   nativeLanguage?: string;
   hapticFeedback: boolean;
   soundFeedback: boolean;
+  /** How much of Ori the learner wants; absent until they choose, which means full. */
+  oriCompanion?: CompanionMode;
   activeTrackId?: string;
   activeLearningTrackId?: string;
 }

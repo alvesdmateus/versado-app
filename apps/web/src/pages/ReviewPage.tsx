@@ -18,6 +18,8 @@ import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { keepEquations } from "@/components/learning/equation-text";
 import { correctionValues, startValues } from "@/components/learning/review-check";
 import { useBoardRun } from "@/components/learning/use-board-run";
+import { OriPerch } from "@/components/ori";
+import type { Outcome } from "@/components/ori/machine";
 import { ParticleLayer, burstFrom, cue, useLessonFeedback } from "@/components/learning/feedback";
 
 const MAX_ATTEMPTS = 3;
@@ -46,6 +48,8 @@ export function ReviewPage() {
   const [index, setIndex] = useState(0);
   /** At least one check was saved since the page opened. */
   const [reviewed, setReviewed] = useState(false);
+  /** How the open check stands: null while the learner is still answering it. */
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const skipped = useRef(new Set<string>());
   const request = useRef(0);
   const savedCue = useRef<ReturnType<typeof setTimeout>>();
@@ -97,7 +101,7 @@ export function ReviewPage() {
 
   return (
     <div className="gb-surface gb-scene min-h-full">
-      <header className="flex h-14 items-center justify-between gap-4 border-b border-gb-seam px-5 short:h-11">
+      <header className="relative flex h-14 items-center gap-4 [&>h1]:mr-auto border-b border-gb-seam px-5 short:h-11">
         <h1 className="text-[19px] font-extrabold tracking-tight">{t("review.title")}</h1>
         {reviews && current && (
           <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-gb-mute">
@@ -107,6 +111,11 @@ export function ReviewPage() {
             </span>
           </span>
         )}
+        <OriPerch
+          thinking={!!current && !outcome}
+          outcome={current ? outcome : null}
+          answer={t(!current ? "ori.review" : outcome === "miss" ? "ori.miss" : "ori.next")}
+        />
       </header>
 
       {/* short: ends exactly at the tab bar (the layout leaves 5rem for its 4rem), so a fitted check never scrolls */}
@@ -139,7 +148,7 @@ export function ReviewPage() {
         )}
         {current &&
           (getInteractive(current.module.interactive) ? (
-            <ReviewCheck key={current.module.id} review={current} focusPrompt={index > 0} onSaved={onSaved} onNext={onNext} />
+            <ReviewCheck key={current.module.id} review={current} focusPrompt={index > 0} onOutcome={setOutcome} onSaved={onSaved} onNext={onNext} />
           ) : (
             // A board this version of the app does not have: leave the check due and move on.
             <div className="flex flex-col gap-3 py-6">
@@ -166,12 +175,15 @@ type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "failed" } | { 
 function ReviewCheck({
   review,
   focusPrompt,
+  onOutcome,
   onSaved,
   onNext,
 }: {
   review: DueReview;
   /** Move focus to the question, for checks that replace an earlier one on the page. */
   focusPrompt: boolean;
+  /** What the learner may know about their answer so far. */
+  onOutcome: (outcome: Outcome | null) => void;
   /** The server stored it. Its cue may sound after `cueInMs`, when the verdict has been heard. */
   onSaved: (nextReviewAt: string | null, cueInMs: number) => void;
   onNext: () => void;
@@ -205,6 +217,11 @@ function ReviewCheck({
   const run = useBoardRun();
   /** The verdict as far as the learner may know it: none while the board is still playing their answer. */
   const told = run.running ? null : verdict;
+  const outcome = told && (told.correct ? "correct" : "miss");
+  useEffect(() => {
+    onOutcome(outcome);
+    return () => onOutcome(null);
+  }, [outcome, onOutcome]);
   /** When the last verdict is heard: the save's own cue waits until that one has been told apart. */
   const verdictAt = useRef(0);
   useEffect(() => {

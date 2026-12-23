@@ -499,5 +499,14 @@
     "path": "Primer movimiento {{u}}; segundo movimiento {{v}}; atajo {{s}}",
     "stretch": "La flecha horizontal llega a {{a}}, la flecha vertical a {{d}}",
     "columns": "La flecha horizontal llega a {{a}}; la flecha vertical llega a {{b}}"
+  },
+  "ori": {
+    "ask": "Preguntar a Ori qué hacer aquí",
+    "hub": "Continúa tu lección o elige otro curso de la lista.",
+    "chapter": "Cada tarjeta es una lección, en orden. Toca una para verla.",
+    "explore": "Mueve un control de color y mira qué cambia.",
+    "miss": "Lee la frase sobre el tablero. Dice dónde mirar.",
+    "next": "Lee la frase sobre el tablero y sigue.",
+    "review": "Los repasos vuelven aquí cuando toca recordar."
   }
 }
