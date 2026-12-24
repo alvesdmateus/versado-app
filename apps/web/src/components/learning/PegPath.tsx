@@ -8,8 +8,10 @@ import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { lessonPath } from "@/lib/learn-routes";
 import { lessonOpeners } from "@/lib/unlocks";
 import { bandColor, INK, PEG } from "./bands";
+import { LessonThumbnail } from "./LessonThumbnail";
 import { LockReason } from "./LockReason";
 import { lessonTime, startLabel } from "./session";
+import { THUMBNAILS } from "./thumbnails";
 import { DuePill, PrimaryButton, SecondaryButton } from "./ui";
 
 /**
@@ -44,6 +46,8 @@ export function PegPath({
   const currentId = nextModule(modules)?.id ?? null;
   const currentIndex = modules.findIndex((m) => m.id === currentId);
   const [openId, setOpenId] = useState<string | null>(currentId);
+  // A chapter nobody has drawn yet shows no tiles, rather than a column of blanks.
+  const pictures = modules.some((m) => Object.hasOwn(THUMBNAILS, m.id));
 
   /** Style of the band from module i to module i + 1. */
   const segment = (i: number): Segment => {
@@ -69,6 +73,7 @@ export function PegPath({
             course={course}
             chapters={chapters}
             currentId={currentId}
+            picture={pictures}
           />
         </li>
       ))}
@@ -122,6 +127,7 @@ function LessonCard({
   course,
   chapters,
   currentId,
+  picture,
 }: {
   module: WireModule;
   current: boolean;
@@ -132,6 +138,8 @@ function LessonCard({
   course: WireModule[];
   chapters: WireChapter[];
   currentId: string | null;
+  /** Show the lesson's still board before its title. */
+  picture: boolean;
 }) {
   const { t, i18n } = useTranslation("learn");
   const navigate = useNavigate();
@@ -164,9 +172,10 @@ function LessonCard({
         aria-current={current ? "step" : undefined}
         // The title owns the full width and its status sits on the line below, so a narrow screen never
         // squeezes the title into three lines; the chevron stays on the first title line (level with the peg).
-        className="flex w-full items-start gap-3 px-4 py-4 text-left"
+        className={cn("flex w-full items-start gap-3 text-left", picture ? "p-3" : "px-4 py-4")}
       >
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        {picture && <LessonThumbnail moduleId={m.id} className="size-12 shrink-0 min-[400px]:size-16" />}
+        <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1", picture && "pt-1")}>
           <span
             className={cn(
               "leading-6",
@@ -183,7 +192,7 @@ function LessonCard({
             <span className="text-xs font-semibold text-gb-mute">{t("path.done")}</span>
           ) : null}
         </span>
-        <span className="flex h-6 shrink-0 items-center">
+        <span className={cn("flex h-6 shrink-0 items-center", picture && "mt-1")}>
           <ChevronDown
             className={cn(
               "h-5 w-5 text-gb-mute transition-transform duration-200 ease-out motion-reduce:transition-none",
@@ -205,7 +214,7 @@ function LessonCard({
         )}
       >
         <div className="overflow-hidden">
-          <div className="flex flex-col gap-3 px-4 pb-4">
+          <div className={cn("flex flex-col gap-3", picture ? "px-3 pb-3" : "px-4 pb-4")}>
             <p className="text-xs font-semibold tabular-nums text-gb-mute">{facts.join(" · ")}</p>
             {locked ? (
               <LockReason openers={lessonOpeners(m, course)} chapters={chapters} chapterId={m.chapterId} nextId={currentId} />
