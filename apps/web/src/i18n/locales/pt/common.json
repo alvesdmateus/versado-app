@@ -47,10 +47,19 @@
     "reportDeck": "Denunciar baralho",
     "reportReview": "Denunciar avaliação",
     "reportUser": "Denunciar usuário",
-    "blockUser": "Bloquear usuário"
+    "blockUser": "Bloquear usuário",
+    "more": "Mais opções"
   },
   "social": {
     "follow": "Seguir",
     "following": "Seguindo"
+  },
+  "sync": {
+    "idle": "Sincronizado",
+    "syncing": "Sincronizando",
+    "offline": "Sem conexão",
+    "error": "Erro de sincronização",
+    "pending_one": "{{count}} alteração pendente",
+    "pending_other": "{{count}} alterações pendentes"
   }
 }

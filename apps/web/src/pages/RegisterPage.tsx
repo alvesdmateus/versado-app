@@ -131,8 +131,7 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-neutral-400 hover:text-neutral-600 transition-colors"
-              tabIndex={-1}
+              className="-mr-3 grid size-11 place-items-center rounded-full text-gb-mute transition-colors hover:text-gb-ink"
               aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
             >
               {showPassword ? (
@@ -163,24 +162,27 @@ export function RegisterPage() {
           />
         )}
 
-        <label className="flex items-start gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={acceptedTerms}
-            onChange={(e) => setAcceptedTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-neutral-300 text-primary-500 focus:ring-primary-500"
-          />
-          <span className="text-xs text-neutral-500">
-            <Trans
-              i18nKey="register.acceptTerms"
-              ns="auth"
-              components={{
-                terms: <Link to="/terms" className="text-primary-500 hover:text-primary-600 underline" />,
-                privacy: <Link to="/privacy" className="text-primary-500 hover:text-primary-600 underline" />,
-              }}
+        {/* flow-root keeps the label's taller touch area from moving its neighbours. */}
+        <div className="flow-root">
+          <label className="-my-3 flex cursor-pointer items-start gap-2.5 py-3">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-neutral-300 text-primary-500 focus:ring-primary-500"
             />
-          </span>
-        </label>
+            <span className="text-xs text-neutral-500">
+              <Trans
+                i18nKey="register.acceptTerms"
+                ns="auth"
+                components={{
+                  terms: <Link to="/terms" className="text-primary-500 hover:text-primary-600 underline" />,
+                  privacy: <Link to="/privacy" className="text-primary-500 hover:text-primary-600 underline" />,
+                }}
+              />
+            </span>
+          </label>
+        </div>
 
         <Button type="submit" variant="primary" size="lg" fullWidth disabled={isSubmitting}>
           {isSubmitting ? t("register.creatingAccount") : t("register.createAccount")}

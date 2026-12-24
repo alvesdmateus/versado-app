@@ -59,6 +59,7 @@ export function ReviewForm({ deckId, existingReview, onSubmitted }: ReviewFormPr
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder={t("reviewPlaceholder")}
+          aria-label={t("reviewPlaceholder")}
           rows={3}
           maxLength={1000}
         />

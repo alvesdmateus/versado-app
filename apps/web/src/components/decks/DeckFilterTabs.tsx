@@ -10,8 +10,10 @@ export function DeckFilterTabs({ tabs, activeTab, onTabChange }: DeckFilterTabsP
       {tabs.map((tab) => (
         <button
           key={tab}
+          type="button"
+          aria-pressed={tab === activeTab}
           onClick={() => onTabChange(tab)}
-          className={`flex-shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+          className={`min-h-11 flex-shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
             tab === activeTab
               ? "bg-primary-500 text-white"
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"

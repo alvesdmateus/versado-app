@@ -13,7 +13,7 @@ export function SortSelect({ value, onChange, options }: SortSelectProps) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-full border border-neutral-200 bg-neutral-0 py-1.5 pl-8 pr-3 text-xs font-medium text-neutral-600 outline-none transition-colors hover:border-neutral-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+        className="min-h-11 appearance-none rounded-full border border-neutral-200 bg-neutral-0 py-1.5 pl-8 pr-3 text-xs font-medium text-neutral-600 outline-none transition-colors hover:border-neutral-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

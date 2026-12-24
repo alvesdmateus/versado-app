@@ -47,10 +47,19 @@
     "reportDeck": "Stapel melden",
     "reportReview": "Bewertung melden",
     "reportUser": "Benutzer melden",
-    "blockUser": "Benutzer blockieren"
+    "blockUser": "Benutzer blockieren",
+    "more": "Weitere Optionen"
   },
   "social": {
     "follow": "Folgen",
     "following": "Folge ich"
+  },
+  "sync": {
+    "idle": "Synchronisiert",
+    "syncing": "Wird synchronisiert",
+    "offline": "Offline",
+    "error": "Synchronisierungsfehler",
+    "pending_one": "{{count}} Änderung ausstehend",
+    "pending_other": "{{count}} Änderungen ausstehend"
   }
 }

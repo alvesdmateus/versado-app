@@ -11,14 +11,15 @@ export function MarketplaceSearchBar({ value, onChange }: MarketplaceSearchBarPr
 
   return (
     <div className="mx-5 mt-3">
-      <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-0 px-4 py-2.5">
+      <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-0 px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-band-blue">
         <Search className="h-4 w-4 text-neutral-400" />
         <input
-          type="text"
+          type="search"
+          aria-label={t("searchPlaceholder")}
           placeholder={t("searchPlaceholder")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-neutral-900 outline-none placeholder:text-neutral-400"
         />
       </div>
     </div>

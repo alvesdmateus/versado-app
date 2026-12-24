@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
         </p>
         <Link
           to="/auth/login"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
+          className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
         >
           <ArrowLeft className="h-4 w-4" />
           {t("forgotPassword.backToLogin")}
@@ -112,7 +112,7 @@ export function ForgotPasswordPage() {
 
       <Link
         to="/auth/login"
-        className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
+        className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
       >
         <ArrowLeft className="h-4 w-4" />
         {t("forgotPassword.backToLogin")}

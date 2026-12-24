@@ -185,6 +185,8 @@ export function MarketplaceDetailPage() {
           </div>
           {!detail.isOwner && (
             <DropdownMenu
+              label={t("common:menu.more")}
+              triggerClassName="grid size-11 place-items-center"
               trigger={
                 <span className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100">
                   <MoreVertical className="h-5 w-5" />
