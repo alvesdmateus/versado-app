@@ -42,8 +42,11 @@ beforeEach(async () => {
     const path = new URL(String(input)).pathname;
     if (path === "/api/profile/preferences") {
       if (init?.method !== "PATCH") return json(prefs);
-      saves.push(JSON.parse(String(init.body)));
-      return failSaves ? json({ message: "down" }, 400) : json({});
+      const save = JSON.parse(String(init.body));
+      saves.push(save);
+      if (failSaves) return json({ message: "down" }, 400);
+      prefs = { ...prefs, ...save };
+      return json({});
     }
     if (path === "/api/learn/tracks") {
       return failTracks ? json({ message: "down" }, 400) : json({ tracks: [track("math", "Mathematics", completed), track("code", "Programming")] });
@@ -130,6 +133,9 @@ describe("track selection", () => {
     const ui = renderAt("/select-track");
     fireEvent.click(await ui.findByRole("button", { name: /flashcards/ }));
     await waitFor(() => expect(ui.getByTestId("where").textContent).toBe("/flashcards"));
+    // Still there once the app shell has read the saved choice.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(ui.getByTestId("where").textContent).toBe("/flashcards");
     expect(saves).toEqual([{ activeTrackId: "custom", onboardingCompleted: true }]);
     expect(localStorage.getItem("versado-first-run")).toBeNull();
   });
