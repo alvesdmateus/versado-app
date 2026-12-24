@@ -199,7 +199,9 @@
     "saveError": "No pudimos guardar esta revisión. Tu respuesta se conserva; inténtalo de nuevo.",
     "saved": "Guardado.",
     "nextDue": "Próximo repaso: {{when}}",
-    "showAnswer": "Mostrar la respuesta"
+    "showAnswer": "Mostrar la respuesta",
+    "tryNew": "Probar otra",
+    "extra": "Intento extra: tu calendario no cambia."
   },
   "select": {
     "title": "¿Qué quieres entender?",

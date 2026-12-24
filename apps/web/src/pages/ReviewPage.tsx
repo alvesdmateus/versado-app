@@ -5,7 +5,7 @@ import { learningApi, type DueReview } from "@/lib/learning-api";
 import { formatDueDate } from "@/lib/due-date";
 import { withRetry } from "@/lib/retry";
 import { keepReview, readUnsaved } from "@/lib/unsaved-answers";
-import { reviewTurn } from "@/lib/review-turns";
+import { noteReviewTurn, reviewTurn } from "@/lib/review-turns";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnResume } from "@/hooks/useOnResume";
 import { useTapGuard } from "@/hooks/useTapGuard";
@@ -13,7 +13,7 @@ import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, splitControls, unanswered, useDemo, usePrefersReducedMotion } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
-import { BoardPanel, PrimaryButton, Spinner } from "@/components/learning/ui";
+import { BoardPanel, PrimaryButton, SecondaryButton, Spinner } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
 import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
 import { keepEquations } from "@/components/learning/equation-text";
@@ -51,6 +51,8 @@ export function ReviewPage() {
   const [reviewed, setReviewed] = useState(false);
   /** How the open check stands: null while the learner is still answering it. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** The extra question the learner took on after the open check's worked correction. */
+  const [extra, setExtra] = useState<Extra | null>(null);
   const skipped = useRef(new Set<string>());
   const request = useRef(0);
   const savedCue = useRef<ReturnType<typeof setTimeout>>();
@@ -96,6 +98,7 @@ export function ReviewPage() {
   };
 
   const onNext = () => {
+    setExtra(null);
     if (reviews && index + 1 < reviews.length) setIndex(index + 1);
     else void load(); // The last one: ask the server what is left rather than assuming nothing is.
   };
@@ -149,7 +152,16 @@ export function ReviewPage() {
         )}
         {current &&
           (getInteractive(current.module.interactive) ? (
-            <ReviewCheck key={current.module.id} review={current} focusPrompt={index > 0} onOutcome={setOutcome} onSaved={onSaved} onNext={onNext} />
+            <ReviewCheck
+              key={`${current.module.id}${extra ? " extra" : ""}`}
+              review={current}
+              extra={extra}
+              focusPrompt={index > 0 || !!extra}
+              onOutcome={setOutcome}
+              onSaved={onSaved}
+              onExtra={setExtra}
+              onNext={onNext}
+            />
           ) : (
             // A board this version of the app does not have: leave the check due and move on.
             <div className="flex flex-col gap-3 py-6">
@@ -173,20 +185,30 @@ export function ReviewPage() {
 
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "failed" } | { kind: "saved"; nextReviewAt: string | null };
 
+/**
+ * A fresh question after a missed check. The check is already counted as missed, so this one is only for
+ * learning: it is neither stored nor sent, and `nextReviewAt` is the date the miss earned.
+ */
+type Extra = { turn: number; nextReviewAt: string | null };
+
 function ReviewCheck({
   review,
+  extra,
   focusPrompt,
   onOutcome,
   onSaved,
+  onExtra,
   onNext,
 }: {
   review: DueReview;
+  extra: Extra | null;
   /** Move focus to the question, for checks that replace an earlier one on the page. */
   focusPrompt: boolean;
   /** What the learner may know about their answer so far. */
   onOutcome: (outcome: Outcome | null) => void;
   /** The server stored it. Its cue may sound after `cueInMs`, when the verdict has been heard. */
   onSaved: (nextReviewAt: string | null, cueInMs: number) => void;
+  onExtra: (extra: Extra) => void;
   onNext: () => void;
 }) {
   const { t, i18n } = useTranslation("learn");
@@ -194,7 +216,8 @@ function ReviewCheck({
   const { module } = review;
   const dueAt = review.progress.nextReviewAt ?? "";
   const def = getInteractive(module.interactive)!;
-  const [turn] = useState(() => reviewTurn(userId, module.id, dueAt, reviewCount(module.spec), review.progress.repetitions));
+  const count = reviewCount(module.spec);
+  const [turn] = useState(() => extra?.turn ?? reviewTurn(userId, module.id, dueAt, count, review.progress.repetitions));
   const spec = useMemo(() => reviewSpec(module.spec, turn), [module.spec, turn]);
   const target = spec.retentionHooks.reviewTarget;
   const feedback = spec.stage3Prediction.adaptiveFeedback;
@@ -203,7 +226,7 @@ function ReviewCheck({
   /** Tries already spent on this same check count on, also after a reload. */
   const [attempts, setAttempts] = useState(() => {
     const spent = readUnsaved(userId).reviews[module.id];
-    return spent?.dueAt === dueAt ? spent.attempts : 0;
+    return !extra && spent?.dueAt === dueAt ? spent.attempts : 0;
   });
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
@@ -276,9 +299,13 @@ function ReviewCheck({
     setAttempts(used);
     setTouched(false);
     const over = v.correct || used >= MAX_ATTEMPTS;
-    // On this device first: a reload neither gives a spent try back nor loses the answer.
-    keepReview(userId, module.id, { dueAt, attempts: used, ...(over && { correct: v.correct }) });
-    if (over) void submit();
+    if (extra) {
+      if (over) setSave({ kind: "saved", nextReviewAt: extra.nextReviewAt });
+    } else {
+      // On this device first: a reload neither gives a spent try back nor loses the answer.
+      keepReview(userId, module.id, { dueAt, attempts: used, ...(over && { correct: v.correct }) });
+      if (over) void submit();
+    }
     const reveal = reducedMotion ? 0 : (def.revealMs?.(target, spec) ?? 0);
     verdictAt.current = performance.now() + reveal;
     if (reveal > 0) cue("run");
@@ -334,6 +361,14 @@ function ReviewCheck({
             onClick: onNext,
             disabled: save.kind !== "saved" || (correcting && !corrected),
           };
+  /** After the correction of a missed check: Next, or first the same idea on a question not seen yet. */
+  const offersExtra = correcting && !saveFailed && !extra && count > 1;
+  const tryNew = () => {
+    if (save.kind !== "saved") return;
+    const next = (turn + 1) % count;
+    noteReviewTurn(userId, module.id, dueAt, next); // The next check goes on from here.
+    onExtra({ turn: next, nextReviewAt: save.nextReviewAt });
+  };
   const tap = useTapGuard(!finished ? "check" : !solved && !correcting ? "show" : save.kind);
 
   return (
@@ -390,12 +425,30 @@ function ReviewCheck({
             {t("review.saveError")}
           </p>
         )}
-        <PrimaryButton onClick={action.busy ? undefined : tap(action.onClick)} disabled={action.disabled} aria-disabled={action.busy}>
-          {action.label}
-        </PrimaryButton>
+        {/* Side by side, so the second button takes no height from the board */}
+        <div className="flex gap-2">
+          {offersExtra && (
+            <div className="flex-1">
+              <SecondaryButton className="w-full min-w-0 px-[min(1.25rem,20px)] wrap-anywhere" onClick={tap(onNext)} disabled={action.disabled}>
+                {t("review.next")}
+              </SecondaryButton>
+            </div>
+          )}
+          <div key="main" className="flex-1">
+            <PrimaryButton
+              onClick={action.busy ? undefined : tap(offersExtra ? tryNew : action.onClick)}
+              disabled={action.disabled}
+              aria-disabled={action.busy}
+            >
+              {offersExtra && save.kind === "saved" ? t("review.tryNew") : action.label}
+            </PrimaryButton>
+          </div>
+        </div>
         <p className="mt-1.5 min-h-5 text-center text-sm short:mt-0.5 font-semibold text-gb-mute" role="status">
           {!finished
-            ? tries > 0 && t("review.attemptsLeft", { count: MAX_ATTEMPTS - tries })
+            ? tries > 0
+              ? t("review.attemptsLeft", { count: MAX_ATTEMPTS - tries })
+              : extra && t("review.extra")
             : save.kind === "saved"
               ? save.nextReviewAt
                 ? t("review.nextDue", { when: formatDueDate(save.nextReviewAt, i18n.language) })

@@ -199,7 +199,9 @@
     "saveError": "Impossible d’enregistrer cette révision. Votre réponse est conservée ; réessayez.",
     "saved": "Enregistré.",
     "nextDue": "Prochaine révision : {{when}}",
-    "showAnswer": "Voir la réponse"
+    "showAnswer": "Voir la réponse",
+    "tryNew": "Essayer une autre",
+    "extra": "Essai en plus : votre calendrier ne change pas."
   },
   "select": {
     "title": "Que voulez-vous comprendre ?",

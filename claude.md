@@ -106,6 +106,7 @@ Principles for the refactor:
 - **Review questions (`retentionHooks.reviewVariants`):** 1–4 more questions of the same kind; checks take turns
   (`lib/review-turns.ts`, noted per account on the device; `reviewSpec(spec, turn)` gives the lesson as that question asks it).
   `review-boards.test.tsx` runs each through `solve`, `evaluate`, its named misses and its marks; `short-phone.spec.ts` checks the fit.
+  After a third miss and its worked correction the learner may take the next question: never stored or sent, the miss stands.
   Sessions keep apart chapters, then board families (`FAMILIES` in `core/learning/review-queue.ts`), then boards: add a new board there.
 - **Adding a module:** write its spec in content (YAML template fields) → add or reuse an interactive →
   run `bun test` in `apps/api/src/content` → seed. Pass the bible's pre-production checklist.
