@@ -173,8 +173,8 @@ export function CommunityDetailPage() {
 
       {/* Info card */}
       <div className="mx-5 mt-4 rounded-xl bg-neutral-0 p-4 shadow-card">
-        <div className="flex items-start justify-between">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between">
+          <div className="min-w-0 flex-1 basis-32">
             <h2 className="text-lg font-bold text-neutral-900">
               {detail.name}
             </h2>
@@ -184,6 +184,8 @@ export function CommunityDetailPage() {
           </div>
           {!detail.isOwner && (
             <DropdownMenu
+              label={t("common:menu.more")}
+              triggerClassName="grid size-11 place-items-center"
               trigger={
                 <span className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100">
                   <MoreVertical className="h-5 w-5" />
@@ -229,7 +231,7 @@ export function CommunityDetailPage() {
         )}
 
         {/* Stats row */}
-        <div className="mt-3 flex items-center gap-4">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="flex items-center gap-1">
             <StarRating rating={detail.rating} size="sm" showValue />
             <span className="text-xs text-neutral-400">

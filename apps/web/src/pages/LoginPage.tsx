@@ -93,7 +93,7 @@ export function LoginPage() {
         />
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3">
             <label
               htmlFor="password"
               className="block text-sm font-medium text-neutral-700"
@@ -102,7 +102,7 @@ export function LoginPage() {
             </label>
             <Link
               to="/auth/forgot-password"
-              className="text-sm font-medium text-primary-500 hover:text-primary-600"
+              className="-my-3 py-3 text-sm font-medium text-primary-500 hover:text-primary-600"
             >
               {t("login.forgot")}
             </Link>
@@ -119,8 +119,7 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-neutral-400 hover:text-neutral-600 transition-colors"
-                tabIndex={-1}
+                className="-mr-3 grid size-11 place-items-center rounded-full text-gb-mute transition-colors hover:text-gb-ink"
                 aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
               >
                 {showPassword ? (
@@ -160,9 +159,9 @@ export function LoginPage() {
             {t("login.createAccount")}
           </Link>
         </p>
-        <div className="mt-2 flex justify-center gap-3">
-          <Link to="/terms" className="text-xs text-neutral-400 hover:text-neutral-600">{t("login.terms")}</Link>
-          <Link to="/privacy" className="text-xs text-neutral-400 hover:text-neutral-600">{t("login.privacy")}</Link>
+        <div className="-mb-3 flex justify-center gap-1">
+          <Link to="/terms" className="px-3 py-3.5 text-xs text-neutral-400 hover:text-neutral-600">{t("login.terms")}</Link>
+          <Link to="/privacy" className="px-3 py-3.5 text-xs text-neutral-400 hover:text-neutral-600">{t("login.privacy")}</Link>
         </div>
       </div>
     </div>

@@ -59,7 +59,7 @@ export function ResetPasswordPage() {
         </p>
         <Link
           to="/auth/login"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
+          className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
         >
           <ArrowLeft className="h-4 w-4" />
           {t("resetPassword.goToLogin")}
@@ -136,8 +136,7 @@ export function ResetPasswordPage() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-neutral-400 hover:text-neutral-600 transition-colors"
-              tabIndex={-1}
+              className="-mr-3 grid size-11 place-items-center rounded-full text-gb-mute transition-colors hover:text-gb-ink"
               aria-label={showPassword ? t("resetPassword.hidePassword") : t("resetPassword.showPassword")}
             >
               {showPassword ? (
@@ -172,7 +171,7 @@ export function ResetPasswordPage() {
 
       <Link
         to="/auth/login"
-        className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
+        className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-500 hover:text-primary-600"
       >
         <ArrowLeft className="h-4 w-4" />
         {t("resetPassword.backToLogin")}

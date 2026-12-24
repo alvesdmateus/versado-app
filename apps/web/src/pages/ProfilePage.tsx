@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
+import { PRIVACY_EMAIL } from "@/lib/legal";
 import { profileApi, type UserPreferences } from "@/lib/profile-api";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { UserInfoCard } from "@/components/profile/UserInfoCard";
@@ -192,7 +193,7 @@ export function ProfilePage() {
           label={t("settings.theme")}
           failure={failureFor("themePreference")}
           rightElement={
-            <div role="group" aria-label={t("settings.theme")} className="flex rounded-lg bg-neutral-100 p-0.5 gap-0.5">
+            <div role="group" aria-label={t("settings.theme")} className="flex min-w-0 flex-wrap justify-end gap-0.5 rounded-lg bg-neutral-100 p-0.5">
               {(["system", "light", "dark"] as ThemePreference[]).map((pref) => (
                 <button
                   key={pref}
@@ -377,7 +378,7 @@ export function ProfilePage() {
         <div className="flex gap-3">
           <Link to="/terms" className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.terms")}</Link>
           <Link to="/privacy" className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.privacy")}</Link>
-          <button className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.support")}</button>
+          <a href={`mailto:${PRIVACY_EMAIL}`} className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.support")}</a>
         </div>
       </div>
 

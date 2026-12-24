@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Logo, Button } from "@versado/ui";
 import { useDialogFocus } from "./use-dialog-focus";
 
@@ -20,6 +21,8 @@ export function ErrorNotification({
   onRetry,
   onDismiss,
 }: ErrorNotificationProps) {
+  // Never waits for the language file: this window sits above every screen.
+  const { t } = useTranslation("common", { useSuspense: false });
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -80,15 +83,15 @@ export function ErrorNotification({
 
         {onRetry && (
           <Button fullWidth className="mt-6" onClick={handleRetry}>
-            Try Again
+            {t("actions.retry")}
           </Button>
         )}
 
         <button
           onClick={onDismiss}
-          className="mt-3 text-sm font-medium text-neutral-400 transition-colors hover:text-neutral-600"
+          className="mt-2 min-h-11 px-4 text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-900"
         >
-          Dismiss
+          {t("actions.close")}
         </button>
 
         <p className="mt-4 text-xs text-neutral-300">{errorCode}</p>
