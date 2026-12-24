@@ -397,7 +397,7 @@ export function LessonPlayer({
   const exploring = !item && stage === 2;
   const ori = !sample && (
     <OriPerch
-      className="ml-auto [--ori-from:44px] [--ori-to:100px]"
+      className="ml-auto [--ori-from:40px] [--ori-to:96px]"
       thinking={!done && !told && !exploring && (!!item || stage !== 4)}
       outcome={done ? "done" : told && (told.correct ? "correct" : "miss")}
       answer={done ? undefined : t(exploring ? "ori.explore" : told && !told.correct ? "ori.miss" : "ori.next")}
