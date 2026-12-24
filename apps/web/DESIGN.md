@@ -338,6 +338,7 @@ Ori is a blue origami swallow with three places: he guides the first run (`/onbo
   - **Behaviour:** `machine.ts` decides it. He thinks while the learner watches the opening or predicts, and cannot be asked then. In Full he reacts once to an answer or a finished lesson (1.6s). A request interrupts a reaction; a reaction never interrupts an answer; nothing queues, and leaving the screen ends it all. He has no sound of his own yet: the cues are the lesson's.
   - **The learner decides** (Profile, `oriCompanion`): **Full companion**, the default; **Hints only**, still until tapped; **Hidden**, not drawn, his room given back to the header, also in the guide. Fluent's stage is not the companion and does not follow this setting.
   - **Reduced motion:** the pose still changes, without moving.
+  - **Late or missing drawing:** his file loads after the page. Until then, or if it fails, his 44px stay empty and nothing else changes.
 - His blues and cream belong to him. They are not tokens and never colour a control, a band or the chrome.
 
 ### Loading screen

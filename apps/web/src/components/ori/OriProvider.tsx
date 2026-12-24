@@ -3,8 +3,8 @@ import { cn } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { profileApi } from "@/lib/profile-api";
 import { readMode, rememberMode } from "./companion-mode";
-import { initialOri, oriReducer, type CompanionMode, type OriEvent, type Perch } from "./machine";
-import { OriCompanion } from "./OriCompanion";
+import { loadOri, oriDrawing } from "./drawing";
+import { initialOri, isVisible, oriReducer, type CompanionMode, type OriEvent, type Perch } from "./machine";
 
 /** Long enough to read as an answer to what the learner did, short enough to be gone by the next move. */
 const GESTURE_MS = { reaction: 1600, answer: 8000 };
@@ -48,6 +48,18 @@ export function OriProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
+  const OriCompanion = oriDrawing();
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const slot = isVisible(state) ? state.perch!.slot : null;
+  useEffect(() => {
+    if (!slot || OriCompanion) return;
+    let alive = true;
+    void loadOri().then(() => alive && redraw());
+    return () => {
+      alive = false;
+    };
+  }, [slot, OriCompanion]);
+
   const { gesture, mode } = state;
   useEffect(() => {
     if (!gesture) return;
@@ -69,14 +81,14 @@ export function OriProvider({ children }: { children: ReactNode }) {
   return (
     <OriContext.Provider value={value}>
       {children}
-      <OriCompanion state={state} onAsk={() => send({ type: "ask" })} />
+      {OriCompanion && <OriCompanion state={state} onAsk={() => send({ type: "ask" })} />}
     </OriContext.Provider>
   );
 }
 
 /**
  * A place for Ori on a screen: 44px in the header, clear of the board and every control. It keeps its room
- * while the preference loads and gives it up when he is hidden. What he says when asked is laid over the
+ * while the preference and the drawing load and gives it up when he is hidden. What he says when asked is laid over the
  * header, so the header is `relative` and `--ori-from` / `--ori-to` leave its buttons free.
  */
 export function OriPerch({ className, ...about }: Omit<Perch, "slot"> & { className?: string }) {

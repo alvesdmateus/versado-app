@@ -2,7 +2,12 @@ import { useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
+import i18next from "@/i18n";
+import legal from "@/i18n/locales/en/legal.json";
 import { PRIVACY_EMAIL } from "@/lib/legal";
+
+// Every legal page uses this file, so the words arrive with the page and stay out of the first load.
+i18next.addResourceBundle("en", "legal", legal);
 
 /** Public page shell: readable signed out, and from a link opened outside the app. */
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
