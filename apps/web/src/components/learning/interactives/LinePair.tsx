@@ -50,8 +50,11 @@ function lines(stage: BoardProps["stage"], spec: BoardProps["spec"], values: Val
   return { m: fixed.m ?? 2, b: fixed.b ?? 1, m2: values.m2 ?? 1, b2: values.b2 ?? 4 };
 }
 
-/** Clip a line to the board between two x values (for the Stage-3 stubs). */
-function segment(s: PlaneScale, m: number, b: number, x0: number, x1: number) {
+/** Clip a line to the board between two x values (for the Stage-3 stubs and the demonstration). */
+function segment(s: PlaneScale, m: number, b: number, from: number, to: number) {
+  const [low, high] = m === 0 ? [s.xMin, s.xMax] : [(s.yMin - b) / m, (s.yMax - b) / m].sort((p, q) => p - q);
+  const x0 = Math.max(from, low!);
+  const x1 = Math.max(x0, Math.min(to, high!));
   return { x1: s.x(x0), y1: s.y(m * x0 + b), x2: s.x(x1), y2: s.y(m * x1 + b) };
 }
 
@@ -94,7 +97,7 @@ function clamp(v: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, v));
 }
 
-function Board({ spec, stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, xMin: -5, xMax: 5, yMin: -8, yMax: 12 });
   const blue = bandColor("blue");
@@ -106,14 +109,18 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
 
   const { m, b, m2, b2 } = lines(stage, spec, values, target, anchorT);
   const anchoring = stage === 1;
-  const hidden = stage === 3 && verdict === null;
+  const guided = guide != null;
+  const hidden = stage === 3 && verdict === null && !guided;
+  /** A demonstration draws both lines on from where the question stops. */
+  const drawnTo = guided ? lerp(STUB_X, s.xMax, guide) : s.xMax;
+  const drawn = !guided || guide >= 1;
   const kind = crossings(m, b, m2, b2);
   const wrong = stage === 3 && verdict !== null && !verdict.correct;
   const pulse = changed && (changed.name === "m2" || changed.name === "b2") ? changed.tick : 0;
   const board = useBoardInput(input, values);
 
-  const fixedLine = lineEnds(s, m, b);
-  const movingLine = lineEnds(s, m2, b2);
+  const fixedLine = guided ? segment(s, m, b, s.xMin, drawnTo) : lineEnds(s, m, b);
+  const movingLine = guided ? segment(s, m2, b2, s.xMin, drawnTo) : lineEnds(s, m2, b2);
   const xc = kind === 1 ? (b2 - b) / (m - m2) : 0;
   const yc = m * xc + b;
   const onBoard = kind === 1 && xc >= s.xMin && xc <= s.xMax && yc >= s.yMin && yc <= s.yMax;
@@ -128,7 +135,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
       <PlaneGrid s={s} yStep={2} />
 
       {/* The same line twice: the whole shared line glows */}
-      {!hidden && kind === ENDLESS && movingLine && (
+      {!hidden && drawn && kind === ENDLESS && movingLine && (
         <line
           key={`same-${pulse}`}
           className="gb-pulse"
@@ -159,12 +166,22 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
           <Tag x={s.x(STUB_X) + 10} y={s.y(m2 * STUB_X + b2) + (m * STUB_X + b <= m2 * STUB_X + b2 ? -8 : 16)} color={amber} anchor="start">
             {`steepness ${fmt(m2)}`}
           </Tag>
+          {/* Assisted practice (`target.gaps`): the gap between the lines, measured twice */}
+          {target.gaps === 1 &&
+            [-1, 1].map((gx) => (
+              <g key={gx}>
+                <line x1={s.x(gx)} x2={s.x(gx)} y1={s.y(m * gx + b)} y2={s.y(m2 * gx + b2)} stroke={rose} strokeWidth={3} strokeDasharray="4 4" />
+                <Tag x={s.x(gx) - 8} y={s.y(((m + m2) * gx + b + b2) / 2) + 4} color={rose} anchor="end" size={13}>
+                  {fmt(Math.abs((m2 - m) * gx + b2 - b))}
+                </Tag>
+              </g>
+            ))}
         </g>
       ) : (
-        <g className={stage === 3 ? "gb-snap" : undefined}>
+        <g className={stage === 3 && !guided ? "gb-snap" : undefined}>
           {fixedLine && <line {...fixedLine} stroke={blue} strokeWidth={4} strokeLinecap="round" />}
-          <DirectionArrow s={s} m={m} c={b} color={blue} />
-          {kind !== ENDLESS && <DirectionArrow s={s} m={m2} c={b2} color={amber} />}
+          {drawn && <DirectionArrow s={s} m={m} c={b} color={blue} />}
+          {drawn && kind !== ENDLESS && <DirectionArrow s={s} m={m2} c={b2} color={amber} />}
           {movingLine && (
             <line
               key={`move-${pulse}`}
@@ -194,7 +211,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
           {GAP_XS.map((gx) => {
             const y1 = m * gx + b;
             const y2 = m2 * gx + b2;
-            if (Math.max(y1, y2) > s.yMax || Math.min(y1, y2) < s.yMin) return null;
+            if (gx > drawnTo || Math.max(y1, y2) > s.yMax || Math.min(y1, y2) < s.yMin) return null;
             return (
               <g key={gx}>
                 <line x1={s.x(gx)} x2={s.x(gx)} y1={s.y(y1)} y2={s.y(y2)} stroke={wrong ? red : rose} strokeWidth={3} strokeDasharray={wrong ? "6 4" : "4 4"} className={wrong ? "gb-march" : undefined} />
@@ -206,7 +223,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
               </g>
             );
           })}
-          {!anchoring && stage === 2 && (
+          {(stage === 2 || (guided && drawn)) && (
             <Tag x={s.x(GAP_XS[1]!) - 10} y={s.y((m * GAP_XS[1]! + b + m2 * GAP_XS[1]! + b2) / 2) + 6} color={slate} anchor="end" size={18}>
               0
             </Tag>
@@ -215,7 +232,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
       )}
 
       {/* One crossing: a peg where they meet, with the count beside it */}
-      {!hidden && kind === 1 && onBoard && (
+      {!hidden && kind === 1 && onBoard && xc <= drawnTo && (
         <g>
           {wrong && <circle cx={s.x(xc)} cy={s.y(yc)} r={15} fill="none" stroke={red} strokeWidth={3} />}
           <circle className="gb-snap" cx={s.x(xc)} cy={s.y(yc)} r={8} fill={emerald} />
@@ -226,7 +243,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
           )}
         </g>
       )}
-      {!hidden && !anchoring && kind === 1 && !onBoard && (
+      {!hidden && drawn && !anchoring && kind === 1 && !onBoard && (
         // The crossing is past the board's edge: point the count toward it.
         <Tag
           x={xc > s.xMax ? s.x(s.xMax) - 4 : s.x(s.xMin) + 4}
@@ -240,7 +257,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, input }
       )}
 
       {/* Endless: every point is shared */}
-      {!hidden && !anchoring && kind === ENDLESS && (
+      {!hidden && drawn && !anchoring && kind === ENDLESS && (
         <Tag x={s.x(2.5) + 16} y={s.y(m * 2.5 + b) + 8} color={wrong ? red : emerald} anchor="start" size={20}>
           ∞
         </Tag>

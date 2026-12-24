@@ -11,12 +11,15 @@ const OX = 46;
 const OY = 34;
 const W = OX + MAX * U + 22;
 
-function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps) {
+function Board({ stage, values, target, verdict, anchorT, changed, guide }: BoardProps) {
   const { t: tr } = useTranslation("learn");
   const a = stage === 3 ? (target.a ?? 1) : stage === 1 ? 5 : (values.a ?? 1);
   const b = stage === 3 ? (target.b ?? 1) : stage === 1 ? 3 : (values.b ?? 1);
   const gap = stage === 1 ? Math.sin(Math.PI * Math.min(1, anchorT * 1.25)) * 16 : 0;
-  const hidden = stage === 3 && verdict === null;
+  const guided = guide != null;
+  const hidden = stage === 3 && verdict === null && !guided;
+  /** A demonstration counts the pieces one by one; `target.squares` (assisted practice) gives the two squares. */
+  const counted = (i: number, id: string) => (guided ? guide >= (i + 1) / 5 : !hidden || (target.squares === 1 && (id === "aa" || id === "bb")));
   // Which strips the answer left out: a² + b² skips both, a² + ab + b² skips one.
   const total = values.total;
   const missed = stage === 3 && verdict !== null && !verdict.correct;
@@ -57,7 +60,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         <Lattice cols={MAX} rows={MAX} unit={U} ox={OX} oy={OY} />
       )}
 
-      {pieces.map((p) => {
+      {pieces.map((p, i) => {
         const strip = isMissed(p.id);
         return (
           <g key={p.id}>
@@ -82,7 +85,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
                 size={Math.min(p.w, p.h) / k >= 60 ? 16 : 12}
                 k={k}
               >
-                {hidden ? "?" : stage === 4 ? `${p.sym} = ${p.area}` : p.area}
+                {!counted(i, p.id) ? "?" : stage === 4 ? `${p.sym} = ${p.area}` : p.area}
               </Tag>
             )}
           </g>
@@ -103,9 +106,11 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         {stage === 4 ? "b" : b}
       </Tag>
 
-      {stage === 3 && (
+      {stage === 3 && (!guided || guide >= 1) && (
         <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={verdict && !verdict.correct ? red : MUTE} size={14} k={k}>
-          {verdict === null
+          {guided
+            ? pieces.map((p) => p.area).join(" + ") + ` = ${(a + b) ** 2}`
+            : verdict === null
             ? `your total: ${values.total ?? "?"}`
             : verdict.correct
               ? `${(a + b) ** 2}`

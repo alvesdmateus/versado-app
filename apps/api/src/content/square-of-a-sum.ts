@@ -88,5 +88,12 @@ export const squareOfASum: LearningModuleInput = {
       reviewTarget: { a: 5, b: 1 },
       reviewIntervalsDays: [1, 7],
     },
+    practice: {
+      items: [
+        { prompt: "Watch four pieces add up: 16 + 8 + 8 + 4.", fade: "guided", target: { a: 4, b: 2 }, presetControls: [] },
+        { prompt: "The two squares are counted. Add the strips.", fade: "assisted", target: { a: 5, b: 2, squares: 1 }, presetControls: ["squares"] },
+        { prompt: "On your own: a is 6, b is 3. Total area?", fade: "autonomous", target: { a: 6, b: 3 }, presetControls: [] },
+      ],
+    },
   },
 };

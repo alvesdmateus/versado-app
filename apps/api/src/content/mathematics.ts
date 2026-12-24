@@ -116,6 +116,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewTarget: { a: 3, area: 21 },
         reviewIntervalsDays: [1, 7],
       },
+      practice: {
+        items: [
+          { prompt: "Watch the rows fill: 3 columns, 5 rows, 15 tiles.", fade: "guided", target: { a: 3, area: 15 }, presetControls: [] },
+          { prompt: "Width is set at 7. Find the height for 21 tiles.", fade: "assisted", target: { a: 7, area: 21 }, presetControls: ["a"] },
+          { prompt: "On your own: set both sides for 30 tiles.", fade: "autonomous", target: { area: 30 }, presetControls: [] },
+        ],
+      },
     },
   },
   squareOfASum,
@@ -308,6 +315,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewTarget: { x1: 0, y1: 0, x2: 2, y2: 3 },
         reviewIntervalsDays: [1, 7],
       },
+      practice: {
+        items: [
+          { prompt: "Watch: 4 up over 2 steps is 2 up per step.", fade: "guided", target: { x1: 0, y1: 0, x2: 2, y2: 4 }, presetControls: [] },
+          { prompt: "An extra ring marks one step out. Tilt the line.", fade: "assisted", target: { x1: 1, y1: -1, x2: 3, y2: -3 }, presetControls: ["x1"] },
+          { prompt: "On your own: tilt the line through the ring.", fade: "autonomous", target: { x1: 0, y1: 0, x2: 2, y2: 1 }, presetControls: [] },
+        ],
+      },
     },
   },
   {
@@ -376,6 +390,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewOnSuccess: "Same tilt, lowered to start at −2.",
         reviewTarget: { x1: 1, y1: -1, x2: 2, y2: 0 },
         reviewIntervalsDays: [1, 7],
+      },
+      practice: {
+        items: [
+          { prompt: "Watch the line slide up without changing its tilt.", fade: "guided", target: { x1: 1, y1: 5, x2: 2, y2: 6 }, presetControls: [] },
+          { prompt: "One ring marks the start. Slide the line there.", fade: "assisted", target: { x1: 0, y1: 1, x2: 2, y2: 3 }, presetControls: ["x1"] },
+          { prompt: "On your own: slide the line. No ring marks the start.", fade: "autonomous", target: { x1: 3, y1: 2, x2: 4, y2: 3 }, presetControls: [] },
+        ],
       },
     },
   },
@@ -673,6 +694,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewTarget: { x1: 1, y1: 2 },
         reviewIntervalsDays: [1, 7],
       },
+      practice: {
+        items: [
+          { prompt: "Watch: one step out, three up. The curve narrows.", fade: "guided", target: { x1: 1, y1: 3 }, presetControls: [] },
+          { prompt: "An extra ring marks one step out. Bend the curve.", fade: "assisted", target: { x1: 1, y1: -1, x2: 2, y2: -4 }, presetControls: ["x1"] },
+          { prompt: "On your own: bend the curve. The ring sits left.", fade: "autonomous", target: { x1: -2, y1: 2 }, presetControls: [] },
+        ],
+      },
     },
   },
   {
@@ -869,6 +897,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewTarget: { x1: 0, y1: -1, x2: 1, y2: 2 },
         reviewIntervalsDays: [1, 7],
       },
+      practice: {
+        items: [
+          { prompt: "Watch: c lifts the crossing while b leans the curve.", fade: "guided", target: { x1: 0, y1: 4, x2: 1, y2: 2 }, presetControls: [] },
+          { prompt: "c is set for you. Find the lean b.", fade: "assisted", target: { x1: 0, y1: 1, x2: 1, y2: 4 }, presetControls: ["c"] },
+          { prompt: "On your own: fit the curve. Neither ring marks the crossing.", fade: "autonomous", target: { x1: 1, y1: 2, x2: 2, y2: 6 }, presetControls: [] },
+        ],
+      },
     },
   },
   {
@@ -949,6 +984,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewOnSuccess: "Half of 10 is 5; a 5 by 5 tile, area 25, closes it.",
         reviewTarget: { b: 10 },
         reviewIntervalsDays: [1, 7],
+      },
+      practice: {
+        items: [
+          { prompt: "Watch: halve the strip, wrap it, fill the corner.", fade: "guided", target: { b: 8 }, presetControls: [] },
+          { prompt: "The strip is halved. Which tile fills the corner?", fade: "assisted", target: { b: 2, split: 1 }, presetControls: ["split"] },
+          { prompt: "On your own: which tile completes this square?", fade: "autonomous", target: { b: 10 }, presetControls: [] },
+        ],
       },
     },
   },
@@ -1120,6 +1162,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewTarget: { m: 3, b: -2, c: 10 },
         reviewIntervalsDays: [1, 7],
       },
+      practice: {
+        items: [
+          { prompt: "Watch: from 3, climbing 2 per step reaches 11.", fade: "guided", target: { m: 2, b: 3, c: 11 }, presetControls: [] },
+          { prompt: "The whole climb is measured. Mark where the lines cross.", fade: "assisted", target: { m: 2, b: -1, c: 9, climb: 1 }, presetControls: ["climb"] },
+          { prompt: "On your own: this line falls. Mark the crossing.", fade: "autonomous", target: { m: -2, b: 11, c: 3 }, presetControls: [] },
+        ],
+      },
     },
   },
   {
@@ -1212,6 +1261,13 @@ export const algebraModules: LearningModuleInput[] = [
         reviewOnSuccess: "Same steepness and same start: one line, every point shared.",
         reviewTarget: { m: -1, b: 2, m2: -1, b2: 2 },
         reviewIntervalsDays: [1, 7],
+      },
+      practice: {
+        items: [
+          { prompt: "Watch: equal steepness keeps the gap, so they never meet.", fade: "guided", target: { m: 1, b: -2, m2: 1, b2: 3 }, presetControls: [] },
+          { prompt: "The gap is measured twice. How many crossings?", fade: "assisted", target: { m: 2, b: -3, m2: 1, b2: 1, gaps: 1 }, presetControls: ["gaps"] },
+          { prompt: "On your own: how many times will these cross?", fade: "autonomous", target: { m: 2, b: 3, m2: 2, b2: 3 }, presetControls: [] },
+        ],
       },
     },
   },
