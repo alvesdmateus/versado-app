@@ -200,3 +200,5 @@ export const THUMBNAILS: Readonly<Record<string, ThumbnailSpec>> = {
     pegs: [[4, 0], [4, 2], [6, 2]],
   },
 };
+
+export const hasThumbnail = (moduleId: string) => Object.hasOwn(THUMBNAILS, moduleId);

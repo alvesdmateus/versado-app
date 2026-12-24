@@ -8,6 +8,8 @@ import { useTrackData } from "@/hooks/useTrackData";
 import { lessonTime, startLabel } from "@/components/learning/session";
 import { BackLink, ErrorBlock, LearnPage, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
 import { LockReason } from "@/components/learning/LockReason";
+import { hasThumbnail } from "@/components/learning/thumbnails";
+import { LessonThumbnail } from "@/components/learning/LessonThumbnail";
 import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail } from "@/components/learning/ui";
 
 /** A course: its chapters in order, each under its own divider; the current one opens into Continue. */
@@ -71,10 +73,13 @@ function ChapterContinue({ chapter, nextId, due }: { chapter: WireChapter; nextI
         <span className="sr-only"> {t("track.current")}</span>
       </h3>
       {next && (
-        <>
-          <p className="mt-1 text-sm font-semibold">{next.title}</p>
-          <p className="text-sm text-gb-mute">{lessonTime(next, t)}</p>
-        </>
+        <div className="mt-2 flex items-center gap-3">
+          {hasThumbnail(next.id) && <LessonThumbnail moduleId={next.id} className="size-16 shrink-0" />}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{next.title}</p>
+            <p className="text-sm text-gb-mute">{lessonTime(next, t)}</p>
+          </div>
+        </div>
       )}
       {/* Same caption as the other chapter cards, so the rail is never the only cue (and screen readers get it) */}
       <ProgressCaption label={t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })} due={due} dueLabel={t("home.due", { count: due })} className="mt-4" />

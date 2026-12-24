@@ -1,5 +1,5 @@
 import { bandColor, GROUND, INK, MUTE, PEG } from "./bands";
-import { GRID_STEPS, THUMBNAILS, type GridPoint, type ThumbnailSpec } from "./thumbnails";
+import { GRID_STEPS, hasThumbnail, THUMBNAILS, type GridPoint, type ThumbnailSpec } from "./thumbnails";
 
 const SIZE = 64;
 const STEP = 8;
@@ -14,7 +14,7 @@ const path = (points: readonly GridPoint[]) => `M${points.map(at).join("L")}`;
  * drawing gets four bare pegs, never its interactive.
  */
 export function LessonThumbnail({ moduleId, className }: { moduleId: string; className?: string }) {
-  const spec: ThumbnailSpec | undefined = Object.hasOwn(THUMBNAILS, moduleId) ? THUMBNAILS[moduleId] : undefined;
+  const spec: ThumbnailSpec | undefined = hasThumbnail(moduleId) ? THUMBNAILS[moduleId] : undefined;
   return (
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={className} aria-hidden data-thumbnail={spec ? moduleId : "none"}>
       <rect width={SIZE} height={SIZE} rx={6} fill={GROUND} />

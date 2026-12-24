@@ -11,7 +11,7 @@ import { bandColor, INK, PEG } from "./bands";
 import { LessonThumbnail } from "./LessonThumbnail";
 import { LockReason } from "./LockReason";
 import { lessonTime, startLabel } from "./session";
-import { THUMBNAILS } from "./thumbnails";
+import { hasThumbnail } from "./thumbnails";
 import { DuePill, PrimaryButton, SecondaryButton } from "./ui";
 
 /**
@@ -47,7 +47,7 @@ export function PegPath({
   const currentIndex = modules.findIndex((m) => m.id === currentId);
   const [openId, setOpenId] = useState<string | null>(currentId);
   // A chapter nobody has drawn yet shows no tiles, rather than a column of blanks.
-  const pictures = modules.some((m) => Object.hasOwn(THUMBNAILS, m.id));
+  const pictures = modules.some((m) => hasThumbnail(m.id));
 
   /** Style of the band from module i to module i + 1. */
   const segment = (i: number): Segment => {
