@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, fmt, signed } from "../bands";
-import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, sceneLabel, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
+import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, sceneLabel, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -155,6 +155,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     markBox(...px(end), 12),
     ...(hidden ? [] : [...strokeBoxes(...origin, ...px(here)), markBox(...px(here), 7), ...(gap > EPS && missing ? strokeBoxes(...px(missing.from), ...px(missing.to), 3) : [])]),
   ];
+  // The upright rail's name, 20 above the rail's top, reaches in from the gutter.
+  const up = input?.controls.find((c) => c.variableName === "y");
+  const railName = up && labelBox(up.label, { x: 2 - RAIL_GUTTER, y: s.y(up.max) - 20, anchor: "start" }, TAG);
+  if (railName) taken.push(railName, railName, railName);
   const { place, labels } = labelPlacer({ x0: 4, x1: SIZE - 4, y0: 4, y1: formal ? 228 : SIZE - 2 }, taken);
   const tags: ({ text: string; color: string } & Spot)[] = [];
   const put = (text: string, color: string, spots: Spot[]) => {

@@ -24,7 +24,7 @@ export function LockReason({
 }) {
   const { t, i18n } = useTranslation("learn");
   const first = openers[0];
-  if (!first) return <p className="text-sm text-gb-mute">{t("path.opensLater")}</p>;
+  if (!first) return <p className="text-hint text-gb-mute">{t("path.opensLater")}</p>;
 
   const lessons = listOf(openers.map((m) => t("path.lessonName", { title: m.title })), i18n.language);
   const elsewhere = first.chapterId !== chapterId && openers.every((m) => m.chapterId === first.chapterId);
@@ -32,7 +32,7 @@ export function LockReason({
   const reachable = openers.find((m) => m.progressStatus !== "locked" && m.id !== nextId);
 
   return (
-    <div className="text-sm">
+    <div className="text-hint">
       <p className="font-semibold text-gb-ink">
         {chapter ? t("path.opensAfterIn", { lessons, chapter }) : t("path.opensAfter", { lessons })}
       </p>

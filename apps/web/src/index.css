@@ -137,6 +137,16 @@
   --text-display--line-height: 2rem;
   --text-display--letter-spacing: -0.025em;
   --text-display--font-weight: 800;
+  /* What a lesson says, by role: the task, help towards it, and a quantity (with font-mono). */
+  --text-prompt: 1.125rem;
+  --text-prompt--line-height: 1.5rem;
+  --text-prompt--font-weight: 400;
+  --text-hint: 1rem;
+  --text-hint--line-height: 1.5rem;
+  --text-hint--font-weight: 400;
+  --text-reading: 1.25rem;
+  --text-reading--line-height: 1.5rem;
+  --text-reading--font-weight: 700;
 
   /* Shape: controls 5px, panels 6px. Pegs, rails and status pills are fully round. */
   --radius-control: 5px;

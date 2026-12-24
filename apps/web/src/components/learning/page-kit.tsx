@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
-import { cn, Logo } from "@versado/ui";
+import { cn, Signature } from "@versado/ui";
 import { PrimaryButton, Spinner } from "./ui";
 
 /**
- * The frame of a Learn page: the wordmark over a seam, then the page. It is the container its page asks
+ * The frame of a Learn page: the signature over a seam, then the page. It is the container its page asks
  * for room: from 44rem (`@min-[44rem]:`) there are two columns, and the frame grows to hold them.
  */
 export function LearnPage({ children }: { children: ReactNode }) {
@@ -14,9 +14,8 @@ export function LearnPage({ children }: { children: ReactNode }) {
   return (
     <div className="gb-surface @container min-h-full">
       <header className="border-b border-gb-seam">
-        <div className={cn(width, "flex h-14 items-center gap-2 px-5 text-[19px] font-extrabold tracking-tight")}>
-          <Logo size="xs" />
-          Versado
+        <div className={cn(width, "flex h-16 items-center px-5")}>
+          <Signature />
         </div>
       </header>
       <div className={width}>{children}</div>
@@ -49,7 +48,7 @@ export function ErrorBlock({ title, onRetry }: { title: string; onRetry: () => v
   const { t } = useTranslation("learn");
   return (
     <section className="mx-auto flex max-w-xl flex-col gap-4 px-5 py-10">
-      <h1 className="text-2xl font-extrabold">{title}</h1>
+      <h1 className="text-display text-balance">{title}</h1>
       <p className="text-gb-mute">{t("home.error.body")}</p>
       <PrimaryButton onClick={onRetry}>{t("home.error.retry")}</PrimaryButton>
     </section>
@@ -59,7 +58,7 @@ export function ErrorBlock({ title, onRetry }: { title: string; onRetry: () => v
 export function MissingBlock({ title, body, back, backLabel }: { title: string; body: string; back: string; backLabel: string }) {
   return (
     <section className="mx-auto flex max-w-xl flex-col gap-3 px-5 py-10">
-      <h1 className="text-2xl font-extrabold">{title}</h1>
+      <h1 className="text-display text-balance">{title}</h1>
       <p className="text-gb-mute">{body}</p>
       <BackLink to={back}>{backLabel}</BackLink>
     </section>

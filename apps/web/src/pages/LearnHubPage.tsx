@@ -71,7 +71,7 @@ function HubContent({ data }: { data: Loaded }) {
   if (tracks.length === 0) {
     return (
       <section className="flex flex-col gap-3 px-5 py-10">
-        <h1 className="text-2xl font-extrabold">{t("home.empty.title")}</h1>
+        <h1 className="text-display text-balance">{t("home.empty.title")}</h1>
         <p className="text-gb-mute">{t("home.empty.body")}</p>
       </section>
     );
@@ -88,7 +88,7 @@ function HubContent({ data }: { data: Loaded }) {
     // Two columns read as one: what to do now, then everything else.
     <div className="grid grid-cols-1 gap-x-10 gap-y-8 px-5 pb-28 pt-6 @min-[44rem]:grid-cols-2">
       <div>
-        <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{t("hub.title")}</h1>
+        <h1 className="text-display text-balance">{t("hub.title")}</h1>
         {/* Minutes add up over every course, so one that did not load leaves the total unknown */}
         <TodayMeter minutes={details.size === tracks.length ? minutesToday([...details.values()].flatMap((d) => d.modules)) : null} />
 
@@ -140,7 +140,7 @@ function ContinuePanel({ track, detail, due }: { track: TrackSummary; detail: De
   const next = detail?.modules.find((m) => m.id === track.nextModuleId);
   const chapter = detail?.chapters.find((c) => c.id === next?.chapterId);
   return (
-    <section aria-labelledby="hub-next" className="mt-5 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <section aria-labelledby="hub-next" className="mt-6 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <div className="flex items-start gap-3">
         <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
         <div className="min-w-0 flex-1">
@@ -189,7 +189,7 @@ function DueRow({ count }: { count: number }) {
   return (
     <Link
       to="/review"
-      className="group mt-3 flex items-center gap-3 rounded-panel border border-gb-seam px-4 py-3 transition-colors duration-150 hover:border-gb-mute"
+      className="group mt-4 flex items-center gap-3 rounded-panel border border-gb-seam px-4 py-3 transition-colors duration-150 hover:border-gb-mute"
     >
       <svg viewBox="0 0 40 40" className="h-10 w-10 shrink-0" aria-hidden>
         <circle cx={20} cy={20} r={15} fill="none" stroke={bandColor("blue")} strokeWidth={2} strokeDasharray="4 3" />
@@ -197,7 +197,7 @@ function DueRow({ count }: { count: number }) {
       </svg>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-base font-bold text-band-blue group-hover:underline group-hover:underline-offset-4">{t("home.due", { count })}</span>
-        <span className="text-sm text-gb-mute">{t("hub.dueHint")}</span>
+        <span className="text-hint text-gb-mute">{t("hub.dueHint")}</span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-gb-mute transition-colors group-hover:text-gb-ink" aria-hidden />
     </Link>

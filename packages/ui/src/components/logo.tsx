@@ -1,12 +1,13 @@
 import { cn } from "../lib/cn";
 
 export interface LogoProps {
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "xs" | "nav" | "sm" | "md" | "lg";
   className?: string;
 }
 
 const sizeMap = {
   xs: "h-6 w-6",
+  nav: "h-8 w-8",
   sm: "h-10 w-10",
   md: "h-14 w-14",
   lg: "h-20 w-20",
@@ -30,7 +31,7 @@ export const VERSADO_MARK_DEPTH = [
 export const VERSADO_MARK_FRONT =
   "57.3,158.9 69.5,151.9 115.7,232.0 132.6,232.0 186.0,80.0 230.6,80.0 230.6,48.0 163.3,48.0 119.1,173.8 81.2,108.1 41.4,131.1";
 
-/** Heavier flat cut for 24 px and below, where the depth faces turn to noise. */
+/** Heavier flat cut for tiles up to 32 px, where the depth faces turn to noise. */
 export const VERSADO_MARK_SMALL =
   "52.3,153.3 61.0,148.3 105.2,225.0 129.1,225.0 181.8,75.0 223.6,75.0 223.6,35.0 153.5,35.0 111.2,155.3 75.7,93.7 32.4,118.7";
 
@@ -41,7 +42,7 @@ const DEPTH_OPACITY = { top: 0.8, side: 0.5 } as const;
  * A caller can retint the tile by setting `--logo-tile` on an ancestor (e.g. the error dialog).
  */
 export function Logo({ size = "md", className }: LogoProps) {
-  const small = size === "xs";
+  const small = size === "xs" || size === "nav";
 
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center", className)}>
@@ -68,6 +69,19 @@ export function Logo({ size = "md", className }: LogoProps) {
           </g>
         )}
       </svg>
+    </span>
+  );
+}
+
+/**
+ * The signature in a navigation bar: a 32px tile and "Versado" in Figtree 800. Its bar leaves half a tile
+ * (16px) clear on every side. Where a tile under 24px is all that fits, use the app icon alone, no name.
+ */
+export function Signature({ className }: { className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-2.5 text-[25px] font-extrabold leading-8 tracking-[-0.04em]", className)}>
+      <Logo size="nav" />
+      Versado
     </span>
   );
 }

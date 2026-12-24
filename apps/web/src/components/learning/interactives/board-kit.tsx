@@ -1,6 +1,6 @@
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { bandColor, INK, MUTE, PEG, SEAM } from "../bands";
+import { bandColor, INK, isQuantity, MUTE, PEG, SEAM } from "../bands";
 
 /**
  * Shared SVG building blocks for interactive boards: a peg lattice
@@ -295,9 +295,9 @@ function overlap(a: Box, b: Box): number {
 
 const pad = (b: Box, by: number): Box => ({ x0: b.x0 - by, x1: b.x1 + by, y0: b.y0, y1: b.y1 });
 
-/** The room a label takes. Tabular bold digits run about 0.56em wide, which is close enough to place them. */
+/** The room a label takes. A quantity is 0.6em wide per letter (JetBrains Mono), words about 0.56em. */
 export function labelBox(text: string, { x, y, anchor }: Spot, size: number): Box {
-  const w = text.length * size * 0.56;
+  const w = text.length * size * (isQuantity(text) ? 0.6 : 0.56);
   const x0 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
   return { x0, x1: x0 + w, y0: y - size * 0.8, y1: y + size * 0.2 };
 }
@@ -374,7 +374,10 @@ export function labelPlacer(frame: Box, taken: Box[]) {
   return { place, labels };
 }
 
-/** A small label chip anchored to a point on the board (spatial contiguity). */
+/** The text of a label's children: strings and numbers, side by side. */
+const plain = (node: ReactNode): string => (Array.isArray(node) ? node.map(plain).join("") : typeof node === "string" || typeof node === "number" ? String(node) : "");
+
+/** A small label chip anchored to a point on the board (spatial contiguity). Quantities in mono, words in Figtree. */
 export function Tag({
   x,
   y,
@@ -402,6 +405,7 @@ export function Tag({
       aria-hidden
       x={x}
       y={y}
+      fontFamily={isQuantity(plain(children)) ? "var(--font-mono)" : undefined}
       fontSize={drawn}
       fontWeight={weight}
       fill={color}

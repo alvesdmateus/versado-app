@@ -28,7 +28,7 @@ export function TrackPage() {
         <>
           <section className="px-5 pb-6 pt-4">
             <BackLink to="/">{t("hub.allTracks")}</BackLink>
-            <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{state.track.title}</h1>
+            <h1 className="text-display text-balance">{state.track.title}</h1>
             <MetaLine
               parts={[t(`domain.${state.track.domain}`), t("home.progress", { done: state.track.completedCount, total: state.track.moduleCount })]}
               dueUnknown={state.dueUnknown}
@@ -41,7 +41,7 @@ export function TrackPage() {
               const current = chapter.modules.some((m) => m.id === state.track.nextModuleId);
               const due = chapter.modules.filter((m) => state.dueIds.has(m.id)).length;
               return (
-                <section key={chapter.id} className="flex min-w-0 flex-col gap-3" aria-labelledby={`chapter-${chapter.id}`}>
+                <section key={chapter.id} className="flex min-w-0 flex-col gap-2" aria-labelledby={`chapter-${chapter.id}`}>
                   <PegDivider id={`chapter-${chapter.id}`} label={t("track.chapter", { n: i + 1 })} />
                   {current ? (
                     <ChapterContinue chapter={chapter} nextId={state.track.nextModuleId} due={due} />

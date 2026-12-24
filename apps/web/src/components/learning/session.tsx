@@ -27,7 +27,11 @@ export function TodayMeter({ minutes }: { minutes: ReturnType<typeof minutesToda
         {t("hub.today", { minutes: total, total: SESSION_MINUTES })}
         <ProgressRail done={Math.min(total, SESSION_MINUTES)} total={SESSION_MINUTES} className="w-16 shrink-0" />
       </p>
-      <p className="mt-1 text-xs text-gb-mute">{total > 0 ? t("hub.todaySplit", minutes) : t("hub.todayHow")}</p>
+      {total > 0 ? (
+        <p className="mt-1 text-xs text-gb-mute">{t("hub.todaySplit", minutes)}</p>
+      ) : (
+        <p className="mt-1 text-hint text-gb-mute">{t("hub.todayHow")}</p>
+      )}
     </div>
   );
 }
