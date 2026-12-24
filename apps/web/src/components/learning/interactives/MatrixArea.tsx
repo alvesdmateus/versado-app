@@ -242,7 +242,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             <Tag x={s.x(Math.max(a, 0)) + 8} y={s.y(centre.y) + 5} color={bandColor("violet")} size={16} anchor="start">{`det(A) = ${fmt(area)}`}</Tag>
           )}
           {visibleTile && !hidden && !(formal && !collapse) && (
-            <Tag x={s.x(collapse ? u.x + v.x : centre.x) - (!collapse && flat && a === 0 ? 16 : 0)} y={s.y(collapse ? u.y + v.y : centre.y) + (collapse ? -12 : flat && a !== 0 ? 25 : 5)} color={formal ? slate : tileColor} size={16}>
+            <Tag x={s.x(collapse ? u.x + v.x : centre.x) + (!collapse && flat && a === 0 ? 16 : 0)} y={s.y(collapse ? u.y + v.y : centre.y) + (collapse ? -12 : flat && a !== 0 ? 25 : 5)} color={formal ? slate : tileColor} size={16}>
               {formal ? `det(A) = ${fmt(area)}` : fmt(area)}
             </Tag>
           )}

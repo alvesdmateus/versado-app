@@ -297,6 +297,7 @@ export function PlaneHandle({
   onDrag,
   cursor = "move",
   r = 8,
+  hit = 22,
 }: {
   x: number;
   y: number;
@@ -304,16 +305,23 @@ export function PlaneHandle({
   onDrag: (pt: { x: number; y: number }) => void;
   cursor?: "grab" | "ns-resize" | "ew-resize" | "move";
   r?: number;
+  hit?: number;
 }) {
   return (
     <DragArea onDrag={onDrag} cursor={cursor}>
-      <circle cx={x} cy={y} r={22} fill="transparent" />
+      <circle cx={x} cy={y} r={hit} fill="transparent" />
       <circle className="gb-handle-grip" cx={x} cy={y} r={r} fill={PANEL} stroke={color} strokeWidth={3} />
     </DragArea>
   );
 }
 
 type Pt = { x: number; y: number };
+
+/** The finger area of a tip that shares its arrow with a carrying bead: on a short arrow each keeps its own half. */
+export function tipHit(dx: number, dy: number): number {
+  const length = Math.hypot(dx, dy);
+  return length < 1 ? 22 : Math.max(10, Math.min(22, length / 2 - 1));
+}
 
 /** Bare shaft left at an arrow's tail, so arrows that share a base do not fight over a finger there. */
 const TAIL_CLEAR = 16;
@@ -427,7 +435,7 @@ export function ArrowCarry({
         }}
       >
         <Shaft from={from} to={to} color={color} />
-        <circle cx={mid.x} cy={mid.y} r={18} fill="transparent" />
+        <circle cx={mid.x} cy={mid.y} r={22} fill="transparent" />
         <circle className="gb-rail-ring" cx={mid.x} cy={mid.y} r={13} fill="none" stroke={bandColor("blue")} strokeWidth={3} pointerEvents="none" />
         <circle className="gb-handle-grip" cx={mid.x} cy={mid.y} r={6.5} fill={color} stroke={PANEL} strokeWidth={2.5} />
       </DragArea>

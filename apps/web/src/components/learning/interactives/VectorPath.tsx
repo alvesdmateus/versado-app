@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, trimInput, useBoardInput } from "./rail";
+import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, tipHit, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
@@ -179,7 +179,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       ].map(({ text, color, spots }) => ({ text, color, ...place(text, spots, TAG) }));
 
   const docks = [chained, start].filter((p) => same(carryTo(s, p, v.x, v.y), p));
-  const carry = (p: P) => setDropped(carryTo(s, p, v.x, v.y));
+  const setDown = (p: P | null) => {
+    if (same(p ?? chained, second)) return;
+    setDropped(p);
+    input?.onExplore?.();
+  };
+  const carry = (p: P) => setDown(carryTo(s, p, v.x, v.y));
   const bend = (pt: P) => {
     board.set("vx", s.fromX(pt.x) - second.x);
     board.set("vy", s.fromY(pt.y) - second.y);
@@ -270,10 +275,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           onCarry={(tail) => carry({ x: s.fromX(tail.x), y: s.fromY(tail.y) })}
           onDrop={() => setDropped((p) => dropSpot(p ?? chained, docks))}
           onStep={(x, y) => carry({ x: second.x + x, y: second.y + y })}
-          onNext={() => setDropped(beside || loose ? null : (docks.find((p) => !same(p, chained)) ?? null))}
+          onNext={() => setDown(beside || loose ? null : (docks.find((p) => !same(p, chained)) ?? null))}
         />
       )}
-      {(board.can("vx") || board.can("vy")) && <PlaneHandle x={vArrow[2]} y={vArrow[3]} color={amber} onDrag={bend} />}
+      {(board.can("vx") || board.can("vy")) && <PlaneHandle x={vArrow[2]} y={vArrow[3]} color={amber} onDrag={bend} hit={exploring ? tipHit(vArrow[2] - vArrow[0], vArrow[3] - vArrow[1]) : undefined} />}
       {(board.can("sx") || board.can("sy")) && (
         <>
           <ArrowBody from={{ x: sArrow[0], y: sArrow[1] }} to={{ x: sArrow[2], y: sArrow[3] }} color={emerald} cursor={shortCursor} onDrag={aimShortcut} />
