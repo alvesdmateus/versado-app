@@ -47,10 +47,19 @@
     "reportDeck": "Reportar mazo",
     "reportReview": "Reportar reseña",
     "reportUser": "Reportar usuario",
-    "blockUser": "Bloquear usuario"
+    "blockUser": "Bloquear usuario",
+    "more": "Más opciones"
   },
   "social": {
     "follow": "Seguir",
     "following": "Siguiendo"
+  },
+  "sync": {
+    "idle": "Sincronizado",
+    "syncing": "Sincronizando",
+    "offline": "Sin conexión",
+    "error": "Error de sincronización",
+    "pending_one": "{{count}} cambio pendiente",
+    "pending_other": "{{count}} cambios pendientes"
   }
 }

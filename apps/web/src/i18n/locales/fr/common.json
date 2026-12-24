@@ -47,10 +47,19 @@
     "reportDeck": "Signaler le paquet",
     "reportReview": "Signaler l'avis",
     "reportUser": "Signaler l'utilisateur",
-    "blockUser": "Bloquer l'utilisateur"
+    "blockUser": "Bloquer l'utilisateur",
+    "more": "Plus d'options"
   },
   "social": {
     "follow": "Suivre",
     "following": "Abonné"
+  },
+  "sync": {
+    "idle": "Synchronisé",
+    "syncing": "Synchronisation",
+    "offline": "Hors ligne",
+    "error": "Erreur de synchronisation",
+    "pending_one": "{{count}} modification en attente",
+    "pending_other": "{{count}} modifications en attente"
   }
 }

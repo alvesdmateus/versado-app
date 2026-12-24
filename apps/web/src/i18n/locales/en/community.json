@@ -12,7 +12,9 @@
     "any": "Any",
     "2plus": "2+",
     "3plus": "3+",
-    "4plus": "4+"
+    "4plus": "4+",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars"
   },
   "sort": {
     "popular": "Popular",

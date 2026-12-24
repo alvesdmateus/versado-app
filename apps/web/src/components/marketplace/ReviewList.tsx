@@ -44,11 +44,11 @@ export function ReviewList({ reviews, currentUserId, onDelete, onReportReview, o
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-600">
                 {getInitial(review.userName)}
               </div>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-neutral-900">
                   {review.userName}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2">
                   <StarRating rating={review.rating} size="sm" />
                   <span className="text-xs text-neutral-400">
                     {formatDate(review.createdAt)}
@@ -66,6 +66,8 @@ export function ReviewList({ reviews, currentUserId, onDelete, onReportReview, o
               )}
               {currentUserId && review.userId !== currentUserId && (onReportReview || onBlockUser) && (
                 <DropdownMenu
+                  label={t("common:menu.more")}
+                  triggerClassName="grid size-11 place-items-center"
                   trigger={
                     <span className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100">
                       <MoreVertical className="h-4 w-4" />

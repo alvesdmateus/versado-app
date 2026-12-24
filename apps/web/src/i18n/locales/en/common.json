@@ -47,10 +47,19 @@
     "reportDeck": "Report deck",
     "reportReview": "Report review",
     "reportUser": "Report user",
-    "blockUser": "Block user"
+    "blockUser": "Block user",
+    "more": "More options"
   },
   "social": {
     "follow": "Follow",
     "following": "Following"
+  },
+  "sync": {
+    "idle": "Synced",
+    "syncing": "Syncing",
+    "offline": "Offline",
+    "error": "Sync error",
+    "pending_one": "{{count}} change waiting",
+    "pending_other": "{{count}} changes waiting"
   }
 }

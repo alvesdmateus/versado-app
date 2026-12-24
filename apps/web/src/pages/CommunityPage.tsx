@@ -107,7 +107,7 @@ export function CommunityPage() {
         }}
       />
       {/* Rating filter */}
-      <div className="mt-2 flex items-center gap-2 px-5">
+      <div role="group" aria-label={t("community:rating.label")} className="mt-2 flex flex-wrap items-center gap-2 px-5">
         <span className="text-xs text-neutral-500">{t("community:rating.label")}</span>
         {[
           { label: t("community:rating.any"), value: 0 },
@@ -117,8 +117,10 @@ export function CommunityPage() {
         ].map((opt) => (
           <button
             key={opt.value}
+            type="button"
+            aria-pressed={minRating === opt.value}
             onClick={() => setMinRating(opt.value)}
-            className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`min-h-11 min-w-11 rounded-full px-3 text-xs font-medium transition-colors ${
               minRating === opt.value
                 ? "bg-primary-500 text-white"
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"

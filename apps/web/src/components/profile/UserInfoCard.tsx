@@ -20,8 +20,8 @@ export function UserInfoCard({ displayName, email, avatarUrl, tier }: UserInfoCa
           <User className="h-10 w-10 text-primary-400" />
         )}
       </div>
-      <h2 className="mt-3 text-lg font-bold text-neutral-900">{displayName}</h2>
-      <p className="mt-0.5 text-sm text-neutral-500">{email}</p>
+      <h2 className="mt-3 text-center text-lg font-bold text-neutral-900">{displayName}</h2>
+      <p className="mt-0.5 max-w-full text-center text-sm text-neutral-500 wrap-anywhere">{email}</p>
       {tier !== "free" && (
         <span className="mt-2 rounded-full bg-warning-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-warning-700">
           {t(`userInfo.${tier === "fluent" ? "fluentMember" : "freeMember"}`)}

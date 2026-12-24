@@ -132,7 +132,7 @@ export function PlanPicker({ savedPriceId, resuming = false, onLeave, paused = f
             <label
               key={plan.id}
               className={cn(
-                "flex min-h-15 cursor-pointer items-center gap-3 rounded-panel border px-3 py-2 transition-colors [@media(max-height:700px)]:min-h-13 [@media(max-height:700px)]:py-1",
+                "flex min-h-15 cursor-pointer flex-wrap items-center gap-x-3 rounded-panel border px-3 py-2 transition-colors [@media(max-height:700px)]:min-h-13 [@media(max-height:700px)]:py-1",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-band-blue",
                 checked ? "border-gb-ink bg-gb-ground inset-ring inset-ring-gb-ink" : "border-gb-seam hover:border-gb-mute"
               )}
@@ -157,7 +157,7 @@ export function PlanPicker({ savedPriceId, resuming = false, onLeave, paused = f
               >
                 {checked && <Check className="size-3" strokeWidth={4} />}
               </span>
-              <span className="min-w-0 flex-1 font-bold leading-tight">
+              <span className="min-w-0 flex-1 basis-24 font-bold leading-tight">
                 {t(plan.period)}
                 {plan.savings > 0 && (
                   <span className="block text-[13px] font-semibold text-band-emerald">
@@ -165,7 +165,7 @@ export function PlanPicker({ savedPriceId, resuming = false, onLeave, paused = f
                   </span>
                 )}
               </span>
-              <span className="text-right leading-tight tabular-nums">
+              <span className="ml-auto text-right leading-tight tabular-nums">
                 <span className="font-extrabold">{formatPrice(plan.unitAmount, plan.currency)}</span>
                 <span className="ml-0.5 text-[13px] text-gb-mute">{t(`per.${plan.period}`)}</span>
                 {plan.months > 1 && (
