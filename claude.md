@@ -193,6 +193,7 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
   `ConfirmDialog`, `EmptyState`, `DropdownMenu`, `Textarea`, `Skeleton` variants, `ErrorBoundary`.
 - **Ori (`components/ori/`):** one mascot for the app. `OriProvider` (router root) draws him on the open screen's `OriPerch`; `machine.ts`
   holds what he may do, `oriCompanion` (full, hints, hidden) is the learner's choice. Rules in `DESIGN.md`, Ori.
+  Poses (`onboarding/Ori.tsx`) and sounds (`voice.ts`) load apart from the app; review them at `/ori-preview.html` on the dev server.
 - **State:** local `useState`; API data fetched in `useEffect`; optimistic updates with revert on
   failure; modals as `[isOpen, setIsOpen]` rendered at the bottom of JSX.
 

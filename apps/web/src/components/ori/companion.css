@@ -27,8 +27,3 @@
   font-weight: 600;
   text-wrap: balance;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  /* Hints only: not even a blink until he is asked. */
-  .ori-companion[data-waiting] .ori[data-mood="ready"] .ori-eye { animation: none; }
-}

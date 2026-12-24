@@ -54,8 +54,10 @@
 }
 .ori-board::before { background-size: calc(100% / 12) calc(100% / 7.267); }
 /* Keep the forked tail clear of the arcs on the number line. */
-.ori-board .ori[data-mood="cheer"] { transform: translateY(-34%); }
-.ori-board .ori:is([data-mood="think"], [data-mood="hint"]) { transform: translateY(-8%); }
+.ori-board .ori:is([data-mood="celebration"], [data-mood="travel"]) { transform: translateY(-34%); }
+.ori-board .ori[data-mood="thinking"] { transform: translateY(-8%); }
+/* He flies the way he is moved. */
+.ori-rider[data-back] .ori[data-mood="travel"] { transform: translateY(-34%) scaleX(-1); }
 .ori-rider {
   width: 24%;
   position: absolute;

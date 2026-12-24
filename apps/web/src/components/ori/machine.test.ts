@@ -18,12 +18,12 @@ describe("Ori's state machine", () => {
   });
 
   it("full: thinks along, then reacts to each kind of outcome and settles", () => {
-    for (const [outcome, mood] of [["correct", "cheer"], ["miss", "hint"], ["done", "cheer"]] as const) {
+    for (const [outcome, mood] of [["correct", "discovery"], ["miss", "encouragement"], ["done", "celebration"]] as const) {
       const thinking = play([at({ thinking: true })], standing());
-      expect(moodOf(thinking)).toBe("think");
+      expect(moodOf(thinking)).toBe("thinking");
       const reacting = play([at({ outcome })], thinking);
       expect(moodOf(reacting)).toBe(mood);
-      expect(moodOf(play([{ type: "settle", id: reacting.gesture!.id }], reacting))).toBe("ready");
+      expect(moodOf(play([{ type: "settle", id: reacting.gesture!.id }], reacting))).toBe("idle");
     }
   });
 
@@ -36,7 +36,8 @@ describe("Ori's state machine", () => {
 
   it("hints only: no thinking pose and no reaction, but he answers", () => {
     const thinking = play([at({ thinking: true })], standing("hints"));
-    expect(moodOf(thinking)).toBe("ready");
+    expect(moodOf(thinking)).toBe("rest");
+    expect(play([at()], thinking).gesture).toBeNull();
     const missed = play([at({ outcome: "miss" })], thinking);
     expect(missed.gesture).toBeNull();
     expect(play([{ type: "ask" }], missed).gesture?.kind).toBe("answer");
@@ -45,11 +46,28 @@ describe("Ori's state machine", () => {
   it("a request interrupts a reaction, and a reaction never interrupts an answer", () => {
     const reacting = play([at({ outcome: "correct" })], standing());
     const answering = play([{ type: "ask" }], reacting);
-    expect(answering.gesture).toMatchObject({ kind: "answer", mood: "hint" });
+    expect(answering.gesture).toMatchObject({ kind: "answer", mood: "pointing" });
     // The timer of the reaction it replaced ends late: it must not cut the answer short.
     expect(play([{ type: "settle", id: reacting.gesture!.id }], answering)).toBe(answering);
     expect(play([at({ outcome: "done" })], answering).gesture).toBe(answering.gesture);
-    expect(play([{ type: "ask" }], answering).gesture).toBeNull();
+  });
+
+  it("folds his wing away when the learner sends the answer off, not when it runs out", () => {
+    for (const mode of ["full", "hints"] as const) {
+      const answering = play([{ type: "ask" }], standing(mode));
+      const folding = play([{ type: "ask" }], answering);
+      expect(folding.gesture).toMatchObject({ kind: "fold", mood: "folding" });
+      expect(play([{ type: "ask" }], folding).gesture?.kind).toBe("answer");
+      expect(play([{ type: "settle", id: answering.gesture!.id }], answering).gesture).toBeNull();
+    }
+  });
+
+  it("full: looks up once when the opening ends and the board is the learner's", () => {
+    const looking = play([at({ thinking: true }), at()], standing());
+    expect(looking.gesture).toMatchObject({ kind: "look", mood: "curious" });
+    expect(play([at({ answer: "Try it" })], looking).gesture).toBe(looking.gesture);
+    expect(standing().gesture).toBeNull();
+    expect(play([at({ thinking: true })], looking).gesture).toBeNull();
   });
 
   it("cannot be asked while the learner thinks, and falls silent when they start", () => {

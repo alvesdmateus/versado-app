@@ -6,7 +6,9 @@ import { cn, IconButton, Logo } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { SUPPORTED_LANGUAGES } from "@/i18n/supported-languages";
 import { profileApi } from "@/lib/profile-api";
+import { haptic } from "@/lib/feedback";
 import { cue, useLessonFeedback } from "@/components/learning/feedback";
+import { useOri } from "@/components/ori";
 import { PrimaryButton } from "@/components/learning/ui";
 import { Greeting } from "@/components/onboarding/Greeting";
 import { JumpBoard, LANDING, START } from "@/components/onboarding/JumpBoard";
@@ -46,6 +48,7 @@ export function OnboardingPage() {
   const replay = params.get("replay") === "1";
   const { t, i18n } = useTranslation("onboarding");
   const { soundOn, toggleSound } = useLessonFeedback();
+  const ori = useOri();
   const key = `versado:guide:${user?.id}`;
   const [stage, setStage] = useState<Stage>(() => (replay ? "welcome" : readStage(key)));
   const [position, setPosition] = useState(1);
@@ -89,7 +92,10 @@ export function OnboardingPage() {
   const move = (n: number) => {
     if (stage === "explore") {
       setPosition(n);
-      cue(n === START ? "snap" : "place");
+      // The learner moves Ori, so the sound is his: wings on the way, a chime on the peg he was sent to.
+      const arrived = n === START;
+      if (!ori?.speak(arrived ? "discovery" : "travel")) cue(arrived ? "snap" : "place");
+      else if (arrived) haptic("light");
     } else {
       // No cue: Ori stays silent and still while the learner is choosing.
       setGuess(n);
