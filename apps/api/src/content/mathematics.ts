@@ -698,7 +698,7 @@ export const algebraModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch: one step out, three up. The curve narrows.", fade: "guided", target: { x1: 1, y1: 3 }, presetControls: [] },
           { prompt: "An extra ring marks one step out. Bend the curve.", fade: "assisted", target: { x1: 1, y1: -1, x2: 2, y2: -4 }, presetControls: ["x1"] },
-          { prompt: "On your own: this ring sits left of the tip.", fade: "autonomous", target: { x1: -2, y1: 2 }, presetControls: [] },
+          { prompt: "On your own: bend the curve. The ring sits left.", fade: "autonomous", target: { x1: -2, y1: 2 }, presetControls: [] },
         ],
       },
     },
@@ -901,7 +901,7 @@ export const algebraModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch: c lifts the crossing while b leans the curve.", fade: "guided", target: { x1: 0, y1: 4, x2: 1, y2: 2 }, presetControls: [] },
           { prompt: "c is set for you. Find the lean b.", fade: "assisted", target: { x1: 0, y1: 1, x2: 1, y2: 4 }, presetControls: ["c"] },
-          { prompt: "On your own: neither ring marks the crossing.", fade: "autonomous", target: { x1: 1, y1: 2, x2: 2, y2: 6 }, presetControls: [] },
+          { prompt: "On your own: fit the curve. Neither ring marks the crossing.", fade: "autonomous", target: { x1: 1, y1: 2, x2: 2, y2: 6 }, presetControls: [] },
         ],
       },
     },
@@ -1265,7 +1265,7 @@ export const algebraModules: LearningModuleInput[] = [
       practice: {
         items: [
           { prompt: "Watch: equal steepness keeps the gap, so they never meet.", fade: "guided", target: { m: 1, b: -2, m2: 1, b2: 3 }, presetControls: [] },
-          { prompt: "The gap is measured twice. How many crossings?", fade: "assisted", target: { m: 3, b: -3, m2: 1, b2: 1, gaps: 1 }, presetControls: ["gaps"] },
+          { prompt: "The gap is measured twice. How many crossings?", fade: "assisted", target: { m: 2, b: -3, m2: 1, b2: 1, gaps: 1 }, presetControls: ["gaps"] },
           { prompt: "On your own: how many times will these cross?", fade: "autonomous", target: { m: 2, b: 3, m2: 2, b2: 3 }, presetControls: [] },
         ],
       },
