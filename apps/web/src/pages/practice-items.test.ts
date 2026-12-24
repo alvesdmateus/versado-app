@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { LearningModule } from "@versado/core";
 import { getInteractive, type Values } from "@/components/learning/interactives";
 import { snapTo } from "@/components/learning/interactives/rail";
@@ -15,6 +17,17 @@ const items = loadLearningContent()
   .flatMap((module) => (module.spec.practice?.items ?? []).map((item, i) => ({ module, item, name: `${module.id} practice ${i + 1}` })));
 
 describe("practice items", () => {
+  it("the assisted square counts its two squares and leaves both strips to the learner", () => {
+    const { module, item } = items.find((i) => i.item.target.squares === 1)!;
+    const def = getInteractive(module.interactive)!;
+    const values = practiceStart(def, module.spec, item);
+    const html = renderToStaticMarkup(createElement(def.Board, { spec: module.spec, stage: 3, values, target: item.target, verdict: null, anchorT: 1, changed: null }));
+    const numbers = [...html.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]);
+    expect(numbers.filter((n) => n === "?")).toHaveLength(2);
+    expect(numbers).toEqual(expect.arrayContaining(["25", "4"]));
+    expect(numbers).not.toContain("10");
+  });
+
   // A guided item is watched, not answered.
   for (const { module, item, name } of items.filter((i) => i.item.fade !== "guided")) {
     it(`${name} leaves something to predict`, () => {

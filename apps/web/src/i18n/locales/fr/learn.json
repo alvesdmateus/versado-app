@@ -341,7 +341,7 @@
     "gapPicked": "Tu as choisi {{picked}} : {{delta}} par rapport à la réponse du tableau.",
     "settingGap": "{{label}} est à {{value}} : {{delta}} par rapport à ce que demande l'exercice.",
     "area": "Le rectangle fait {{a}} de large. L'objectif est de {{area}} carreaux.",
-    "areaOpen": "Vous réglez les deux côtés. L'objectif est de {{area}} carreaux.",
+    "areaOpen": "Tu règles les deux côtés. L'objectif est de {{area}} carreaux.",
     "tilesOver": "Ton rectangle contient {{made}} carreaux : {{n}} de trop.",
     "tilesUnder": "Ton rectangle contient {{made}} carreaux : il en manque {{n}}.",
     "binomial": "Un carré dont les côtés mesurent {{a}} plus {{b}}, coupé en quatre pièces : {{a}} sur {{a}}, {{b}} sur {{b}}, et deux de {{a}} sur {{b}}.",
@@ -553,8 +553,8 @@
     "hub": "Continuez votre leçon ou choisissez un autre cours.",
     "chapter": "Chaque carte est une leçon, dans l’ordre. Touchez-en une.",
     "explore": "Déplacez un réglage coloré et voyez ce qui change.",
-    "miss": "Lisez la phrase au-dessus du plateau. Elle dit où regarder.",
-    "next": "Lisez la phrase au-dessus du plateau, puis continuez.",
+    "miss": "Relisez l’indice.",
+    "next": "Lisez la phrase, puis continuez.",
     "review": "Les révisions reviennent ici au bon moment."
   }
 }

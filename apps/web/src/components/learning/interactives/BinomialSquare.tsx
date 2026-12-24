@@ -19,7 +19,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
   const guided = guide != null;
   const hidden = stage === 3 && verdict === null && !guided;
   /** A demonstration counts the pieces one by one; `target.squares` (assisted practice) gives the two squares. */
-  const counted = (i: number, strip: boolean) => (guided ? guide >= (i + 1) / 5 : !hidden || (target.squares === 1 && !strip));
+  const counted = (i: number, id: string) => (guided ? guide >= (i + 1) / 5 : !hidden || (target.squares === 1 && (id === "aa" || id === "bb")));
   // Which strips the answer left out: a² + b² skips both, a² + ab + b² skips one.
   const total = values.total;
   const missed = stage === 3 && verdict !== null && !verdict.correct;
@@ -85,7 +85,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
                 size={Math.min(p.w, p.h) / k >= 60 ? 16 : 12}
                 k={k}
               >
-                {!counted(i, strip) ? "?" : stage === 4 ? `${p.sym} = ${p.area}` : p.area}
+                {!counted(i, p.id) ? "?" : stage === 4 ? `${p.sym} = ${p.area}` : p.area}
               </Tag>
             )}
           </g>

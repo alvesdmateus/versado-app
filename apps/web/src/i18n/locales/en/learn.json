@@ -553,8 +553,8 @@
     "hub": "Continue your lesson, or pick another course from the list.",
     "chapter": "Each card is one lesson, in order. Tap one to see inside.",
     "explore": "Move a coloured control and watch what changes.",
-    "miss": "Read the line above the board. It says where to look.",
-    "next": "Read the line above the board, then go on.",
+    "miss": "Read the hint once more.",
+    "next": "Read the sentence, then go on.",
     "review": "Checks come back here when it is time to remember."
   }
 }
