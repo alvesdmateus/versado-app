@@ -65,6 +65,20 @@ Versado is a **flashcard study app** that helps you learn and retain anything us
 | **Testing** | Bun test runner, Playwright E2E |
 | **Deployment** | Vercel (web), Render (API), Neon (database) |
 
+## Supported Browsers
+
+| Browser | Oldest version |
+|---------|----------------|
+| Chrome, Edge and other Chromium browsers | 111 |
+| Safari, and every browser on iPhone and iPad | 16.4 |
+| Firefox | 128 |
+
+The Android app opens in the phone's browser, so the same versions apply. It installs on Android 7 and later; Android 7 can
+update Chrome up to version 119, and Android 8 and 9 up to 138.
+
+Older browsers get a message, in the learner's language, that links to the update. They can continue anyway. The versions are the
+build target in `apps/web/supported-browsers.ts`; the check and the message are in `apps/web/index.html`.
+
 ## Architecture
 
 The project is a **Bun monorepo** with shared packages — the frontend and backend share validation schemas, auth types, and domain models, keeping business logic consistent across the entire stack.
