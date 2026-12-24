@@ -153,6 +153,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const pulse = changed?.tick ?? 0;
   const discrepancy = { stroke: red, strokeWidth: 2.5, strokeDasharray: "6 4", className: "gb-march" };
   const tagY = cy + 24;
+  /** The up gap's tag beside its goal. A goal on the floor shares that spot with both shadows' lengths, so it steps aside. */
+  const gapTagY = Math.abs(Math.sin(goalTheta)) > 0.2 ? -10 : actualY < -0.2 ? -26 : x < -0.2 && actualY > 0 ? 24 : -10;
   const xArea = x * x;
   const yArea = y * y;
   const gaugeX = 62;
@@ -227,7 +229,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           </g>}
           {Math.abs(Math.sin(theta) - Math.sin(goalTheta)) > 0.005 && <g>
             <line x1={cx + 7} y1={cy - r * Math.sin(theta)} x2={cx + 7} y2={cy - r * Math.sin(goalTheta)} {...discrepancy} />
-            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) - 10} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
+            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) + gapTagY} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
           </g>}
         </g> : <g>
           <line x1={cx + r * target.answer} y1={cy + 66} x2={cx + r * (choice ?? 0)} y2={cy + 66} {...discrepancy} />
