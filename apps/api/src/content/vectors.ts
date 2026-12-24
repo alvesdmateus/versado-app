@@ -1303,7 +1303,7 @@ export const vectorsModules: LearningModuleInput[] = [
         reviewTarget: { a: 0.5, b: 1.5, c: 1.5, d: 0.5, probeAngle: 135, excludeAngle: 45 },
         reviewOnSuccess: "The output flips along this second line. A reversed arrow still stays on track.",
         reviewVariants: [
-          { prompt: "Find another track, even if the arrow shrinks along it.", target: { a: 2, b: 0, c: 0, d: 0.5, probeAngle: 90, excludeAngle: 0 }, onSuccess: "Straight up, the output is half as long but stays on track." },
+          { prompt: "Find another track, even if the arrow shrinks along it.", target: { a: 1.5, b: 0, c: 0, d: 0.5, probeAngle: 90, excludeAngle: 0 }, onSuccess: "Straight up, the output is half as long but stays on track." },
           { prompt: "Find another track, where the arrow keeps its length.", target: { a: 1.5, b: -0.5, c: -0.5, d: 1.5, probeAngle: 45, excludeAngle: 135 }, onSuccess: "On this second line the output lands exactly on its input." },
         ],
         reviewIntervalsDays: [1, 7],
