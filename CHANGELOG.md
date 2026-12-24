@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.1.40](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.39...versado-v0.1.40) (2026-12-24)
+
+
+### Features
+
+* **web,api:** drag whole vectors on the vector and matrix boards ([#219](https://github.com/alvesdmateus/versado-app/issues/219)) ([d9dc575](https://github.com/alvesdmateus/versado-app/commit/d9dc575a9df5866b4ee3672d8940016d32e719cc))
+* **web,api:** give every algebra and vectors lesson fading practice ([#226](https://github.com/alvesdmateus/versado-app/issues/226)) ([2ca413a](https://github.com/alvesdmateus/versado-app/commit/2ca413a3f5ac69b3103eda0521140881fe9b02af))
+* **web,api:** publish the bigger resistor lesson ([#213](https://github.com/alvesdmateus/versado-app/issues/213)) ([22a6248](https://github.com/alvesdmateus/versado-app/commit/22a6248abf29875dfee83407c9540a887c8e9c31))
+* **web,api:** publish the chains and branches lesson ([#215](https://github.com/alvesdmateus/versado-app/issues/215)) ([c1b3e6d](https://github.com/alvesdmateus/versado-app/commit/c1b3e6dcc2f7988250f45f03f85b33b162d95422))
+* **web,api:** publish the knob for brightness lesson ([#217](https://github.com/alvesdmateus/versado-app/issues/217)) ([3594399](https://github.com/alvesdmateus/versado-app/commit/359439995ed5cc8e6599430ad7b78ce2281a8415))
+* **web,api:** publish the pick the resistor lesson ([#214](https://github.com/alvesdmateus/versado-app/issues/214)) ([3cd396d](https://github.com/alvesdmateus/versado-app/commit/3cd396d45c2ab2bf9687c4549e6a3f00e06a509f))
+* **web,api:** publish the resistor lesson ([#212](https://github.com/alvesdmateus/versado-app/issues/212)) ([b68696d](https://github.com/alvesdmateus/versado-app/commit/b68696d5cae10c7d19dea13a2eb28bb96ec6adb7))
+* **web,api:** take turns between review questions ([#227](https://github.com/alvesdmateus/versado-app/issues/227)) ([1a7e20b](https://github.com/alvesdmateus/versado-app/commit/1a7e20be4b638d63517bd8551e8589433177d8ca))
+* **web:** apply the versado signature and reading hierarchy ([#224](https://github.com/alvesdmateus/versado-app/issues/224)) ([23f396d](https://github.com/alvesdmateus/versado-app/commit/23f396d969be35867e674fd72876e7283a1e157b))
+* **web:** give every algebra lesson its own small picture ([#221](https://github.com/alvesdmateus/versado-app/issues/221)) ([dea36e6](https://github.com/alvesdmateus/versado-app/commit/dea36e6a69e6d7fc06c1a072268ecdc06b10fd7b))
+* **web:** give ori recognizable gestures and sounds ([#225](https://github.com/alvesdmateus/versado-app/issues/225)) ([0bc5720](https://github.com/alvesdmateus/versado-app/commit/0bc5720288059b8fc3e635c9ec47520f670892f6))
+* **web:** offer a fresh question after a missed review ([#228](https://github.com/alvesdmateus/versado-app/issues/228)) ([a99ed16](https://github.com/alvesdmateus/versado-app/commit/a99ed16bde64ad7c8e95b7e3807c610f31e081b9))
+* **web:** put the board beside its words when there is room ([#220](https://github.com/alvesdmateus/versado-app/issues/220)) ([e8c5b55](https://github.com/alvesdmateus/versado-app/commit/e8c5b555e27c77d599f8207b68f89ebb8cd81971))
+* **web:** return to the lesson's row when a lesson closes ([#223](https://github.com/alvesdmateus/versado-app/issues/223)) ([da5ed41](https://github.com/alvesdmateus/versado-app/commit/da5ed411f523696f33c28dd6e7052809c1c2c163))
+* **web:** share one ori across learning screens, with a choice in profile ([#216](https://github.com/alvesdmateus/versado-app/issues/216)) ([06650d4](https://github.com/alvesdmateus/versado-app/commit/06650d4f3e44a7c0d41ac2d9ea6defc21182de33))
+* **web:** tell people with an old browser how to update ([#211](https://github.com/alvesdmateus/versado-app/issues/211)) ([fb11973](https://github.com/alvesdmateus/versado-app/commit/fb11973a3a5665aadd159c5c38fb7272e2621f4c))
+
+
+### Bug Fixes
+
+* **web:** keep every control reachable on a short screen ([#210](https://github.com/alvesdmateus/versado-app/issues/210)) ([eff440a](https://github.com/alvesdmateus/versado-app/commit/eff440a990c3ff61a720fed7d4e1bc8f01335ef4))
+* **web:** make every setting, sign-in and community control easy to reach ([#222](https://github.com/alvesdmateus/versado-app/issues/222)) ([9cab853](https://github.com/alvesdmateus/versado-app/commit/9cab853587119dd9bc04b29b6be5469bda882fb3))
+
+
+### Performance
+
+* **web:** download the lesson player when it is needed ([#229](https://github.com/alvesdmateus/versado-app/issues/229)) ([4fb18cb](https://github.com/alvesdmateus/versado-app/commit/4fb18cb798d3cbb03577fd8b5e64a05103686fa3))
+
 ## [0.1.39](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.38...versado-v0.1.39) (2026-12-17)
 
 
