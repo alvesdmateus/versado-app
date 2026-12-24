@@ -9,6 +9,7 @@ import { profileApi } from "@/lib/profile-api";
 import { useFirstRun } from "@/lib/first-run";
 import { useAuth } from "@/hooks/useAuth";
 import { bandColor } from "@/components/learning/bands";
+import { usePreloadLesson } from "@/components/learning/lesson-file";
 import { ErrorBlock, LearnPage, LoadingBlock } from "@/components/learning/page-kit";
 import { lessonTime, listOf, minutesToday, startLabel, TodayMeter } from "@/components/learning/session";
 import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail, TrackGlyph } from "@/components/learning/ui";
@@ -67,6 +68,7 @@ function HubContent({ data }: { data: Loaded }) {
   const { tracks, details, activeId, due } = data;
   const { user } = useAuth();
   const firstRun = useFirstRun(user?.id);
+  usePreloadLesson();
 
   if (tracks.length === 0) {
     return (
