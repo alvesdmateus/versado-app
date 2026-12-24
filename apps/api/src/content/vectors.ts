@@ -232,7 +232,7 @@ export const vectorsModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Shape the move, or carry it elsewhere.",
+        prompt: "Carry the move to another peg. Watch its steps.",
         controls: [
           {
             controlType: "drag_handle",
@@ -338,7 +338,7 @@ export const vectorsModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Bend the second move, or carry it to the start.",
+        prompt: "Carry the second move to the start. Watch the shortcut.",
         controls: [
           {
             controlType: "drag_handle",
@@ -838,7 +838,7 @@ export const vectorsModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Stretch an arrow, or pull the tile's corner. Watch its glow.",
+        prompt: "Pull the tile by its corner. Watch its size and glow.",
         controls: [
           {
             controlType: "drag_handle",
