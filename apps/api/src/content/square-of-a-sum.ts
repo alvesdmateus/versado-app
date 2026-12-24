@@ -86,6 +86,10 @@ export const squareOfASum: LearningModuleInput = {
       spacedReviewPrompt: "a is 5, b is 1. Predict the total area.",
       reviewOnSuccess: "Total 36: 25 + 5 + 5 + 1 — every piece counted.",
       reviewTarget: { a: 5, b: 1 },
+      reviewVariants: [
+        { prompt: "a is 4, b is 3. Predict the total area.", target: { a: 4, b: 3 }, onSuccess: "Total 49: 16 + 12 + 12 + 9 — every piece counted." },
+        { prompt: "a is 6, b is 2. Predict the total area.", target: { a: 6, b: 2 }, onSuccess: "Total 64: 36 + 12 + 12 + 4 — every piece counted." },
+      ],
       reviewIntervalsDays: [1, 7],
     },
     practice: {

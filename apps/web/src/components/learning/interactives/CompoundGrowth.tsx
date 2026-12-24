@@ -24,13 +24,13 @@ export function compoundHeight(n: number, start = 1, progress = 1): number {
   return start * Math.exp(n * Math.log1p(1 / n) * clamp(progress, 0, 1));
 }
 
-/** Review has no count input: the authored review target identifies its doubled starting bar. */
+/** Review has no count input: its target names the starting bar, or is the first one, which starts at 2. */
 export function compoundCase(target: Values, spec?: ModuleSpec) {
   const practice = target.split_count_n !== undefined;
   const review = !practice && target.height_y === (spec?.retentionHooks.reviewTarget?.height_y ?? 5.437);
   return {
     practice,
-    start: review ? 2 : (spec?.stage2Exploration.fixed?.start_height ?? 1),
+    start: target.start_height ?? (review ? 2 : spec?.stage2Exploration.fixed?.start_height ?? 1),
     n: practice ? target.split_count_n! : MILLION,
   };
 }

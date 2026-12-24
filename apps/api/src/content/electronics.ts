@@ -275,6 +275,10 @@ export const loopsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Battery turned round. Which board lights?",
         reviewTarget: { answer: 0, seed: 4, turned: 1 },
         reviewOnSuccess: "That board's ring closes, so dots flow round it.",
+        reviewVariants: [
+          { prompt: "Which board lights?", target: { answer: 0, seed: 7 }, onSuccess: "That board's ring closes, so dots flow round it." },
+          { prompt: "Battery turned round. Which board lights?", target: { answer: 0, seed: 6, turned: 1 }, onSuccess: "That board's ring closes, so dots flow round it." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -365,6 +369,10 @@ export const loopsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Battery turned round. Which LED lights?",
         reviewTarget: { answer: 0, seed: 4, turned: 1 },
         reviewOnSuccess: "Its long leg still faces +, wherever + sits.",
+        reviewVariants: [
+          { prompt: "Which LED lights?", target: { answer: 0, seed: 3 }, onSuccess: "Its long leg faces +, so dots pass." },
+          { prompt: "Battery turned round. Which LED lights?", target: { answer: 0, seed: 7, turned: 1 }, onSuccess: "Its long leg still faces +, wherever + sits." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -469,6 +477,10 @@ export const loopsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "LED below the gap. Which board lights?",
         reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "Wire and leg share the lower clip, f to j.",
+        reviewVariants: [
+          { prompt: "LED above the gap. Which board lights?", target: { answer: 0, seed: 7 }, onSuccess: "Wire and leg share the upper clip, a to e." },
+          { prompt: "LED below the gap. Which board lights?", target: { answer: 0, seed: 6, side: 1 }, onSuccess: "Wire and leg share the lower clip, f to j." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -568,6 +580,10 @@ export const loopsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Switch before the LED. Open it. What happens?",
         reviewTarget: { brightness: 0, side: 0 },
         reviewOnSuccess: "Before or after, an open switch stops the whole loop.",
+        reviewVariants: [
+          { prompt: "Switch before the LED. Close it. What happens?", target: { brightness: 1, side: 0, closed: 1 }, onSuccess: "Closed, the loop is whole again and the LED lights." },
+          { prompt: "Switch after the LED. Open it. What happens?", target: { brightness: 0, side: 1 }, onSuccess: "After the LED too, an open switch stops the whole loop." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -667,6 +683,10 @@ export const resistanceModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Which LED survives Power?",
         reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "After the LED works too: it is still in the loop.",
+        reviewVariants: [
+          { prompt: "Which LED survives Power?", target: { answer: 0, seed: 7 }, onSuccess: "Its resistor sits in the loop and holds the current back." },
+          { prompt: "Which LED survives Power?", target: { answer: 0, seed: 6, side: 1 }, onSuccess: "After the LED works too: it is still in the loop." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -752,6 +772,10 @@ export const resistanceModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Swap 1 kΩ for 330 Ω. How does the LED change?",
         reviewTarget: { answer: 1, fromOhms: 1000, toOhms: 330 },
         reviewOnSuccess: "Less resistance lets more dots through: brighter.",
+        reviewVariants: [
+          { prompt: "Swap 330 Ω for 1 kΩ. How does the LED change?", target: { answer: -1, fromOhms: 330, toOhms: 1000 }, onSuccess: "More resistance lets fewer dots through: dimmer." },
+          { prompt: "Swap 470 Ω for 220 Ω. How does the LED change?", target: { answer: 1, fromOhms: 470, toOhms: 220 }, onSuccess: "Less resistance lets more dots through: brighter." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -854,6 +878,10 @@ export const resistanceModules: LearningModuleInput[] = [
         spacedReviewPrompt: "5 V, blue LED, 20 mA. Which resistor?",
         reviewTarget: { ohms: 100, volts: 5, color: 3, milliamps: 20 },
         reviewOnSuccess: "2 V left over ÷ 0.02 A = 100 Ω.",
+        reviewVariants: [
+          { prompt: "5 V, red LED, 10 mA. Which resistor?", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 }, onSuccess: "3 V left over ÷ 0.01 A = 300 Ω." },
+          { prompt: "5 V, blue LED, 10 mA. Which resistor?", target: { ohms: 200, volts: 5, color: 3, milliamps: 10 }, onSuccess: "2 V left over ÷ 0.01 A = 200 Ω." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -952,6 +980,9 @@ export const resistanceModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Branched LEDs. Pull one out. The other?",
         reviewTarget: { answer: 1, layout: 1 },
         reviewOnSuccess: "Its own branch is still closed, so it stays the same.",
+        reviewVariants: [
+          { prompt: "LEDs in one chain. Pull one out. The other?", target: { answer: 0, layout: 0 }, onSuccess: "One chain is one path: a gap anywhere stops both." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1037,6 +1068,10 @@ export const resistanceModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Which knob dims the LED?",
         reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "Middle leg and either end make a dimmer.",
+        reviewVariants: [
+          { prompt: "Which knob dims the LED?", target: { answer: 0, seed: 7 }, onSuccess: "Middle leg and either end make a dimmer." },
+          { prompt: "Which knob dims the LED?", target: { answer: 0, seed: 6, side: 1 }, onSuccess: "Middle leg and either end make a dimmer." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {

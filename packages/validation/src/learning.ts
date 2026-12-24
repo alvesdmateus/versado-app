@@ -139,6 +139,14 @@ export const moduleSpecSchema = z
        * so the review (which uses reviewTarget) needs copy that matches its board.
        */
       reviewOnSuccess: microPrompt(16),
+      /**
+       * Further questions of the same kind. Spaced checks take turns between the one above and these, so a
+       * learner recalls the idea instead of an answer. A lesson seeded before they existed has none.
+       */
+      reviewVariants: z
+        .array(z.object({ prompt: microPrompt(12), target: z.record(z.number()), onSuccess: microPrompt(16) }))
+        .max(4)
+        .default([]),
       reviewIntervalsDays: z.array(z.number().int().positive()).min(1).default([1, 7]),
     }),
     /**

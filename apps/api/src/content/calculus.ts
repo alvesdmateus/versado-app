@@ -167,6 +167,10 @@ export const calculusModules: LearningModuleInput[] = [
         spacedReviewPrompt: "On the descending hillside, which steepness will the bridge approach?",
         reviewTarget: { answer: -2 },
         reviewOnSuccess: "The rail settles at steepness −2: shrinking the gap preserves the downhill direction.",
+        reviewVariants: [
+          { prompt: "Higher on the falling side, which steepness will the bridge approach?", target: { answer: -4, anchor_x: -2 }, onSuccess: "The rail settles at steepness −4: the hillside is steeper here." },
+          { prompt: "Lower on the climbing side, which steepness will the bridge approach?", target: { answer: 1, anchor_x: 0.5 }, onSuccess: "The rail settles at steepness 1: the hillside is gentler here." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -270,6 +274,9 @@ export const calculusModules: LearningModuleInput[] = [
         spacedReviewPrompt: "This straight line rises 3 per step. Choose its slope graph.",
         reviewTarget: { answer: 5 },
         reviewOnSuccess: "The lower trail stays at 3; the upper line has the same slope everywhere.",
+        reviewVariants: [
+          { prompt: "This bowl keeps getting steeper to the right. Choose its slope graph.", target: { answer: 1 }, onSuccess: "The lower trail climbs steadily: below zero, level at the bottom, then above." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -364,6 +371,9 @@ export const calculusModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Use the slope trail to place the hidden valley pin.",
         reviewTarget: { surfer_x: 1 },
         reviewOnSuccess: "The valley's board is level, with falling trail before and rising trail afterward.",
+        reviewVariants: [
+          { prompt: "Use the slope trail to place the hidden peak pin.", target: { surfer_x: -1 }, onSuccess: "The peak's board is level, with rising trail before and falling trail afterward." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -466,6 +476,10 @@ export const calculusModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Where should the wall stand to enclose area 1?",
         reviewTarget: { right_bound_b: 1 },
         reviewOnSuccess: "This triangular region has area 1; each slice contributes height times width.",
+        reviewVariants: [
+          { prompt: "Where should the wall stand to enclose area 2.25?", target: { right_bound_b: 1.5 }, onSuccess: "This triangle is 1.5 wide and 3 tall, so its area is 2.25." },
+          { prompt: "Where should the wall stand to enclose area 6.25?", target: { right_bound_b: 2.5 }, onSuccess: "This triangle is 2.5 wide and 5 tall, so its area is 6.25." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -556,6 +570,10 @@ export const calculusModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Beyond the starting wall, where does the area stop growing momentarily?",
         reviewTarget: { sweep_x: 4 },
         reviewOnSuccess: "At the far endpoint the edge has zero height, so the area's slope is zero.",
+        reviewVariants: [
+          { prompt: "Before the peak, where does the area grow 3 per step?", target: { sweep_x: 1 }, onSuccess: "The edge is 3 tall here, so the area grows 3 per step." },
+          { prompt: "After the peak, where does the area grow 3 per step?", target: { sweep_x: 3 }, onSuccess: "The edge is 3 tall again here, so the area grows 3 per step." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {

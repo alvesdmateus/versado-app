@@ -46,17 +46,25 @@ test("every published prediction gate fits a short phone", async ({ page }) => {
   }
 });
 
-test("every published review check fits a short phone", async ({ page }) => {
-  test.setTimeout(300_000);
-  const due: { current?: Lesson } = {};
-  await stub(page, due);
-  for (const lesson of lessons) {
-    due.current = lesson;
-    await page.goto("/review");
-    await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
-    await expect.poll(() => measure(page, "section > .sticky"), { message: lesson.id }).toEqual(FITS);
-  }
-});
+/** The questions a lesson's checks take turns between; most lessons have three. */
+for (const turn of [0, 1, 2])
+  test(`every published review check fits a short phone, question ${turn + 1}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    const due: { current?: Lesson } = {};
+    await stub(page, due);
+    for (const lesson of lessons.filter((m) => turn <= m.spec.retentionHooks.reviewVariants.length)) {
+      due.current = lesson;
+      // As if this device had asked that question already: a check opened again asks the same one.
+      await page.addInitScript(
+        ([id, asked]) => localStorage.setItem("versado:review-turns:u", JSON.stringify({ [id]: { dueAt: "", turn: asked } })),
+        [lesson.id, turn] as const
+      );
+      await page.goto("/review");
+      const { prompt } = turn ? lesson.spec.retentionHooks.reviewVariants[turn - 1]! : { prompt: lesson.spec.retentionHooks.spacedReviewPrompt };
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText(prompt);
+      await expect.poll(() => measure(page, "section > .sticky"), { message: lesson.id }).toEqual(FITS);
+    }
+  });
 
 test("with enlarged text Check stays on screen and every answer scrolls clear of it", async ({ page }) => {
   await stub(page);

@@ -31,7 +31,7 @@ export function slopeCase(target: Values, spec?: ModuleSpec) {
   const mode = slopeMode(spec);
   return {
     mode,
-    anchor: mode === 1 && target.answer === -2 ? -1 : spec?.stage2Exploration.fixed?.anchor_x ?? 1,
+    anchor: target.anchor_x ?? (mode === 1 && target.answer === -2 ? -1 : spec?.stage2Exploration.fixed?.anchor_x ?? 1),
     straight: mode === 2 && (target.answer ?? 1) >= 5,
   };
 }
@@ -97,7 +97,7 @@ const graphLabels: Readonly<Record<number, string>> = {
 function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
   const { mode, anchor, straight } = slopeCase(target, spec);
   if (mode === 3 && target.answer === undefined) return [control(spec, "surfer_x")];
-  const choices = mode === 1 ? (anchor < 0 ? [-2, 1, 0, 2] : [2, 5, 0, -2]) : mode === 2 ? (straight ? [5, 6, 7, 8] : [1, 2, 3, 4]) : [-1, 1, 0];
+  const choices = mode === 1 ? [2 * anchor, 2 * anchor + 3, 0, -2 * anchor] : mode === 2 ? (straight ? [5, 6, 7, 8] : [1, 2, 3, 4]) : [-1, 1, 0];
   const setup = mode === 1 ? "step_gap_h" : mode === 2 ? "zoom_magnification" : "surfer_x";
   return [
     ...(target[setup] !== undefined ? [control(spec, setup)] : []),

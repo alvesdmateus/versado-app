@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import type { TFunction } from "i18next";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { LearningModule } from "@versado/core";
+import type { LearningModule, ModuleSpec } from "@versado/core";
 import i18n from "@/i18n";
 import { getInteractive, type InteractiveDefinition, type Values } from "./index";
+import { reviewCount, reviewSpec } from "../review-check";
 import { describeControls, spokenContext } from "./spoken";
 import { SPOKEN } from "./spoken-boards";
 
@@ -18,11 +19,14 @@ const published = loadLearningContent()
 const LANGS = ["en", "pt", "es", "fr", "de"];
 afterAll(() => i18n.changeLanguage("en"));
 
-/** Every prediction a learner meets in a lesson: the gate, each practice item and the spaced check. */
-const tasksOf = ({ spec }: LearningModule): { name: string; target: Values; locked: string[] }[] => [
-  { name: "lesson", target: spec.stage3Prediction.target, locked: [] },
-  ...(spec.practice?.items ?? []).map((item, i) => ({ name: `practice ${i + 1}`, target: item.target, locked: item.presetControls ?? [] })),
-  { name: "review", target: spec.retentionHooks.reviewTarget, locked: [] },
+/** Every prediction a learner meets in a lesson: the gate, each practice item and each question of its checks. */
+const tasksOf = ({ spec }: LearningModule): { name: string; spec: ModuleSpec; target: Values; locked: string[] }[] => [
+  { name: "lesson", spec, target: spec.stage3Prediction.target, locked: [] },
+  ...(spec.practice?.items ?? []).map((item, i) => ({ name: `practice ${i + 1}`, spec, target: item.target, locked: item.presetControls ?? [] })),
+  ...Array.from({ length: reviewCount(spec) }, (_, i) => {
+    const asked = reviewSpec(spec, i);
+    return { name: i === 0 ? "review" : `review ${i + 1}`, spec: asked, target: asked.retentionHooks.reviewTarget, locked: [] };
+  }),
 ];
 
 const unescape = (html: string) =>
@@ -60,9 +64,9 @@ describe("spoken prediction tasks", () => {
   it("covers published lessons", () => expect(published.length).toBeGreaterThan(0));
 
   for (const module of published) {
-    const { spec, interactive } = module;
+    const { interactive } = module;
     const def = getInteractive(interactive)!;
-    const tolerance = spec.stage3Prediction.tolerance;
+    const { tolerance } = module.spec.stage3Prediction;
 
     it(`${module.id} has a spoken target`, () => {
       // Missing? Describe the board's task in `spoken-boards.ts`: what a sighted learner can read off it.
@@ -71,12 +75,12 @@ describe("spoken prediction tasks", () => {
     if (!SPOKEN[interactive]) continue;
     const spoken = SPOKEN[interactive]!;
 
-    for (const { name, target, locked } of tasksOf(module)) {
+    for (const { name, spec, target, locked } of tasksOf(module)) {
       it(`${module.id}, ${name}`, async () => {
         const start = def.initialValues(spec, 3, target);
         for (const name of locked) start[name] = def.solve(target, spec)[name]!;
         const answer = { ...start, ...def.solve(target, spec) };
-        const misses = missesOf(def, module, target, locked);
+        const misses = missesOf(def, { ...module, spec }, target, locked);
         const miss = misses[0]!;
         expect(misses.length).toBeGreaterThan(0);
 

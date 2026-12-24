@@ -187,6 +187,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Walk 2 left, then 4 up. Place the dot.",
         reviewOnSuccess: "2 left, 4 up: that spot is (−2, 4).",
         reviewTarget: { x: -2, y: 4 },
+        reviewVariants: [
+          { prompt: "Walk 3 right, then 4 down. Place the dot.", target: { x: 3, y: -4 }, onSuccess: "3 right, 4 down: that spot is (3, −4)." },
+          { prompt: "Walk 4 left, then 2 down. Place the dot.", target: { x: -4, y: -2 }, onSuccess: "4 left, 2 down: that spot is (−4, −2)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -289,6 +293,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Shape the move from the dot to the flag.",
         reviewOnSuccess: "3 left, 3 down: the move is (−3, −3).",
         reviewTarget: { ax: 1, ay: 2, bx: -2, by: -1 },
+        reviewVariants: [
+          { prompt: "Shape the move from the dot to the flag.", target: { ax: -3, ay: 2, bx: 1, by: -1 }, onSuccess: "4 right, 3 down: the move is (4, −3)." },
+          { prompt: "Shape the move from the dot to the flag.", target: { ax: 3, ay: -2, bx: 1, by: 2 }, onSuccess: "2 left, 4 up: the move is (−2, 4)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -394,6 +402,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Build the one-move shortcut for both moves.",
         reviewOnSuccess: "−2 + 4 across, 2 + 1 up: the shortcut is (2, 3).",
         reviewTarget: { ux: -2, uy: 2, vx: 4, vy: 1 },
+        reviewVariants: [
+          { prompt: "Build the one-move shortcut for both moves.", target: { ux: 3, uy: 1, vx: -1, vy: 3 }, onSuccess: "3 − 1 across, 1 + 3 up: the shortcut is (2, 4)." },
+          { prompt: "Build the one-move shortcut for both moves.", target: { ux: -1, uy: -3, vx: -2, vy: 1 }, onSuccess: "−1 − 2 across, −3 + 1 up: the shortcut is (−3, −2)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -488,6 +500,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Stretch the arrows so the flag fills the outline.",
         reviewOnSuccess: "Mirrored left to right and twice as tall: the flag fits.",
         reviewTarget: { a: -1, b: 0, c: 0, d: 2 },
+        reviewVariants: [
+          { prompt: "Stretch the arrows so the flag fills the outline.", target: { a: 0.5, b: 0, c: 0, d: 2.5 }, onSuccess: "Half as wide and two and a half times as tall: the flag fits." },
+          { prompt: "Stretch the arrows so the flag fills the outline.", target: { a: -3, b: 0, c: 0, d: -1 }, onSuccess: "Three times as wide and mirrored both ways: the flag fits." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -592,6 +608,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "The arrows moved. Mark where the dot lands.",
         reviewOnSuccess: "One new across arrow, two new up arrows: the dot lands at (4, 2).",
         reviewTarget: { a: 2, c: 0, b: 1, d: 1, px: 1, py: 2 },
+        reviewVariants: [
+          { prompt: "The arrows moved. Mark where the dot lands.", target: { a: 1, c: -1, b: 1, d: 1, px: 2, py: 1 }, onSuccess: "Two new across arrows, one new up arrow: the dot lands at (3, −1)." },
+          { prompt: "The arrows moved. Mark where the dot lands.", target: { a: 2, c: 1, b: -1, d: 1, px: 1, py: 3 }, onSuccess: "One new across arrow, three new up arrows: the dot lands at (−1, 4)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -677,6 +697,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Mark this dot's landing after the shown turn.",
         reviewTarget: { turn: 1, px: -1, py: 2, x: -2, y: -1 },
         reviewOnSuccess: "The same turn carries this dot to (−2, −1).",
+        reviewVariants: [
+          { prompt: "Mark this dot's landing after the shown turn.", target: { turn: 1, px: 1, py: 3, x: -3, y: 1 }, onSuccess: "The same turn carries this dot to (−3, 1)." },
+          { prompt: "Mark this dot's landing after the shown turn.", target: { turn: 1, px: -3, py: 1, x: -1, y: -3 }, onSuccess: "The same turn carries this dot to (−1, −3)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -767,6 +791,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Turn, then stretch. Mark where the flagged dot lands.",
         reviewTarget: { order: 1, x: -2, y: 2 },
         reviewOnSuccess: "The turned flag stretches sideways; its dot lands at (−2, 2).",
+        reviewVariants: [
+          { prompt: "Stretch, then turn. Mark where the flagged dot lands.", target: { order: 0, px: -1, py: 2, x: -2, y: -2 }, onSuccess: "The stretched flag turns upright; its dot lands at (−2, −2)." },
+          { prompt: "Turn, then stretch. Mark where the flagged dot lands.", target: { order: 1, px: 2, py: -1, x: 2, y: 2 }, onSuccess: "The turned flag stretches sideways; its dot lands at (2, 2)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -870,6 +898,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Make the tile's signed area −2.",
         reviewTarget: { area: -2 },
         reviewOnSuccess: "The stretches multiply to −2; the tile covers twice the area and flips.",
+        reviewVariants: [
+          { prompt: "Make the tile's signed area 1.5.", target: { area: 1.5 }, onSuccess: "The stretches multiply to 1.5; the tile keeps its front side up." },
+          { prompt: "Make the tile's signed area −4.", target: { area: -4 }, onSuccess: "The stretches multiply to −4; the tile grows and flips." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -962,6 +994,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Set the moving arrow so the floor folds flat.",
         reviewTarget: { firstAngle: 135, angle: 135 },
         reviewOnSuccess: "The line tilted, but shared arrow tracks still flatten the floor and merge dots.",
+        reviewVariants: [
+          { prompt: "Set the moving arrow so the floor folds flat.", target: { firstAngle: 60, angle: 60 }, onSuccess: "Both arrows share one steep track, so the floor folds onto it." },
+          { prompt: "Set the moving arrow so the floor folds flat.", target: { firstAngle: 120, angle: 120 }, onSuccess: "Both arrows share one leaning track, so the floor folds onto it." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1066,6 +1102,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Restore this stretched tile to its original frame.",
         reviewTarget: { forwardA: 3, forwardD: 0.25, a: 1 / 3, d: 4 },
         reviewOnSuccess: "One third across and four times up restore this tile's original frame.",
+        reviewVariants: [
+          { prompt: "Restore this stretched tile to its original frame.", target: { forwardA: 0.5, forwardD: 3, a: 2, d: 0.3333333333333333 }, onSuccess: "Two times across and one third up restore this tile's original frame." },
+          { prompt: "Restore this stretched tile to its original frame.", target: { forwardA: 3, forwardD: 0.5, a: 0.3333333333333333, d: 2 }, onSuccess: "One third across and two times up restore this tile's original frame." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1167,6 +1207,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Find the input whose shadow reaches this new pin.",
         reviewTarget: { bx: 0, by: 2, x: -1, y: 2 },
         reviewOnSuccess: "Input (−1, 2) sends its shadow to the new pin at (0, 2).",
+        reviewVariants: [
+          { prompt: "Find the input whose shadow reaches this new pin.", target: { bx: 4, by: 2, x: 1, y: 2 }, onSuccess: "Input (1, 2) sends its shadow to the new pin at (4, 2)." },
+          { prompt: "Find the input whose shadow reaches this new pin.", target: { bx: -3, by: -1, x: -1, y: -1 }, onSuccess: "Input (−1, −1) sends its shadow to the new pin at (−3, −1)." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1257,6 +1301,10 @@ export const vectorsModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Find another track, even if the arrow flips along it.",
         reviewTarget: { a: 0.5, b: 1.5, c: 1.5, d: 0.5, probeAngle: 135, excludeAngle: 45 },
         reviewOnSuccess: "The output flips along this second line. A reversed arrow still stays on track.",
+        reviewVariants: [
+          { prompt: "Find another track, even if the arrow shrinks along it.", target: { a: 2, b: 0, c: 0, d: 0.5, probeAngle: 90, excludeAngle: 0 }, onSuccess: "Straight up, the output is half as long but stays on track." },
+          { prompt: "Find another track, where the arrow keeps its length.", target: { a: 1.5, b: -0.5, c: -0.5, d: 1.5, probeAngle: 45, excludeAngle: 135 }, onSuccess: "On this second line the output lands exactly on its input." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {

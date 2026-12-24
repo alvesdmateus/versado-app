@@ -18,7 +18,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * provide a keyboard angular slider for the same value. Radius is fixed, never
  * another exposed control. Angular steps are pi/180; evaluate allows the stated
  * absolute angular tolerance, including targets between ticks (e.g. 3 radians).
- * Mode 0: fixed.radius = 1; review uses reviewRadius = 2 and reviewDistance = 6.
+ * Mode 0: fixed.radius = 1; reviews roll a wheel of reviewRadius = 2 along radius times theta.
  * Read s = radius * theta. Hide pi/endpoint ticks until a prediction is committed.
  * evaluate reads theta; assisted practice also reads answer = theta in radius
  * lengths. Choices: pi/2, pi, 2*pi, 90. Kinds: shortArc, degrees, diameter, fullTurn,
@@ -105,7 +105,7 @@ export const trigModules: LearningModuleInput[] = [
             visualSignaling: "The amber ribbon follows the rim bead at 60fps; each radius-length wrap pulses beside the blue stick.",
           },
         ],
-        fixed: { mode: 0, radius: 1, reviewRadius: 2, reviewDistance: 6 },
+        fixed: { mode: 0, radius: 1, reviewRadius: 2 },
         spatialContiguityRules: [
           "Pin the radius-length count along the ribbon, not in a separate legend.",
           "Attach the stick length to the blue centre-to-edge segment.",
@@ -143,6 +143,10 @@ export const trigModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Radius 2, rolled distance 6. Set the turn.",
         reviewTarget: { theta: 3 },
         reviewOnSuccess: "Six travelled lengths contain three of this wheel's radius lengths.",
+        reviewVariants: [
+          { prompt: "Radius 2, rolled distance 4. Set the turn.", target: { theta: 2 }, onSuccess: "Four travelled lengths contain two of this wheel's radius lengths." },
+          { prompt: "Radius 2, rolled distance 3. Set the turn.", target: { theta: 1.5 }, onSuccess: "Three travelled lengths contain one and a half of this wheel's radius lengths." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -235,6 +239,10 @@ export const trigModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Move above the centre until the floor shadow disappears.",
         reviewTarget: { theta: Math.PI / 2 },
         reviewOnSuccess: "At the top, the floor shadow vanishes while the wall shadow reaches full height.",
+        reviewVariants: [
+          { prompt: "Move until the floor shadow points fully left.", target: { theta: Math.PI }, onSuccess: "At the far left, the floor shadow is full and the wall shadow vanishes." },
+          { prompt: "Move below the centre until the floor shadow disappears.", target: { theta: (3 * Math.PI) / 2 }, onSuccess: "At the bottom, the floor shadow vanishes while the wall shadow points fully down." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -328,6 +336,10 @@ export const trigModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Aim the beam to hit the wall at height -1.",
         reviewTarget: { theta: -Math.PI / 4 },
         reviewOnSuccess: "The wall triangle drops one unit for one unit across.",
+        reviewVariants: [
+          { prompt: "Aim the beam to hit the wall at height 2.", target: { theta: Math.atan(2) }, onSuccess: "The wall triangle climbs two units for one unit across." },
+          { prompt: "Aim the beam to hit the wall at height -2.", target: { theta: -Math.atan(2) }, onSuccess: "The wall triangle drops two units for one unit across." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -430,6 +442,10 @@ export const trigModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Match the new ghost wave's height and spacing.",
         reviewTarget: { amplitude: 3, frequency: 1.5 },
         reviewOnSuccess: "Half the earlier spin speed doubles the spacing between crests.",
+        reviewVariants: [
+          { prompt: "Match the new ghost wave's height and spacing.", target: { amplitude: 3, frequency: 2.5 }, onSuccess: "A long arm lifts the crests; a faster spin packs them closer." },
+          { prompt: "Match the new ghost wave's height and spacing.", target: { amplitude: 2, frequency: 1.5 }, onSuccess: "The arm sets how high each crest climbs; the spin sets their spacing." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -524,6 +540,10 @@ export const trigModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Same horizontal square: predict the vertical length below the floor.",
         reviewTarget: { answer: -0.8 },
         reviewOnSuccess: "The lower shadow is -0.8; its square still fills area 0.64.",
+        reviewVariants: [
+          { prompt: "A wider horizontal square: predict the vertical length above the floor.", target: { answer: 0.6, horizontalArea: 0.64 }, onSuccess: "The 0.6 side makes area 0.36; both squares fill the unit box." },
+          { prompt: "A wider horizontal square: predict the vertical length below the floor.", target: { answer: -0.6, horizontalArea: 0.64 }, onSuccess: "The lower shadow is -0.6; its square still fills area 0.36." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {

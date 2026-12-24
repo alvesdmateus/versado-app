@@ -163,6 +163,10 @@ export const growthModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Blue starts 20, adds 2; amber starts 1, doubles. First overtake?",
         reviewTarget: { answer: 5 },
         reviewOnSuccess: "At step 5, amber reaches 32 and passes blue's 30 for the first time.",
+        reviewVariants: [
+          { prompt: "Blue starts 40, adds 2; amber starts 1, doubles. First overtake?", target: { answer: 6, linear_start: 40, linear_gain: 2 }, onSuccess: "At step 6, amber reaches 64 and passes blue's 52 for the first time." },
+          { prompt: "Blue starts 10, adds 1; amber starts 1, doubles. First overtake?", target: { answer: 4, linear_start: 10, linear_gain: 1 }, onSuccess: "At step 4, amber reaches 16 and passes blue's 14 for the first time." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -254,6 +258,10 @@ export const growthModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Start at 1. Place the step that leaves one eighth.",
         reviewTarget: { exponent_x: -3 },
         reviewOnSuccess: "Three backward folds leave one eighth, still a positive length.",
+        reviewVariants: [
+          { prompt: "Start at 1. Place the step that leaves one half.", target: { exponent_x: -1 }, onSuccess: "One backward fold leaves one half, still a positive length." },
+          { prompt: "Start at 1. Place the step that leaves one quarter.", target: { exponent_x: -2 }, onSuccess: "Two backward folds leave one quarter, still a positive length." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -343,6 +351,10 @@ export const growthModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Mark continuous growth's height, starting at 2 with a 100% rate.",
         reviewTarget: { height_y: 5.437 },
         reviewOnSuccess: "Doubling the starting bar doubles the limiting height to about 5.437.",
+        reviewVariants: [
+          { prompt: "Mark continuous growth's height, starting at 3 with a 100% rate.", target: { start_height: 3, height_y: 8.155 }, onSuccess: "Tripling the starting bar triples the limiting height to about 8.155." },
+          { prompt: "Mark continuous growth's height, starting at 4 with a 100% rate.", target: { start_height: 4, height_y: 10.873 }, onSuccess: "Four times the starting bar gives four times the limit, about 10.873." },
+        ],
         reviewIntervalsDays: [7, 14],
       },
       practice: {
@@ -434,6 +446,10 @@ export const growthModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Starting at 1, count tenfold steps to reach 1,000.",
         reviewTarget: { answer: 3 },
         reviewOnSuccess: "The trail reaches 10, 100, then 1,000: three tenfold steps.",
+        reviewVariants: [
+          { prompt: "Starting at 1, count doublings to reach 8.", target: { target_value_y: 8 }, onSuccess: "The trail reaches 2, 4, then 8: three doublings." },
+          { prompt: "Starting at 1, count doublings to reach 32.", target: { target_value_y: 32 }, onSuccess: "The trail reaches 2, 4, 8, 16, then 32: five doublings." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -525,6 +541,10 @@ export const growthModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Place the number halfway between 10 and 1,000.",
         reviewTarget: { marker_log: 2 },
         reviewOnSuccess: "100 sits halfway: each side spans the same tenfold change.",
+        reviewVariants: [
+          { prompt: "Place 50 on this ruler of tenfold steps.", target: { marker_log: 1.699 }, onSuccess: "50 sits well past the middle: it is five times 10, half of 100." },
+          { prompt: "Place 200 on this ruler of tenfold steps.", target: { marker_log: 2.301 }, onSuccess: "200 is one doubling past 100, about a third of the way to 1,000." },
+        ],
         reviewIntervalsDays: [7, 14],
       },
       practice: {
