@@ -553,8 +553,8 @@
     "hub": "Continúa tu lección o elige otro curso de la lista.",
     "chapter": "Cada tarjeta es una lección, en orden. Toca una para verla.",
     "explore": "Mueve un control de color y mira qué cambia.",
-    "miss": "Lee la frase sobre el tablero. Dice dónde mirar.",
-    "next": "Lee la frase sobre el tablero y sigue.",
+    "miss": "Lee la pista otra vez.",
+    "next": "Lee la frase y sigue.",
     "review": "Los repasos vuelven aquí cuando toca recordar."
   }
 }

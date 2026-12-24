@@ -112,7 +112,7 @@ test("one Ori follows the learner from the guide to Review, and asking him saves
 for (const [language, name] of Object.entries(ASK)) {
   test(`he never covers a board or control, and his answer fits (${language})`, async ({ page }) => {
     await stub(page, { language });
-    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 640, height: 360 }]) {
       await page.setViewportSize(viewport);
       for (const url of ["/", chapterUrl, lessonUrl]) {
         await page.goto(url);

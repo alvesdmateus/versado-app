@@ -379,7 +379,7 @@ body {
     grid-template-rows: repeat(7, auto) 1fr;
     column-gap: clamp(1rem, 3vw, 3rem);
     row-gap: 0;
-    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
   }
   .gb-review:has(.gb-player) {
     margin-bottom: 0;
@@ -388,7 +388,8 @@ body {
   .gb-review .gb-player {
     padding-inline: 0;
   }
-  .gb-player > :not([data-board]) {
+  /* :where keeps this weaker than the header's own rule. */
+  .gb-player > :where(:not([data-board])) {
     grid-column: 2;
   }
   .gb-player > header {
@@ -403,6 +404,10 @@ body {
   }
   .gb-review .gb-player > [data-board] {
     grid-row: 1 / -1;
+  }
+  /* Review's blocks have no margins of their own, and a row gap would also count the empty rows. */
+  .gb-review .gb-player > [data-board] + :not([data-action]) {
+    margin-top: 1rem;
   }
   .gb-player > [data-action] {
     margin-inline: 0;
@@ -435,6 +440,18 @@ body {
     column-gap: 0.75rem;
     /* All of the window under the 2.75rem header, so the action keeps its corner on a small board too. */
     min-height: calc(100dvh - 2.75rem);
+  }
+  .gb-review .gb-player > [data-board] + :not([data-action]) {
+    margin-top: 0.5rem;
+  }
+  /* Two buttons share this narrow column after a miss: the room goes to their words. */
+  .gb-review .gb-player > [data-action] button {
+    padding-inline: 0.5rem;
+  }
+  /* Ori's words have half the width here: a third line grows over the sentence below, never out of sight. */
+  .gb-player > header .ori-says {
+    bottom: auto;
+    min-height: 44px;
   }
 }
 .gb-scene :is(button, input, [role="slider"]) {
