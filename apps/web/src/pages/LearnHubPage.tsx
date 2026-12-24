@@ -142,10 +142,10 @@ function ContinuePanel({ track, detail, due }: { track: TrackSummary; detail: De
   const next = detail?.modules.find((m) => m.id === track.nextModuleId);
   const chapter = detail?.chapters.find((c) => c.id === next?.chapterId);
   return (
-    <section aria-labelledby="hub-next" className="mt-5 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <section aria-labelledby="hub-next" className="mt-5 rounded-panel @container border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <div className="flex items-start gap-3">
         {next && hasThumbnail(next.id) ? (
-          <LessonThumbnail moduleId={next.id} className="size-16 shrink-0" />
+          <LessonThumbnail moduleId={next.id} className="size-16 hidden shrink-0 @min-[13rem]:block" />
         ) : (
           <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
         )}

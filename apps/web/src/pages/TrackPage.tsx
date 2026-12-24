@@ -67,14 +67,14 @@ function ChapterContinue({ chapter, nextId, due }: { chapter: WireChapter; nextI
   const navigate = useNavigate();
   const next = chapter.modules.find((m) => m.id === nextId);
   return (
-    <div className="flex-1 rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <div className="@container flex-1 rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <h3 className="text-lg font-extrabold leading-tight">
         {chapter.title}
         <span className="sr-only"> {t("track.current")}</span>
       </h3>
       {next && (
         <div className="mt-2 flex items-center gap-3">
-          {hasThumbnail(next.id) && <LessonThumbnail moduleId={next.id} className="size-16 shrink-0" />}
+          {hasThumbnail(next.id) && <LessonThumbnail moduleId={next.id} className="size-16 hidden shrink-0 @min-[13rem]:block" />}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{next.title}</p>
             <p className="text-sm text-gb-mute">{lessonTime(next, t)}</p>

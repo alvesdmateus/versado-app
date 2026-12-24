@@ -11,7 +11,8 @@ const path = (points: readonly GridPoint[]) => `M${points.map(at).join("L")}`;
 /**
  * A lesson's board as one still picture on a peg grid. Always beside the lesson's title, so it is hidden from
  * assistive tech, and it never shows progress: a finished lesson keeps the same picture. A lesson without a
- * drawing gets four bare pegs, never its interactive.
+ * drawing gets four bare pegs, never its interactive. Its card is a `@container` and drops the picture below
+ * 13rem, so large text keeps the room for the title.
  */
 export function LessonThumbnail({ moduleId, className }: { moduleId: string; className?: string }) {
   const spec: ThumbnailSpec | undefined = hasThumbnail(moduleId) ? THUMBNAILS[moduleId] : undefined;

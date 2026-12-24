@@ -160,7 +160,7 @@ function LessonCard({
   return (
     <div
       className={cn(
-        "rounded-[6px] border bg-gb-panel transition-colors duration-150",
+        "@container rounded-[6px] border bg-gb-panel transition-colors duration-150",
         current ? "border-gb-ink" : open ? "border-gb-mute" : "border-gb-seam hover:border-gb-mute"
       )}
     >
@@ -174,11 +174,11 @@ function LessonCard({
         // squeezes the title into three lines; the chevron stays on the first title line (level with the peg).
         className={cn("flex w-full items-start gap-3 text-left", picture ? "p-3" : "px-4 py-4")}
       >
-        {picture && <LessonThumbnail moduleId={m.id} className="size-12 shrink-0 min-[400px]:size-16" />}
+        {picture && <LessonThumbnail moduleId={m.id} className="size-12 hidden shrink-0 @min-[13rem]:block min-[400px]:size-16" />}
         <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1", picture && "pt-1")}>
           <span
             className={cn(
-              "leading-6",
+              "leading-6 wrap-anywhere",
               current ? "text-lg font-extrabold tracking-tight" : "text-base font-bold",
               locked ? "text-gb-mute" : "text-gb-ink"
             )}
