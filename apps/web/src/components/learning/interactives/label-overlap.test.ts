@@ -40,7 +40,7 @@ describe("board labels that can all be read", () => {
       const spec = lesson.spec as ModuleSpec;
       const def = INTERACTIVES[lesson.interactive]!;
       const piles: string[] = [];
-      for (const target of [spec.stage3Prediction.target, spec.retentionHooks.reviewTarget, ...spec.practice!.items.slice(1).map((item) => item.target)]) {
+      for (const target of [spec.stage3Prediction.target, spec.retentionHooks.reviewTarget, ...spec.retentionHooks.reviewVariants.map((v) => v.target), ...spec.practice!.items.slice(1).map((item) => item.target)]) {
         const [across, up] = def.predictionControls(spec, target);
         // Every second mark across and every one up: the whole sweep takes ten seconds and finds no more.
         for (let a = across!.min; a <= across!.max + 1e-9; a += 2 * across!.step)

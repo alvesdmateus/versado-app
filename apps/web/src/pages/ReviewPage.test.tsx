@@ -378,6 +378,27 @@ describe("ReviewPage", () => {
     expect(await stored(SLOPE)).toMatchObject({ repetitions: 0, interval: 1 });
   });
 
+  it("asks the same question after a reload, and another one when the check comes back", async () => {
+    const VARIABLE = "py-variable-01"; // 9 then 2; next time 7 then 3
+    setup([VARIABLE]);
+    const options = async () => (await screen.findAllByRole("radio")).map((r) => r.getAttribute("aria-label") ?? r.textContent);
+    let page = open();
+    const first = await options();
+    page.unmount();
+    page = open();
+    expect(await options()).toEqual(first);
+    page.unmount();
+    await repos.progress.save({ ...(await stored(VARIABLE)), repetitions: 2, nextReviewAt: new Date(Date.now() - 1000) });
+    open();
+    const second = await options();
+    expect(second).not.toEqual(first);
+    // Right for this question, and wrong for the one before.
+    fireEvent.click(screen.getByRole("radio", { name: "3" }));
+    fireEvent.click(button("Check my prediction"));
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    expect(sent).toEqual([{ correct: true, attempts: 1 }]);
+  });
+
   it("asks for checks from different chapters in turn", async () => {
     setup(["math-linear-slope-01", "math-quad-shape-01", "math-point-01"]);
     const { reviews } = await service.getReviewQueue("u");
@@ -541,6 +562,7 @@ describe("ReviewPage: sound and haptics", () => {
   it("respects sound and haptics separately", async () => {
     for (const [sound, motor] of [[true, false], [false, true], [false, false]] as const) {
       plugIn();
+      localStorage.clear(); // The same question each time.
       preferences = { soundFeedback: sound, hapticFeedback: motor };
       setup([SLOPE]);
       open();

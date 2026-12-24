@@ -140,6 +140,10 @@ export const valuesModules: LearningModuleInput[] = [
         spacedReviewPrompt: "What does this program print?",
         reviewOnSuccess: "2 replaced 9. Only the latest value stays in x.",
         reviewTarget: { first: 9, second: 2 },
+        reviewVariants: [
+          { prompt: "What does this program print?", target: { first: 7, second: 3 }, onSuccess: "3 replaced 7. Only the latest value stays in x." },
+          { prompt: "What does this program print?", target: { first: 1, second: 6 }, onSuccess: "6 replaced 1. Only the latest value stays in x." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -230,6 +234,10 @@ export const valuesModules: LearningModuleInput[] = [
         spacedReviewPrompt: "What does this program print?",
         reviewOnSuccess: "4, then 9, then 14. Each update starts from the box.",
         reviewTarget: { start: 4, add: 5 },
+        reviewVariants: [
+          { prompt: "What does this program print?", target: { start: 2, add: 3 }, onSuccess: "2, then 5, then 8. Each update starts from the box." },
+          { prompt: "What does this program print?", target: { start: 6, add: 2 }, onSuccess: "6, then 8, then 10. Each update starts from the box." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -316,6 +324,10 @@ export const valuesModules: LearningModuleInput[] = [
         spacedReviewPrompt: "What does print(b) show?",
         reviewOnSuccess: "b kept 6. Changing a later never reaches b.",
         reviewTarget: { first: 6, later: 1 },
+        reviewVariants: [
+          { prompt: "What does print(b) show?", target: { first: 3, later: 8 }, onSuccess: "b kept 3. Changing a later never reaches b." },
+          { prompt: "What does print(b) show?", target: { first: 7, later: 2 }, onSuccess: "b kept 7. Changing a later never reaches b." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -407,6 +419,10 @@ export const valuesModules: LearningModuleInput[] = [
         spacedReviewPrompt: "What does print(a, b) show?",
         reviewOnSuccess: "a holds 1 and b holds 5: the spare box saved the 5.",
         reviewTarget: { a: 5, b: 1, spare: 1 },
+        reviewVariants: [
+          { prompt: "What does print(a, b) show?", target: { a: 2, b: 9, spare: 0 }, onSuccess: "Both hold 9: the 2 was replaced before anything saved it." },
+          { prompt: "What does print(a, b) show?", target: { a: 8, b: 3, spare: 1 }, onSuccess: "a holds 3 and b holds 8: the spare box saved the 8." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -505,6 +521,10 @@ export const valuesModules: LearningModuleInput[] = [
         spacedReviewPrompt: 'What does print(5 + "2") show?',
         reviewOnSuccess: "A number and text bounce apart: Python stops with an error.",
         reviewTarget: { a: 5, b: 2, aText: 0, bText: 1 },
+        reviewVariants: [
+          { prompt: "What does print(\"4\" + \"3\") show?", target: { a: 4, b: 3, aText: 1, bText: 1 }, onSuccess: "Two pieces of text join end to end: 43." },
+          { prompt: "What does print(6 + 3) show?", target: { a: 6, b: 3, aText: 0, bText: 0 }, onSuccess: "Two numbers add up: 9." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {

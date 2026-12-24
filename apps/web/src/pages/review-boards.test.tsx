@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { LearningModule } from "@versado/core";
 import i18n from "@/i18n";
-import { getInteractive, type Values } from "@/components/learning/interactives";
+import { allDiagnoses, diagnosis } from "@/components/learning/diagnosis";
+import { getInteractive, type ControlDef, type Values } from "@/components/learning/interactives";
+import { snapTo } from "@/components/learning/interactives/rail";
 import { unanswered } from "@/components/learning/controls";
-import { correctionValues, startValues } from "@/components/learning/review-check";
+import { correctionValues, reviewCount, reviewSpec, startValues } from "@/components/learning/review-check";
 
 // A variable keeps the API's sources out of the web type check.
 const contentPath = "../../../api/src/content";
@@ -17,9 +19,10 @@ const modules = loadLearningContent().flatMap((c) => c.modules).filter((m) => m.
 beforeAll(() => i18n.changeLanguage("en"));
 
 describe("published lessons as review checks", () => {
-  for (const module of modules) {
-    it(module.id, () => {
-      const spec = module.spec;
+  const questions = modules.flatMap((module) => Array.from({ length: reviewCount(module.spec) }, (_, turn) => ({ module, turn })));
+  for (const { module, turn } of questions) {
+    it(`${module.id}, question ${turn + 1}`, () => {
+      const spec = reviewSpec(module.spec, turn);
       const def = getInteractive(module.interactive)!;
       const target = spec.retentionHooks.reviewTarget;
       const { tolerance } = spec.stage3Prediction;
@@ -35,6 +38,35 @@ describe("published lessons as review checks", () => {
       if (!unanswered(controls, start)) expect(def.evaluate(start, target, tolerance, spec).correct).toBe(false);
       // The worked correction ends on an answer the board itself accepts.
       expect(def.evaluate(answer, target, tolerance, spec).correct).toBe(true);
+
+      // What the controls can be set to: every option, or the marks along each rail.
+      const marks = (c: ControlDef) => c.choices ?? Array.from({ length: Math.round((c.max - c.min) / c.step) + 1 }, (_, i) => snapTo(c, c.min + i * c.step));
+      for (const c of controls) {
+        const best = answer[c.variableName]!;
+        if (c.choices) expect(c.choices).toContain(best);
+        else {
+          expect(best).toBeGreaterThanOrEqual(c.min);
+          expect(best).toBeLessThanOrEqual(c.max);
+        }
+      }
+      const nearest = Object.fromEntries(controls.map((c) => [c.variableName, c.choices ? answer[c.variableName]! : snapTo(c, answer[c.variableName]!)]));
+      expect(def.evaluate({ ...answer, ...nearest }, target, tolerance, spec).correct).toBe(true);
+      // Every other answer is a miss that says what is off, in words the lesson has.
+      const feedback = spec.stage3Prediction.adaptiveFeedback;
+      const picks = controls.length === 1 && controls[0]!.choices;
+      if (picks) {
+        const named = picks.filter((v) => def.evaluate({ ...answer, [controls[0]!.variableName]: v }, target, tolerance, spec).kind);
+        expect(named.length).toBeGreaterThan(0);
+      }
+      for (const c of controls)
+        for (const v of marks(c)) {
+          const values = { ...answer, [c.variableName]: v };
+          const verdict = def.evaluate(values, target, tolerance, spec);
+          if (picks) expect({ v, correct: verdict.correct }).toEqual({ v, correct: v === answer[c.variableName] });
+          if (verdict.correct) continue;
+          expect(allDiagnoses(feedback)).toContain(diagnosis(feedback, verdict));
+          expect(def.formatDelta(verdict)).not.toMatch(/NaN|undefined/);
+        }
 
       const draw = (values: Values, guide: number, done: boolean) =>
         renderToStaticMarkup(
@@ -64,4 +96,23 @@ describe("published lessons as review checks", () => {
       for (const tag of over.match(/<g[^>]*role="slider"[^>]*>/g) ?? []) expect(tag).toContain('tabindex="-1"');
     });
   }
+});
+
+describe("the questions a lesson takes turns between", () => {
+  /** Lessons whose board has just two questions to ask. */
+  const TWO = ["math-derivative-01", "math-extrema-01", "el-series-parallel-01"];
+  for (const module of modules)
+    it(module.id, () => {
+      const count = reviewCount(module.spec);
+      expect(count).toBe(TWO.includes(module.id) ? 2 : 3);
+      const targets = Array.from({ length: count }, (_, i) => JSON.stringify(reviewSpec(module.spec, i).retentionHooks.reviewTarget));
+      expect(new Set(targets).size).toBe(count);
+    });
+
+  it("a lesson stored before variants existed keeps its one question", () => {
+    const { reviewVariants: _, ...hooks } = modules[0]!.spec.retentionHooks;
+    const old = { ...modules[0]!.spec, retentionHooks: hooks } as LearningModule["spec"];
+    expect(reviewCount(old)).toBe(1);
+    expect(reviewSpec(old, 2)).toBe(old);
+  });
 });

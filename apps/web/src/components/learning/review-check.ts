@@ -3,6 +3,26 @@ import type { ControlDef, InteractiveDefinition, Values } from "./interactives";
 import { snapTo } from "./interactives/rail";
 import { unanswered } from "./controls";
 
+/** How many questions a lesson's checks take turns between. Lessons seeded before variants existed have one. */
+export const reviewCount = (spec: ModuleSpec) => 1 + (spec.retentionHooks.reviewVariants?.length ?? 0);
+
+/** The lesson as question `turn` asks it: everything that reads the review, boards included, sees that question. */
+export function reviewSpec(spec: ModuleSpec, turn: number): ModuleSpec {
+  const variant = spec.retentionHooks.reviewVariants?.[turn - 1];
+  if (!variant) return spec;
+  return {
+    ...spec,
+    // Some boards name their picture after the question.
+    stage3Prediction: { ...spec.stage3Prediction, challengePrompt: variant.prompt },
+    retentionHooks: {
+      ...spec.retentionHooks,
+      spacedReviewPrompt: variant.prompt,
+      reviewTarget: variant.target,
+      reviewOnSuccess: variant.onSuccess,
+    },
+  };
+}
+
 /**
  * Where a spaced check starts. Some lessons explore from the very value their review asks for;
  * such a check opens at the end of the rail instead, so there is always a prediction to make.
