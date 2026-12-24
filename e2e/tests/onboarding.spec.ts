@@ -44,24 +44,24 @@ test("first run teaches a prediction, diagnoses misses and saves the track", asy
   await button("Try a quick lesson").click();
   await expect(button("Make a prediction")).toBeDisabled();
   const slider = page.getByRole("slider", { name: "Move Ori to 3" });
-  await expect(ori).toHaveAttribute("data-mood", "ready");
+  await expect(ori).toHaveAttribute("data-mood", "idle");
   await slider.press("ArrowRight");
   await slider.press("ArrowRight");
   await expect(slider).toHaveValue("3");
   await button("Make a prediction").click();
-  await expect(ori).toHaveAttribute("data-mood", "think");
+  await expect(ori).toHaveAttribute("data-mood", "thinking");
   await expect(button("Check my prediction")).toBeDisabled();
   for (const [peg, hint] of [["4", "One jump short"], ["6", "One jump too far"]] as const) {
     await button(peg).click();
     await button("Check my prediction").click();
     await expect(page.getByText(hint)).toBeVisible();
-    await expect(ori).toHaveAttribute("data-mood", "hint");
+    await expect(ori).toHaveAttribute("data-mood", "encouragement");
     await expect(button("Check my prediction")).toBeDisabled();
   }
   await button("5").click();
   await button("Check my prediction").click();
   await expect(page.getByText("3 + 2 = 5")).toBeVisible();
-  await expect(ori).toHaveAttribute("data-mood", "cheer");
+  await expect(ori).toHaveAttribute("data-mood", "celebration");
   await button("Choose a track").click();
   await expect(page).toHaveURL(/\/select-track$/);
   expect(writes).toHaveLength(0);
@@ -151,6 +151,37 @@ test("Ori is still while the learner is choosing", async ({ page }) => {
   expect(await moving()).toEqual([]);
   await page.getByRole("button", { name: "4", exact: true }).click();
   expect(await moving()).toEqual([]);
+  // Listened for, not looked at: on a busy machine the nod is over before the next look.
+  await page.evaluate(() => addEventListener("animationstart", (e) => (document.documentElement.dataset.moved = e.animationName + " " + (document.documentElement.dataset.moved ?? ""))));
   await page.getByText("Check my prediction").click();
-  expect(await moving()).toContain("ori-nod");
+  await expect(page.locator("html")).toHaveAttribute("data-moved", /ori-nod/);
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`Ori flies the jump the learner makes and lands in a pose that says how it went (motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await mockLearner(page);
+    await page.goto("/onboarding");
+    await page.getByText("Try a quick lesson").click();
+    const ori = page.locator("svg.ori");
+    await expect(ori).toHaveAttribute("data-mood", "idle");
+    // Every pose he takes from here on: a jump is too short to catch by looking.
+    await page.evaluate(() => {
+      const poses: string[] = ((window as unknown as { poses: string[] }).poses = []);
+      new MutationObserver(() => {
+        const mood = document.querySelector("svg.ori")?.getAttribute("data-mood");
+        if (mood && mood !== poses.at(-1)) poses.push(mood);
+      }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-mood"] });
+    });
+    const poses = () => page.evaluate(() => (window as unknown as { poses: string[] }).poses.splice(0));
+    const flight = reducedMotion === "reduce" ? [] : ["travel"];
+    await page.getByRole("slider").fill("3");
+    await expect(ori).toHaveAttribute("data-mood", "discovery");
+    expect(await poses()).toEqual([...flight, "discovery"]);
+    await page.getByText("Make a prediction").click();
+    await page.getByRole("button", { name: "5", exact: true }).click();
+    await page.getByText("Check my prediction").click();
+    await expect(ori).toHaveAttribute("data-mood", "celebration");
+    expect(await poses()).toEqual(["thinking", ...flight, "celebration"]);
+  });
+}

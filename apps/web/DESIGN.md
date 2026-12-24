@@ -354,15 +354,31 @@ Solid and tactile. Four variants, three sizes (`sm` and `md` 44px, `lg` 48px, as
 `UpdatePrompt` is a strip above the page: panel fill, a seam under it, as wide as the Learn pages (576px, or 1024px from 44rem). One line of text, a secondary "Refresh" (the page keeps its own primary action) and an `IconButton` to put it off. It stays in view while the page scrolls, and never appears during a lesson, review, study session or exam.
 
 ### Ori (the one mascot exception)
-Ori is a blue origami swallow with three places: he guides the first run (`/onboarding`, replayed from Profile), he stands in the header of the learning screens (**Companion**, below), and he presents Fluent on its stage (see **Fluent**). In the first two his art is drawn in code in `components/onboarding/Ori.tsx`, with four poses besides the greeting: ready, think, hint, cheer.
-- **He has a job wherever he is.** In the guide he acts on the board: he lands on a peg, jumps along the line, leans toward a gap. As a companion he answers when asked. He is never decoration beside text, so he is absent from track selection, settings and forms.
-- **He is silent and still** during Anchoring and while a learner is choosing a prediction. He moves only in answer to the learner: the jump they made, the miss they just checked, the reveal.
-- **He never appears sad, disappointed or pleading,** and has no role on cancellation, payment failure or missed-day screens. One recorded exception: the Fluent `LeaveDialog`, where a sad Ori asks once. Don't extend it. A miss is shown on the board in red; Ori only looks closer.
+Ori is a blue origami swallow with three places: he guides the first run (`/onboarding`, replayed from Profile), he stands in the header of the learning screens (**Companion**, below), and he presents Fluent on its stage (see **Fluent**). In the first two his art is drawn in code in `components/onboarding/Ori.tsx`, with eleven poses besides the greeting (**Poses**, below).
+- **He has a job wherever he is.** In the guide he acts on the board: he lands on a peg, jumps along the line, opens his wings after a miss. As a companion he answers when asked. He is never decoration beside text, so he is absent from track selection, settings and forms.
+- **He is silent and still** during Anchoring and while a learner is choosing a prediction. He moves only in answer to the learner: the jump they made, the board they just opened, the miss they just checked, the reveal.
+- **He never appears sad, disappointed or pleading,** and has no role on cancellation, payment failure or missed-day screens. One recorded exception: the Fluent `LeaveDialog`, where a sad Ori asks once. Don't extend it. A miss is shown on the board in red; Ori only opens his wings to one more try.
 - **Everything works without him:** hidden, muted or under reduced motion. The drawing is `aria-hidden`, and the peg, the number and the text carry every state he shows.
+- **Poses:** each is told by its outline alone at 44px, in both themes, and built from the same sheets (head, breast, folded wing, open wing, forked tail). His folds keep the same colours in both. Motion plays once and ends in the drawing. `ori-preview.html` on the dev server shows them all with their sounds (`bunx vite --host` to open it on a phone); it is not in the build.
+
+  | Pose | Outline | When | Sound in the app |
+  | --- | --- | --- | --- |
+  | idle | upright | Full companion, nothing going on | none |
+  | curious | leaning, neck out | the opening ended and the board is the learner's | chirp |
+  | listening | a wing behind his head | nowhere yet | none |
+  | thinking | bent down, tail up | the learner watches the opening or predicts | none |
+  | pointing | one wing level, towards his words | he was asked | chirp |
+  | encouragement | both wings open | a miss | none: the verdict has its cue |
+  | discovery | one wing up, three strokes | a correct answer; the right peg in the guide | none: the peg snaps in the guide |
+  | celebration | in the air, wings in a V | a finished lesson; the end of the guide | none: the cue plays |
+  | travel | in the air, level | each jump in the guide | flutter |
+  | rest | low, eyes closed | Hints only, until he is asked | none |
+  | folding | wrapped in his wings | the learner sent his answer away | rustle |
+- **Voice (`components/ori/voice.ts`):** short sounds made with Web Audio, under half a second, as quiet as the cues and behind the same sound switch. One at a time: a new one ends the last, a cue of the lesson ends his, and he never starts over a cue. They end with the gesture, the screen or the switch, and only ever answer something the learner did.
 - **Companion (`components/ori/`):** one Ori for the whole app. `OriProvider` holds him, and a screen gives him a place with `OriPerch`; only the Learn hub, the chapter page, the lesson and Review have one. A new perch must be added here first.
   - **Place:** a 44px button at the end of the header, never on the board, over a control or in the scene. What he says when tapped is one line of 60 characters or so at 13px, laid over the header's words but never its buttons, for 8 seconds or until he is tapped again.
-  - **Behaviour:** `machine.ts` decides it. He thinks while the learner watches the opening or predicts, and cannot be asked then. In Full he reacts once to an answer or a finished lesson (1.6s). A request interrupts a reaction; a reaction never interrupts an answer; nothing queues, and leaving the screen ends it all. He has no sound of his own yet: the cues are the lesson's.
-  - **The learner decides** (Profile, `oriCompanion`): **Full companion**, the default; **Hints only**, still until tapped; **Hidden**, not drawn, his room given back to the header, also in the guide. Fluent's stage is not the companion and does not follow this setting.
+  - **Behaviour:** `machine.ts` decides it. He thinks while the learner watches the opening or predicts, and cannot be asked then. In Full he reacts once when the board becomes the learner’s, to an answer or to a finished lesson (1.6s). A request interrupts a reaction; a reaction never interrupts an answer; nothing queues, and leaving the screen ends it all. Tapped again, he folds his wing away (0.7s).
+  - **The learner decides** (Profile, `oriCompanion`): **Full companion**, the default; **Hints only**, at rest until tapped; **Hidden**, not drawn, his room given back to the header, also in the guide. Fluent's stage is not the companion and does not follow this setting.
   - **Reduced motion:** the pose still changes, without moving.
   - **Late or missing drawing:** his file loads after the page. Until then, or if it fails, his 44px stay empty and nothing else changes.
 - His blues and cream belong to him. They are not tokens and never colour a control, a band or the chrome.

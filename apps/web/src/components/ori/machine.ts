@@ -8,7 +8,11 @@ export const COMPANION_MODES = ["full", "hints", "hidden"] as const;
 /** Full companion: he reacts. Hints only: he waits to be asked. Hidden: he is not drawn. */
 export type CompanionMode = (typeof COMPANION_MODES)[number];
 
-export type Mood = "wave" | "ready" | "think" | "hint" | "cheer";
+/** The poses he can take: the greeting of the guide, then the eleven of his daily work. */
+export const MOODS = [
+  "wave", "idle", "curious", "listening", "thinking", "pointing", "encouragement", "discovery", "celebration", "travel", "rest", "folding",
+] as const;
+export type Mood = (typeof MOODS)[number];
 
 /** How the learner's last answer went, or a finished lesson. */
 export type Outcome = "correct" | "miss" | "done";
@@ -28,7 +32,8 @@ export interface Perch {
 
 export interface Gesture {
   id: number;
-  kind: "reaction" | "answer";
+  /** A verdict already has the lesson's sound, so his gesture for it is silent (OriCompanion). */
+  kind: "verdict" | "look" | "answer" | "fold";
   mood: Mood;
 }
 
@@ -45,14 +50,14 @@ export type OriEvent =
   | { type: "arrive"; perch: Perch }
   | { type: "update"; perch: Perch }
   | { type: "leave"; slot: Element }
-  /** The learner pressed Ori: he answers, or stops answering. */
+  /** The learner pressed Ori: he answers, or stops answering and folds his wing away. */
   | { type: "ask" }
   /** A gesture ran its time. */
   | { type: "settle"; id: number };
 
 export const initialOri: OriState = { mode: null, perch: null, gesture: null, lastId: 0 };
 
-const REACTION: Record<Outcome, Mood> = { correct: "cheer", miss: "hint", done: "cheer" };
+const VERDICT: Record<Outcome, Mood> = { correct: "discovery", miss: "encouragement", done: "celebration" };
 
 const start = (state: OriState, kind: Gesture["kind"], mood: Mood): OriState => {
   const id = state.lastId + 1;
@@ -72,16 +77,17 @@ export function oriReducer(state: OriState, event: OriEvent): OriState {
       const next = { ...state, perch: event.perch };
       const { thinking, outcome } = event.perch;
       if (thinking) return { ...next, gesture: null };
-      const news = outcome && outcome !== before.outcome;
-      if (news && state.mode === "full" && state.gesture?.kind !== "answer") return start(next, "reaction", REACTION[outcome]);
-      return next;
+      if (state.mode !== "full" || state.gesture?.kind === "answer") return next;
+      if (outcome) return outcome === before.outcome ? next : start(next, "verdict", VERDICT[outcome]);
+      // The opening is over and the board is the learner's to move.
+      return before.thinking ? start(next, "look", "curious") : next;
     }
     case "leave":
       // The next screen may have arrived first: only the perch he stands on can send him away.
       return state.perch?.slot === event.slot ? { ...state, perch: null, gesture: null } : state;
     case "ask":
       if (!canAsk(state)) return state;
-      return state.gesture?.kind === "answer" ? { ...state, gesture: null } : start(state, "answer", "hint");
+      return state.gesture?.kind === "answer" ? start(state, "fold", "folding") : start(state, "answer", "pointing");
     case "settle":
       return state.gesture?.id === event.id ? { ...state, gesture: null } : state;
   }
@@ -94,5 +100,6 @@ export const canAsk = (state: OriState) => isVisible(state) && !!state.perch!.an
 export function moodOf({ mode, perch, gesture }: OriState): Mood {
   if (perch?.pose) return perch.pose;
   if (gesture) return gesture.mood;
-  return mode === "full" && perch?.thinking ? "think" : "ready";
+  if (mode !== "full") return "rest";
+  return perch?.thinking ? "thinking" : "idle";
 }

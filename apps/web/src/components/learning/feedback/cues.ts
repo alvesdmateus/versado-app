@@ -54,19 +54,43 @@ let round = 0;
 /** Sounds playing now. */
 const playing = new Set<AudioBufferSourceNode>();
 
+/** Another, quieter voice (Ori's) that gives way whenever a cue starts or sound goes off. */
+let giveWay = () => {};
+
+/** Where that voice may play now: nowhere while sound is off or a cue is sounding. */
+export function quietOutput(yieldWith: () => void): { ac: AudioContext; out: AudioNode } | null {
+  giveWay = yieldWith;
+  const ac = enabled && !playing.size ? context() : null;
+  return ac && master && { ac, out: master };
+}
+
+/** Counts the times the preference was set, so that a slower answer can tell it is old. */
+let choices = 0;
+export const soundChoices = () => choices;
+
 /** Drops the cues still on their way: the screen they answered is gone. One already sounding ends by itself. */
 export function cancelPendingCues() {
   round++;
 }
 
+/** A screen without an account (the sample lesson) has only its own switch: no preference that arrives may change it. */
+let held = false;
+export const cuesHeld = () => held;
+export function holdCues(v: boolean) {
+  held = v;
+  setCuesEnabled(false);
+}
+
 export function setCuesEnabled(v: boolean) {
   enabled = v;
+  choices++;
   if (!v) cancelPendingCues();
 }
 
 /** The learner turned sound off: nothing waits, and what is playing stops. */
 export function muteCues() {
   setCuesEnabled(false);
+  giveWay();
   for (const src of playing) {
     try {
       src.stop();
@@ -152,6 +176,7 @@ export function playCue(cue: Cue, volume = 1) {
 function start(file: Cue, ac: AudioContext, volume: number) {
   const buf = buffers.get(file);
   if (!buf || !master) return;
+  giveWay();
   try {
     const src = ac.createBufferSource();
     src.buffer = buf;

@@ -1,15 +1,25 @@
 /* The figure itself, wherever he stands. */
 .ori { width: 100%; display: block; overflow: visible; }
 
+/* Each gesture plays once, as its pose appears, and ends in the drawing itself: without motion the pose says it all.
+   Thinking and rest have no motion at all. */
 @media (prefers-reduced-motion: no-preference) {
   .ori-wave { transform-origin: 185px 164px; animation: ori-wave .46s .36s ease-in-out 2; }
-  /* Ori reacts to a miss, and is still while the learner is choosing. */
-  .ori[data-mood="hint"] .ori-nod { transform-origin: 193px 160px; animation: ori-nod .55s ease-in-out; }
   .ori-near-wing { transform-origin: 152px 164px; animation: ori-flap .26s ease-in-out 2; }
   .ori-far-wing { transform-origin: 171px 171px; animation: ori-flap .26s ease-in-out 2; --flap: 23deg; }
-  .ori:not([data-mood="think"]) .ori-eye { transform-box: fill-box; transform-origin: center; animation: ori-blink .19s 1.1s; }
+  .ori-point, .ori-open, .ori-rise, .ori-cup { transform-origin: 173px 135px; animation: ori-unfold .34s cubic-bezier(.16, 1, .3, 1); }
+  .ori-spark { animation: ori-appear .2s .16s backwards; }
+  .ori-nod { transform-origin: 155px 130px; animation: ori-nod .55s ease-in-out; }
+  .ori[data-mood="curious"] .ori-head { transform-origin: 155px 98px; animation: ori-peer .42s cubic-bezier(.16, 1, .3, 1); }
+  .ori-flap-near { transform-origin: 62px 186px; animation: ori-fold .3s .14s ease-out backwards; }
+  .ori-flap-far { transform-origin: 238px 186px; animation: ori-fold .24s ease-out backwards; }
+  .ori:is([data-mood="wave"], [data-mood="idle"]) .ori-eye { transform-box: fill-box; transform-origin: center; animation: ori-blink .19s 1.1s; }
 }
 @keyframes ori-wave { 50% { transform: rotate(-12deg); } }
-@keyframes ori-nod { 50% { transform: rotate(12deg); } }
 @keyframes ori-flap { 50% { transform: rotate(var(--flap, -29deg)); } }
+@keyframes ori-unfold { from { transform: rotate(70deg) scale(.6); } }
+@keyframes ori-appear { from { opacity: 0; } }
+@keyframes ori-nod { 50% { transform: rotate(12deg); } }
+@keyframes ori-peer { from { transform: rotate(40deg) translate(-12px, 12px); } }
+@keyframes ori-fold { from { transform: scaleX(.1); } }
 @keyframes ori-blink { 50% { transform: scaleY(.1); } }
