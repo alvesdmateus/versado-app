@@ -161,7 +161,20 @@
         "dim": "Se atenúa",
         "lights": "Se enciende",
         "staysDark": "Sigue apagado",
-        "dimly": "Brilla poco"
+        "dimly": "Brilla poco",
+        "across": "Junto al LED",
+        "after": "Después del LED",
+        "oneColumn": "En una columna",
+        "dimmer": "Más tenue",
+        "same": "Igual",
+        "brighter": "Más brillante",
+        "red": "Rojo",
+        "yellow": "Amarillo",
+        "green": "Verde",
+        "blue": "Azul",
+        "bothEnds": "Los dos extremos",
+        "middleAndEnd": "Centro y un extremo",
+        "middleOnly": "Solo el centro"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -285,7 +298,9 @@
       "led": "LED, pata larga en {{anode}}, pata corta en {{cathode}}",
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "cable de {{from}} a {{to}}",
-      "terminal": "batería {{sign}}"
+      "terminal": "batería {{sign}}",
+      "rail": "el riel {{sign}}",
+      "knob": "perilla, extremos en {{from}} y {{to}}, pata central en {{middle}}"
     }
   },
   "code": {
@@ -473,7 +488,32 @@
       "isBefore": "El interruptor está antes del LED.",
       "isAfter": "El interruptor está después del LED.",
       "stops": "Con el interruptor abierto, la corriente se detiene en los dos cables.",
-      "runs": "Con el interruptor cerrado, la misma corriente recorre todo el circuito."
+      "runs": "Con el interruptor cerrado, la misma corriente recorre todo el circuito.",
+      "rails": "El riel + y el riel − recorren la parte superior. La fuente da 5 voltios.",
+      "resistorFree": "El circuito va del riel +, por el LED, al riel −. La resistencia la colocas tú.",
+      "noResistor": "No hay resistencia en el circuito.",
+      "besideLed": "La resistencia une los dos lados del LED, y un cable simple alimenta el LED.",
+      "sameColumn": "Las dos patas de la resistencia están en una misma columna.",
+      "swap": "La resistencia es ahora de {{from}}. Se cambia por una de {{to}}.",
+      "flowsNow": "Pasan {{from}} ahora y {{to}} después del cambio.",
+      "swapped": "Con {{ohms}} en el circuito, la corriente pasa de {{from}} a {{to}}.",
+      "resistorChoice": "El circuito tiene una resistencia y un LED. Tú eliges la resistencia.",
+      "lets": "{{ohms}} deja pasar {{amps}}.",
+      "bite": "El LED se queda con {{bite}} de los {{volts}} de la fuente.",
+      "leftOver": "Quedan {{left}} para la resistencia.",
+      "goalIs": "El objetivo es {{goal}}.",
+      "chained": "Dos LED. Un cable sigue del primero al segundo: un solo circuito pasa por los dos.",
+      "branched": "Dos LED. Cada uno tiene una resistencia y un circuito propio de + a −.",
+      "pulled": "Sin el primer LED, la corriente del otro pasa de {{from}} a {{to}}.",
+      "twoLeds": "Dos LED van en cadena o en ramas, y el primero se puede sacar.",
+      "litCount": "LED encendidos: {{n}}.",
+      "knobFree": "La perilla tiene tres patas: los dos extremos de su pista y una central. Tú eliges cuáles entran en el circuito.",
+      "knobIn": "El circuito pasa por la perilla por un extremo de la pista y la pata central.",
+      "knobOhms": "La perilla pone {{ohms}} en el circuito.",
+      "outerLegs": "La perilla está conectada por los dos extremos de su pista.",
+      "wiperOnly": "Solo está conectada la pata central de la perilla.",
+      "sameLegs": "Las tres patas de la perilla están en la misma columna.",
+      "notWired": "La perilla aún no está conectada."
     }
   },
   "pictures": {

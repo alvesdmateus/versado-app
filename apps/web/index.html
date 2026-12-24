@@ -48,6 +48,64 @@
         </svg>
       </div>
     </div>
+    <!--
+      Tells people with an old browser how to update. It must run where nothing else does: old syntax, inline styles, no
+      import, and outside #root, which React replaces. The two checks are the newest features the app cannot do without;
+      together they match supported-browsers.ts. The guess can be wrong, so "Continue anyway" always opens the app.
+    -->
+    <script>
+      (function () {
+        var KEY = "versado:old-browser", WEEK = 6048e5, saved = {}, dark = document.documentElement.className.indexOf("dark") > -1;
+        if (window.CSSPropertyRule && window.CSS && CSS.supports && CSS.supports("color", "color-mix(in srgb, red, red)")) return;
+        try { saved = { closed: localStorage.getItem(KEY), lang: localStorage.getItem("i18nextLng") }; } catch (e) {}
+        if (new Date() - saved.closed < WEEK) return;
+
+        var words = {
+          en: ["Your browser needs an update", "Parts of Versado may not work in this version. Update it, then open Versado again.", "Update Chrome", "Continue anyway"],
+          pt: ["Seu navegador precisa ser atualizado", "Partes do Versado podem não funcionar nesta versão. Atualize e abra o Versado de novo.", "Atualizar o Chrome", "Continuar mesmo assim"],
+          es: ["Tu navegador necesita una actualización", "Es posible que partes de Versado no funcionen en esta versión. Actualízalo y vuelve a abrir Versado.", "Actualizar Chrome", "Continuar de todos modos"],
+          de: ["Dein Browser braucht ein Update", "Teile von Versado funktionieren in dieser Version vielleicht nicht. Aktualisiere ihn und öffne Versado dann erneut.", "Chrome aktualisieren", "Trotzdem fortfahren"],
+          fr: ["Votre navigateur doit être mis à jour", "Certaines parties de Versado peuvent ne pas fonctionner dans cette version. Mettez-le à jour, puis rouvrez Versado.", "Mettre à jour Chrome", "Continuer quand même"]
+        };
+        var asked = [saved.lang].concat(navigator.languages || navigator.language), lang = "en";
+        for (var i = 0; i < asked.length; i++) {
+          var code = String(asked[i]).slice(0, 2).toLowerCase();
+          if (words.hasOwnProperty(code)) { lang = code; break; }
+        }
+        var text = words[lang], update = text[2], link = "https://www.google.com/chrome/";
+        // The agent only picks the link. Every browser on an iPhone or iPad is updated with the system.
+        if (/Android/.test(navigator.userAgent)) link = "https://play.google.com/store/apps/details?id=com.android.chrome";
+        else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+          link = "https://support.apple.com/118575";
+          update = update.replace("Chrome", "iOS");
+        }
+
+        var ink = dark ? "#e8ecf0" : "#1b1e23", ground = dark ? "#14171c" : "#eef1f4";
+        var button = "display:block;box-sizing:border-box;width:100%;min-height:48px;margin:12px 0 0;padding:12px 16px;border:1px solid " + ink +
+          ";border-radius:5px;font:600 16px/22px Figtree,sans-serif;text-align:center;text-decoration:none;cursor:pointer;";
+        var root = document.getElementById("root"), notice = document.createElement("div");
+        notice.id = "old-browser";
+        notice.lang = lang;
+        notice.setAttribute("role", "dialog");
+        notice.setAttribute("aria-labelledby", "old-browser-title");
+        notice.style.cssText = "position:fixed;z-index:2147483647;top:0;right:0;bottom:0;left:0;overflow:auto;background:" + ground + ";color:" + ink;
+        notice.innerHTML =
+          '<div style="box-sizing:border-box;max-width:400px;margin:0 auto;padding:15vh 24px 24px;font:400 16px/24px Figtree,sans-serif">' +
+          '<h1 id="old-browser-title" tabindex="-1" style="margin:0 0 8px;font:700 24px/30px Figtree,sans-serif;outline:0">' + text[0] + "</h1>" +
+          '<p style="margin:0 0 24px">' + text[1] + "</p>" +
+          '<a href="' + link + '" style="' + button + "background:" + ink + ";color:" + ground + '">' + update + "</a>" +
+          '<button type="button" style="' + button + "background:transparent;color:" + ink + '">' + text[3] + "</button></div>";
+        notice.getElementsByTagName("button")[0].onclick = function () {
+          try { localStorage.setItem(KEY, String(+new Date())); } catch (e) {}
+          root.style.visibility = "";
+          document.body.removeChild(notice);
+        };
+        // The app starts underneath, out of reach of the keyboard and screen readers.
+        root.style.visibility = "hidden";
+        document.body.appendChild(notice);
+        document.getElementById("old-browser-title").focus();
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

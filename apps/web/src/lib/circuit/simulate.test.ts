@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { LED_SERIES_OHMS, SOURCE_OHMS, simulate } from "./simulate";
+import { ledKnee, LED_SERIES_OHMS, SOURCE_OHMS, simulate } from "./simulate";
 import type { BoardLayout, Fault, Part, PartKind, PinMode } from "./types";
 
 const layout: BoardLayout = { columns: 30, rails: true };
@@ -12,8 +12,8 @@ const mcu = () => part("mcu", "mcu", { "3V3": "mcu.3V3", GND: "mcu.GND", D2: "mc
 const run = (parts: Part[], pinModes?: Record<string, PinMode>) => simulate({ parts }, layout, { pinModes });
 const ofKind = <K extends Fault["kind"]>(faults: Fault[], kind: K) => faults.filter((f): f is Extract<Fault, { kind: K }> => f.kind === kind);
 
-/** Red LED expected current: (V - Vf) / (R + LED + source resistance). */
-const ledAmps = (volts: number, ohms: number, vf = 2) => (volts - vf) / (ohms + LED_SERIES_OHMS + SOURCE_OHMS);
+/** Red LED expected current: (V - knee) / (R + LED + source resistance). */
+const ledAmps = (volts: number, ohms: number, vf = 2) => (volts - ledKnee(vf)) / (ohms + LED_SERIES_OHMS + SOURCE_OHMS);
 
 /** bat+ → a1 | R b1–b5 | LED c5→c8 | a8 → bat- */
 const basicLoop = (ohms = 220) => [battery(), wire("w1", "bat.+", "a1"), resistor("r1", "b1", "b5", ohms), led("led1", "c5", "c8"), wire("w2", "a8", "bat.-")];
@@ -37,9 +37,9 @@ describe("simulate", () => {
     expect(res.faults).toEqual([]);
     expect(res.parts.led1!.state).toBe("ok");
     expect(res.parts.led1!.current).toBeCloseTo(expected, 6);
-    expect(res.parts.led1!.current).toBeCloseTo(0.013, 3);
+    expect(res.parts.led1!.current).toBeCloseTo(0.014, 3);
     expect(res.parts.led1!.brightness).toBeCloseTo(expected / 0.02, 4);
-    expect(res.parts.led1!.voltage).toBeCloseTo(2 + expected * LED_SERIES_OHMS, 6);
+    expect(res.parts.led1!.voltage).toBeCloseTo(ledKnee(2) + expected * LED_SERIES_OHMS, 6);
     expect(res.parts.r1!).toMatchObject({ state: "ok" });
     expect(res.parts.r1!.voltage).toBeCloseTo(expected * 220, 5);
     // Signed through the part: the battery drives current out of + (so + → - inside is negative).
@@ -55,6 +55,24 @@ describe("simulate", () => {
     expect(fault.partId).toBe("led1");
     expect(fault.current).toBeCloseTo(ledAmps(5, 0), 4);
     expect(ofKind(res.faults, "open")).toEqual([]);
+  });
+
+  it("shows the surge that burns an LED when burning is off", () => {
+    const parts = [battery(), wire("w1", "bat.+", "a1"), led("led1", "b1", "b4"), wire("w2", "a4", "bat.-")];
+    const surge = simulate({ parts }, layout, { burn: false });
+    expect(surge.parts.led1!).toMatchObject({ state: "ok", brightness: 1 });
+    expect(surge.parts.w1!.current).toBeCloseTo(ledAmps(5, 0), 4);
+    expect(surge.faults).toEqual([]);
+  });
+
+  it("agrees with I = (V - Vf) / R to the milliamp, for the resistors the lessons use", () => {
+    for (const [color, vf] of [[0, 2], [2, 2.2], [3, 3]] as const)
+      for (const ohms of [100, 150, 200, 220, 300, 330, 470, 680, 1000]) {
+        const res = run([battery(), wire("w1", "bat.+", "a1"), resistor("r1", "b1", "b5", ohms), led("led1", "c5", "c8", color), wire("w2", "a8", "bat.-")]);
+        expect(Math.abs(res.parts.led1!.current * 1000 - ((5 - vf) / ohms) * 1000)).toBeLessThan(1);
+      }
+    // At the rated current the match is exact: 150 Ω for red, 100 Ω for blue.
+    expect(Math.round(run(basicLoop(150)).parts.led1!.current * 1000)).toBe(20);
   });
 
   it("flags a reversed LED in a loop that would otherwise conduct", () => {
@@ -94,12 +112,12 @@ describe("simulate", () => {
 
   it("splits voltage in series and current in parallel", () => {
     const series = run([battery(), wire("w1", "bat.+", "a1"), resistor("r1", "b1", "b5", 100), led("l1", "c5", "c8"), led("l2", "d8", "d11"), wire("w2", "a11", "bat.-")]);
-    const seriesAmps = (5 - 4) / (100 + 2 * LED_SERIES_OHMS + SOURCE_OHMS);
+    const seriesAmps = (5 - 2 * ledKnee(2)) / (100 + 2 * LED_SERIES_OHMS + SOURCE_OHMS);
     expect(series.parts.l1!.current).toBeCloseTo(seriesAmps, 6);
     expect(series.parts.l2!.current).toBeCloseTo(seriesAmps, 6);
 
     const parallel = run([battery(), wire("w1", "bat.+", "a1"), resistor("r1", "b1", "b5", 220), led("l1", "c5", "c9"), led("l2", "d5", "d9"), wire("w2", "a9", "bat.-")]);
-    const total = (5 - 2) / (220 + LED_SERIES_OHMS / 2 + SOURCE_OHMS);
+    const total = (5 - ledKnee(2)) / (220 + LED_SERIES_OHMS / 2 + SOURCE_OHMS);
     expect(parallel.parts.l1!.current).toBeCloseTo(total / 2, 6);
     expect(parallel.parts.l2!.current).toBeCloseTo(total / 2, 6);
     expect(parallel.parts.r1!.current).toBeCloseTo(total, 6);
@@ -268,7 +286,7 @@ describe("supply internal resistance", () => {
 
   it("limits a bare LED on a 3 V / 50 Ω coin cell to a safe glow", () => {
     const res = run([coinCell(50), wire("w1", "bat.+", "a5"), led("led1", "c5", "c7"), wire("w2", "e7", "bat.-")]);
-    const amps = (3 - 2) / (50 + LED_SERIES_OHMS);
+    const amps = (3 - ledKnee(2)) / (50 + LED_SERIES_OHMS);
     expect(res.parts.led1!.state).toBe("ok");
     expect(res.parts.led1!.current).toBeCloseTo(amps, 6);
     expect(res.parts.led1!.brightness).toBeCloseTo(amps / 0.02, 4);

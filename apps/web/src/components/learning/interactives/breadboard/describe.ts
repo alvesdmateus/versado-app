@@ -3,6 +3,7 @@
  * described part by part ("LED, long leg in d6, short leg in d5; wire from e6 to battery −").
  */
 import { parseHole, type Build, type HoleId } from "@/lib/circuit";
+import { formatOhms } from "./geometry";
 
 type T = (key: string, vars?: Record<string, string>) => string;
 
@@ -10,6 +11,7 @@ function holeName(h: HoleId | null, t: T): string {
   if (!h) return "?";
   const p = parseHole(h);
   if (p?.area === "pin") return t("breadboard.describe.terminal", { sign: p.pin === "+" ? "+" : p.pin === "-" ? "−" : p.pin });
+  if (p?.area === "rail") return t("breadboard.describe.rail", { sign: p.line.startsWith("+") ? "+" : "−" });
   return h;
 }
 
@@ -18,10 +20,11 @@ export function describeBuild(build: Build, t: T): string {
     .filter((p) => p.kind !== "supply")
     .map((p) => {
       if (p.kind === "led") return t("breadboard.describe.led", { anode: holeName(p.pins.anode ?? null, t), cathode: holeName(p.pins.cathode ?? null, t) });
+      if (p.kind === "potentiometer") return t("breadboard.describe.knob", { from: holeName(p.pins.a ?? null, t), middle: holeName(p.pins.wiper ?? null, t), to: holeName(p.pins.b ?? null, t) });
       const ends = Object.values(p.pins);
       const vars = { from: holeName(ends[0] ?? null, t), to: holeName(ends[ends.length - 1] ?? null, t) };
       if (p.kind === "wire") return t("breadboard.describe.wire", vars);
-      return t("breadboard.describe.part", { ...vars, part: t(`breadboard.part.${p.kind}`) });
+      return t("breadboard.describe.part", { ...vars, part: [t(`breadboard.part.${p.kind}`), p.kind === "resistor" && formatOhms(p.props.ohms ?? 330)].filter(Boolean).join(" ") });
     })
     .join("; ");
 }

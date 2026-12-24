@@ -151,6 +151,109 @@ test("a page that crashes says so in the app's own words, and Reload opens the v
   expect(loads.count).toBe(1);
 });
 
+test.describe("an old browser", () => {
+  const notice = (page: Page) => page.getByRole("dialog");
+  const goOn = (page: Page) => page.getByRole("button", { name: "Continue anyway" });
+
+  /** Takes one feature away before the page starts, as if the browser never had it. */
+  async function without(page: Page, feature: "color-mix" | "@property") {
+    await page.addInitScript((missing) => {
+      if (missing === "@property") Reflect.deleteProperty(window, "CSSPropertyRule");
+      const supports = CSS.supports.bind(CSS) as (...query: string[]) => boolean;
+      CSS.supports = (...query: string[]) => !query.join().includes(missing) && supports(...query);
+    }, feature);
+  }
+
+  test("is never claimed of a current one", async ({ page }) => {
+    for (const path of ["/", LESSON_PATH, "/review", "/try/square-of-a-sum"]) {
+      await page.goto(app.url + path);
+      await expect(page.getByRole("heading").first()).toBeVisible();
+      await expect(page.locator("#old-browser")).toHaveCount(0);
+    }
+  });
+
+  test("gets the message when the app itself cannot start", async ({ page }) => {
+    app.missing = /^\/assets\//;
+    await without(page, "@property");
+    await page.goto(app.url);
+    await expect(notice(page)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your browser needs an update" })).toBeFocused();
+    await goOn(page).click();
+    await expect(notice(page)).toHaveCount(0);
+    await expect(page.locator("#splash")).toBeVisible();
+  });
+
+  test("can continue to a lesson, and is asked again after a week", async ({ page }) => {
+    await page.clock.install();
+    await without(page, "color-mix");
+    await page.goto(app.url + LESSON_PATH);
+    const check = page.getByRole("button", { name: "Check my prediction" });
+    await expect(notice(page)).toBeVisible();
+    await expect(page.locator("#splash")).toHaveCount(0); // The app has started underneath,
+    await expect(check).toHaveCount(0); // where nobody can reach it by accident.
+
+    await goOn(page).click();
+    await expect(check).toBeVisible();
+    await page.reload();
+    await expect(check).toBeVisible();
+    await expect(notice(page)).toHaveCount(0);
+
+    await page.clock.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
+    await page.reload();
+    await expect(notice(page)).toBeVisible();
+  });
+
+  test("gets the message from the installed app without a connection", async ({ page, context }) => {
+    await openInstalled(page, "/");
+    await without(page, "color-mix");
+    await context.setOffline(true);
+    await page.goto(app.url + LESSON_PATH);
+    await expect(notice(page)).toBeVisible();
+  });
+
+  const titles = {
+    "en-US": "Your browser needs an update",
+    "pt-BR": "Seu navegador precisa ser atualizado",
+    "es-MX": "Tu navegador necesita una actualización",
+    "de-DE": "Dein Browser braucht ein Update",
+    "fr-FR": "Votre navigateur doit être mis à jour",
+    "ja-JP": "Your browser needs an update",
+  };
+  for (const [locale, title] of Object.entries(titles)) {
+    test.describe(locale, () => {
+      test.use({ locale });
+      test("reads the message in its language", async ({ page }) => {
+        await without(page, "color-mix");
+        await page.goto(app.url);
+        await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+      });
+    });
+  }
+
+  test("reads the language chosen in the app before the browser's own", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("i18nextLng", "de"));
+    await without(page, "color-mix");
+    await page.goto(app.url);
+    await expect(page.getByRole("dialog", { name: titles["de-DE"] })).toBeVisible();
+  });
+
+  const updates = [
+    ["Linux; Android 7.0", "Update Chrome", "https://play.google.com/store/apps/details?id=com.android.chrome"],
+    ["iPhone; CPU iPhone OS 15_0 like Mac OS X", "Update iOS", "https://support.apple.com/118575"],
+    ["Windows NT 10.0", "Update Chrome", "https://www.google.com/chrome/"],
+  ] as const;
+  for (const [system, name, href] of updates) {
+    test.describe(system, () => {
+      test.use({ userAgent: `Mozilla/5.0 (${system})` });
+      test("is sent to the right update", async ({ page }) => {
+        await without(page, "color-mix");
+        await page.goto(app.url);
+        await expect(page.getByRole("link", { name })).toHaveAttribute("href", href);
+      });
+    });
+  }
+});
+
 test.describe("opening without a connection", () => {
   const offline = (page: Page) => page.getByRole("heading", { name: "You’re offline" });
   const lessonIsOpen = (page: Page) => expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();

@@ -7,37 +7,49 @@
  *   signs or fault marks.
  * - Stage 2: the mode's bench, built from the lesson's controls and always powered, so every
  *   control change re-simulates at once. Controls also exist on the board: tap a wire end to plug it
- *   in or pull it out (loop), tap the LED to turn it round (polarity), drag the + wire's end over
+ *   in or pull it out (loop), tap the LED to turn it round (polarity), tap the resistor to swap it for a
+ *   plain wire and back (protect), a rail of standard values under the board (dim, calc), drag the + wire's end over
  *   the holes or along its rails (strips), tap the switch (switch).
  * - Stage 3, by target:
  *   - pick a board (`answer` = a miss code): one mini board per option, shuffled by `target.seed`;
- *     after the check every board powers, so each miss shows its own fault mark;
- *   - pick an outcome (`brightness` in the switch lesson): the build powered, then the change runs;
+ *     after the check every board powers, so each miss shows its own fault mark (knobs then turn by themselves);
+ *   - pick an outcome (`brightness` in the switch lesson): the build powered, then the change runs; the
+ *     dim lesson keeps the board before the swap beside the one after it;
+ *   - pick a value (calc): the learner's own resistor is fitted, and Power shows the current it lets
+ *     through beside the goal;
  *   - strips practice (`column`/`row`): place the free end, powered after the check;
  *   - build (`build: 1`): the lesson's own controls set the build; the check simulates it and
  *     grades `lit` / `faults` (the free-build gate is a later story).
- * - Stage 4: the working build (or the outcome's after-state), powered.
+ * - Stage 4: the working build, two of them where the formula sets two side by side (pair), (or the outcome's after-state), powered.
  */
-import { useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
-import { bandColor, INK, SEAM } from "../../bands";
+import { bandColor, GROUND, INK, SEAM } from "../../bands";
 import { BoardSpeechContext, Tag } from "../board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
+import { ChoiceGrid } from "../../controls";
+import { OwnControls } from "../setup-note";
+import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
-import { geometry, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
-import { BenchStyles, Clips, Faults, FlowDots, GlowDefs, LiveStrips, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
-import { faultMarks, flows, litLeds, liveHoles, stalledFlows } from "./marks";
+import { formatOhms, geometry, OX, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
+import { BenchStyles, Clips, Faults, FlowDots, formatAmps, formatRange, GlowDefs, LiveStrips, Meters, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { dialCentre, faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, turnAt } from "./marks";
 import { describeBuild } from "./describe";
 import {
+  calcOptions,
   endHole,
   gateCodes,
   gateKind,
   MISS_KINDS,
+  knobRange,
+  loopAmps,
   modeDef,
+  nearestStop,
   ROWS,
   sameStrip,
+  stopIndex,
+  STOPS,
   STRIP_COLUMN,
   stripStart,
   stripTarget,
@@ -46,7 +58,7 @@ import {
   type Moment,
   type Scene,
 } from "./scenes";
-import { BENCH_H, BENCH_W, looseEnd, Workbench, type Frame } from "./Workbench";
+import { BENCH_H, BENCH_W, burntLeds, looseEnd, useSurge, Workbench, type Frame } from "./Workbench";
 
 const LETTERS = ["a", "b", "c", "d"] as const;
 
@@ -57,6 +69,14 @@ const fixedOf = (spec: ModuleSpec) => spec.stage2Exploration.fixed ?? {};
 export function circuitOf(s: Scene): Build {
   return s.loose.length ? { parts: s.build.parts.filter((p) => !s.loose.includes(p.id)) } : s.build;
 }
+
+/** LED colours by `LED_COLORS` index, as `learn` keys. */
+const COLORS = ["red", "yellow", "green", "blue"] as const;
+const byName = (c: ControlDef): ControlDef => ({ ...c, choices: COLORS.map((_, i) => i), choiceLabels: Object.fromEntries(COLORS.map((name, i) => [i, `lesson.choice.breadboard.${name}`])), columns: 4 });
+
+/** A part pulled out hovers this far above its holes (see `Workbench`'s `loose`). */
+const PULLED = 0.35;
+const looseParts = (s: Scene) => s.loose.map((wireId) => (s.build.parts.find((p) => p.id === wireId)?.kind === "wire" ? { wireId, t: 0 } : { wireId, t: PULLED, drop: true }));
 
 /** Stage-2 controls as the runner shows them (a toggle is two named states). */
 function stageControls(spec: ModuleSpec): ControlDef[] {
@@ -76,9 +96,11 @@ function stageInitials(spec: ModuleSpec): Values {
 }
 
 /** A build item starts from the Stage-2 bench, with the loop lesson's wires both pulled out. */
-function buildStart(spec: ModuleSpec): Values {
+function buildStart(spec: ModuleSpec, target: Values): Values {
   const v = stageInitials(spec);
   if (modeOf(spec) === 0) return { ...v, outWire: 0, backWire: 0 };
+  if (modeOf(spec) === 4) return {}; // the resistor is still to place
+  if (modeOf(spec) === 8 && target.legs !== undefined) return {}; // the knob is still to wire
   return v;
 }
 
@@ -86,6 +108,11 @@ function buildStart(spec: ModuleSpec): Values {
 function buildSolution(mode: number | undefined, target: Values): Values {
   if (mode === 0) return { outWire: 1, backWire: 1 };
   if (mode === 1) return { flip: 0, legs: target.legs ?? 0 };
+  if (mode === 4) return { resistor: 2 };
+  if (mode === 5) return { ohms: target.ohms ?? 1000 };
+  if (mode === 6) return { ohms: target.ohms ?? 150, color: target.color ?? 0 };
+  if (mode === 8) return target.legs === undefined ? { turn: target.turn ?? 1 } : { legs: target.legs };
+  if (mode === 7) return { layout: target.layout ?? 1, removed: target.removed ?? 1 };
   if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: target.side ?? 0 };
   return {};
 }
@@ -97,6 +124,12 @@ function buildSolution(mode: number | undefined, target: Values): Values {
 function legSides({ optionLabels: _labels, ...c }: ControlDef, target: Values): ControlDef {
   const [left, right] = target.turned === 1 ? [1, 0] : [0, 1];
   return { ...c, choices: [left!, right!], choiceLabels: { [left!]: "lesson.choice.breadboard.left", [right!]: "lesson.choice.breadboard.right" } };
+}
+
+/** Practice places the resistor instead of switching it on: one place works, two are the lesson's misses. */
+function resistorPlaces({ optionLabels: _labels, ...c }: ControlDef): ControlDef {
+  const places = { 9: "across", 2: "after", 8: "oneColumn" };
+  return { ...c, max: 9, choices: [9, 2, 8], columns: 3, choiceLabels: Object.fromEntries(Object.entries(places).map(([v, key]) => [v, `lesson.choice.breadboard.${key}`])) };
 }
 
 /** The two names the formula gives the LED's legs ("anode", "cathode"), written on the legs in Stage 4. */
@@ -148,11 +181,20 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
       },
     ];
   }
+  if (kind === "value") {
+    const options = calcOptions(target, fixedOf(spec).volts).map((o) => o.ohms);
+    const label = spec.stage2Exploration.controls.find((c) => c.variableName === "ohms")?.label ?? "Resistor";
+    return [{ variableName: "answer", label, min: options[0]!, max: options[options.length - 1]!, step: 0.01, colorToken: "amber", choices: options, optionLabels: options.map(formatOhms) }];
+  }
   if (kind === "strip") {
     // Rows are printed as letters, so they are read as letters too.
     return stageControls(spec).flatMap((c) => (c.variableName === "column" ? [c] : c.variableName === "row" ? [{ ...c, optionLabels: ROWS }] : []));
   }
-  if (kind === "build") return stageControls(spec).map((c) => (mode === 1 && c.variableName === "flip" ? legSides(c, target) : c));
+  if (kind === "build" && mode === 8 && target.legs !== undefined) {
+    const legs = { 11: "bothEnds", 0: "middleAndEnd", 12: "middleOnly" };
+    return [{ variableName: "legs", label: "Knob legs", min: 0, max: 12, step: 1, colorToken: "blue", choices: [11, 0, 12], columns: 3, choiceLabels: Object.fromEntries(Object.entries(legs).map(([v, key]) => [v, `lesson.choice.breadboard.${key}`])) }];
+  }
+  if (kind === "build") return stageControls(spec).map((c) => (c.variableName === "color" ? byName(c) : mode === 1 ? legSides(c, target) : mode === 4 ? resistorPlaces(c) : c));
   return [];
 }
 
@@ -191,6 +233,25 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
     const missKind = col === goalCol ? "gap" : col === goalCol + 1 && sameSide ? "bypass" : "row";
     return { correct: false, delta: col - goalCol, kind: missKind };
   }
+  if (kind === "value") {
+    const picked = values.answer;
+    if (picked === undefined) return { correct: false, delta: 0 };
+    if (Math.abs(picked - target.ohms!) < 1e-6) return { correct: true, delta: 0 };
+    return { correct: false, delta: picked - target.ohms!, kind: calcOptions(target, fixedOf(spec).volts).find((o) => Math.abs(o.ohms - picked) < 1e-6)?.kind };
+  }
+  if (mode === 5 || mode === 6) {
+    // Set the dial: the resistor asked for, and in the calc lesson its LED.
+    const ohms = nearestStop(values.ohms ?? 0);
+    if (ohms === target.ohms && (mode === 5 || Math.round(values.color ?? 0) === target.color)) return { correct: true, delta: 0 };
+    return { correct: false, delta: ohms - (target.ohms ?? ohms), kind: mode === 5 ? "bigger" : undefined };
+  }
+  if (mode === 8) {
+    if (target.legs === undefined) return { correct: Math.abs((values.turn ?? 0) - (target.turn ?? 1)) < 0.03, delta: (values.turn ?? 0) - (target.turn ?? 1) };
+    // A dimmer is a knob that changes the current; the simulator decides.
+    const [from, to] = knobRange({ fixed: fixedOf(spec), target }, values.legs);
+    if (values.legs !== undefined && Math.min(from, to) > 0 && Math.abs(from - to) > 1e-3) return { correct: true, delta: 0 };
+    return { correct: false, delta: 0, kind: values.legs === undefined ? undefined : MISS_KINDS[values.legs] };
+  }
   // Build: simulate the learner's bench and grade the outcome keys the target names.
   const { lit, faults, sim } = buildOutcome(def.bench(values, { fixed: fixedOf(spec), target }));
   const ok = (target.lit === undefined || lit === target.lit) && (target.faults === undefined || faults === target.faults);
@@ -200,17 +261,26 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
     if (target.side !== undefined && values.side !== target.side) return { correct: false, delta: 0, kind: "swap" };
   }
   if (ok) return { correct: true, delta: 0 };
+  if (mode === 4) return { correct: false, delta: lit - (target.lit ?? lit), kind: MISS_KINDS[values.resistor ?? 10] ?? "bare" };
+  // Two chained LEDs with one pulled out: both dark.
+  if (mode === 7) return { correct: false, delta: lit - (target.lit ?? lit), kind: lit === 0 ? "ownPath" : undefined };
   const fault = sim.faults[0]?.kind;
   return { correct: false, delta: lit - (target.lit ?? lit), kind: fault === "open" || fault === "reversed" ? fault : undefined };
 }
 
-function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: BoardProps) {
+/** A spaced check has no rail to leave room for: its board gives the gutter back. */
+function framed(def: ModeDef | undefined, alone: boolean): ModeDef | undefined {
+  if (!alone || !def?.frame?.gutter) return def;
+  return { ...def, frame: { ...def.frame, height: def.frame.height - def.frame.gutter, gutter: 0 } };
+}
+
+function Board({ spec, stage, values, target, verdict, anchorT, input, guide, alone = false }: BoardProps) {
   const fixed = fixedOf(spec);
   const mode = modeOf(spec);
-  const def = modeDef(mode);
+  const def = useMemo(() => framed(modeDef(mode), alone), [mode, alone]);
   const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 3 ? spec.stage3Prediction.challengePrompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage2Exploration.prompt;
   if (!def) {
-    // Modes 4–16 are still to do: an empty board of the lesson's size.
+    // Modes 9–16 are still to do: an empty board of the lesson's size.
     return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
   }
   const lesson: Ctx = { fixed, target: {} };
@@ -220,6 +290,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   }
   const ctx: Ctx = { fixed, target };
   const kind = gateKind(mode, target);
+  if (stage === 4 && def.pair) {
+    const names = spec.stage4Formalization.colorMapping.map((m) => ({ text: m.symbol, color: bandColor(m.colorToken) }));
+    return <Pair scenes={def.pair(ctx)} names={names} frame={def.frame} label={label} />;
+  }
   if (stage === 4) {
     const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
     return (
@@ -230,6 +304,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
         frame={def.frame}
         legTags={mode === 1 ? legNames(spec) : undefined}
         frozen={def.frozen}
+        meters={s.meters}
+        goal={s.goal}
+        share={s.share}
         currentTag={def.frozen ? spec.stage4Formalization.colorMapping.find((m) => m.colorToken === "violet")?.symbol : undefined}
         grid={def.grid}
         highlight={def.grid ? [`a${STRIP_COLUMN}`, `j${STRIP_COLUMN}`] : undefined}
@@ -242,24 +319,44 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
   if (kind === "board") {
     const codes = gateCodes(mode, target);
     const canPick = !!input?.controls.some((c) => c.variableName === "answer");
-    return (
+    const powered = verdict !== null || (guiding && guide! >= 0.5);
+    const gate = (at: Ctx) => (
       <Gate
-        boards={codes.map((code) => def.board?.(code, ctx) ?? def.working(ctx))}
+        boards={codes.map((code) => def.board?.(code, at) ?? def.working(at))}
         picked={values.answer === undefined ? undefined : codes.indexOf(values.answer)}
-        powered={verdict !== null || (guiding && guide! >= 0.5)}
+        powered={powered}
         frame={def.frame}
         clips={def.grid}
+        seeThrough={target.clips === 1}
         onPick={canPick ? (i) => input!.onChange("answer", codes[i]!) : undefined}
         label={label}
       />
     );
+    return mode === 8 ? <Turning on={powered}>{(turn) => gate({ fixed, target: { ...target, turn } })}</Turning> : gate(ctx);
+  }
+  if (kind === "outcome" && def.compare) {
+    const after = verdict !== null || (guiding && guide! >= 0.5);
+    return <Compare scenes={def.compare(ctx)} after={after} told={after || target.amps === 1} frame={def.frame} label={label} />;
+  }
+  if (kind === "value" && def.fitted) {
+    const s = def.fitted(values.answer, ctx);
+    // Checked: what was left over is no longer a question.
+    const share = s.share && verdict ? { ...s.share, left: "volts" as const } : s.share;
+    return <Workbench layout={s.layout} build={s.build} powered={verdict !== null} frame={def.frame} meters={s.meters} goal={s.goal} share={share} label={label} />;
   }
   if (kind === "outcome" && def.outcome) {
     // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
     const s = def.outcome(ctx, verdict !== null || (guiding && guide! >= 0.5));
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered frozen={def.frozen} frame={def.frame} label={label} />;
+    return <Workbench layout={s.layout} build={s.build} loose={looseParts(s)} powered frozen={def.frozen} frame={def.frame} meters={s.meters} label={label} />;
   }
   if (kind === "build" && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} frozen={def.frozen} label={label} />;
+  if (kind === "build" && mode === 8 && target.legs !== undefined) {
+    return (
+      <Turning on={verdict !== null}>
+        {(turn) => <Bench def={def} mode={mode} ctx={{ fixed, target: { ...target, turn } }} values={values} input={input} powered={verdict !== null} label={label} />}
+      </Turning>
+    );
+  }
   if (kind === "strip" || kind === "build") {
     return <Bench def={def} mode={mode!} ctx={ctx} values={values} input={input} powered={verdict !== null || guiding} faults={!guiding} label={label} />;
   }
@@ -334,6 +431,17 @@ function Bench({
         </>
       );
     }
+    if (def.stops) return <StopRail input={input!} values={values} frame={def.frame!} />;
+    if (mode === 8) {
+      const knob = part("pot");
+      if (!knob || !can("turn")) return null;
+      const c = toScreen(dialCentre(pinPoints(knob, geo)));
+      return (
+        <DragArea onDrag={(p) => set("turn", turnAt(p.x - c.x, p.y - c.y))}>
+          <circle cx={c.x} cy={c.y} r={30} fill="transparent" />
+        </DragArea>
+      );
+    }
     const taps: { name: string; pt: Pt }[] = [];
     const tapPart = (name: string, p: Part | undefined) => {
       if (!p || !can(name)) return;
@@ -353,6 +461,9 @@ function Bench({
     }
     if (mode === 1) tapPart("flip", part("led1"));
     if (mode === 3) tapPart("closed", part("sw1"));
+    if (mode === 7) tapPart("removed", part("led1"));
+    // Only the Stage-2 switch between two states: practice picks one of three places.
+    if (mode === 4 && input!.controls[0]?.optionLabels) tapPart("resistor", part("r1") ?? part("link"));
     return taps.map(({ name, pt }) => {
       const c = toScreen(pt);
       const control = input!.controls.find((x) => x.variableName === name)!;
@@ -361,22 +472,68 @@ function Bench({
   };
   // The LED lesson marks the legs while the learner explores; practice fades the marks unless it keeps them (`legs`).
   const legTags = mode === 1 && (ctx.target.legs === 1 || !("build" in ctx.target)) ? { anode: "+", cathode: "−" } : undefined;
-  return (
+  const color = input?.controls.find((c) => c.variableName === "color");
+  const bench = (
     <Workbench
       layout={s.layout}
       build={s.build}
       legTags={legTags}
       powered={powered}
-      loose={s.loose.map((wireId) => ({ wireId, t: 0 }))}
+      loose={looseParts(s)}
       highlight={s.glow}
       grid={def.grid}
       frozen={def.frozen}
+      meters={s.meters}
+      goal={s.goal}
+      range={powered ? s.range : undefined}
+      share={s.share}
       inset={strips ? { right: RAIL_GUTTER, bottom: RAIL_GUTTER } : undefined}
       overlay={input ? overlay : undefined}
       frame={def.frame}
       faults={faults}
       label={label}
     />
+  );
+  if (!color) return bench;
+  return (
+    <>
+      {bench}
+      <OwnControls>
+        <ChoiceGrid control={byName(color)} value={Math.round(values.color ?? 0)} onChange={(v) => set("color", v)} disabled={!can("color")} />
+      </OwnControls>
+    </>
+  );
+}
+
+/** The resistor box as a rail: one stop per standard value, evenly spaced, each written under its stop. */
+function StopRail({ input, values, frame }: { input: NonNullable<BoardProps["input"]>; values: Values; frame: Frame }) {
+  const control = input.controls.find((c) => c.variableName === "ohms");
+  if (!control) return null;
+  const last = STOPS.length - 1;
+  const [x0, x1, y] = [100, BENCH_W - 24, frame.height - 32];
+  const at = (i: number) => x0 + ((x1 - x0) * i) / last;
+  const now = stopIndex(values.ohms ?? control.min);
+  return (
+    <>
+      {/* The board runs on behind the rail: give the rail a ground of its own. */}
+      <rect x={0} y={frame.height - (frame.gutter ?? 0)} width={BENCH_W} height={frame.gutter ?? 0} fill={GROUND} />
+      {STOPS.map((ohms, i) => {
+        const on = Math.round(now) === i;
+        return (
+          <g key={ohms} aria-hidden pointerEvents="none">
+            <line x1={at(i)} x2={at(i)} y1={y - 5} y2={y + 5} stroke={SEAM} strokeWidth={2} strokeLinecap="round" />
+            <text x={at(i)} y={y + 25} fontSize={11} fontWeight={on ? 700 : 500} textAnchor="middle" fill={on ? bandColor(control.colorToken) : "var(--color-gb-mute)"}>
+              {ohms === 1000 ? "1k" : ohms}
+            </text>
+          </g>
+        );
+      })}
+      <Rails
+        input={{ ...input, controls: [{ ...control, min: 0, max: last, step: 1 }], onChange: (name, i) => input.onChange(name, STOPS[i]!) }}
+        values={{ ohms: now }}
+        bind={{ ohms: { axis: "x", at, cross: y, name: (i) => formatOhms(STOPS[Math.round(i)]!) } }}
+      />
+    </>
   );
 }
 
@@ -404,7 +561,7 @@ function Tap({ x, y, onTap }: { x: number; y: number; onTap: () => void }) {
 function Film({ moment, frame, frozen, label, silent = false }: { moment: Moment; frame?: Frame; frozen?: boolean; label: string; silent?: boolean }) {
   const { scene, loose } = moment;
   return (
-    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} frozen={frozen} frame={frame} label={label} />
+    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} surge={moment.surge ?? false} share={scene.share} frozen={frozen} frame={frame} label={label} />
   );
 }
 
@@ -434,9 +591,11 @@ function cropOf(boards: readonly Scene[]): Rect {
 }
 
 /** One gate board drawn into a cell, cropped to `crop` (world units). */
-function Figure({ scene, crop, powered, clips, reduced }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; reduced: boolean }) {
+function Figure({ scene, crop, powered, clips, seeThrough, reduced, readouts, tags = readouts !== undefined }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; seeThrough: boolean; reduced: boolean; readouts?: boolean; tags?: boolean }) {
   const geo = useMemo(() => geometry(scene.layout, scene.build), [scene]);
-  const sim: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
+  const settled: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
+  const surging = useSurge(burntLeds(settled), reduced);
+  const sim = useMemo(() => (surging ? simulate(scene.build, scene.layout, { burn: false }) : settled), [surging, settled, scene]);
   const box = { ...crop, w: Math.min(crop.w, geo.width - crop.x), h: Math.min(crop.h, geo.height - crop.y) };
   const clip = useId();
   return (
@@ -446,15 +605,116 @@ function Figure({ scene, crop, powered, clips, reduced }: { scene: Scene; crop: 
       </clipPath>
       <g clipPath={`url(#${clip})`}>
         <Plate geo={geo} />
-        {sim && clips && <Clips geo={geo} />}
+        {(seeThrough || (sim && clips)) && <Clips geo={geo} />}
         {sim && <LiveStrips geo={geo} holes={liveHoles(sim, scene.build)} />}
         {sim && clips && <StripGlow geo={geo} holes={scene.glow} />}
         <Supplies build={scene.build} labels />
-        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} />
+        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} tags={tags} />
         {sim && <FlowDots flows={flows(sim, scene.build, geo)} reduced={reduced} />}
         {sim && <FlowDots flows={stalledFlows(sim, scene.build, geo)} reduced={reduced} stalled />}
         {sim && <Faults marks={faultMarks(sim, scene.build, geo)} reduced={reduced} />}
+        {readouts && <Meters build={scene.build} geo={geo} sim={sim ?? simulate(scene.build, scene.layout)} wires={scene.meters ?? []} />}
+        {sim && scene.range && <Meters build={scene.build} geo={geo} sim={sim} wires={scene.meters ?? []} range={scene.range} size={18} />}
       </g>
+    </svg>
+  );
+}
+
+/** The part of the board a before/after pair differs in: the rails and rows a–e of the loop's own columns. */
+const LOOP_CROP: Rect = { x: OX - 0.7 * P, y: 0.25 * P, w: 7.3 * P, h: 8.8 * P };
+
+/** The same loop before and after a swap, side by side: the first one runs, the second waits for the check. */
+function Compare({ scenes, after, told, frame, label }: { scenes: [Scene, Scene]; after: boolean; told: boolean; frame?: Frame; label: string }) {
+  const reduced = useReducedMotion();
+  const { t } = useTranslation("learn");
+  const speech = useContext(BoardSpeechContext);
+  const height = frame?.height ?? BENCH_H;
+  const gap = 20;
+  const cw = (BENCH_W - gap) / 2;
+  const ch = Math.min(height, (cw * LOOP_CROP.h) / LOOP_CROP.w);
+  const y = (height - ch) / 2;
+  return (
+    <svg
+      viewBox={`0 0 ${BENCH_W} ${height}`}
+      className="block h-auto w-full select-none"
+      role="group"
+      aria-label={speech.label || label}
+      aria-describedby={speech.describedBy}
+      style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
+    >
+      <BenchStyles />
+      <GlowDefs />
+      {scenes.map((s, i) => {
+        const powered = i === 0 || after;
+        const x = i * (cw + gap);
+        return (
+          <g key={i} data-compare={i === 0 ? "before" : "after"} role="img" aria-label={[describeBuild(s.build, t), powered && t("breadboard.say.lit"), (powered || told) && formatAmps(loopAmps(s))].filter(Boolean).join(". ")}>
+            <svg x={x + 1} y={y} width={cw - 2} height={ch}>
+              <Figure scene={s} crop={LOOP_CROP} powered={powered} clips={false} seeThrough={false} reduced={reduced} readouts={told || i === 0} />
+            </svg>
+            <rect x={x + 0.5} y={y} width={cw - 1} height={ch} rx={6} fill="none" stroke={SEAM} strokeWidth={1} />
+          </g>
+        );
+      })}
+      <path d={`M${BENCH_W / 2 - 6} ${height / 2} h10 m-5 -5 l5 5 l-5 5`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden />
+    </svg>
+  );
+}
+
+/** How long the boards of a checked gate take to turn their knobs once, all the way both ways (ms). */
+const TURN_MS = 4400;
+
+/**
+ * Turns every knob inside it together once `on`: up, down and back to the middle, one time. With reduced
+ * motion the knobs rest at half; the current written on each board already says what a turn does.
+ */
+function Turning({ on, children }: { on: boolean; children: (turn: number) => ReactNode }) {
+  const reduced = useReducedMotion();
+  const [turn, setTurn] = useState(0.5);
+  useEffect(() => {
+    if (!on || reduced) return setTurn(0.5);
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / TURN_MS);
+      // Whole twentieths: the circuit is solved again only when the pointer has moved.
+      setTurn(Math.round((0.5 + 0.5 * Math.sin(2 * Math.PI * k)) * 20) / 20);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [on, reduced]);
+  return <>{children(turn)}</>;
+}
+
+/** Two running loops under each other, each beside the formula's word for it. */
+function Pair({ scenes, names, frame, label }: { scenes: [Scene, Scene]; names: { text: string; color: string }[]; frame?: Frame; label: string }) {
+  const reduced = useReducedMotion();
+  const { t } = useTranslation("learn");
+  const height = frame?.height ?? BENCH_H;
+  // The rails and rows a–d of columns 1–11: the battery is the same for both and stays out of the picture.
+  const crop: Rect = { x: OX - 0.7 * P, y: 0.25 * P, w: 11.4 * P, h: 7.75 * P };
+  const gap = 8;
+  const ch = (height - gap) / 2;
+  const cw = (ch * crop.w) / crop.h;
+  return (
+    <svg viewBox={`0 0 ${BENCH_W} ${height}`} className="block h-auto w-full select-none" role="group" aria-label={label} style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>
+      <BenchStyles />
+      <GlowDefs />
+      {scenes.map((s, i) => {
+        const y = i * (ch + gap);
+        return (
+          <g key={i} data-pair={names[i]?.text} role="img" aria-label={[names[i]?.text, describeBuild(s.build, t), ...(s.meters ?? []).map((id) => formatAmps(loopAmps(s, id)))].filter(Boolean).join(". ")}>
+            <text x={BENCH_W - cw - 12} y={y + ch / 2 + 6} fontSize={17} fontWeight={700} textAnchor="end" fill={names[i]?.color}>
+              {names[i]?.text}
+            </text>
+            <svg x={BENCH_W - cw} y={y} width={cw} height={ch}>
+              <Figure scene={s} crop={crop} powered clips={false} seeThrough={false} reduced={reduced} readouts tags={false} />
+            </svg>
+            <rect x={BENCH_W - cw + 0.5} y={y + 0.5} width={cw - 1} height={ch - 1} rx={6} fill="none" stroke={SEAM} strokeWidth={1} />
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -480,6 +740,7 @@ export function Gate({
   powered,
   frame,
   clips = false,
+  seeThrough = false,
   onPick,
   label,
 }: {
@@ -489,6 +750,8 @@ export function Gate({
   frame?: Frame;
   /** Once powered, the plastic turns see-through: every clip shows, the one under the moved wire glows. */
   clips?: boolean;
+  /** The clips show before Power too: the help an assisted item gives. */
+  seeThrough?: boolean;
   onPick?: (i: number) => void;
   label: string;
 }) {
@@ -526,7 +789,7 @@ export function Gate({
             data-gate-board={LETTERS[i]}
             data-picked={chosen || undefined}
             role="img"
-            aria-label={[t("breadboard.describe.board", { letter, parts: describeBuild(s.build, t) }), powered && t(buildOutcome(s).lit > 0 ? "breadboard.say.lit" : "breadboard.say.dark")].filter(Boolean).join(". ")}
+            aria-label={[t("breadboard.describe.board", { letter, parts: describeBuild(s.build, t) }), powered && t(buildOutcome(s).lit > 0 ? "breadboard.say.lit" : "breadboard.say.dark"), powered && s.range && formatRange(s.range)].filter(Boolean).join(". ")}
             onClick={onPick ? () => onPick(i) : undefined}
             onPointerEnter={onPick ? () => setHover(i) : undefined}
             onPointerLeave={onPick ? () => setHover(null) : undefined}
@@ -543,7 +806,7 @@ export function Gate({
               strokeWidth={chosen ? 2 : 1}
             />
             <svg x={x + 6} y={y + 4} width={cw - 12} height={ch - 8}>
-              <Figure scene={s} crop={crop} powered={powered} clips={clips} reduced={reduced} />
+              <Figure scene={s} crop={crop} powered={powered} clips={clips} seeThrough={seeThrough} reduced={reduced} />
             </svg>
             {/* The letter sits above the battery, the one corner that is empty in every crop. */}
             <Tag x={x + 12} y={y + 12} anchor="start" color={chosen ? INK : "var(--color-gb-mute)"}>
@@ -558,13 +821,15 @@ export function Gate({
 
 export const breadboard: InteractiveDefinition = {
   Board,
-  axes: { column: "x", row: "y" },
+  // `color` has no axis: the board lays its choices out itself, right under the LED they change.
+  axes: { column: "x", row: "y", ohms: "x", color: "x" },
+  ownsBelow: (name) => name === "color",
   initialValues(spec, stage, target) {
     const mode = modeOf(spec);
     const kind = gateKind(mode, target);
     if (stage === 1 || stage === 2) return stageInitials(spec);
     if (stage === 4) return kind === "board" ? { answer: target.answer ?? 0 } : {};
-    if (kind === "build") return buildStart(spec);
+    if (kind === "build") return buildStart(spec, target);
     if (kind === "strip") {
       const v = stageInitials(spec);
       return { column: v.column ?? 1, row: stripStart(target) };
@@ -577,6 +842,7 @@ export const breadboard: InteractiveDefinition = {
     const def = modeDef(mode);
     const kind = gateKind(mode, target);
     if (kind === "outcome" && def?.answerKey) return { [def.answerKey]: target[def.answerKey]! };
+    if (kind === "value") return { answer: target.ohms! };
     if (kind === "strip") return { column: target.column ?? 1, row: target.row ?? 0 };
     if (kind === "build") return buildSolution(mode, target);
     return { answer: target.answer ?? 0 };

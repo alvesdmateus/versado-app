@@ -161,7 +161,20 @@
         "dim": "Faiblit",
         "lights": "S'allume",
         "staysDark": "Reste éteinte",
-        "dimly": "Brille peu"
+        "dimly": "Brille peu",
+        "across": "À côté de la LED",
+        "after": "Après la LED",
+        "oneColumn": "Dans une colonne",
+        "dimmer": "Plus faible",
+        "same": "Pareille",
+        "brighter": "Plus vive",
+        "red": "Rouge",
+        "yellow": "Jaune",
+        "green": "Verte",
+        "blue": "Bleue",
+        "bothEnds": "Les deux bouts",
+        "middleAndEnd": "Milieu et un bout",
+        "middleOnly": "Milieu seul"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -285,7 +298,9 @@
       "led": "LED, patte longue en {{anode}}, patte courte en {{cathode}}",
       "part": "{{part}} de {{from}} à {{to}}",
       "wire": "fil de {{from}} à {{to}}",
-      "terminal": "pile {{sign}}"
+      "terminal": "pile {{sign}}",
+      "rail": "le rail {{sign}}",
+      "knob": "bouton rotatif, bouts en {{from}} et {{to}}, patte du milieu en {{middle}}"
     }
   },
   "code": {
@@ -473,7 +488,32 @@
       "isBefore": "L'interrupteur est avant la LED.",
       "isAfter": "L'interrupteur est après la LED.",
       "stops": "Interrupteur ouvert, le courant s'arrête dans les deux fils.",
-      "runs": "Interrupteur fermé, le même courant parcourt toute la boucle."
+      "runs": "Interrupteur fermé, le même courant parcourt toute la boucle.",
+      "rails": "Le rail + et le rail − longent le haut de la plaque. L'alimentation fournit 5 volts.",
+      "resistorFree": "Le circuit va du rail +, par la LED, au rail −. C'est à vous de placer la résistance.",
+      "noResistor": "Il n'y a pas de résistance dans le circuit.",
+      "besideLed": "La résistance relie les deux côtés de la LED, et un simple fil alimente la LED.",
+      "sameColumn": "Les deux pattes de la résistance sont dans une même colonne.",
+      "swap": "La résistance vaut {{from}}. Elle est remplacée par une de {{to}}.",
+      "flowsNow": "Il passe {{from}} maintenant et {{to}} après l'échange.",
+      "swapped": "Avec {{ohms}} dans la boucle, le courant passe de {{from}} à {{to}}.",
+      "resistorChoice": "La boucle contient une résistance et une LED. À toi de choisir la résistance.",
+      "lets": "{{ohms}} laisse passer {{amps}}.",
+      "bite": "La LED prend {{bite}} sur les {{volts}} de l'alimentation.",
+      "leftOver": "Il reste {{left}} pour la résistance.",
+      "goalIs": "L'objectif est {{goal}}.",
+      "chained": "Deux LED. Un fil continue de la première à la seconde : une seule boucle traverse les deux.",
+      "branched": "Deux LED. Chacune a une résistance et sa propre boucle de + à −.",
+      "pulled": "Sans la première LED, le courant dans l'autre passe de {{from}} à {{to}}.",
+      "twoLeds": "Deux LED sont en chaîne ou en branches, et la première peut être retirée.",
+      "litCount": "LED allumées : {{n}}.",
+      "knobFree": "Le bouton a trois pattes : les deux bouts de sa piste et une au milieu. À toi de choisir lesquelles entrent dans la boucle.",
+      "knobIn": "La boucle traverse le bouton par un bout de la piste et la patte du milieu.",
+      "knobOhms": "Le bouton met {{ohms}} dans la boucle.",
+      "outerLegs": "Le bouton est relié par les deux bouts de sa piste.",
+      "wiperOnly": "Seule la patte du milieu du bouton est reliée.",
+      "sameLegs": "Les trois pattes du bouton sont dans une même colonne.",
+      "notWired": "Le bouton n'est pas encore relié."
     }
   },
   "pictures": {
