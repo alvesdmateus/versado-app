@@ -36,6 +36,6 @@ export function signed(n: number): string {
 
 /**
  * Whether a text is a quantity (a number, a side, an expression), set in JetBrains Mono, and not words,
- * set in Figtree. One word makes it words: "your total: 5".
+ * set in Figtree. One word makes it words: "your total: 5"; a unit does not: "15 mA".
  */
-export const isQuantity = (text: string) => !/\p{L}{2,}/u.test(text.replace(/\b(sin|cos|tan|log|det|lim|rad|ab|dx|dy)\b/g, ""));
+export const isQuantity = (text: string) => !/\p{L}{2,}/u.test(text.replace(/\b(sin|cos|tan|log|det|lim|rad|ab|dx|dy|mA|Vf)\b/g, ""));

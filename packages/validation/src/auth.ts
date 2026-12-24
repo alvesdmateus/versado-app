@@ -75,6 +75,7 @@ export const updatePreferencesSchema = z.object({
   nativeLanguage: z.string().max(5).optional(),
   hapticFeedback: z.boolean().optional(),
   soundFeedback: z.boolean().optional(),
+  oriCompanion: z.enum(["full", "hints", "hidden"]).optional(),
   activeTrackId: z.enum(["cka", "aws-saa", "devops", "custom"]).optional(),
   activeLearningTrackId: z.string().max(80).optional(),
 });

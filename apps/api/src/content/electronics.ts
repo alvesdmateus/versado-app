@@ -64,23 +64,40 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   dots stand still in both wires. Build: `side` is graded too; kinds unchanged (the LED is still
  *   lit), swap (dark, but the switch sits on the other side).
  *
- * Chapter 2 (USB supply { volts: 5 }, rails on, columns 16–20).
- * mode 4 protect: preset supply on rails, red LED, wires. Tray: resistor, wire. Control resistor
- *   (0 left out, 1 in the loop); a burnt LED restores on tap in Stage 2. Pick a board: options
- *   0, 10, 9, 8. Kinds: bare, parallel, bypass. Seed 4 puts the working resistor after the LED.
- * mode 5 dim: preset supply, red LED, resistor. Control ohms (100..1000, snaps to E6: 100 150
- *   220 330 470 680 1000). Pick an outcome: answer -1 dimmer, 0 same, 1 brighter for the swap
- *   target.fromOhms → target.toOhms. Kinds: bigger (wrong sign), same (0).
- * mode 6 calc: preset supply, LED, resistor. Controls ohms (E6 snap), color (LED_COLORS index
- *   0..3). Pick a value: answer key `ohms` = (volts − Vf) / (milliamps / 1000); context keys
- *   volts, color, milliamps. Options: correct, ignoreVf = volts / I, vfOnly = Vf / I,
- *   milli = (volts − Vf) / milliamps. Kinds: ignoreVf, vfOnly, milli.
- * mode 7 pair: preset supply, two red LEDs with their own resistors. Tray: led. Controls layout
- *   (0 chain, 1 branches), removed (0 seated, 1 first LED pulled out). Pick an outcome: answer
- *   key `answer` = the other LED: 0 goes dark, 1 stays the same, 2 brighter. Kinds: ownPath (1 in
- *   a chain), shareMore (2), chainAll (0 in branches).
- * mode 8 pot: preset supply, red LED, 150 Ω safety resistor. Tray: potentiometer, wire.
- *   Control turn (0..1). Pick a board: options 0, 11, 12, 8. Kinds: outerLegs, wiperOnly, bypass.
+ * Chapter 2 (5 V supply on the top rails, columns 16–20), framed close up on the top rails and rows
+ * a–e. The LED stays green (fixed.color = 2), except where its colour is the lesson's variable. The
+ * wire back to − shows its current in mA. An overloaded LED flares for a moment, then burns; the
+ * current that burnt it is written beside it in red.
+ * mode 4 protect: preset supply on rails, LED, wires. Tray: resistor, wire. Control resistor (0 left
+ *   out: a plain wire takes its place, 1 in the loop; swapping it brings a new LED). Pick a board:
+ *   options 0, 10, 9, 8. Kinds: bare, parallel, bypass. target.side = 1 puts the working resistor
+ *   after the LED; target.clips = 1 shows the clips before Power (the assisted item's help). Build:
+ *   the resistor's place is picked: 2 after the LED, 9 beside it (parallel), 8 in one column (bypass).
+ * mode 5 dim: preset supply, LED, resistor. Control ohms (a rail with one stop per E6 value: 100 150
+ *   220 330 470 680 1000; the resistor's waist narrows with it). Pick an outcome: answer -1 dimmer,
+ *   0 same, 1 brighter for the swap target.fromOhms → target.toOhms, the loop before it beside the
+ *   loop after it; target.amps = 1 writes both currents before the check (the assisted item's help).
+ *   Kinds: bigger (wrong sign), same (0). Build: set the rail to target.ohms (else bigger).
+ * mode 6 calc: preset supply, LED, resistor. Controls ohms (the rail of mode 5), color (LED_COLORS
+ *   index 0..3, four named choices under the board). A bar under the parts shares out the supply's
+ *   push: the LED's bite, and what is left over for the resistor. Pick a value: target.ohms =
+ *   (volts − Vf) / (milliamps / 1000), picked as `answer` from: correct, ignoreVf = volts / I,
+ *   vfOnly = Vf / I, milli = (volts − Vf) / milliamps. Before the check the bar shows the bite and a
+ *   "?" for the rest (target.bar = 1 fills it in: the assisted item's help); Power fits the learner's
+ *   resistor and writes its current beside the goal. Kinds: ignoreVf, vfOnly, milli.
+ *   Build (guided only): the controls go to target.ohms and target.color.
+ * mode 7 pair: preset supply, two LEDs; one 150 Ω resistor in the chain, one per branch. Controls
+ *   layout (0 chain, 1 branches), removed (0 seated, 1 first LED pulled out). Each stream has its own
+ *   current. Pick an outcome: answer key `answer` = the other LED: 0 goes out, 1 the same, 2 brighter,
+ *   in target.layout. Kinds: ownPath (1 in a chain), shareMore (2), chainAll (0 in branches). Build:
+ *   graded by the number of lit LEDs; ownPath when both are dark. Stage 4 draws both layouts.
+ * mode 8 pot: preset supply, LED, 150 Ω safety resistor, 1 kΩ knob. Control turn (0..1; also dragged on
+ *   the knob): the used stretch of the track fills with amber, its ohms beside it. Pick a board: options
+ *   0, 11, 12, 8. Kinds: outerLegs, wiperOnly, bypass. After the check every knob turns once by itself and
+ *   each board writes its current at both ends of the turn ("19 → 3 mA"). target.side = 1 uses the other
+ *   end of the track; target.clips = 1 shows the clips. Build: target.legs = the legs to wire on, picked
+ *   as 11 both ends, 0 middle and one end, 12 middle only; passes when a turn changes the current.
+ *   target.turn without legs (guided only) turns the knob.
  *
  * Chapter 3 (dev board `mcu`, 3.3 V, pins 3V3 GND D2 D4 D5 A0; a ≤4-line program with a line
  * pointer beside the board drives SimulateOptions.pinModes; language is an open decision).
@@ -144,7 +161,7 @@ export const resistanceChapter: LearningChapterInput = {
   title: "Resistance",
   subtitle: "A resistor is a narrow pipe that keeps the LED alive.",
   description: "Save an LED with a resistor, dim it with a bigger one, pick the right value, chain and branch LEDs, and build a knob dimmer.",
-  status: "draft",
+  status: "published",
 };
 
 export const devBoardsChapter: LearningChapterInput = {
@@ -583,18 +600,18 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-switch-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "On a strong supply an LED needs a resistor in its loop to limit the current.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "A firehose blasts a paper windmill and tears it apart. A narrow nozzle goes on the same hose: the windmill spins steadily.",
-        caption: "Too much flow tears it apart. A narrow nozzle saves it.",
+          "Light races round a loop into a little dome; the dome flares, smokes and goes dark. A narrow part takes the place of a stretch of wire: the light slows to a stream and a new dome glows steadily.",
+        caption: "Too much flow burns it out. A narrow part saves it.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Narrow nozzle", colorToken: "amber" },
-          { label: "Windmill", colorToken: "emerald" },
+          { label: "Narrow part", colorToken: "amber" },
+          { label: "Glowing dome", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -610,13 +627,13 @@ export const resistanceModules: LearningModuleInput[] = [
             initial: 1,
             colorToken: "amber",
             stateLabels: ["Left out", "In the loop"],
-            visualSignaling: "Without it the dots race and the LED flares and burns; with it the dots slow and the LED glows.",
+            visualSignaling: "Left out, a plain wire takes its place: the dots race, the LED flares and burns. Back in, the dots slow and a new LED glows.",
           },
         ],
-        fixed: { mode: 4, columns: 16, rails: 1, volts: 5, color: 0 },
+        fixed: { mode: 4, columns: 16, rails: 1, volts: 5, color: 2 },
         spatialContiguityRules: [
-          "The current tag rides the wire and turns red above the burn limit.",
-          "Tap a burnt LED to replace it.",
+          "The current is written beside the wire back to −.",
+          "The current that burnt the LED is written in red beside the LED.",
         ],
       },
       stage3Prediction: {
@@ -641,25 +658,27 @@ export const resistanceModules: LearningModuleInput[] = [
           { symbol: "─▭─", matchesVisual: "Resistor", colorToken: "amber" },
           { symbol: "▷|", matchesVisual: "LED", colorToken: "emerald" },
           { symbol: "+", matchesVisual: "+ rail", colorToken: "rose" },
+          { symbol: "→", matchesVisual: "Dots running round the loop", colorToken: "violet" },
+          { symbol: "−", matchesVisual: "− rail", colorToken: "slate" },
         ],
       },
       retentionHooks: {
         interleavedVariation: "The working board has its resistor after the LED.",
         spacedReviewPrompt: "Which LED survives Power?",
-        reviewTarget: { answer: 0, seed: 4 },
+        reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "After the LED works too: it is still in the loop.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the resistor slow the dots.", fade: "guided", target: { answer: 0, seed: 2 } },
+          { prompt: "Watch the resistor slow the dots.", fade: "guided", target: { build: 1, lit: 1, faults: 0 } },
           {
-            prompt: "The resistor is in. Which LED survives?",
+            prompt: "The metal clips show. Which LED survives?",
             fade: "assisted",
-            target: { answer: 0, seed: 3, resistor: 1 },
-            presetControls: ["resistor"],
+            target: { answer: 0, seed: 3, clips: 1 },
+            presetControls: ["clips"],
           },
-          { prompt: "Fit the resistor so the LED survives.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          { prompt: "Place the resistor so the LED survives.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
         ],
       },
     },
@@ -673,17 +692,17 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 3,
     prerequisites: ["el-resistor-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "More resistance means less current: the LED dims as the resistor grows.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "Sand pours through funnels with narrowing necks: the narrower the neck, the thinner the stream and the slower the wheel below turns.",
-        caption: "A narrower neck, a thinner stream.",
+          "Light streams through the waist of a small part into a glowing dome. The part is swapped for one with a narrower waist, then a narrower one still: the stream thins and slows, and the dome dims.",
+        caption: "A narrower part, a thinner stream.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Funnel neck", colorToken: "amber" },
+          { label: "Narrow part", colorToken: "amber" },
           { label: "Stream", colorToken: "violet" },
         ],
       },
@@ -699,15 +718,15 @@ export const resistanceModules: LearningModuleInput[] = [
             step: 10,
             initial: 220,
             colorToken: "amber",
-            visualSignaling: "Snaps to 100–1000 Ω standard values; the value tag sits on the resistor and dot speed and glow follow at once.",
+            visualSignaling: "One stop per standard value, 100 Ω to 1 kΩ. The resistor's waist narrows and its value changes; dot speed, current and glow follow at once.",
           },
         ],
-        fixed: { mode: 5, columns: 16, rails: 1, volts: 5, color: 0 },
-        spatialContiguityRules: ["Value tag on the resistor, current tag on the wire."],
+        fixed: { mode: 5, columns: 16, rails: 1, volts: 5, color: 2 },
+        spatialContiguityRules: ["The ohms sit on the resistor, the current beside the wire back to −."],
       },
       stage3Prediction: {
         icapTarget: "interactive",
-        challengePrompt: "Swap 220 Ω for 1 kΩ. How does the LED change?",
+        challengePrompt: "Swap 220 Ω for 1 kΩ. How does the LED change?",
         userAction: "Choose Dimmer, Same or Brighter before the swap powers.",
         target: { answer: -1, fromOhms: 220, toOhms: 1000 },
         adaptiveFeedback: {
@@ -725,26 +744,26 @@ export const resistanceModules: LearningModuleInput[] = [
         colorMapping: [
           { symbol: "I", matchesVisual: "Dot flow", colorToken: "violet" },
           { symbol: "R", matchesVisual: "Resistor", colorToken: "amber" },
-          { symbol: "V − Vf", matchesVisual: "Push left over after the LED", colorToken: "rose" },
+          { symbol: "V − Vf", matchesVisual: "Volts left over after the LED", colorToken: "rose" },
         ],
       },
       retentionHooks: {
         interleavedVariation: "Swap the other way, 1 kΩ for 330 Ω.",
-        spacedReviewPrompt: "Swap 1 kΩ for 330 Ω. How does the LED change?",
+        spacedReviewPrompt: "Swap 1 kΩ for 330 Ω. How does the LED change?",
         reviewTarget: { answer: 1, fromOhms: 1000, toOhms: 330 },
         reviewOnSuccess: "Less resistance lets more dots through: brighter.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the LED dim as the resistor grows.", fade: "guided", target: { ohms: 1000 } },
+          { prompt: "Watch the LED dim as the resistor grows.", fade: "guided", target: { build: 1, ohms: 1000 } },
           {
-            prompt: "Resistor set to 470 Ω. Swap for 150 Ω?",
+            prompt: "Both currents show. Swap 470 Ω for 150 Ω?",
             fade: "assisted",
-            target: { answer: 1, fromOhms: 470, toOhms: 150, ohms: 470 },
-            presetControls: ["ohms"],
+            target: { answer: 1, fromOhms: 470, toOhms: 150, amps: 1 },
+            presetControls: ["amps"],
           },
-          { prompt: "Make the LED as dim as you can.", fade: "autonomous", target: { ohms: 1000 } },
+          { prompt: "Make the LED as dim as you can.", fade: "autonomous", target: { build: 1, ohms: 1000 } },
         ],
       },
     },
@@ -758,19 +777,19 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 5,
     prerequisites: ["el-resistance-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Choose R = (V − Vf) / I: the leftover voltage divided by the LED's current.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 25 },
       stage1Anchoring: {
         visualMetaphor:
-          "A water tower feeds a mill wheel. The wheel takes a fixed bite of the height; the rest drops through a narrow pipe sized to let just enough water through.",
-        caption: "The LED takes its bite. The pipe handles the rest.",
+          "A solid bar of push lies under an empty loop. A red LED drops in and bites a piece off the bar's end; a narrow part drops in and handles the rest, and the LED glows. A blue LED takes its place and bites deeper: less is left over.",
+        caption: "The LED takes its bite. The resistor handles the rest.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Tower height", colorToken: "rose" },
-          { label: "Wheel's bite", colorToken: "emerald" },
-          { label: "Narrow pipe", colorToken: "amber" },
+          { label: "Push", colorToken: "rose" },
+          { label: "LED's bite", colorToken: "emerald" },
+          { label: "Resistor", colorToken: "amber" },
         ],
       },
       stage2Exploration: {
@@ -785,7 +804,7 @@ export const resistanceModules: LearningModuleInput[] = [
             step: 10,
             initial: 330,
             colorToken: "amber",
-            visualSignaling: "Snaps to standard values; the current tag on the wire turns green at 20 mA and red above 40 mA.",
+            visualSignaling: "One stop per standard value; the current beside the wire follows, and turns green at 20 mA.",
           },
           {
             controlType: "slider",
@@ -796,32 +815,32 @@ export const resistanceModules: LearningModuleInput[] = [
             step: 1,
             initial: 0,
             colorToken: "emerald",
-            visualSignaling: "Red, yellow, green, blue; the LED's bite shows as a voltage tag on the LED and the resistor's share shrinks.",
+            visualSignaling: "Red, yellow, green, blue: the LED's bite grows out of the bar under it and the resistor's share shrinks.",
           },
         ],
         fixed: { mode: 6, columns: 16, rails: 1, volts: 5 },
         spatialContiguityRules: [
-          "Each part's voltage tag sits on that part.",
-          "The current tag rides the wire.",
+          "Each part's volts are written on its own stretch of the bar under it.",
+          "The current is written beside the wire back to −.",
         ],
       },
       stage3Prediction: {
         icapTarget: "interactive",
-        challengePrompt: "5 V, red LED, 20 mA. Which resistor?",
+        challengePrompt: "5 V, red LED, 20 mA. Which resistor?",
         userAction: "Pick a resistor value before Power; the board then fits it and shows the current.",
         target: { ohms: 150, volts: 5, color: 0, milliamps: 20 },
         adaptiveFeedback: {
-          onCommonMisconception: "Compare the current tag with 20 mA on the wire.",
-          onSuccess: "3 V left over, 0.02 A: 150 Ω. The LED glows at full.",
+          onCommonMisconception: "Compare your current with the goal beside the wire.",
+          onSuccess: "3 V left over ÷ 0.02 A = 150 Ω. The LED glows at full.",
           byKind: {
-            ignoreVf: "250 Ω forgets the LED's 2 V bite. Only 3 V drops on the resistor.",
-            vfOnly: "100 Ω used the LED's 2 V. The resistor gets the leftover 3 V.",
-            milli: "20 mA is 0.02 A, not 20 A. 3 ÷ 0.02 = 150 Ω.",
+            ignoreVf: "You used all 5 V. The LED takes its bite first; divide what is left.",
+            vfOnly: "That is the LED's own bite. The resistor gets the volts left over.",
+            milli: "1000 mA make 1 A. Divide by amps: this resistor is far too small.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "R = (V − Vf) / I = (5 − 2) / 0.02 = 150 Ω",
+        formalExpression: "R = (V − Vf) / I = (5 − 2) / 0.02 = 150 Ω",
         caption: "Subtract the LED's bite, then divide by the current in amps.",
         colorMapping: [
           { symbol: "V", matchesVisual: "Supply", colorToken: "rose" },
@@ -832,21 +851,21 @@ export const resistanceModules: LearningModuleInput[] = [
       },
       retentionHooks: {
         interleavedVariation: "Blue LED (3 V bite) on the same supply.",
-        spacedReviewPrompt: "5 V, blue LED, 20 mA. Which resistor?",
+        spacedReviewPrompt: "5 V, blue LED, 20 mA. Which resistor?",
         reviewTarget: { ohms: 100, volts: 5, color: 3, milliamps: 20 },
-        reviewOnSuccess: "2 V left over, 0.02 A: 100 Ω.",
+        reviewOnSuccess: "2 V left over ÷ 0.02 A = 100 Ω.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch 150 Ω bring the red LED to 20 mA.", fade: "guided", target: { ohms: 150, volts: 5, color: 0, milliamps: 20 } },
+          { prompt: "Watch 150 Ω bring the red LED to 20 mA.", fade: "guided", target: { build: 1, ohms: 150, color: 0, milliamps: 20 } },
           {
-            prompt: "Blue LED set. Which resistor gives 10 mA?",
+            prompt: "Blue LED, 10 mA. The bar shows what is left.",
             fade: "assisted",
-            target: { ohms: 200, volts: 5, color: 3, milliamps: 10 },
-            presetControls: ["color"],
+            target: { ohms: 200, volts: 5, color: 3, milliamps: 10, bar: 1 },
+            presetControls: ["bar"],
           },
-          { prompt: "Red LED, 5 V, 10 mA. Pick the resistor.", fade: "autonomous", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 } },
+          { prompt: "Red LED, 5 V, 10 mA. Pick the resistor.", fade: "autonomous", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 } },
         ],
       },
     },
@@ -860,18 +879,18 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-pick-resistor-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "LEDs in a chain share one loop; LEDs side by side each have their own loop.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "Two water wheels sit on one stream, one after the other; dam the stream and both stop. Two wheels sit on two branches; dam one branch and the other keeps turning.",
+          "One stream of light runs through two domes. The first dome lifts out: the stream stops and both are dark. Rebuilt with a branch for each dome, the first lifts out again and the other keeps glowing.",
         caption: "One stream through both, or a branch for each.",
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Stream", colorToken: "violet" },
-          { label: "Water wheel", colorToken: "emerald" },
+          { label: "Glowing dome", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -902,31 +921,30 @@ export const resistanceModules: LearningModuleInput[] = [
             visualSignaling: "The first LED lifts out; the streams that ran through it stop, and only those.",
           },
         ],
-        fixed: { mode: 7, columns: 20, rails: 1, volts: 5, color: 0 },
-        spatialContiguityRules: ["Each stream's current tag rides its own wire."],
+        fixed: { mode: 7, columns: 16, rails: 1, volts: 5, color: 2 },
+        spatialContiguityRules: ["Each stream's current is written beside its own wire back to −."],
       },
       stage3Prediction: {
         icapTarget: "interactive",
         challengePrompt: "Chained LEDs. Pull one out. The other?",
-        userAction: "Choose Goes dark, Stays the same or Gets brighter before the LED lifts out.",
+        userAction: "Choose Goes out, The same or Brighter before the LED lifts out.",
         target: { answer: 0, layout: 0 },
         adaptiveFeedback: {
-          onCommonMisconception: "Replay: watch which streams stop when the LED lifts out.",
+          onCommonMisconception: "Follow each stream: which ones still run all the way round?",
           onSuccess: "One loop through both: break it and both go dark.",
           byKind: {
-            ownPath: "In a chain there is one loop. Pull one LED and the loop opens.",
-            shareMore: "No current is left to share. The chain is open.",
+            ownPath: "In a chain there is one loop. Pull one LED and it opens.",
+            shareMore: "Nothing passes to the other LED. Look at its own loop.",
             chainAll: "Branches are separate loops. The other branch keeps flowing.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "chain: one loop, one current · branches: one loop each",
+        formalExpression: "chain: one current\nbranches: one each",
         caption: "A chain shares one current. Each branch has its own.",
         colorMapping: [
           { symbol: "chain", matchesVisual: "Single dot stream", colorToken: "violet" },
           { symbol: "branches", matchesVisual: "Split dot streams", colorToken: "violet" },
-          { symbol: "loop", matchesVisual: "LEDs on the stream", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -940,12 +958,12 @@ export const resistanceModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch both chained LEDs go dark.", fade: "guided", target: { answer: 0, layout: 0 } },
           {
-            prompt: "Branches are set. Pull one out. The other?",
+            prompt: "One LED is out. Keep the other one lit.",
             fade: "assisted",
-            target: { answer: 1, layout: 1 },
-            presetControls: ["layout"],
+            target: { build: 1, lit: 1, layout: 1, removed: 1 },
+            presetControls: ["removed"],
           },
-          { prompt: "Wire two LEDs so each keeps its own loop.", fade: "autonomous", target: { build: 1, lit: 2, faults: 0, layout: 1 } },
+          { prompt: "Make just one LED glow.", fade: "autonomous", target: { build: 1, lit: 1 } },
         ],
       },
     },
@@ -959,18 +977,18 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-series-parallel-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A potentiometer's middle leg slides along its resistance; middle leg plus one end makes a dimmer.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "A slider rides along a long coil of narrow pipe: the further it slides, the more coil the water must pass through, and the slower the wheel turns.",
-        caption: "The slider picks how much coil the flow passes.",
+          "A pointer rides round a narrow track. The further it turns, the more track the stream of light must pass: the stream thins and the dome dims. It turns back and the dome brightens.",
+        caption: "The pointer picks how much track the flow passes.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Slider", colorToken: "blue" },
-          { label: "Coil", colorToken: "amber" },
+          { label: "Pointer", colorToken: "blue" },
+          { label: "Track", colorToken: "amber" },
         ],
       },
       stage2Exploration: {
@@ -988,8 +1006,8 @@ export const resistanceModules: LearningModuleInput[] = [
             visualSignaling: "The part of the track in use glows amber on the knob; the LED's glow and the dot speed follow.",
           },
         ],
-        fixed: { mode: 8, columns: 20, rails: 1, volts: 5, color: 0, safetyOhms: 150 },
-        spatialContiguityRules: ["The ohms in use sit on the knob's track."],
+        fixed: { mode: 8, columns: 16, rails: 1, volts: 5, color: 2, safetyOhms: 150, potOhms: 1000 },
+        spatialContiguityRules: ["The ohms in use are written beside the knob's track.", "The current is written beside the wire back to −."],
       },
       stage3Prediction: {
         icapTarget: "interactive",
@@ -997,40 +1015,40 @@ export const resistanceModules: LearningModuleInput[] = [
         userAction: ANSWER_ONLY,
         target: { answer: 0, seed: 1 },
         adaptiveFeedback: {
-          onCommonMisconception: "Turn each knob: only one changes the dot flow.",
+          onCommonMisconception: "Watch every knob turn: only one changes the current.",
           onSuccess: "Middle leg and one end: the knob sets how much track is used.",
           byKind: {
             outerLegs: "The outer legs always use the whole track. Turning changes nothing.",
             wiperOnly: "Only the middle leg is wired. The loop has a gap.",
-            bypass: "Both used legs grip one clip. Current skips the knob.",
+            bypass: "All its legs grip one clip. Current skips the knob.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "R = turn × R_pot (middle leg to one end)",
+        formalExpression: "R = turn × track",
         caption: "The middle leg picks how much of the track is in the loop.",
         colorMapping: [
           { symbol: "turn", matchesVisual: "Knob position", colorToken: "blue" },
-          { symbol: "R_pot", matchesVisual: "The whole track", colorToken: "amber" },
+          { symbol: "track", matchesVisual: "The whole track, end to end", colorToken: "amber" },
         ],
       },
       retentionHooks: {
         interleavedVariation: "The working knob uses the other end of the track.",
         spacedReviewPrompt: "Which knob dims the LED?",
-        reviewTarget: { answer: 0, seed: 4 },
+        reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "Middle leg and either end make a dimmer.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the knob dim the LED.", fade: "guided", target: { turn: 1 } },
+          { prompt: "Watch the knob dim the LED.", fade: "guided", target: { build: 1, turn: 1 } },
           {
-            prompt: "The knob is at half. Which board dims?",
+            prompt: "The metal clips show. Which knob dims the LED?",
             fade: "assisted",
-            target: { answer: 0, seed: 3, turn: 0.5 },
-            presetControls: ["turn"],
+            target: { answer: 0, seed: 3, clips: 1 },
+            presetControls: ["clips"],
           },
-          { prompt: "Wire the knob so it dims the LED.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          { prompt: "Wire the knob so it dims the LED.", fade: "autonomous", target: { build: 1, legs: 0 } },
         ],
       },
     },

@@ -9,6 +9,8 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { ErrorNotificationProvider } from "@/contexts/ErrorNotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
+import { OriProvider } from "@/components/ori";
+import { cuesEnabled, setCuesEnabled } from "@/components/learning/feedback/cues";
 import { ProfilePage } from "./ProfilePage";
 
 (globalThis as Record<string, unknown>).__APP_VERSION__ = "test";
@@ -29,6 +31,7 @@ let answers: Array<"fail" | Promise<"fail" | "ok">>;
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   localStorage.removeItem("theme");
+  localStorage.removeItem("versado:ori:u1");
   // As the API answers for a new account: no haptic, sound or theme preference yet.
   server = { dailyGoal: 20, pushAlerts: true, themeColor: "sky", cardTheme: "classic", reminderTimes: ["08:00", "19:30"], cardSortingLogic: "random", favoriteDeckIds: [] };
   patches = [];
@@ -57,7 +60,7 @@ async function open() {
         <ThemeProvider>
           <ToastProvider>
             <ErrorNotificationProvider>
-              <main id="main-content"><ProfilePage /></main>
+              <OriProvider><main id="main-content"><ProfilePage /></main></OriProvider>
             </ErrorNotificationProvider>
           </ToastProvider>
         </ThemeProvider>
@@ -89,6 +92,17 @@ describe("switches", () => {
     expect(screen.getAllByRole("switch")).toHaveLength(3);
     for (const key of ["pushAlerts", "hapticFeedback", "soundFeedback"]) toggle(key);
     expect(document.querySelector("button button")).toBeNull();
+  });
+
+  test("turning sound off silences the app at once, and a failed save gives it back", async () => {
+    answers = ["fail"];
+    await open();
+    setCuesEnabled(true);
+    fireEvent.click(toggle("soundFeedback"));
+    expect(cuesEnabled()).toBe(false);
+    await waitFor(() => expect(notSaved()).toBeTruthy());
+    expect(cuesEnabled()).toBe(true);
+    setCuesEnabled(false);
   });
 
   test("the keyboard turns a switch off and the change reaches the server", async () => {
@@ -144,6 +158,39 @@ describe("switches", () => {
     await userEvent.click(toggle("pushAlerts"));
     await waitFor(() => expect(notSaved()).toBeTruthy());
     expect(isOn("pushAlerts")).toBe(true);
+  });
+});
+
+describe("Ori", () => {
+  const choice = (key: string) => named("radio", `ori.${key}`) as HTMLInputElement;
+
+  test("full until chosen, saved on the spot and still chosen after a reload", async () => {
+    await open();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(choice("full").checked).toBe(true);
+    await userEvent.click(choice("hints"));
+    await waitFor(() => expect(server.oriCompanion).toBe("hints"));
+    cleanup();
+    await open();
+    expect(choice("hints").checked).toBe(true);
+    expect(localStorage.getItem("versado:ori:u1")).toBe("hints");
+  });
+
+  test("a failed save goes back everywhere, says so, and retrying saves it", async () => {
+    server.oriCompanion = "hints";
+    answers = ["fail"];
+    await open();
+    await userEvent.click(choice("hidden"));
+    await waitFor(() => expect(notSaved()).toBeTruthy());
+    expect(choice("hints").checked).toBe(true);
+    expect(localStorage.getItem("versado:ori:u1")).toBe("hints");
+
+    await userEvent.click(retry());
+    await waitFor(() => expect(server.oriCompanion).toBe("hidden"));
+    expect(choice("hidden").checked).toBe(true);
+    expect(localStorage.getItem("versado:ori:u1")).toBe("hidden");
+    expect(notSaved()).toBeNull();
+    expect((document.activeElement as HTMLInputElement).name).toBe("ori-companion");
   });
 });
 

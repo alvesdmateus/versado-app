@@ -10,10 +10,12 @@ export interface SettingRowProps {
   danger?: boolean;
   disabled?: boolean;
   /** Shown under the row when its last change was not saved. */
+  /** A control too wide for the row's right side: it sits under the label. */
+  children?: React.ReactNode;
   failure?: { message: string; retryLabel: string; onRetry: () => void };
 }
 
-export function SettingRow({ icon, label, value, rightElement, onClick, danger, disabled, failure }: SettingRowProps) {
+export function SettingRow({ icon, label, value, rightElement, onClick, danger, disabled, children, failure }: SettingRowProps) {
   const controlRef = useRef<HTMLDivElement>(null);
   const content = (
     <>
@@ -47,15 +49,16 @@ export function SettingRow({ icon, label, value, rightElement, onClick, danger, 
   function retry() {
     // The retry button goes away with the message, so hand focus back to the setting itself.
     controlRef.current
-      ?.querySelector<HTMLElement>('[role="switch"], [aria-pressed="true"], button')
+      ?.querySelector<HTMLElement>('[role="switch"], [aria-pressed="true"], input:checked, button')
       ?.focus({ preventScroll: true });
     failure?.onRetry();
   }
 
   return (
     <div>
-      <div ref={controlRef} className="flex w-full items-center gap-3 px-4 py-3.5">
-        {content}
+      <div ref={controlRef}>
+        <div className="flex w-full items-center gap-3 px-4 py-3.5">{content}</div>
+        {children && <div className="-mt-2 pb-2 pl-12 pr-4">{children}</div>}
       </div>
       {/* Always present: screen readers announce text added to a live region, not a new region. */}
       <div role="alert">

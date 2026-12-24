@@ -262,11 +262,6 @@ body {
     padding-top: 0.25rem;
   }
 }
-/* Boards claim touches for their handles. These have none, and they fill much of the page: let it scroll. */
-.gb-plane svg,
-.gb-miniature svg {
-  touch-action: auto;
-}
 /* The steps' pictures are boards drawn small, so their numbers are drawn larger. On phones only the last one
    fits, under the figure: by how much the answer missed. */
 .gb-miniature text {
@@ -447,6 +442,7 @@ body {
 }
 .gb-rail[data-locked] {
   cursor: default;
+  touch-action: auto;
 }
 .gb-rail-thumb {
   transform-box: fill-box;
@@ -470,6 +466,10 @@ body {
 /* Plane handles (rail.tsx): grips on vertices, intercepts and lines the learner drags in place */
 .gb-handle {
   touch-action: none;
+}
+/* These only take a tap, so a swipe across them still scrolls the page */
+.gb-handle:is([role="button"], [data-bb-tap]) {
+  touch-action: auto;
 }
 .gb-handle-grip {
   transform-box: fill-box;

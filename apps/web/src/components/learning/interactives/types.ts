@@ -140,6 +140,20 @@ export interface Verdict {
     | "plusOnly"
     /** Expected the LED to use current up (dims instead of going out). */
     | "usedUp"
+    /** Expected a bigger resistor to give more light (or a smaller one less). */
+    | "bigger"
+    /** Divided all of the supply's voltage by the current: the LED's own bite is forgotten. */
+    | "ignoreVf"
+    /** Divided the LED's bite by the current, instead of what is left over. */
+    | "vfOnly"
+    /** Divided by milliamps as if they were amps. */
+    | "milli"
+    /** Took each LED of a chain to have a loop of its own. */
+    | "ownPath"
+    /** Expected a pulled LED to leave its current to the other one. */
+    | "shareMore"
+    /** Took branches for one chain: pull one LED and all go out. */
+    | "chainAll"
     // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
     | "first"
     | "added"

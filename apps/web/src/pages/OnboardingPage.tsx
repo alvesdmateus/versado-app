@@ -8,7 +8,7 @@ import { SUPPORTED_LANGUAGES } from "@/i18n/supported-languages";
 import { profileApi } from "@/lib/profile-api";
 import { cue, useLessonFeedback } from "@/components/learning/feedback";
 import { PrimaryButton } from "@/components/learning/ui";
-import { Greeting } from "@/components/onboarding/Ori";
+import { Greeting } from "@/components/onboarding/Greeting";
 import { JumpBoard, LANDING, START } from "@/components/onboarding/JumpBoard";
 import "@/components/onboarding/guide.css";
 

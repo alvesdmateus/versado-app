@@ -294,7 +294,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
           height={s.y(s.yMin) - s.y(s.yMax)}
           fill="transparent"
           style={{ cursor: "pointer" }}
-          onPointerDown={(e) => {
+          // A click, not a press: a swipe that starts here scrolls the page and picks nothing
+          onClick={(e) => {
             const pt = svgPoint(e.currentTarget, e.clientX, e.clientY);
             const r = s.fromY(pt.y) - (m * s.fromX(pt.x) + c);
             if (Math.abs(r) > 0.2) board.set("side", Math.sign(r));

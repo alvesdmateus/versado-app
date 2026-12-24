@@ -161,7 +161,20 @@
         "dim": "Dims",
         "lights": "Lights up",
         "staysDark": "Stays dark",
-        "dimly": "Glows dimly"
+        "dimly": "Glows dimly",
+        "across": "Beside the LED",
+        "after": "After the LED",
+        "oneColumn": "In one column",
+        "dimmer": "Dimmer",
+        "same": "The same",
+        "brighter": "Brighter",
+        "red": "Red",
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue",
+        "bothEnds": "Both ends",
+        "middleAndEnd": "Middle and one end",
+        "middleOnly": "Middle only"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -285,7 +298,9 @@
       "led": "LED, long leg in {{anode}}, short leg in {{cathode}}",
       "part": "{{part}} from {{from}} to {{to}}",
       "wire": "wire from {{from}} to {{to}}",
-      "terminal": "battery {{sign}}"
+      "terminal": "battery {{sign}}",
+      "rail": "the {{sign}} rail",
+      "knob": "knob, ends in {{from}} and {{to}}, middle leg in {{middle}}"
     }
   },
   "code": {
@@ -473,7 +488,32 @@
       "isBefore": "The switch sits before the LED.",
       "isAfter": "The switch sits after the LED.",
       "stops": "With the switch open, the current stops in both wires.",
-      "runs": "With the switch closed, the same current runs all the way round."
+      "runs": "With the switch closed, the same current runs all the way round.",
+      "rails": "The + rail and the − rail run along the top. The supply gives 5 volts.",
+      "resistorFree": "The loop runs from the + rail through the LED to the − rail. The resistor is yours to place.",
+      "noResistor": "No resistor sits in the loop.",
+      "besideLed": "The resistor joins the two sides of the LED, and a plain wire feeds the LED.",
+      "sameColumn": "Both legs of the resistor sit in one column.",
+      "swap": "The resistor is {{from}} now. It is swapped for {{to}}.",
+      "flowsNow": "{{from}} flows now, {{to}} after the swap.",
+      "swapped": "With {{ohms}} in the loop, the current goes from {{from}} to {{to}}.",
+      "resistorChoice": "The loop holds a resistor and an LED. The resistor is yours to choose.",
+      "lets": "{{ohms}} lets {{amps}} through.",
+      "bite": "The LED takes {{bite}} of the supply's {{volts}}.",
+      "leftOver": "That leaves {{left}} for the resistor.",
+      "goalIs": "The goal is {{goal}}.",
+      "chained": "Two LEDs. A wire carries on from the first to the second: one loop runs through both.",
+      "branched": "Two LEDs. Each has a resistor and a loop of its own from + to −.",
+      "pulled": "With the first LED out, the current through the other goes from {{from}} to {{to}}.",
+      "twoLeds": "Two LEDs sit in a chain or on branches, and the first one can be pulled out.",
+      "litCount": "LEDs lit: {{n}}.",
+      "knobFree": "A knob has three legs: the two ends of its track and a middle one. Which of them join the loop is yours to choose.",
+      "knobIn": "The loop runs through the knob by one end of its track and its middle leg.",
+      "knobOhms": "The knob puts {{ohms}} in the loop.",
+      "outerLegs": "The knob is joined by the two ends of its track.",
+      "wiperOnly": "Only the knob's middle leg is joined.",
+      "sameLegs": "All three legs of the knob sit in one column.",
+      "notWired": "The knob is not wired on yet."
     }
   },
   "pictures": {
@@ -499,5 +539,14 @@
     "path": "First move {{u}}; second move {{v}}; shortcut {{s}}",
     "stretch": "The across arrow lands at {{a}}, the up arrow at {{d}}",
     "columns": "The across arrow lands at {{a}}; the up arrow lands at {{b}}"
+  },
+  "ori": {
+    "ask": "Ask Ori what to do here",
+    "hub": "Continue your lesson, or pick another course from the list.",
+    "chapter": "Each card is one lesson, in order. Tap one to see inside.",
+    "explore": "Move a coloured control and watch what changes.",
+    "miss": "Read the line above the board. It says where to look.",
+    "next": "Read the line above the board, then go on.",
+    "review": "Checks come back here when it is time to remember."
   }
 }

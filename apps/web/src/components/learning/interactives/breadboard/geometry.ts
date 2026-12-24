@@ -24,7 +24,7 @@ import {
 /** One hole pitch in world units. */
 export const P = 20;
 /** First column's x: the supply zone (battery and its terminals) sits left of the board. */
-const OX = 4.8 * P;
+export const OX = 4.8 * P;
 /** Margin past the last column. */
 const RIGHT = 1.5 * P;
 /** First row's y. */
@@ -123,6 +123,12 @@ export interface Rect {
 export function closeUp(columns: number, rows = 7.5): Rect {
   const x = 0.15 * P;
   return { x, y: -1.1 * P, w: OX + (columns - 1) * P + 0.85 * P - x, h: (rows + 1.1) * P };
+}
+
+/** The same close-up with the top rails in it (chapter 2): from the + rail's line down to row e. */
+export function railsCloseUp(columns: number): Rect {
+  const y = 0.25 * P;
+  return { ...closeUp(columns), y, h: OY + 7 * P + 0.85 * P - y };
 }
 
 export function suppliesOf(build: Build): Supply[] {
@@ -393,7 +399,7 @@ export function revealPoint(v: View, p: Pt, b: ViewBounds, margin = 1.5 * P): Vi
 /** A resistance as printed on the board: "330 Ω", "4.7 kΩ", "1 MΩ". */
 export function formatOhms(ohms: number): string {
   const [v, unit] = ohms >= 1e6 ? [ohms / 1e6, "MΩ"] : ohms >= 1e3 ? [ohms / 1e3, "kΩ"] : [ohms, "Ω"];
-  return `${Number(v.toFixed(v < 10 ? 1 : 0))} ${unit}`;
+  return `${Number(v.toFixed(v < 1 ? 2 : v < 10 ? 1 : 0))} ${unit}`;
 }
 
 /** Colour-code digit names (0–9), then gold for tolerance. */

@@ -4,8 +4,8 @@
  * Pipeline:
  * 1. Nets (`netlist.ts`): strips and rails, joined by wires, closed switches and pressed buttons.
  * 2. Elements on nets: resistors, potentiometers (two resistors split by `turn`), buzzers (a
- *    resistor), LEDs (piecewise-linear diode: open below the forward voltage, then
- *    `LED_SERIES_OHMS`), supplies and mcu outputs (ideal source behind `SOURCE_OHMS`, stamped as a
+ *    resistor), LEDs (piecewise-linear diode: open below its knee, then `LED_SERIES_OHMS`, so it
+ *    drops exactly its forward voltage at the rated current), supplies and mcu outputs (ideal source behind `SOURCE_OHMS`, stamped as a
  *    Norton equivalent so a dead short stays solvable), mcu input pulls (`PULL_OHMS`).
  * 3. Nodal analysis per connected group (one reference node each), dense Gaussian elimination,
  *    repeated until every LED's on/off state agrees with its voltage. An LED above `LED_BURN_AMPS`
@@ -66,6 +66,8 @@ const supplyConductance = (ohms: number | undefined) => 1 / Math.max(num(ohms, S
 const ON_MARGIN = 1e-10;
 const OFF_MARGIN = 1e-9;
 const MCU_SIGNAL_PINS = ["D2", "D4", "D5", "A0"] as const;
+/** The voltage an LED starts to conduct at: `forwardVolts` is what it drops at the rated current. */
+export const ledKnee = (forwardVolts: number) => forwardVolts - LED_RATED_AMPS * LED_SERIES_OHMS;
 const LOAD_KINDS = new Set<string>(["resistor", "led", "buzzer", "potentiometer"]);
 
 interface Terminal {
@@ -194,7 +196,7 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
       }
       case "led": {
         const color = LED_COLORS[Math.trunc(num(props.color, 0))] ?? LED_COLORS[0];
-        add({ type: "D", a: at("anode"), b: at("cathode"), vf: color.forwardVolts, partId: part.id });
+        add({ type: "D", a: at("anode"), b: at("cathode"), vf: ledKnee(color.forwardVolts), partId: part.id });
         break;
       }
       case "buzzer":
@@ -350,7 +352,7 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
         }
       }
     }
-    if (hottest < 0) break;
+    if (hottest < 0 || options.burn === false) break;
     burnt[hottest] = 1;
     burnAmps.set(hottest, hottestAmps);
   }
@@ -410,7 +412,7 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
       case "resistor":
       case "potentiometer": {
         const anyFlow = els.some((e) => Math.abs(avgI[e]!) > CONDUCT_AMPS);
-        results[part.id] = { current: amps(k), voltage, state: anyFlow ? "ok" : "off" };
+        results[part.id] = { current: amps(k), voltage, state: anyFlow ? "ok" : "off", ...(part.kind === "potentiometer" ? { onward: amps(els[1]) } : {}) };
         break;
       }
       case "buzzer": {

@@ -9,6 +9,7 @@ import { LearnHubPage } from "./pages/LearnHubPage";
 import { LessonPage } from "./pages/LessonPage";
 import { ErrorScreen } from "./components/shared/ErrorScreen";
 import { LoadingScreen } from "./components/shared/LoadingScreen";
+import { loadOri, OriProvider } from "./components/ori";
 import { lazyPage, type LazyPage } from "./components/shared/lazy-page";
 import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
 import { wasSignedIn } from "./lib/signed-out";
@@ -29,7 +30,11 @@ const CommunityDetailPage = lazyPage(() => import("./pages/CommunityDetailPage")
 const BillingPage = lazyPage(() => import("./pages/BillingPage").then((m) => m.BillingPage));
 const FluentPage = lazyPage(() => import("./pages/FluentPage").then((m) => m.FluentPage));
 const NotFoundPage = lazyPage(() => import("./pages/NotFoundPage").then((m) => m.NotFoundPage));
-const OnboardingPage = lazyPage(() => import("./pages/OnboardingPage").then((m) => m.OnboardingPage), { fullScreen: true });
+// Ori leads the guide, so it opens with him drawn (or without him, if only his file failed).
+const OnboardingPage = lazyPage(
+  () => Promise.all([import("./pages/OnboardingPage"), loadOri()]).then(([m]) => m.OnboardingPage),
+  { fullScreen: true }
+);
 const FlashcardSetupPage = lazyPage(() => import("./pages/FlashcardSetupPage").then((m) => m.FlashcardSetupPage), { fullScreen: true });
 const TrackSelectionPage = lazyPage(() => import("./pages/TrackSelectionPage").then((m) => m.TrackSelectionPage), { fullScreen: true });
 const StudyHistoryPage = lazyPage(() => import("./pages/StudyHistoryPage").then((m) => m.StudyHistoryPage));
@@ -139,7 +144,9 @@ export const router = createBrowserRouter([
     // Waits for the learner's language file, behind the same picture as the splash screen.
     element: (
       <Suspense fallback={<LoadingScreen />}>
-        <Outlet />
+        <OriProvider>
+          <Outlet />
+        </OriProvider>
       </Suspense>
     ),
     // A crash in any page ends here. Without it React Router shows its own developer screen.

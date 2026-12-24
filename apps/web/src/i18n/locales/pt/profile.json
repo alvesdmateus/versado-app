@@ -142,5 +142,14 @@
     "terms": "Termos",
     "privacy": "Privacidade",
     "support": "Suporte"
+  },
+  "ori": {
+    "title": "Ori, seu guia",
+    "full": "Companhia completa",
+    "fullDesc": "Reage às suas respostas e ajuda quando você toca nele.",
+    "hints": "Só dicas",
+    "hintsDesc": "Fica parado até você tocar nele.",
+    "hidden": "Oculto",
+    "hiddenDesc": "Não aparece enquanto você aprende. Os outros controles continuam."
   }
 }

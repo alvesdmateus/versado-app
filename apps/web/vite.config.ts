@@ -6,6 +6,7 @@ import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
 import { fileURLToPath, URL } from "url";
 import { readFileSync } from "fs";
 import { publicPages } from "./vite-public-pages";
+import { SUPPORTED_BROWSERS } from "./supported-browsers";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 // Same format as the API's release tag, so a crash on either side names one deploy.
@@ -36,6 +37,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
     __RELEASE__: JSON.stringify(release),
   },
+  build: { target: SUPPORTED_BROWSERS },
   plugins: [
     tailwindcss(),
     react(),
@@ -64,6 +66,7 @@ export default defineConfig({
         ],
       },
       injectManifest: {
+        target: SUPPORTED_BROWSERS,
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,mp3}"],
         // Not needed offline: crash reports (downloaded only by learners who agree), and the moving sign-in
         // background, which is three.js for decoration.

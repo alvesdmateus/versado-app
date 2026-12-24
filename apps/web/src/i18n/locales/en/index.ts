@@ -10,7 +10,7 @@ import billing from "./billing.json";
 import errors from "./errors.json";
 import learn from "./learn.json";
 import flashcards from "./flashcards.json";
-import legal from "./legal.json";
 import landing from "./landing.json";
 
-export default { common, auth, onboarding, profile, decks, study, home, community, billing, errors, learn, flashcards, legal, landing };
+/** `legal` is long and only for the legal pages: `components/legal/LegalPage` brings its English words. */
+export default { common, auth, onboarding, profile, decks, study, home, community, billing, errors, learn, flashcards, legal: {}, landing };

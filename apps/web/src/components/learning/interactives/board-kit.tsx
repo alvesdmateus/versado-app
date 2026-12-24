@@ -98,7 +98,8 @@ export function Svg({
     <svg
       ref={frame}
       viewBox={`${vb.x - left} ${vb.y} ${vb.w + left} ${vb.h + bottom}`}
-      className={`block h-auto w-full touch-none select-none${anchoring ? " gb-anchoring" : ""}`}
+      // No `touch-none` here: a swipe on an empty part scrolls the page. Rails and handles hold the finger (`holdsTouch`).
+      className={`block h-auto w-full select-none${anchoring ? " gb-anchoring" : ""}`}
       role={speech.operable ? "group" : "img"}
       aria-label={speech.label || label}
       aria-describedby={speech.describedBy}

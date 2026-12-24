@@ -8,6 +8,7 @@ function outcome(s: Scene): Expect {
   const circuit = circuitOf(s);
   const sim = simulate(circuit, s.layout);
   const leds = circuit.parts.filter((p) => p.kind === "led").map((p) => sim.parts[p.id]!);
+  if (leds.some((r) => r.state === "burnt")) return "burnt";
   if (leds.some((r) => r.state === "reversed")) return "reversed";
   if (leds.length > 0 && leds.every((r) => r.state === "ok")) return "lit";
   if (Math.abs(sim.parts.bat?.current ?? 0) > 1e-4) return "bypass";
@@ -18,22 +19,26 @@ function outcome(s: Scene): Expect {
 /** Miss code → what its board must show on reveal. */
 const SHOWS: Record<number, Expect> = { 0: "lit", 1: "open", 2: "open", 3: "open", 4: "reversed", 6: "open", 7: "open", 8: "bypass" };
 
-const ctx = (target: Record<string, number> = {}): Ctx => ({ fixed: { volts: 3, cellOhms: 50 }, target });
+/** Chapter 2 runs on a stiff 5 V supply: skipping the resistor burns the LED instead of leaving it dark. */
+const shows = (mode: number, code: number): Expect | undefined =>
+  mode === 4 && code !== 0 ? "burnt" : mode === 8 ? (code === 12 ? "open" : "lit") : SHOWS[code]; // a knob wired wrong still lights, it just does not dim
+
+const ctx = (target: Record<string, number> = {}, mode = 0): Ctx => ({ fixed: mode < 4 ? { volts: 3, cellOhms: 50 } : { volts: 5 }, target });
 
 describe("breadboard modes with the real simulator", () => {
   for (const mode of BUILT_MODES) {
     const def = modeDef(mode)!;
-    for (const side of mode === 2 ? [0, 1] : [0]) {
-      it(`mode ${mode}${side ? " (below the gap)" : ""}: the working build lights`, () => {
-        expect(outcome(def.working(ctx({ side })))).toBe("lit");
+    for (const side of mode === 2 || mode === 4 || mode === 8 ? [0, 1] : [0]) {
+      it(`mode ${mode}${side ? " (side 1)" : ""}: the working build lights`, () => {
+        expect(outcome(def.working(ctx({ side }, mode)))).toBe("lit");
       });
       if (!def.board) continue;
       for (const code of def.options) {
-        it(`mode ${mode}${side ? " (below the gap)" : ""}: miss code ${code} shows ${SHOWS[code]}`, () => {
-          const board = def.board!(code, ctx({ side }))!;
+        it(`mode ${mode}${side ? " (side 1)" : ""}: miss code ${code} shows ${shows(mode, code)}`, () => {
+          const board = def.board!(code, ctx({ side }, mode))!;
           expect(board).toBeDefined();
-          expect(board.expect).toBe(SHOWS[code]!);
-          expect(outcome(board)).toBe(SHOWS[code]!);
+          expect(board.expect).toBe(shows(mode, code)!);
+          expect(outcome(board)).toBe(shows(mode, code)!);
         });
       }
     }

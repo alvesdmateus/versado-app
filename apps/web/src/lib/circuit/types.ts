@@ -97,6 +97,8 @@ export interface PartResult {
   /** Voltage first pin minus second pin. */
   voltage: number;
   state: PartState;
+  /** Potentiometer only: signed current from the wiper to the last pin (`current` runs first pin → wiper). */
+  onward?: number;
   /** LED only: 0..1, current / LED_RATED_AMPS clamped. */
   brightness?: number;
 }
@@ -123,6 +125,8 @@ export interface SimResult {
 export interface SimulateOptions {
   /** Pin modes for every mcu part, keyed by "<partId>.<pin>". */
   pinModes?: Record<string, PinMode>;
+  /** false: LEDs never burn out, so the result is the instant before one does (the surge a board plays first). */
+  burn?: boolean;
 }
 
 export type Simulate = (build: Build, layout: BoardLayout, options?: SimulateOptions) => SimResult;

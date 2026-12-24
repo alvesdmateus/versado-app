@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 is published, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.5 are published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -71,11 +71,11 @@ chapter 4 once the framework story lands.
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
-| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Draft |
+| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.5) |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
-**17 lessons, 1 board** (`breadboard`, 17 modes). Course and chapter 1 are `published`; chapters 2–4 and their lessons are `draft`:
+**17 lessons, 1 board** (`breadboard`, 17 modes). Course, chapters 1–2 and the finished lessons are `published`; the other lessons and chapters are `draft`:
 the API never lists them to learners until published.
 
 ### Shared visual vocabulary (all chapters)
@@ -384,7 +384,8 @@ out in full in `apps/api/src/content/electronics.ts`, which `moduleSpecSchema` v
 
 ## Chapter 2 · Resistance
 **Tagline:** *A resistor is a narrow pipe that keeps the LED alive.*
-**Supply:** USB power (`volts: 5`, stiff). **Layout:** 16–20 columns, rails on (+T, −T).
+**Supply:** USB power (`volts: 5`, stiff). **Layout:** 16–20 columns, rails on (+T, −T), framed
+close up on the top rails and rows a–e. The LED stays green, as in chapter 1, except in 2.3.
 Numbers appear in Stage 2 here for the first time: a value tag on the resistor (Ω), a current
 tag on the wire (mA), a brightness glow on the LED.
 
@@ -394,18 +395,18 @@ module_id: "el-resistor-01"
 board: "breadboard"           # mode 4: protect
 target_skill: "On a strong supply an LED needs a resistor in its loop to limit the current."
 stage_1_anchoring:
-  visual_metaphor: "A firehose blasts a paper windmill and tears it apart. A narrow nozzle on the
-    same hose: the windmill spins steadily."
-  caption: "Too much flow tears it apart. A narrow nozzle saves it."
+  visual_metaphor: "Light races round a loop into a little dome; the dome flares, smokes and goes
+    dark. A narrow part takes the place of a stretch of wire: a new dome glows steadily."
+  caption: "Too much flow burns it out. A narrow part saves it."
   pretraining_elements: ["Resistor (amber)", "LED (emerald)"]
 stage_2_exploration:
   prompt: "Power with and without the resistor."
-  preset: ["USB supply on the rails", "red LED", "wires"]
+  preset: ["USB supply on the rails", "green LED", "wires"]
   tray: ["resistor", "wire"]
   interactive_controls:
     - { control_type: toggle, variable_name: resistor, label: "Resistor", states: ["Left out", "In the loop"], color: amber,
         visual_signaling: "Without it the dots race, the LED flares and burns; with it they slow and the LED glows" }
-  note: "A burnt LED is restored by tapping it (exploration only)."
+  note: "Left out, a plain wire takes the resistor's place. Swapping parts brings a new LED."
 stage_3_prediction_loop:
   gate: pick-a-board
   challenge_prompt: "Which LED survives Power?"
@@ -421,9 +422,13 @@ stage_4_formalization:
   caption: "The resistor goes in the LED's loop, before or after it."
   color_mapping: ["─▭─ → resistor (amber)", "▷| → LED (emerald)"]
 retention_hooks:
-  interleaved_variation: "The working board has its resistor after the LED (tests plusOnly)."
+  interleaved_variation: "The working board has its resistor after the LED."
   spaced_review_prompt: "Which LED survives Power?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, side: 1 }
+practice:
+  - { fade: guided, prompt: "Watch the resistor slow the dots.", target: { build: 1, lit: 1, faults: 0 } }
+  - { fade: assisted, prompt: "The metal clips show. Which LED survives?", target: { answer: 0, seed: 3, clips: 1 } }
+  - { fade: autonomous, prompt: "Place the resistor so the LED survives.", target: { build: 1, lit: 1, faults: 0 } }
 ```
 
 ### Lesson 2.2 · Bigger resistor, dimmer LED
@@ -432,26 +437,26 @@ module_id: "el-resistance-01"
 board: "breadboard"           # mode 5: dim
 target_skill: "More resistance means less current: the LED dims as the resistor grows."
 stage_1_anchoring:
-  visual_metaphor: "Sand pours through funnels of narrowing necks: the narrower the neck, the
-    thinner the stream and the slower the wheel below turns."
-  caption: "A narrower neck, a thinner stream."
+  visual_metaphor: "Light streams through the waist of a small part into a glowing dome. The part is
+    swapped for one with a narrower waist, then a narrower one still: the stream thins, the dome dims."
+  caption: "A narrower part, a thinner stream."
 stage_2_exploration:
   prompt: "Swap resistors. Watch the dots and the glow."
-  preset: ["USB supply", "red LED", "resistor (value from the control)"]
-  tray: ["resistor"]
+  preset: ["USB supply", "green LED", "resistor (value from the control)"]
   interactive_controls:
-    - { control_type: slider, variable_name: ohms, label: "Resistor", range: 100..1000, snaps to E6:
-        [100, 150, 220, 330, 470, 680, 1000], color: amber,
-        visual_signaling: "Value tag on the resistor; dot speed and LED glow follow at once" }
+    - { control_type: slider, variable_name: ohms, label: "Resistor", drawn as: a rail under the board,
+        one stop per E6 value: [100, 150, 220, 330, 470, 680, 1000], color: amber,
+        visual_signaling: "Value tag on the resistor, whose waist narrows; dot speed, current and glow follow" }
 stage_3_prediction_loop:
   gate: pick-an-outcome
   challenge_prompt: "Swap 220 Ω for 1 kΩ. How does the LED change?"
   target: { answer: -1, fromOhms: 220, toOhms: 1000 }
-  choices: { -1: "Dimmer", 0: "Same", 1: "Brighter" }
+  choices: { -1: "Dimmer", 0: "The same", 1: "Brighter" }
+  board: "The loop before the swap beside the loop after it; the second one is dark until the check."
   misconceptions:
-    bigger: "A bigger resistor narrows the path more. Fewer dots, dimmer LED."
-    same: "The resistor does more than protect: it sets how much current flows."
-  on_success: "Five times the resistance, much less current: dimmer."
+    bigger: "Bigger resistance narrows the path. Fewer dots, so less glow."
+    same: "The resistor does more than protect: it sets the current."
+  on_success: "Much more resistance, much less current: dimmer."
 stage_4_formalization:
   formal_expression: "I = (V − Vf) / R"
   caption: "Current falls as R grows."
@@ -460,6 +465,10 @@ retention_hooks:
   interleaved_variation: "Swap the other way, 1 kΩ for 330 Ω."
   spaced_review_prompt: "Swap 1 kΩ for 330 Ω. How does the LED change?"
   review_target: { answer: 1, fromOhms: 1000, toOhms: 330 }
+practice:
+  - { fade: guided, prompt: "Watch the LED dim as the resistor grows.", target: { build: 1, ohms: 1000 } }
+  - { fade: assisted, prompt: "Both currents show. Swap 470 Ω for 150 Ω?", target: { answer: 1, fromOhms: 470, toOhms: 150, amps: 1 } }
+  - { fade: autonomous, prompt: "Make the LED as dim as you can.", target: { build: 1, ohms: 1000 } }
 ```
 
 ### Lesson 2.3 · Pick the resistor
@@ -468,26 +477,28 @@ module_id: "el-pick-resistor-01"
 board: "breadboard"           # mode 6: calc
 target_skill: "Choose R = (V − Vf) / I: the leftover voltage divided by the LED's current."
 stage_1_anchoring:
-  visual_metaphor: "A water tower fills a mill wheel. The wheel takes a fixed bite of the height;
-    the rest drops through a narrow pipe sized to let just enough water through."
-  caption: "The LED takes its bite. The pipe handles the rest."
+  visual_metaphor: "A solid bar of push lies under an empty loop. A red LED drops in and bites a piece
+    off the bar's end; a resistor drops in and handles the rest. A blue LED bites deeper."
+  caption: "The LED takes its bite. The resistor handles the rest."
 stage_2_exploration:
   prompt: "Change the resistor and the LED colour. Watch the current."
   interactive_controls:
-    - { control_type: slider, variable_name: ohms, range: 100..1000 (E6 snap), color: amber,
-        visual_signaling: "Current tag on the wire turns green at 20 mA, red above 40 mA" }
-    - { control_type: slider, variable_name: color, range: 0..3 (red, yellow, green, blue), color: emerald,
-        visual_signaling: "The LED's bite (Vf) shows as a voltage tag on the LED" }
+    - { control_type: slider, variable_name: ohms, drawn as: the rail of 2.2, color: amber,
+        visual_signaling: "The current beside the wire turns green at 20 mA" }
+    - { control_type: four named choices, variable_name: color, range: 0..3 (red, yellow, green, blue), color: emerald,
+        visual_signaling: "A bar under the parts shares out the 5 V: the LED's bite grows, the rest shrinks" }
 stage_3_prediction_loop:
   gate: pick-a-value
   challenge_prompt: "5 V, red LED, 20 mA. Which resistor?"
   target: { ohms: 150, volts: 5, color: 0, milliamps: 20 }
   choices: [150, 250, 100, 0.15]
+  board: "The bar shows the LED's bite and a ? for the rest. Power fits the learner's own resistor and
+    writes its current beside the goal; 0.15 Ω burns the LED."
   misconceptions:
-    ignoreVf: "250 Ω forgets the LED's 2 V bite. Only 3 V drops on the resistor."
-    vfOnly: "100 Ω used the LED's 2 V. The resistor gets the leftover 3 V."
-    milli: "20 mA is 0.02 A, not 20 A. 3 ÷ 0.02 = 150 Ω."
-  on_success: "3 V left over, 0.02 A: 150 Ω. The LED glows at full."
+    ignoreVf: "You used all 5 V. The LED takes its bite first; divide what is left."
+    vfOnly: "That is the LED's own bite. The resistor gets the volts left over."
+    milli: "1000 mA make 1 A. Divide by amps: this resistor is far too small."
+  on_success: "3 V left over ÷ 0.02 A = 150 Ω. The LED glows at full."
 stage_4_formalization:
   formal_expression: "R = (V − Vf) / I = (5 − 2) / 0.02 = 150 Ω"
   color_mapping: ["V → supply (rose)", "Vf → LED bite (emerald)", "I → dots (violet)", "R → resistor (amber)"]
@@ -495,6 +506,10 @@ retention_hooks:
   interleaved_variation: "Blue LED (3 V bite) on the same supply."
   spaced_review_prompt: "5 V, blue LED, 20 mA. Which resistor?"
   review_target: { ohms: 100, volts: 5, color: 3, milliamps: 20 }   # choices 100, 250, 150 (vfOnly), 0.1 (milli)
+practice:
+  - { fade: guided, prompt: "Watch 150 Ω bring the red LED to 20 mA.", target: { build: 1, ohms: 150, color: 0, milliamps: 20 } }
+  - { fade: assisted, prompt: "Blue LED, 10 mA. The bar shows what is left.", target: { ohms: 200, volts: 5, color: 3, milliamps: 10, bar: 1 } }
+  - { fade: autonomous, prompt: "Red LED, 5 V, 10 mA. Pick the resistor.", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 } }
 ```
 
 ### Lesson 2.4 · Chains and branches
@@ -503,13 +518,12 @@ module_id: "el-series-parallel-01"
 board: "breadboard"           # mode 7: two LEDs
 target_skill: "LEDs in a chain share one loop; LEDs side by side each have their own loop."
 stage_1_anchoring:
-  visual_metaphor: "Two water wheels on one stream, one after the other; dam the stream and both
-    stop. Two wheels on two branches; dam one branch and the other keeps turning."
+  visual_metaphor: "One stream of light runs through two domes. The first lifts out: both go dark.
+    Rebuilt with a branch for each, the first lifts out again and the other keeps glowing."
   caption: "One stream through both, or a branch for each."
 stage_2_exploration:
   prompt: "Switch chain and branches. Pull one LED out."
-  preset: ["USB supply", "two red LEDs, each with its own resistor in branch layout"]
-  tray: ["led"]
+  preset: ["USB supply", "two green LEDs; one 150 Ω resistor in the chain, one per branch"]
   interactive_controls:
     - { control_type: toggle, variable_name: layout, states: ["Chain", "Branches"], color: blue }
     - { control_type: toggle, variable_name: removed, label: "First LED", states: ["Seated", "Pulled out"], color: emerald }
@@ -517,19 +531,23 @@ stage_3_prediction_loop:
   gate: pick-an-outcome
   challenge_prompt: "Chained LEDs. Pull one out. The other?"
   target: { answer: 0, layout: 0 }
-  choices: { 0: "Goes dark", 1: "Stays the same", 2: "Gets brighter" }
+  choices: { 0: "Goes out", 1: "The same", 2: "Brighter" }
   misconceptions:
-    ownPath: "In a chain there is one loop. Pull one LED and the loop opens."
-    shareMore: "No current is left to share. The chain is open."
+    ownPath: "In a chain there is one loop. Pull one LED and it opens."
+    shareMore: "Nothing passes to the other LED. Look at its own loop."
     chainAll: "Branches are separate loops. The other branch keeps flowing."   # review (branches)
   on_success: "One loop through both: break it and both go dark."
 stage_4_formalization:
-  formal_expression: "chain: one loop, same I · branches: one loop each"
+  formal_expression: "chain: one current / branches: one each"   # both layouts drawn, each beside its word
   color_mapping: ["chain → single dot stream (violet)", "branches → split streams (violet)"]
 retention_hooks:
   interleaved_variation: "Branch layout: pull one out."
   spaced_review_prompt: "Branched LEDs. Pull one out. The other?"
   review_target: { answer: 1, layout: 1 }
+practice:
+  - { fade: guided, prompt: "Watch both chained LEDs go dark.", target: { answer: 0, layout: 0 } }
+  - { fade: assisted, prompt: "One LED is out. Keep the other one lit.", target: { build: 1, lit: 1, layout: 1, removed: 1 } }
+  - { fade: autonomous, prompt: "Make just one LED glow.", target: { build: 1, lit: 1 } }
 ```
 
 ### Lesson 2.5 · A knob for brightness
@@ -538,13 +556,12 @@ module_id: "el-potentiometer-01"
 board: "breadboard"           # mode 8: pot
 target_skill: "A potentiometer's middle leg slides along its resistance; middle leg + one end makes a dimmer."
 stage_1_anchoring:
-  visual_metaphor: "A slider rides along a long coil of narrow pipe: the further it slides, the
-    more coil the water must pass through."
-  caption: "The slider picks how much coil the flow passes."
+  visual_metaphor: "A pointer rides round a narrow track: the further it turns, the more track the
+    stream must pass, and the dome dims."
+  caption: "The pointer picks how much track the flow passes."
 stage_2_exploration:
-  prompt: "Turn the knob. Watch the coil length and the glow."
-  preset: ["USB supply", "red LED", "150 Ω safety resistor"]
-  tray: ["potentiometer", "wire"]
+  prompt: "Turn the knob. Watch the track and the glow."
+  preset: ["USB supply", "green LED", "150 Ω safety resistor", "1 kΩ knob"]
   interactive_controls:
     - { control_type: slider, variable_name: turn, range: 0..1, color: blue,
         visual_signaling: "The used part of the track glows amber; LED glow follows" }
@@ -556,14 +573,18 @@ stage_3_prediction_loop:
   misconceptions:
     outerLegs: "The outer legs always use the whole track. Turning changes nothing."
     wiperOnly: "Only the middle leg is wired. The loop has a gap."
-    bypass: "Both used legs grip one clip. Current skips the knob."
+    bypass: "All its legs grip one clip. Current skips the knob."
   on_success: "Middle leg and one end: the knob sets how much track is used."
 stage_4_formalization:
-  formal_expression: "R = turn × R_pot (middle leg to one end)"
-  color_mapping: ["turn → knob (blue)", "R_pot → whole track (amber)"]
+  formal_expression: "R = turn × track"
+  color_mapping: ["turn → knob (blue)", "track → the whole track (amber)"]
 retention_hooks:
   spaced_review_prompt: "Which knob dims the LED?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, side: 1 }   # the other end of the track
+practice:
+  - { fade: guided, prompt: "Watch the knob dim the LED.", target: { build: 1, turn: 1 } }
+  - { fade: assisted, prompt: "The metal clips show. Which knob dims the LED?", target: { answer: 0, seed: 3, clips: 1 } }
+  - { fade: autonomous, prompt: "Wire the knob so it dims the LED.", target: { build: 1, legs: 0 } }
 ```
 
 ---

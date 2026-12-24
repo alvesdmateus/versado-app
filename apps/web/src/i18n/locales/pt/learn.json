@@ -161,7 +161,20 @@
         "dim": "Fica fraca",
         "lights": "Acende",
         "staysDark": "Segue apagado",
-        "dimly": "Acende fraco"
+        "dimly": "Acende fraco",
+        "across": "Ao lado do LED",
+        "after": "Depois do LED",
+        "oneColumn": "Em uma coluna",
+        "dimmer": "Mais fraco",
+        "same": "Igual",
+        "brighter": "Mais forte",
+        "red": "Vermelho",
+        "yellow": "Amarelo",
+        "green": "Verde",
+        "blue": "Azul",
+        "bothEnds": "As duas pontas",
+        "middleAndEnd": "Meio e uma ponta",
+        "middleOnly": "Só o meio"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -285,7 +298,9 @@
       "led": "LED, perna longa em {{anode}}, perna curta em {{cathode}}",
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "fio de {{from}} a {{to}}",
-      "terminal": "bateria {{sign}}"
+      "terminal": "bateria {{sign}}",
+      "rail": "o trilho {{sign}}",
+      "knob": "botão giratório, pontas em {{from}} e {{to}}, perna do meio em {{middle}}"
     }
   },
   "code": {
@@ -473,7 +488,32 @@
       "isBefore": "A chave fica antes do LED.",
       "isAfter": "A chave fica depois do LED.",
       "stops": "Com a chave aberta, a corrente para nos dois fios.",
-      "runs": "Com a chave fechada, a mesma corrente percorre todo o circuito."
+      "runs": "Com a chave fechada, a mesma corrente percorre todo o circuito.",
+      "rails": "O trilho + e o trilho − correm no alto da placa. A fonte dá 5 volts.",
+      "resistorFree": "O circuito vai do trilho +, pelo LED, até o trilho −. O resistor é você quem coloca.",
+      "noResistor": "Não há resistor no circuito.",
+      "besideLed": "O resistor liga os dois lados do LED, e um fio simples alimenta o LED.",
+      "sameColumn": "As duas pernas do resistor estão na mesma coluna.",
+      "swap": "O resistor agora é de {{from}}. Ele é trocado por um de {{to}}.",
+      "flowsNow": "Passam {{from}} agora e {{to}} depois da troca.",
+      "swapped": "Com {{ohms}} no circuito, a corrente vai de {{from}} para {{to}}.",
+      "resistorChoice": "O circuito tem um resistor e um LED. Você escolhe o resistor.",
+      "lets": "{{ohms}} deixa passar {{amps}}.",
+      "bite": "O LED fica com {{bite}} dos {{volts}} da fonte.",
+      "leftOver": "Sobram {{left}} para o resistor.",
+      "goalIs": "A meta é {{goal}}.",
+      "chained": "Dois LEDs. Um fio segue do primeiro para o segundo: um só circuito passa pelos dois.",
+      "branched": "Dois LEDs. Cada um tem um resistor e um circuito próprio de + a −.",
+      "pulled": "Sem o primeiro LED, a corrente no outro vai de {{from}} para {{to}}.",
+      "twoLeds": "Dois LEDs ficam em corrente ou em ramos, e o primeiro pode ser retirado.",
+      "litCount": "LEDs acesos: {{n}}.",
+      "knobFree": "O botão tem três pernas: as duas pontas da trilha e uma no meio. Você escolhe quais entram no circuito.",
+      "knobIn": "O circuito passa pelo botão por uma ponta da trilha e pela perna do meio.",
+      "knobOhms": "O botão põe {{ohms}} no circuito.",
+      "outerLegs": "O botão está ligado pelas duas pontas da trilha.",
+      "wiperOnly": "Só a perna do meio do botão está ligada.",
+      "sameLegs": "As três pernas do botão estão na mesma coluna.",
+      "notWired": "O botão ainda não está ligado."
     }
   },
   "pictures": {
@@ -499,5 +539,14 @@
     "path": "Primeiro movimento {{u}}; segundo movimento {{v}}; atalho {{s}}",
     "stretch": "A seta horizontal chega a {{a}}, a seta vertical a {{d}}",
     "columns": "A seta horizontal chega a {{a}}; a seta vertical chega a {{b}}"
+  },
+  "ori": {
+    "ask": "Perguntar ao Ori o que fazer aqui",
+    "hub": "Continue sua lição ou escolha outro curso da lista.",
+    "chapter": "Cada cartão é uma lição, em ordem. Toque em um para ver dentro.",
+    "explore": "Mova um controle colorido e veja o que muda.",
+    "miss": "Leia a frase acima do tabuleiro. Ela diz para onde olhar.",
+    "next": "Leia a frase acima do tabuleiro e siga em frente.",
+    "review": "As revisões voltam aqui na hora de lembrar."
   }
 }
