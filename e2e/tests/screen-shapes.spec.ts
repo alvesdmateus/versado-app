@@ -77,6 +77,7 @@ test("turning the phone keeps the picked answer, and the button's place on a lar
   await expect.poll(board).toBeGreaterThan(480);
   const [exploring, wide] = [await top(), await board()];
   await page.getByRole("slider").first().press("ArrowRight");
+  await page.waitForTimeout(500); // a press right after the button changes is ignored on purpose (useTapGuard)
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
   expect(await top()).toBe(exploring);
