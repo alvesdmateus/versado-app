@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 import { bandColor, bandFill, INK, MUTE, PANEL, SEAM, type BandToken } from "../bands";
 import { usePrefersReducedMotion } from "../controls";
 import { isBlank, spans, type Span, type Stmt } from "./program";
-import { svgPoint } from "./rail";
+import { holdsTouch, svgPoint } from "./rail";
 
 /**
  * Shared parts of the programming boards: the code panel (Python lines in JetBrains Mono, each
@@ -172,8 +172,10 @@ function ScrubLiteral({
   };
   return (
     <g
+      key={active ? "drag" : "still"}
+      ref={active ? holdsTouch : undefined}
       aria-hidden
-      className="gb-handle"
+      className={active ? "gb-handle" : undefined}
       data-active={dragging || undefined}
       style={{ cursor: active ? "ew-resize" : "default" }}
       onPointerDown={(e) => {

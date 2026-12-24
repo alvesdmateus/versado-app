@@ -373,6 +373,35 @@ describe("card controls", () => {
     };
   }
 
+  test("turning the phone decides again whether the answer scrolls under the finger", async () => {
+    const real = globalThis.ResizeObserver;
+    const seen: Array<() => void> = [];
+    globalThis.ResizeObserver = class {
+      constructor(changed: () => void) {
+        seen.push(changed);
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      cards = [card("a", -1)];
+      open();
+      const answer = await screen.findByText("a!");
+      expect(answer.style.touchAction).toBe("none");
+      const turn = (room: number) => {
+        Object.defineProperty(answer, "scrollHeight", { configurable: true, value: 300 });
+        Object.defineProperty(answer, "clientHeight", { configurable: true, value: room });
+        act(() => seen.forEach((changed) => changed()));
+      };
+      turn(200);
+      expect(answer.style.touchAction).toBe("pan-y");
+      turn(300);
+      expect(answer.style.touchAction).toBe("none");
+    } finally {
+      globalThis.ResizeObserver = real;
+    }
+  });
+
   test("only the side facing the learner can be read, and it has the focus", async () => {
     cards = [card("a", -1)];
     open();

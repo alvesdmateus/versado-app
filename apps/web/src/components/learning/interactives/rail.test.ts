@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { railKey, railValue, snapTo } from "./rail";
+import { createElement } from "react";
+import { createEvent, fireEvent, render } from "@testing-library/react";
+import { Svg } from "./board-kit";
+import { AxisRail, PlaneHandle, railKey, railValue, snapTo } from "./rail";
+import type { ControlDef } from "./types";
 import { INTERACTIVES } from "./index";
 import { binomialSquare, choicesFor } from "./BinomialSquare";
 
@@ -85,6 +89,39 @@ describe("axis bindings", () => {
   test("every bound variable names a real axis", () => {
     for (const def of Object.values(INTERACTIVES)) {
       for (const axis of Object.values(def.axes ?? {})) expect(["x", "y"]).toContain(axis);
+    }
+  });
+});
+
+describe("who gets the finger", () => {
+  /** Whether a finger put down there is kept from scrolling the page. */
+  const holds = (el: Element) => {
+    const touch = createEvent.touchStart(el, { cancelable: true });
+    fireEvent(el, touch);
+    return touch.defaultPrevented;
+  };
+  const control = { variableName: "dx", label: "Across", min: 0, max: 6, step: 1, colorToken: "blue" } as ControlDef;
+  const board = (locked: boolean) =>
+    createElement(
+      Svg,
+      { width: 100, height: 100, label: "board" } as Parameters<typeof Svg>[0],
+      createElement("rect", { "data-empty": true }),
+      createElement(AxisRail, { control, value: 2, binding: { axis: "x", at: (v) => v * 10, cross: 20 }, onChange() {}, locked }),
+      createElement(PlaneHandle, { x: 50, y: 50, color: "red", onDrag() {} })
+    );
+
+  test("rails and handles hold it; the board around them and a locked rail let the page scroll", () => {
+    const view = render(board(false));
+    const at = (selector: string) => view.container.querySelector(selector)!;
+    try {
+      expect(holds(at(".gb-rail line"))).toBe(true);
+      expect(holds(at(".gb-handle circle"))).toBe(true);
+      expect(holds(at("[data-empty]"))).toBe(false);
+      expect(at("svg").classList.contains("touch-none")).toBe(false);
+      view.rerender(board(true));
+      expect(holds(at(".gb-rail line"))).toBe(false);
+    } finally {
+      view.unmount();
     }
   });
 });
