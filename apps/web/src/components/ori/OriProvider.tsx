@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { cn } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
+import { setCuesEnabled, soundChoices } from "@/components/learning/feedback";
 import { profileApi } from "@/lib/profile-api";
 import { readMode, rememberMode } from "./companion-mode";
 import { loadOri, oriDrawing } from "./drawing";
-import { initialOri, isVisible, oriReducer, type CompanionMode, type OriEvent, type Perch } from "./machine";
+import { initialOri, isVisible, oriReducer, type CompanionMode, type Mood, type OriEvent, type Perch } from "./machine";
 
 /** Long enough to read as an answer to what the learner did, short enough to be gone by the next move. */
-const GESTURE_MS = { reaction: 1600, answer: 8000 };
+const GESTURE_MS = { verdict: 1600, look: 1600, answer: 8000, fold: 700 };
 
 interface Ori {
   send: Dispatch<OriEvent>;
@@ -15,6 +16,8 @@ interface Ori {
   mode: CompanionMode | null;
   /** Applies a choice made in Profile, which saves it. */
   setMode: (mode: CompanionMode) => void;
+  /** For the guide: makes the sound of a pose the learner just caused. False when he is not there to make it. */
+  speak: (mood: Mood) => boolean;
 }
 
 const OriContext = createContext<Ori | null>(null);
@@ -33,11 +36,14 @@ export function OriProvider({ children }: { children: ReactNode }) {
     if (!userId) return send({ type: "mode", mode: null });
     let alive = true;
     const before = choices.current;
+    const heard = soundChoices();
     const known = readMode(userId);
     send({ type: "mode", mode: known });
     const settle = (mode: CompanionMode) => alive && choices.current === before && send({ type: "mode", mode });
     profileApi.getPreferences().then(
-      ({ oriCompanion = "full" }) => {
+      ({ oriCompanion = "full", soundFeedback = true }) => {
+        // A lesson reads this too, and has a switch of its own: whatever it set since then stands.
+        if (alive && soundChoices() === heard) setCuesEnabled(soundFeedback);
         if (alive && choices.current === before) rememberMode(userId, oriCompanion);
         settle(oriCompanion);
       },
@@ -48,7 +54,7 @@ export function OriProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  const OriCompanion = oriDrawing();
+  const OriCompanion = oriDrawing()?.OriCompanion;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const slot = isVisible(state) ? state.perch!.slot : null;
   useEffect(() => {
@@ -59,6 +65,14 @@ export function OriProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, [slot, OriCompanion]);
+
+  const visible = useRef(false);
+  visible.current = slot !== null;
+  const speak = useCallback((mood: Mood) => {
+    const file = visible.current && oriDrawing();
+    if (file) file.speak(mood);
+    return !!file;
+  }, []);
 
   const { gesture, mode } = state;
   useEffect(() => {
@@ -76,7 +90,7 @@ export function OriProvider({ children }: { children: ReactNode }) {
     [userId]
   );
   // Screens hear about the choice only, never about a gesture: a reaction does not draw the lesson again.
-  const value = useMemo(() => ({ send, mode, setMode }), [mode, setMode]);
+  const value = useMemo(() => ({ send, mode, setMode, speak }), [mode, setMode, speak]);
 
   return (
     <OriContext.Provider value={value}>

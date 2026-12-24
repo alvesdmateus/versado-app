@@ -1,10 +1,26 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OriPerch } from "@/components/ori";
+import { usePrefersReducedMotion } from "@/components/learning/controls";
 
 export const START = 3;
 export const LANDING = START + 2;
 const pegs = [1, 2, 3, 4, 5, 6];
 const x = (n: number) => 60 * n - 30;
+/** One hop, as long as `ori-jump` in guide.css. */
+const HOP_MS = 260;
+
+/** The peg he is still flying from, or null once he has landed; always null when motion is off. */
+function useFlight(peg: number, hops: number) {
+  const still = usePrefersReducedMotion();
+  const [landed, setLanded] = useState(peg);
+  useEffect(() => {
+    if (landed === peg) return;
+    const timer = setTimeout(() => setLanded(peg), HOP_MS * hops);
+    return () => clearTimeout(timer);
+  }, [landed, peg, hops]);
+  return still || landed === peg ? null : landed;
+}
 
 interface JumpBoardProps {
   stage: "explore" | "predict" | "reveal";
@@ -19,8 +35,11 @@ export function JumpBoard({ stage, position, guess, missed, onMove }: JumpBoardP
   const explore = stage === "explore";
   const revealed = stage === "reveal";
   const current = explore ? position : revealed ? LANDING : START;
-  const mood = revealed || (explore && position === START) ? "cheer"
-    : missed ? "hint" : explore ? "ready" : "think";
+  const from = useFlight(current, revealed ? LANDING - START : 1);
+  const mood = stage === "predict" ? (missed ? "encouragement" : "thinking")
+    : from !== null ? "travel"
+    : revealed ? "celebration"
+    : position === START ? "discovery" : "idle";
 
   return (
     <div className="ori-board" data-reveal={revealed || undefined}>
@@ -50,7 +69,7 @@ export function JumpBoard({ stage, position, guess, missed, onMove }: JumpBoardP
           </g>
         )}
       </svg>
-      <div className="ori-rider" style={{ left: `${x(current) / 3.6}%` }}>
+      <div className="ori-rider" data-back={(from !== null && from > current) || undefined} style={{ left: `${x(current) / 3.6}%` }}>
         <OriPerch key={current} pose={mood} className="ori-jump" />
       </div>
       <div className="ori-numbers" role={stage === "predict" ? "group" : undefined}

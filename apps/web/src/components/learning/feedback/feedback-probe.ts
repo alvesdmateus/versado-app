@@ -6,6 +6,10 @@ import { mock } from "bun:test";
  */
 export const sounds: string[] = [];
 export const vibrations: number[][] = [];
+/** What is sounding right now: started, and neither ended nor stopped. */
+export const live = new Set<{ onended?: (() => void) | null }>();
+/** Let every sound run to its end. */
+export const finishSounds = () => live.forEach((source) => (live.delete(source), source.onended?.()));
 /** Make the device refuse: audio that will not start or resume, vibration that throws. */
 export const device = { broken: false };
 
@@ -13,8 +17,26 @@ const fail = () => {
   throw new DOMException("refused", "NotAllowedError");
 };
 
+const param = () => ({
+  value: 1,
+  setValueAtTime() {},
+  setTargetAtTime() {},
+  exponentialRampToValueAtTime() {},
+});
+/** A source counts as stopped when it is told to stop about now, not when its own end is planned. */
+const source = <T extends object>(name: (self: T) => string, rest: T) => {
+  const self: { onended?: (() => void) | null } & T = {
+    ...rest,
+    connect: (node: unknown) => node,
+    start: () => (device.broken ? fail() : (sounds.push(name(self)), void live.add(self))),
+    stop: (at = 0) => void (at < 0.05 && live.delete(self)),
+  };
+  return self;
+};
+
 class FakeAudioContext {
   currentTime = 0;
+  sampleRate = 8000;
   destination = {};
   get state() {
     return device.broken ? "suspended" : "running";
@@ -23,19 +45,21 @@ class FakeAudioContext {
     return device.broken ? Promise.reject(new DOMException("refused", "NotAllowedError")) : Promise.resolve();
   }
   createGain() {
-    return { gain: { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (node: unknown) => node };
+    return { gain: param(), context: this, connect: (node: unknown) => node };
   }
   createOscillator() {
     if (device.broken) fail();
-    return { type: "sine", frequency: { setValueAtTime() {} }, connect() {}, stop() {}, start: () => void sounds.push("tone") };
+    return source(() => "tone", { type: "sine", frequency: param() });
   }
   createBufferSource() {
-    const source = {
-      buffer: null as { name: string } | null,
-      connect: (node: unknown) => node,
-      start: () => (device.broken ? fail() : void sounds.push(source.buffer!.name)),
-    };
-    return source;
+    const sample = { buffer: null as { name: string } | null };
+    return source((self) => self.buffer!.name, sample);
+  }
+  createBuffer(_channels: number, length: number) {
+    return { name: "noise", getChannelData: () => new Float32Array(length) };
+  }
+  createBiquadFilter() {
+    return { type: "", frequency: param(), Q: param(), connect: (node: unknown) => node };
   }
   decodeAudioData(data: ArrayBuffer) {
     return Promise.resolve({ name: new TextDecoder().decode(data) });
@@ -51,6 +75,7 @@ export const sfxFile = (path: string) => {
 export function plugIn() {
   sounds.length = 0;
   vibrations.length = 0;
+  finishSounds();
   device.broken = false;
   window.AudioContext = globalThis.AudioContext = FakeAudioContext as never;
   Object.defineProperty(navigator, "vibrate", {

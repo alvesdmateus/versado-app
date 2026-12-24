@@ -105,7 +105,7 @@ test("one Ori follows the learner from the guide to Review, and asking him saves
   await page.getByRole("button", { name: /^Review/ }).first().click();
   await expect(page).toHaveURL(/review$/);
   await expect(bird(page)).toHaveCount(1);
-  await expect(bird(page)).toHaveAttribute("data-mood", "think");
+  await expect(bird(page)).toHaveAttribute("data-mood", "thinking");
   await expect(ask).toBeDisabled();
 });
 
@@ -158,8 +158,8 @@ test("reduced motion: the pose changes and nothing moves", async ({ page }) => {
   await stub(page);
   await page.goto("/");
   const ask = page.getByRole("button", { name: ASK.en });
-  await expect(bird(page)).toHaveAttribute("data-mood", "ready");
+  await expect(bird(page)).toHaveAttribute("data-mood", "idle");
   await ask.click();
-  await expect(bird(page)).toHaveAttribute("data-mood", "hint");
+  await expect(bird(page)).toHaveAttribute("data-mood", "pointing");
   expect(await ask.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 });

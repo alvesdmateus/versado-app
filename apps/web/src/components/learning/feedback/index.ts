@@ -3,7 +3,7 @@ import { profileApi } from "@/lib/profile-api";
 import { haptic, setHapticEnabled } from "@/lib/feedback";
 import { cancelPendingCues, cuesEnabled, muteCues, playCue, primeCues, setCuesEnabled, type Cue } from "./cues";
 
-export { CUES, cancelPendingCues, muteCues, playCue, primeCues, setCuesEnabled, shouldPlay, type Cue } from "./cues";
+export { CUES, cancelPendingCues, muteCues, playCue, primeCues, setCuesEnabled, shouldPlay, soundChoices, type Cue } from "./cues";
 export { ParticleLayer, burst, burstFrom, spawn, advance, type BurstOptions, type Particle } from "./particles";
 
 /** Vibration that goes with a cue on phones (respects the `hapticFeedback` preference). */
@@ -50,7 +50,9 @@ export function useLessonFeedback({ account = true }: { account?: boolean } = {}
           setSoundOn(prefs.soundFeedback ?? true);
         })
         .catch(() => {
-          if (alive && !chosen.current) setSoundOn(false);
+          if (!alive || chosen.current) return;
+          setCuesEnabled(false);
+          setSoundOn(false);
         });
     } else {
       setSoundOn(false);
