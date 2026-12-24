@@ -20,10 +20,10 @@ export interface Race {
   review: boolean;
 }
 
-/** The review target has no configuration keys; its answer identifies the head-start race. */
+/** A review race gives blue a head start (`linear_start`, `linear_gain`); the first one is known by its answer alone. */
 export function raceOf(target: Values): Race {
-  const review = target.growth_base_b === undefined && target.answer === 5;
-  return { base: target.growth_base_b ?? 2, start: 1, linearStart: review ? 20 : 1, gain: review ? 2 : 3, review };
+  const review = target.growth_base_b === undefined && (target.answer === 5 || target.linear_start !== undefined);
+  return { base: target.growth_base_b ?? 2, start: 1, linearStart: review ? target.linear_start ?? 20 : 1, gain: review ? target.linear_gain ?? 2 : 3, review };
 }
 
 export function heights(race: Race, step: number) {
@@ -46,7 +46,9 @@ function solve(target: Values): Values {
 
 function choicesFor(target: Values): number[] {
   const race = raceOf(target);
-  return race.review ? [4, 5, 6, 13] : race.base === 3 ? [1, 2, 3] : [3, 4, 5, 6];
+  // The track ends at 6, so the near misses stay on it.
+  const top = Math.min(6, firstOvertake(race) + 1);
+  return race.review ? [top - 2, top - 1, top, 13] : race.base === 3 ? [1, 2, 3] : [3, 4, 5, 6];
 }
 
 /** Freeze at the starting stacks until commitment, including while changing the choice. */

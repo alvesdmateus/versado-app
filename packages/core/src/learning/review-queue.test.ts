@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { interleaveChecks } from "./review-queue";
+import { boardFamily, interleaveChecks } from "./review-queue";
 
 const check = (id: string, chapterId: string, interactive = chapterId) => ({ id, module: { chapterId, interactive } });
 const chapters = (list: { module: { chapterId: string } }[]) => list.map((c) => c.module.chapterId).join("");
@@ -24,6 +24,16 @@ describe("interleaveChecks", () => {
           const unavoidable = Math.max(0, most - (a + b + c - most) - 1);
           expect({ a, b, c, repeats: repeats(interleaveChecks(due).map((x) => x.module.chapterId)) }).toEqual({ a, b, c, repeats: unavoidable });
         }
+  });
+
+  it("puts another family of boards between two that ask for the same thinking", () => {
+    const due = [check("1", "a", "area-product"), check("2", "a", "binomial-square"), check("3", "a", "parabola"), check("4", "a", "algebra-tiles"), check("5", "a", "line-pair")];
+    const mixed = interleaveChecks(due);
+    expect(mixed[0]!.id).toBe("1");
+    expect(repeats(mixed.map((c) => boardFamily(c.module.interactive)))).toBe(0);
+    // Only one family left: at least the board changes.
+    const areas = [check("1", "a", "area-product"), check("2", "a", "area-product"), check("3", "a", "algebra-tiles")];
+    expect(repeats(interleaveChecks(areas).map((c) => c.module.interactive))).toBe(0);
   });
 
   it("alternates boards when only one chapter is due", () => {

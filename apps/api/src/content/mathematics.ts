@@ -114,6 +114,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Width is 3. Set the height for 21 tiles.",
         reviewOnSuccess: "Exactly 21 tiles: 3 columns, 7 rows.",
         reviewTarget: { a: 3, area: 21 },
+        reviewVariants: [
+          { prompt: "Width is 9. Set the height for 45 tiles.", target: { a: 9, area: 45 }, onSuccess: "Exactly 45 tiles: 9 columns, 5 rows." },
+          { prompt: "Width is 4. Set the height for 28 tiles.", target: { a: 4, area: 28 }, onSuccess: "Exactly 28 tiles: 4 columns, 7 rows." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -217,6 +221,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Build one rectangle: 7 strips, 12 small tiles.",
         reviewOnSuccess: "Extras 3 and 4: they add to 7 strips and multiply to 12 tiles.",
         reviewTarget: { p: 3, q: 4 },
+        reviewVariants: [
+          { prompt: "Build one rectangle: 8 strips, 15 small tiles.", target: { p: 3, q: 5 }, onSuccess: "Extras 3 and 5: they add to 8 strips and multiply to 15 tiles." },
+          { prompt: "Build one rectangle: 6 strips, 5 small tiles.", target: { p: 1, q: 5 }, onSuccess: "Extras 1 and 5: they add to 6 strips and multiply to 5 tiles." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -313,6 +321,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Tilt the line through the ringed point.",
         reviewOnSuccess: "Up 3 over 2 steps: m is 1.5.",
         reviewTarget: { x1: 0, y1: 0, x2: 2, y2: 3 },
+        reviewVariants: [
+          { prompt: "Tilt the line through the ringed point.", target: { x1: 0, y1: 0, x2: 2, y2: -4 }, onSuccess: "Down 4 over 2 steps: m is −2." },
+          { prompt: "Tilt the line through the ringed point.", target: { x1: 0, y1: 0, x2: 2, y2: 2 }, onSuccess: "Up 2 over 2 steps: m is 1." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -389,6 +401,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Slide the line onto both ringed points.",
         reviewOnSuccess: "Same tilt, lowered to start at −2.",
         reviewTarget: { x1: 1, y1: -1, x2: 2, y2: 0 },
+        reviewVariants: [
+          { prompt: "Slide the line onto both ringed points.", target: { x1: 1, y1: 3, x2: 3, y2: 5 }, onSuccess: "Same tilt, raised to start at 2." },
+          { prompt: "Slide the line onto both ringed points.", target: { x1: 2, y1: 1, x2: 4, y2: 3 }, onSuccess: "Same tilt, lowered to start at −1." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -502,6 +518,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Set the line through both ringed points.",
         reviewOnSuccess: "Down 4 over 2 steps: m is −2, starting at 4.",
         reviewTarget: { x1: 0, y1: 4, x2: 2, y2: 0 },
+        reviewVariants: [
+          { prompt: "Set the line through both ringed points.", target: { x1: 0, y1: -2, x2: 2, y2: 4 }, onSuccess: "Up 6 over 2 steps: m is 3, starting at −2." },
+          { prompt: "Set the line through both ringed points.", target: { x1: 1, y1: 4, x2: 3, y2: 2 }, onSuccess: "Down 2 over 2 steps: m is −1, starting at 5." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
     },
@@ -617,6 +637,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Shade where points sit higher than the line or level with it.",
         reviewOnSuccess: "Above the line or on it: every point is at least as high.",
         reviewTarget: { m: 1, c: -1, side: 1, edge: 1 },
+        reviewVariants: [
+          { prompt: "Shade where points sit lower than the line or level with it.", target: { m: -1, c: 1, side: -1, edge: 1 }, onSuccess: "Below the line or on it: every point is at most as high." },
+          { prompt: "Shade where points sit higher than the line, never level with it.", target: { m: 2, c: -2, side: 1, edge: 0 }, onSuccess: "Only above the line: its dashed edge stays out." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
     },
@@ -692,6 +716,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Bend the curve through the ringed point.",
         reviewOnSuccess: "One step out it climbs two steps: a is 2.",
         reviewTarget: { x1: 1, y1: 2 },
+        reviewVariants: [
+          { prompt: "Bend the curve through the ringed point.", target: { x1: 2, y1: 2 }, onSuccess: "Two steps out it climbs only two: a is 0.5." },
+          { prompt: "Bend the curve through the ringed point.", target: { x1: 1, y1: -3 }, onSuccess: "One step out it drops three steps: a is −3." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -810,6 +838,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Move the curve onto both ringed points.",
         reviewOnSuccess: "Vertex at (1, 1): the curve just slid there.",
         reviewTarget: { x1: 0, y1: 2, x2: 2, y2: 2, a: 1 },
+        reviewVariants: [
+          { prompt: "Move the curve onto both ringed points.", target: { x1: 1, y1: 3, x2: 3, y2: 3, a: 1 }, onSuccess: "Vertex at (2, 2): the curve just slid there." },
+          { prompt: "Move the curve onto both ringed points.", target: { x1: -2, y1: 1, x2: 0, y2: 1, a: 1 }, onSuccess: "Vertex at (−1, 0): the curve just slid there." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
     },
@@ -895,6 +927,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Fit the curve through both ringed points.",
         reviewOnSuccess: "c = −1 sets the crossing; b = 2 leans it uphill there.",
         reviewTarget: { x1: 0, y1: -1, x2: 1, y2: 2 },
+        reviewVariants: [
+          { prompt: "Fit the curve through both ringed points.", target: { x1: 0, y1: 2, x2: 1, y2: 1 }, onSuccess: "c = 2 sets the crossing; b = −2 leans it downhill there." },
+          { prompt: "Fit the curve through both ringed points.", target: { x1: 0, y1: -2, x2: 1, y2: 0 }, onSuccess: "c = −2 sets the crossing; b = 1 leans it uphill there." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -983,6 +1019,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "b is 10. Which tile completes the square?",
         reviewOnSuccess: "Half of 10 is 5; a 5 by 5 tile, area 25, closes it.",
         reviewTarget: { b: 10 },
+        reviewVariants: [
+          { prompt: "b is 8. Which tile completes the square?", target: { b: 8 }, onSuccess: "Half of 8 is 4; a 4 by 4 tile, area 16, closes it." },
+          { prompt: "b is 2. Which tile completes the square?", target: { b: 2 }, onSuccess: "Half of 2 is 1; a 1 by 1 tile, area 1, closes it." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1089,6 +1129,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Set k so the curve crosses at both rings.",
         reviewOnSuccess: "One and a half steps each side of the axis: k is −2.25.",
         reviewTarget: { x1: 0.5, y1: 0, x2: 3.5, y2: 0 },
+        reviewVariants: [
+          { prompt: "Set k so the curve crosses at both rings.", target: { x1: 1.5, y1: 0, x2: 2.5, y2: 0 }, onSuccess: "Half a step each side of the axis: k is −0.25." },
+          { prompt: "Set k so the curve crosses at both rings.", target: { x1: 0, y1: 0, x2: 4, y2: 0 }, onSuccess: "Two steps each side of the axis: k is −4." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
     },
@@ -1160,6 +1204,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Drop a marker where the lines will cross.",
         reviewOnSuccess: "Both lines reach height 10 at x = 4.",
         reviewTarget: { m: 3, b: -2, c: 10 },
+        reviewVariants: [
+          { prompt: "Drop a marker where the lines will cross.", target: { m: 1, b: 2, c: 7 }, onSuccess: "Both lines reach height 7 at x = 5." },
+          { prompt: "Drop a marker where the lines will cross.", target: { m: 2, b: -2, c: 4 }, onSuccess: "Both lines reach height 4 at x = 3." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1260,6 +1308,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "How many times will these two lines cross?",
         reviewOnSuccess: "Same steepness and same start: one line, every point shared.",
         reviewTarget: { m: -1, b: 2, m2: -1, b2: 2 },
+        reviewVariants: [
+          { prompt: "How many times will these two lines cross?", target: { m: 2, b: -1, m2: 1, b2: 3 }, onSuccess: "Different steepness: the gap closes once, at x = 4." },
+          { prompt: "How many times will these two lines cross?", target: { m: -2, b: 5, m2: -2, b2: 1 }, onSuccess: "Same steepness, different starts: the gap stays 4 and they never meet." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
       practice: {
@@ -1371,6 +1423,10 @@ export const algebraModules: LearningModuleInput[] = [
         spacedReviewPrompt: "Predict the rectangle's sides for a = 8, b = 3.",
         reviewOnSuccess: "Same area, new shape: 11 by 5.",
         reviewTarget: { a: 8, b: 3 },
+        reviewVariants: [
+          { prompt: "Predict the rectangle's sides for a = 7, b = 2.", target: { a: 7, b: 2 }, onSuccess: "Same area, new shape: 9 by 5." },
+          { prompt: "Predict the rectangle's sides for a = 8, b = 2.", target: { a: 8, b: 2 }, onSuccess: "Same area, new shape: 10 by 6." },
+        ],
         reviewIntervalsDays: [1, 7],
       },
     },

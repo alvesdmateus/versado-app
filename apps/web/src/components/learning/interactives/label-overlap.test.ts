@@ -40,7 +40,7 @@ describe("board labels that can all be read", () => {
       const spec = lesson.spec as ModuleSpec;
       const def = INTERACTIVES[lesson.interactive]!;
       const piles: string[] = [];
-      for (const target of [spec.stage3Prediction.target, spec.retentionHooks.reviewTarget, ...spec.practice!.items.slice(1).map((item) => item.target)]) {
+      for (const target of [spec.stage3Prediction.target, spec.retentionHooks.reviewTarget, ...spec.retentionHooks.reviewVariants.map((v) => v.target), ...spec.practice!.items.slice(1).map((item) => item.target)]) {
         const [across, up] = def.predictionControls(spec, target);
         // Every second mark across and every one up: the whole sweep takes ten seconds and finds no more.
         for (let a = across!.min; a <= across!.max + 1e-9; a += 2 * across!.step)
@@ -54,6 +54,20 @@ describe("board labels that can all be read", () => {
       expect(piles).toEqual([]);
     }, 60_000);
   }
+});
+
+describe("the up gap on the circle board", () => {
+  it("never prints over a shadow's length, also when the goal is on the floor", () => {
+    const lesson = lessons.find((m) => (m.spec as ModuleSpec).retentionHooks.reviewVariants.some((v) => v.prompt === "Move until the floor shadow points fully left."))!;
+    const { target } = (lesson.spec as ModuleSpec).retentionHooks.reviewVariants.find((v) => v.prompt === "Move until the floor shadow points fully left.")!;
+    const piles: string[] = [];
+    for (let theta = 0; theta <= 6.28; theta += 0.05) {
+      const all = labels(board(lesson, target, { theta }, true));
+      const gap = all.find((l) => l.text.startsWith("Δy"));
+      if (gap) for (const l of all) if (l !== gap && clash(gap.box, l.box)) piles.push(`${theta.toFixed(2)}: ${gap.text} | ${l.text}`);
+    }
+    expect(piles).toEqual([]);
+  });
 });
 
 describe("rail names", () => {

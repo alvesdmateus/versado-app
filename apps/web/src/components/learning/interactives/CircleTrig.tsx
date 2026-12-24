@@ -31,12 +31,20 @@ function angleControl(spec: ModuleSpec): ControlDef {
   return { variableName: "theta", label: c.label, min: c.min, max: c.max, step: c.step, colorToken: c.colorToken };
 }
 
+/** Mode 3: the area of the horizontal square, which a review may change. */
+export const floorArea = (spec: ModuleSpec, target: Values) => target.horizontalArea ?? spec.stage2Exploration.fixed?.horizontalArea ?? 0.36;
+/** The missing length up, the same down, its square read as a length, and the lengths subtracted. */
+function lengthChoices(floor: number): number[] {
+  const y = Math.sqrt(1 - floor);
+  return [y, -y, 1 - floor, 1 - Math.sqrt(floor)].map((n) => Number(n.toFixed(4)));
+}
+
 function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
   const mode = modeOf(spec);
   if (target.answer === undefined) return [angleControl(spec)];
   const area = mode === 3 && target.theta !== undefined;
   const choices = mode === 0 ? [PI / 2, PI, TAU, 90] : mode === 1 ? [0, 1, -1]
-    : mode === 2 ? [1, Math.SQRT1_2, -1] : area ? [0.25, 0.5, 0.75, 1] : [0.8, -0.8, 0.64, 0.4];
+    : mode === 2 ? [1, Math.SQRT1_2, -1] : area ? [0.25, 0.5, 0.75, 1] : lengthChoices(floorArea(spec, target));
   const answer: ControlDef = {
     variableName: "answer", label: mode === 0 ? "s/r" : mode === 1 ? "x" : mode === 2 ? "tan θ" : area ? "y²" : "y",
     min: Math.min(...choices), max: Math.max(...choices), step: 0.01,
@@ -114,7 +122,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const review = mode === 0 && target.answer === undefined && target.theta === spec.retentionHooks.reviewTarget?.theta && stage >= 3;
   const radius = review ? fixed.reviewRadius ?? 2 : fixed.radius ?? 1;
   const initial = spec.stage2Exploration.controls.find((c) => c.variableName === "theta")?.initial ?? PI / 4;
-  const goalTheta = target.theta ?? Math.atan2(target.answer ?? 0.8, Math.sqrt(fixed.horizontalArea ?? 0.36));
+  const goalTheta = target.theta ?? Math.atan2(target.answer ?? 0.8, Math.sqrt(floorArea(spec, target)));
   const driven = anchoring ? mode === 0 ? 1 : lerp(-PI / 6, PI * 0.7, anchorT)
     : guided ? lerp(0, goalTheta, guide) : formal ? goalTheta : values.theta ?? initial;
   // Direct manipulation stays immediate; only the committed reveal settles.
@@ -131,7 +139,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const r = mode === 2 ? 70 : mode === 3 ? 82 : 104;
   /** How many radii of tangent wall fit on the board; strikes beyond it show an off-board arrow. */
   const reach = 2.5;
-  const x = lengthQuestion ? Math.sqrt(fixed.horizontalArea ?? 0.36) : Math.cos(theta);
+  const x = lengthQuestion ? Math.sqrt(floorArea(spec, target)) : Math.cos(theta);
   const actualY = Math.sin(theta);
   const choice = guided ? lerp(0, target.answer ?? 0, guide) : formal ? target.answer : values.answer;
   // A guessed leg is deliberately independent of the circle: its square can leave an area gap.
@@ -145,6 +153,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const pulse = changed?.tick ?? 0;
   const discrepancy = { stroke: red, strokeWidth: 2.5, strokeDasharray: "6 4", className: "gb-march" };
   const tagY = cy + 24;
+  /** The up gap's tag beside its goal. A goal on the floor shares that spot with both shadows' lengths, so it steps aside. */
+  const gapTagY = Math.abs(Math.sin(goalTheta)) > 0.2 ? -10 : actualY < -0.2 ? -26 : x < -0.2 && actualY > 0 ? 24 : -10;
   const xArea = x * x;
   const yArea = y * y;
   const gaugeX = 62;
@@ -186,8 +196,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <Tag x={cx + 25} y={cy + 30} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>
         </g>}
         {review && <g data-circle="review-distance">
-          <line x1={40} x2={300} y1={340} y2={340} stroke={amber} strokeWidth={5} strokeLinecap="round" />
-          {labels && <Tag x={170} y={329} color={amber}>{`s = ${fmt(fixed.reviewDistance ?? 6)}`}</Tag>}
+          {/* 260 board units hold a rolled distance of 6 */}
+          <line x1={170 - (radius * goalTheta * 130) / 6} x2={170 + (radius * goalTheta * 130) / 6} y1={340} y2={340} stroke={amber} strokeWidth={5} strokeLinecap="round" />
+          {labels && <Tag x={170} y={329} color={amber}>{`s = ${fmt(radius * goalTheta)}`}</Tag>}
         </g>}
         {missed && <g data-circle="discrepancy">
           <polyline points={arc(cx, cy, r + 8, theta, target.theta ?? theta)} fill="none" {...discrepancy} />
@@ -203,7 +214,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <Arrow x1={cx} y1={cy} x2={cx} y2={py} color={rose} width={5} head={10} />
         {labels && <g data-circle="projection-lengths">
           {/* With the squares drawn on the legs (mode 3), lengths ride the dashed copies of the legs, outside the squares. */}
-          <Tag x={cx + (px - cx) / 2} y={mode === 3 ? py - 8 : actualY < -0.2 ? cy - 10 : tagY} color={blue}>{formal && mode !== 3 ? `${symbol(mode === 2 ? 2 : 0, "cos θ")} = ${fmt(x)}` : fmt(x)}</Tag>
+          <Tag x={cx + (px - cx) / 2} y={mode === 3 ? (py > cy ? cy - 10 : py - 8) : actualY < -0.2 ? cy - 10 : tagY} color={blue}>{formal && mode !== 3 ? `${symbol(mode === 2 ? 2 : 0, "cos θ")} = ${fmt(x)}` : fmt(x)}</Tag>
           <Tag x={mode === 3 ? px + 8 : x < 0 ? cx + 12 : cx - 12} y={(cy + py) / 2 + 4} color={rose} anchor={mode === 3 || x < 0 ? "start" : "end"}>{formal && mode !== 3 ? `${symbol(1, "sin θ")} = ${fmt(y)}` : fmt(y)}</Tag>
         </g>}
       </g>}
@@ -218,7 +229,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           </g>}
           {Math.abs(Math.sin(theta) - Math.sin(goalTheta)) > 0.005 && <g>
             <line x1={cx + 7} y1={cy - r * Math.sin(theta)} x2={cx + 7} y2={cy - r * Math.sin(goalTheta)} {...discrepancy} />
-            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) - 10} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
+            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) + gapTagY} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
           </g>}
         </g> : <g>
           <line x1={cx + r * target.answer} y1={cy + 66} x2={cx + r * (choice ?? 0)} y2={cy + 66} {...discrepancy} />

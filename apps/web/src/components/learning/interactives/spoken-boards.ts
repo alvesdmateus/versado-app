@@ -5,7 +5,7 @@ import { biteOf, endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, s
 import { modeOf as areaModeOf } from "./MatrixArea";
 import { areaAt, edgeHeight, leftSum } from "./CalculusArea";
 import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
-import { angleDelta, modeOf as trigModeOf, wallStrike } from "./CircleTrig";
+import { angleDelta, floorArea, modeOf as trigModeOf, wallStrike } from "./CircleTrig";
 import { compoundCase } from "./CompoundGrowth";
 import { machineCase } from "./DoublingMachine";
 import { heights, raceOf } from "./GrowthRace";
@@ -467,7 +467,7 @@ const circleTrig: Spoken = {
       const review = !answering && target.theta === spec.retentionHooks.reviewTarget.theta;
       return join(
         say("circle", { r: num(review ? fixed(c, "reviewRadius", 2) : fixed(c, "radius", 1)) }),
-        review && say("rolled", { s: num(fixed(c, "reviewDistance", 6)) }),
+        review && say("rolled", { s: num(fixed(c, "reviewRadius", 2) * (target.theta ?? 0)) }),
         still
       );
     }
@@ -479,7 +479,7 @@ const circleTrig: Spoken = {
         still
       );
     }
-    const area = target.theta === undefined ? fixed(c, "horizontalArea", 0.36) : Math.cos(target.theta) ** 2;
+    const area = target.theta === undefined ? floorArea(spec, target) : Math.cos(target.theta) ** 2;
     return join(say("squares", { area: num(area) }), still);
   },
   now: (c) => (c.target.answer === undefined ? around(c, c.values.theta ?? 0) : ""),
