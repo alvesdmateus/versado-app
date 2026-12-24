@@ -57,7 +57,7 @@ test("a visitor plays the whole lesson with the keyboard and signs up into the f
     await page.keyboard.press("Enter");
   };
 
-  const prompt = page.getByRole("heading", { level: 1 });
+  const prompt = page.getByRole("heading", { level: 2 });
   await tabTo(page, "button", "Next step");
   while (await page.getByRole("button", { name: "Next step" }).isVisible()) await pressPrimary();
   await pressPrimary(); // Continue keeps the focus.

@@ -43,12 +43,12 @@ export function ChapterPage() {
         <div className="grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-28 pt-4 @min-[44rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section className="@min-[44rem]:sticky @min-[44rem]:top-4 @min-[44rem]:self-start">
             <BackLink to={trackPath(state.track.id)}>{state.track.title}</BackLink>
-            <h1 className="text-[28px] font-extrabold leading-[1.08] tracking-tight text-balance">{chapter.title}</h1>
+            <h1 className="text-display text-balance">{chapter.title}</h1>
             <MetaLine
               parts={[t("track.chapter", { n: index + 1 }), t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })]}
               dueUnknown={state.dueUnknown}
             />
-            {chapter.subtitle && <p className="mt-3 text-sm text-gb-mute">{chapter.subtitle}</p>}
+            {chapter.subtitle && <p className="mt-2 text-sm text-gb-mute">{chapter.subtitle}</p>}
           </section>
           <section>
             <div className="overflow-hidden rounded-[6px] border border-gb-seam">
@@ -67,7 +67,7 @@ export function ChapterPage() {
             {nextChapter && chapter.completedCount >= chapter.moduleCount && (
               <Link
                 to={chapterPath(state.track.id, nextChapter.id)}
-                className="group mt-5 flex items-center justify-between gap-4 border-y border-gb-seam py-4"
+                className="group mt-6 flex items-center justify-between gap-4 border-y border-gb-seam py-4"
               >
                 <span className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gb-mute">{t("chapter.next")}</span>

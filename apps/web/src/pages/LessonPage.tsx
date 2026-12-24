@@ -88,7 +88,7 @@ export function LessonPage() {
       <Shell onClose={close}>
         <div className="flex flex-1 flex-col justify-center gap-4">
           <div role="alert" className="flex flex-col gap-4">
-            <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
+            <h1 className="text-display text-balance">{t(`lesson.error.${load.reason}.title`)}</h1>
             <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
           </div>
           {load.reason === "network" ? (
@@ -135,7 +135,7 @@ function Shell({
   const { t } = useTranslation("learn");
   return (
     <main className="gb-surface gb-scene flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
         <header className="relative flex h-12 items-center gap-3">
           <button
             type="button"
@@ -147,7 +147,12 @@ function Shell({
           </button>
           {(rail || title) && (
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              {title && <span className="truncate text-xs font-semibold text-gb-mute">{title}</span>}
+              {/* Short phones: the board needs the room, so the title shrinks to a caption over the rail */}
+              {title && (
+                <span aria-hidden className="hidden truncate text-xs font-semibold text-gb-mute short:block">
+                  {title}
+                </span>
+              )}
               {rail}
             </div>
           )}
@@ -165,37 +170,38 @@ function Shell({
             </button>
           )}
         </header>
+        {title && <h1 className="mt-2 text-display text-balance short:sr-only">{title}</h1>}
         {children}
       </div>
     </main>
   );
 }
 
-const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";
+const PROMPT_CELL = "col-start-1 row-start-1 text-balance";
 
 /**
- * The scene prompt above the board. `swaps` lists every text this scene can change to (challenge,
+ * The scene prompt above the board; after a miss it says where to look, as a hint. `swaps` lists every text this scene can change to (challenge,
  * diagnoses, success) and `lesson` every text of the whole lesson; they sit invisibly in the same grid
  * cell, so the prompt holds the height of the longest and neither a verdict nor the next stage pushes
- * the board down. Four lines is the most a scene holds for the others (124px, not rem): with enlarged
+ * the board down. Four lines is the most a scene holds for the others (96px, not rem): with enlarged
  * text an opening would otherwise start with a screen of nothing.
  */
 function ScenePrompt({ text, lesson, swaps = [], miss }: { text: string; lesson: string[]; swaps?: string[]; miss: boolean }) {
   const hold = (texts: string[]) =>
     [...new Set(texts)].map((r) => (
-      <p key={r} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
+      <p key={r} aria-hidden className={`invisible ${PROMPT_CELL} text-prompt`}>
         {keepEquations(r)}
       </p>
     ));
   return (
-    <div className="mt-3 grid min-h-[3.5rem] short:mt-1 short:min-h-[3.25rem]">
-      <div aria-hidden className="invisible col-start-1 row-start-1 grid max-h-[124px] overflow-hidden">
+    <div className="mt-2 grid min-h-12 short:mt-1">
+      <div aria-hidden className="invisible col-start-1 row-start-1 grid max-h-[96px] overflow-hidden">
         {hold(lesson)}
       </div>
       {hold(swaps)}
-      <h1 className={PROMPT_TYPE} aria-live="polite" style={miss ? { color: bandColor("red") } : undefined}>
+      <h2 className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite" style={miss ? { color: bandColor("red") } : undefined}>
         {keepEquations(text)}
-      </h1>
+      </h2>
     </div>
   );
 }
@@ -281,7 +287,7 @@ const ActionFooter = forwardRef<HTMLElement, { children: React.ReactNode; error?
           {error}
         </p>
       )}
-      <div className="flex gap-[12px]">{children}</div>
+      <div className="flex gap-[8px]">{children}</div>
     </footer>
   );
 });
@@ -394,7 +400,7 @@ export function LessonPlayer({
   const exploring = !item && stage === 2;
   const ori = !sample && (
     <OriPerch
-      className="ml-auto [--ori-from:44px] [--ori-to:100px]"
+      className="ml-auto [--ori-from:40px] [--ori-to:96px]"
       thinking={!done && !told && !exploring && (!!item || stage !== 4)}
       outcome={done ? "done" : told && (told.correct ? "correct" : "miss")}
       answer={done ? undefined : t(exploring ? "ori.explore" : told && !told.correct ? "ori.miss" : "ori.next")}
@@ -564,7 +570,7 @@ export function LessonPlayer({
     return (
       <Shell onClose={onExit}>
         <div className="flex flex-1 flex-col justify-center gap-4">
-          <h1 className="text-2xl font-extrabold">{t("lesson.error.unsupported.title")}</h1>
+          <h1 className="text-display text-balance">{t("lesson.error.unsupported.title")}</h1>
           <p className="text-gb-mute">{t("lesson.error.unsupported.body")}</p>
           <PrimaryButton onClick={onExit}>{t("lesson.backToTrack")}</PrimaryButton>
         </div>
@@ -586,7 +592,7 @@ export function LessonPlayer({
           {sample?.end ?? (
             <>
               <div className="flex flex-col gap-2">
-                <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{t("lesson.done.title")}</h1>
+                <h1 className="text-display text-balance">{t("lesson.done.title")}</h1>
                 <p className="text-base text-gb-mute">{t("lesson.done.body", { title: module.title })}</p>
               </div>
               <PrimaryButton onClick={tap(onExit)}>{t("lesson.backToTrack")}</PrimaryButton>
@@ -642,7 +648,7 @@ export function LessonPlayer({
         />
 
         <ParticleLayer />
-        <BoardPanel className="mt-3 short:mt-1 short:p-1">
+        <BoardPanel className="mt-4 short:mt-1 short:p-1">
           <div ref={boardRef} className="mx-auto">
           <Board
             spec={spec}
@@ -751,7 +757,7 @@ export function LessonPlayer({
         miss={stage === 3 && missed}
       />
 
-      <BoardPanel className="mt-3 short:mt-1 short:p-1">
+      <BoardPanel className="mt-4 short:mt-1 short:p-1">
         <div ref={boardRef} className="mx-auto">
         <Board
           spec={spec}

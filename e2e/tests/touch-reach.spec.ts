@@ -133,20 +133,20 @@ async function openLesson(page: Page, id: string, stage: number) {
   await expect(board(page)).toBeVisible();
 }
 
-/** The middle one of the board's visible spots that no rail or handle is near. */
-const emptySpot = (page: Page) =>
-  page.evaluate(() => {
+/** The middle one of the board's visible spots that no rail or handle is near, or of those on one `part` of it. */
+const emptySpot = (page: Page, part = "svg.select-none") =>
+  page.evaluate((part) => {
     const box = document.querySelector("svg.select-none")!.getBoundingClientRect();
     const free = (x: number, y: number) => {
       const el = document.elementFromPoint(x, y);
-      return !!el?.closest("svg.select-none") && !el.closest(".gb-rail, .gb-handle");
+      return !!el?.closest(part) && !el.closest(".gb-rail, .gb-handle");
     };
     const spots: { x: number; y: number }[] = [];
     for (let y = Math.max(box.top, 0) + 12; y < innerHeight; y += 6)
       for (let x = box.left + 12; x < box.right - 12; x += 6)
         if ([-10, 0, 10].every((d) => free(x + d, y) && free(x, y + d))) spots.push({ x, y });
     return spots[Math.floor(spots.length / 2)]!;
-  });
+  }, part);
 
 for (const [kind, id] of Object.entries(BOARDS)) {
   test(`a board with ${kind}: its empty part scrolls the page, its handles still drag`, async ({ page }) => {
@@ -186,15 +186,18 @@ for (const [kind, id] of Object.entries(BOARDS)) {
   });
 }
 
+/** Where a tap shades a side: the plane itself. The margin beside it takes no tap. */
+const PLANE = 'svg.select-none rect[style*="pointer"]';
+
 test("a side of a line is shaded by a tap, never by a swipe that scrolls", async ({ page }) => {
   await openLesson(page, "math-linear-inequality-01", 3);
   const picked = () => page.getByRole("radio").evaluateAll((all) => all.map((el) => el.getAttribute("aria-checked")).join());
   const start = await picked();
-  const spot = await emptySpot(page);
+  const spot = await emptySpot(page, PLANE);
   await swipe(page, spot, { x: spot.x, y: spot.y - 90 });
   expect(await scrolled(page)).toBeGreaterThan(50);
   expect(await picked()).toBe(start);
-  const side = await emptySpot(page);
+  const side = await emptySpot(page, PLANE);
   await page.touchscreen.tap(side.x, side.y);
   await expect.poll(picked).not.toBe(start);
 });

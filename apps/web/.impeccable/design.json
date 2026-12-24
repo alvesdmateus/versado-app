@@ -264,11 +264,23 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Track title, completion title, Stage 4 formula."
+        "purpose": "Page titles, lesson title, completion title."
       },
-      "headline": {
-        "displayName": "Scene Prompt",
-        "purpose": "The prompt above the board; red on a miss."
+      "prompt": {
+        "displayName": "Prompt",
+        "purpose": "The one instruction above the board."
+      },
+      "hint": {
+        "displayName": "Hint",
+        "purpose": "Where to look after a miss (red until VI 7.1); help towards the next move."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "A slider's value and a numeric answer, in JetBrains Mono."
+      },
+      "formula": {
+        "displayName": "Formula",
+        "purpose": "The Stage 4 expression, in JetBrains Mono."
       },
       "title": {
         "displayName": "Title",
@@ -276,7 +288,7 @@
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "Versado wordmark and 56px header titles."
+        "purpose": "Versado beside the 32px tile in navigation (25px, tracking -0.04em), only through Signature."
       },
       "body": {
         "displayName": "Body",

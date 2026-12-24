@@ -101,10 +101,10 @@ export function ReviewPage() {
 
   return (
     <div className="gb-surface gb-scene min-h-full">
-      <header className="relative flex h-14 items-center gap-4 [&>h1]:mr-auto border-b border-gb-seam px-5 short:h-11">
-        <h1 className="text-[19px] font-extrabold tracking-tight">{t("review.title")}</h1>
+      <header className="relative flex h-16 items-center gap-4 [&>h1]:mr-auto border-b border-gb-seam px-5 short:h-11">
+        <h1 className="text-lg font-extrabold tracking-tight">{t("review.title")}</h1>
         {reviews && current && (
-          <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-gb-mute">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gb-mute">
             <span className="truncate">{current.module.title}</span>
             <span className="shrink-0 tabular-nums">
               {index + 1} / {reviews.length}
@@ -119,7 +119,7 @@ export function ReviewPage() {
       </header>
 
       {/* short: ends exactly at the tab bar (the layout leaves 5rem for its 4rem), so a fitted check never scrolls */}
-      <div className="mx-auto max-w-md px-5 pb-28 pt-5 short:-mb-4 short:pb-0 short:pt-2">
+      <div className="mx-auto max-w-md px-5 pb-28 pt-4 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
             <p role="alert" className="text-lg font-bold">{t("review.error")}</p>
@@ -133,7 +133,7 @@ export function ReviewPage() {
         )}
         {idle && (
           <div className="flex flex-col gap-3 py-6">
-            <p className="text-2xl font-extrabold tracking-tight">
+            <p className="text-display text-balance">
               {t(reviewed ? "review.finished.title" : "review.empty.title")}
             </p>
             <p className="text-gb-mute">
@@ -152,7 +152,7 @@ export function ReviewPage() {
           ) : (
             // A board this version of the app does not have: leave the check due and move on.
             <div className="flex flex-col gap-3 py-6">
-              <p className="text-2xl font-extrabold tracking-tight">{t("lesson.error.unsupported.title")}</p>
+              <p className="text-display text-balance">{t("lesson.error.unsupported.title")}</p>
               <p className="text-gb-mute">{t("lesson.error.unsupported.body")}</p>
               <PrimaryButton
                 className="mt-2"
@@ -335,19 +335,19 @@ function ReviewCheck({
   const tap = useTapGuard(!finished ? "check" : !solved && !correcting ? "show" : save.kind);
 
   return (
-    <section className="flex flex-col gap-3 short:gap-2">
+    <section className="flex flex-col gap-4 short:gap-2">
       <ParticleLayer />
       {/* Every text this check can show shares one grid cell, so a verdict never moves the board */}
-      <div className="grid min-h-[3.5rem] short:min-h-0">
+      <div className="grid min-h-12 short:min-h-0">
         {[...new Set([spacedReviewPrompt, reviewOnSuccess, ...allDiagnoses(feedback)])].map((text) => (
-          <p key={text} aria-hidden className={`invisible ${PROMPT_TYPE}`}>
+          <p key={text} aria-hidden className={`invisible ${PROMPT_CELL} text-prompt`}>
             {keepEquations(text)}
           </p>
         ))}
         <h2
           ref={promptRef}
           tabIndex={-1}
-          className={`outline-none ${PROMPT_TYPE}`}
+          className={`outline-none ${PROMPT_CELL} ${missed ? "text-hint" : "text-prompt"}`}
           aria-live="polite"
           style={missed ? { color: bandColor("red") } : undefined}
         >
@@ -405,4 +405,5 @@ function ReviewCheck({
   );
 }
 
-const PROMPT_TYPE = "col-start-1 row-start-1 text-[1.375rem] font-bold leading-snug tracking-tight text-balance short:text-[1.1875rem]";
+/** The question reads as a prompt; after a miss, the same place says where to look, as a hint. */
+const PROMPT_CELL = "col-start-1 row-start-1 text-balance";

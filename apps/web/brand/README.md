@@ -11,7 +11,7 @@ lessons.
 |---|---|
 | `versado-icon.svg` | App icon and in-app logo: white block mark on the brand-blue rounded tile. |
 | `versado-icon-square.svg` | Same, full-bleed square, for platforms that round the corners themselves (maskable PWA icon, Apple touch icon). |
-| `versado-icon-small.svg` | Small-size cut: heavier flat √, larger in the tile. Use at **24 px and below** (favicon, small UI). Copied to `public/favicon.svg`. |
+| `versado-icon-small.svg` | Small-size cut: heavier flat √, larger in the tile. Use for tiles of **32 px and below** (navigation, favicon, small UI). Copied to `public/favicon.svg`. |
 | `versado-mark.svg` | Full-colour mark without a tile, for light backgrounds: blue front, lighter-blue depth. |
 | `versado-mark-reversed.svg` | Mark for dark or photographic backgrounds: white front, translucent white depth. |
 | `versado-mark-black.svg`, `versado-mark-white.svg` | One-colour mark (front face only) for single-colour printing, embossing, embroidery and stamps. |
@@ -20,7 +20,7 @@ lessons.
 
 Generated icons in `public/`: `favicon.svg`, `pwa-192x192.png`, `pwa-512x512.png`,
 `pwa-maskable-512x512.png`, `apple-touch-icon-180x180.png`. The React `Logo` in `@versado/ui` draws the
-same geometry inline (`size="xs"` switches to the small cut).
+same geometry inline (`size="xs"` and `"nav"` switch to the small cut).
 
 Android (`versado-android/`, rendered from these masters): `mipmap-*/ic_launcher.png` (`versado-icon.svg`,
 48–192 px), `mipmap-*/ic_maskable.png` (`versado-icon-square.svg`, 82–328 px), `drawable-*/splash.png`
@@ -42,10 +42,10 @@ The tile is brand blue in both light and dark themes.
 ## Size and space
 
 - **Minimum sizes:** block mark 32 px tall; below that use `versado-icon-small.svg`. One-colour mark 16 px.
-- **Clear space:** keep at least the width of the √’s bar end (about 1/8 of the mark height) free on every side;
-  for the tiled icon the tile edge is the boundary.
+- **Clear space:** leave half a tile clear on all sides of the icon or lockup (16 px around the 32 px tile in navigation).
 - **Lockup:** the wordmark is Figtree ExtraBold at 66 % of the icon height, starting 56/256 of the icon height
-  after the tile. Keep these ratios when resizing.
+  after the tile. Keep these ratios when resizing. In app navigation use `Signature` from `@versado/ui`:
+  a 32 px tile, 10 px, then the name at 25 px. Below 24 px, use the icon alone.
 
 ## Don’t
 

@@ -160,7 +160,7 @@ const climb = (times: number) => {
 };
 /** Commit the right height (4, from 1) at the gate. */
 const answerArea = async () => {
-  await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+  await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
   climb(3);
   fireEvent.click(button("Check my prediction"));
 };
@@ -178,7 +178,7 @@ describe("prompt", () => {
     const general = math!.modules.find((m) => m.id === "math-quad-general-01")!;
     expect(general.spec.stage3Prediction.adaptiveFeedback.onSuccess).toContain("c = 3");
     openAt(general, 3);
-    await screen.findByText(general.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await screen.findByText(general.spec.stage3Prediction.challengePrompt, { selector: "h2" });
     const texts = [...document.querySelectorAll("h1, h1 ~ p, .grid > p")].map((p) => p.textContent ?? "");
     expect(texts.some((text) => text.includes("c\u00a0=\u00a03"))).toBe(true);
     for (const text of texts) expect(text).not.toContain(" = ");
@@ -189,7 +189,7 @@ describe("prompt", () => {
     const { stage1Anchoring, stage2Exploration, stage3Prediction, stage4Formalization, practice } = secant.spec;
     const held: string[][] = [];
     const read = async (text: string) => {
-      const title = await screen.findByText(text, { selector: "h1" });
+      const title = await screen.findByText(text, { selector: "h2" });
       held.push([...title.parentElement!.firstElementChild!.children].map((p) => p.textContent!).sort());
     };
     for (const [stage, text] of [
@@ -325,7 +325,7 @@ describe("LessonPage: finishing over a bad connection", () => {
     let replies = 0;
     fault = () => (replies++ % 2 === 0 ? "lost" : undefined);
     open();
-    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
     climb(1);
     fireEvent.click(button("Check my prediction"));
     climb(2);
@@ -341,7 +341,7 @@ describe("LessonPage: finishing over a bad connection", () => {
     await screen.findByRole("button", { name: "Finish module" });
     await repos.progress.save(createModuleProgress("u", AREA.id)); // the row was reset elsewhere
     await press("Finish module");
-    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
     expect(screen.getByRole("alert").textContent).toBe("Your prediction did not save. Check it once more to finish.");
     await answerArea();
     await press("Continue");
@@ -369,12 +369,12 @@ describe("LessonPage: answers the server does not have yet", () => {
     await act(async () => void window.dispatchEvent(new Event("online")));
     await quiet();
   };
-  const title = () => screen.findByText(AREA.spec.stage4Formalization.caption, { selector: "h1" });
+  const title = () => screen.findByText(AREA.spec.stage4Formalization.caption, { selector: "h2" });
 
   it("keep the gate passed when the app is closed offline and opened again", async () => {
     setup([AT_GATE]);
     open();
-    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
     climb(1);
     fireEvent.click(button("Check my prediction")); // a miss first: attempts stay counted
     climb(2);
@@ -436,7 +436,7 @@ describe("LessonPage: answers the server does not have yet", () => {
     await online();
     open();
     // Their own lesson, from the start.
-    await screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h2" });
     expect(posts).toEqual([]);
     cleanup();
     setAccessToken(tokenOf("u"));
@@ -490,7 +490,7 @@ describe("LessonPage: answers the server does not have yet", () => {
       setup([AT_GATE]);
       localStorage.setItem("versado:unsaved:u", bad);
       open();
-      await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+      await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
       cleanup();
     }
     expect(posts).toEqual([]);
@@ -571,23 +571,23 @@ describe("LessonPage: reload after each write", () => {
   const reopen = async (progress: Partial<ModuleProgress>) => {
     setup([{ ...AT_GATE, ...progress }]);
     open();
-    await screen.findByRole("heading", { level: 1 });
+    await screen.findByRole("heading", { level: 2 });
   };
 
   it("after a stage-4 save without a right answer: Predict", async () => {
     await reopen({ stage: 4, predictionAttempts: 1 });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(AREA.spec.stage3Prediction.challengePrompt);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(AREA.spec.stage3Prediction.challengePrompt);
     expect(button("Check my prediction").disabled).toBe(false);
   });
 
   it("after a saved miss: Predict", async () => {
     await reopen({ predictionAttempts: 1 });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(AREA.spec.stage3Prediction.challengePrompt);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(AREA.spec.stage3Prediction.challengePrompt);
   });
 
   it("after a saved right answer, before Continue: the gate stays passed and Finish works", async () => {
     await reopen({ predictionAttempts: 1, predictionCorrect: 1 });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(AREA.spec.stage4Formalization.caption);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(AREA.spec.stage4Formalization.caption);
     await press("Finish module");
     await screen.findByText("Module complete");
   });
@@ -595,7 +595,7 @@ describe("LessonPage: reload after each write", () => {
   it("after completion: repeating the lesson does not move its scheduled check", async () => {
     const at = new Date(Date.now() - DAY / 2);
     await reopen({ stage: 4, predictionAttempts: 1, predictionCorrect: 1, completedAt: at, nextReviewAt: new Date(at.getTime() + DAY) });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(AREA.spec.stage1Anchoring.caption);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(AREA.spec.stage1Anchoring.caption);
     const before = await stored();
     await act(() => service.updateProgress("u", AREA.id, { stage: 4, completed: true, predictionAttempt: { correct: true, number: 2 } }));
     expect(await stored()).toMatchObject({ completedAt: before.completedAt, nextReviewAt: before.nextReviewAt });
@@ -603,11 +603,11 @@ describe("LessonPage: reload after each write", () => {
 });
 
 describe("LessonPage: coming back to unfinished work", () => {
-  const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
   const items = POINT.spec.practice!.items;
   const openPoint = async () => {
     const page = open(POINT);
-    await screen.findByRole("heading", { level: 1 });
+    await screen.findByRole("heading", { level: 2 });
     return page;
   };
   const AFTER_GATE = [
@@ -678,7 +678,7 @@ describe("LessonPage: coming back to unfinished work", () => {
   it("goes back to Explore from the gate and keeps the attempts made", async () => {
     setup([AT_GATE]);
     open();
-    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
     fireEvent.click(button("Check my prediction"));
     fireEvent.click(button("Explore again"));
     expect(heading()).toBe(AREA.spec.stage2Exploration.prompt);
@@ -693,7 +693,7 @@ describe("LessonPage: coming back to unfinished work", () => {
 });
 
 describe("LessonPage: loading over a bad connection", () => {
-  const caption = () => screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h1" });
+  const caption = () => screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h2" });
 
   it("says so after 15 seconds, and Retry loads the same lesson on the same page", async () => {
     setup();
@@ -741,7 +741,7 @@ describe("LessonPage: loading over a bad connection", () => {
     await waitFor(() => expect(late).toHaveLength(2));
     await act(async () => late[1]!(json(200, { module: await service.getModule("u", AREA.id) })));
     await caption();
-    expect(screen.getByText(AREA.title)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: AREA.title })).toBeTruthy();
     expect(screen.queryByText("late")).toBeNull();
   });
 });
@@ -752,7 +752,7 @@ describe("LessonPage: Back", () => {
   const at = (path: string) => screen.findByText(`at ${path}`);
   const go = (path: string) => act(() => router.navigate(path));
   const back = () => act(async () => window.history.back());
-  const inLesson = (text = AREA.spec.stage3Prediction.challengePrompt) => screen.findByText(text, { selector: "h1" });
+  const inLesson = (text = AREA.spec.stage3Prediction.challengePrompt) => screen.findByText(text, { selector: "h2" });
   const finish = async () => {
     await answerArea();
     await press("Continue");
@@ -850,12 +850,12 @@ describe("LessonPage: Back", () => {
 });
 
 describe("LessonPage: double taps", () => {
-  const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
   const { challengePrompt, adaptiveFeedback } = AREA.spec.stage3Prediction;
 
   it("on Continue shows the question and answers nothing", async () => {
     openAt(AREA, 2);
-    await screen.findByText(AREA.spec.stage2Exploration.prompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage2Exploration.prompt, { selector: "h2" });
     climb(1);
     doubleTap("Continue");
     expect(heading()).toBe(challengePrompt);
@@ -867,7 +867,7 @@ describe("LessonPage: double taps", () => {
   it("on a right Check leaves the explanation and the reveal on screen", async () => {
     setup([AT_GATE]);
     open();
-    await screen.findByText(challengePrompt, { selector: "h1" });
+    await screen.findByText(challengePrompt, { selector: "h2" });
     climb(3);
     doubleTap("Check my prediction");
     expect(heading()).toBe(adaptiveFeedback.onSuccess);
@@ -877,7 +877,7 @@ describe("LessonPage: double taps", () => {
 
   it("on a held Enter key stops at the question too", async () => {
     openAt(AREA, 2);
-    await screen.findByText(AREA.spec.stage2Exploration.prompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage2Exploration.prompt, { selector: "h2" });
     climb(1);
     const primary = button("Continue");
     const now = Date.now;
@@ -892,7 +892,7 @@ describe("LessonPage: double taps", () => {
     const { items } = POINT.spec.practice!;
     localStorage.setItem("versado:practice:u", JSON.stringify({ [POINT.id]: 1 }));
     openAt(POINT, 4);
-    await screen.findByText(items[1]!.prompt, { selector: "h1" });
+    await screen.findByText(items[1]!.prompt, { selector: "h2" });
     const y = POINT.spec.stage2Exploration.controls.find((c) => c.variableName === "y")!.label;
     for (let i = 0; i < 3; i++) fireEvent.keyDown(rail(y), { key: "ArrowDown" });
     doubleTap("Check my prediction");
@@ -904,7 +904,7 @@ describe("LessonPage: double taps", () => {
   it("still takes an untouched starting value as the answer, when it is chosen on purpose", async () => {
     setup([AT_GATE]);
     open();
-    await screen.findByText(challengePrompt, { selector: "h1" });
+    await screen.findByText(challengePrompt, { selector: "h2" });
     const check = button("Check my prediction");
     expect(check.disabled).toBe(false);
     expect(check.getAttribute("aria-disabled")).toBeNull();
@@ -961,10 +961,10 @@ describe("LessonPage: demonstrations and reduced motion", () => {
       listeners.forEach((fn) => fn());
     });
   const board = () => [...document.querySelectorAll("svg")].map((svg) => svg.outerHTML).sort((a, b) => b.length - a.length)[0]!;
-  const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
   const start = async (module = AREA) => {
     open(module);
-    await screen.findByRole("heading", { level: 1 });
+    await screen.findByRole("heading", { level: 2 });
   };
   const has = (name: RegExp | string) => screen.queryByRole("button", { name }) !== null;
   const SECONDS = AREA.spec.stage1Anchoring.durationSeconds;
@@ -1123,11 +1123,11 @@ describe("LessonPage: sound and haptics", () => {
   const run = async () => {
     setup([AT_GATE]);
     open();
-    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h1" });
+    await screen.findByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" });
     await settle(); // preferences are in
     fireEvent.pointerDown(document.body);
     await heard();
-    const text = () => screen.getByRole("heading", { level: 1 }).textContent;
+    const text = () => screen.getByRole("heading", { level: 2 }).textContent;
     climb(1);
     await heard();
     fireEvent.click(button("Check my prediction"));
@@ -1153,7 +1153,7 @@ describe("LessonPage: sound and haptics", () => {
       const until = performance.now() + ms;
       return waitFor(() => expect(performance.now()).toBeGreaterThanOrEqual(until), { interval: 10 });
     };
-    const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+    const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
     const primary = () => {
       const footer = document.querySelector("footer")!;
       return footer.querySelector<HTMLButtonElement>("button:last-of-type")!;

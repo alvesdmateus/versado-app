@@ -29,12 +29,25 @@ typography:
     lineHeight: 1.08
     letterSpacing: "-0.025em"
     fontFeature: "\"tnum\" 1"
-  headline:
+  prompt:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "22px"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: 1.333
+  hint:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  reading:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "20px"
     fontWeight: 700
-    lineHeight: 1.375
-    letterSpacing: "-0.025em"
+    lineHeight: 1.2
+  formula:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "24px"
+    fontWeight: 700
   title:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "18px"
@@ -42,9 +55,9 @@ typography:
     lineHeight: 1.25
   wordmark:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "19px"
+    fontSize: "25px"
     fontWeight: 800
-    letterSpacing: "-0.025em"
+    letterSpacing: "-0.04em"
   body:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "16px"
@@ -197,7 +210,7 @@ This world deliberately refuses the category default of white cards on blue, a b
 **Key Characteristics:**
 - Frosted ground plus 28px peg lattice; graphite ink; 1px seams instead of shadows.
 - Colour lives only on the board, in symbols mapped to the board, and in two chrome signals (the active red nav peg, blue for "due").
-- Figtree throughout, 800 for titles, tabular figures everywhere numbers appear.
+- Figtree for people (800 titles, 600 actions, 400 prompts), JetBrains Mono 700 for quantities, tabular figures everywhere.
 - Square-ish corners: 5px controls, 6px panels; pegs and rails fully round.
 - Signature motion: 240ms spring snap; instant snap under reduced motion.
 
@@ -241,40 +254,45 @@ Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, su
 
 **Display Font:** Figtree (with ui-sans-serif, system-ui)
 **Body Font:** Figtree
-**Label/Mono Font:** Figtree with tabular figures ; JetBrains Mono (`--font-mono`) only for code
+**Label/Mono Font:** JetBrains Mono (`--font-mono`), 700, for quantities (readings, side lengths, expressions) and code; other labels are Figtree with tabular figures
 
-**Character:** One friendly geometric sans in weights 400 to 800. Heavy 800 titles with tight tracking give the board a confident caption; everything else stays at 400 to 600 so the bands carry the emphasis.
+**Character:** One friendly geometric sans in weights 400 to 800. Heavy 800 titles with tight tracking give the board a confident caption; prompts and hints read as plain sentences at 400, actions at 600, so the title, the bands and the quantities carry the emphasis.
 
-**Scale.** 11 (`text-2xs`), 12 (`text-xs`), 14 (`text-sm`), 16 (`text-base`), 18 (`text-lg`), 22 (`text-xl`), 28 (`text-display`; `text-3xl` is the same size). 24 (`text-2xl`) is for numerals and choice tiles only. Nothing is set below 11px. The 13px label and 19px wordmark still appear in the Learn and Review headers; new work uses 12 or 14, and 18.
+**Scale.** 11 (`text-2xs`), 12 (`text-xs`), 14 (`text-sm`), 16 (`text-base`, `text-hint`), 18 (`text-lg`, `text-prompt`), 20 (`text-reading`), 22 (`text-xl`), 28 (`text-display`; `text-3xl` is the same size). 24 (`text-2xl`) is for numerals and the formula only. Nothing is set below 11px. The landing and onboarding headers still set a 24px tile and 19px wordmark; they move to `Signature` with the remaining screens (VI 7.3).
 
 ### Hierarchy
-- **Display** (800, 28px, 1.08, tracking -0.025em, balanced): track title, completion title, track-selection title, and the Stage 4 formula.
-- **Headline** (700, 22px, 1.375, tracking -0.025em, min-height 3.5rem, balanced): the scene prompt above the board in Lesson and Review; turns band-red on a miss. Announced with `aria-live`.
-- **Wordmark** (800, 19px): "Versado" beside the logo, and page titles in the 56px header.
+- **Display** (800, 28px, 1.08, tracking -0.025em, balanced): page titles, the lesson title, the completion title and error titles (`text-display`).
+- **Prompt** (400, 18px/24px, `text-prompt`): the one instruction above the board in Lesson and Review, balanced, announced with `aria-live`. An `h2` under the title.
+- **Hint** (400, 16px/24px, `text-hint`): help towards the next move. After a miss it takes the prompt's place and says where to look (band-red until VI 7.1). Also what opens a locked lesson, and what the checks are.
+- **Reading** (mono 700, 20px/24px, `font-mono text-reading`): a slider's value and a numeric answer.
+- **Formula** (mono 700, 24px; 20px on short phones): the Stage 4 expression.
+- **Wordmark** (800, 25px, tracking -0.04em): "Versado" beside the 32px tile, only through `Signature`.
 - **Title** (800, 18px): the current module in the path panel, track rows.
 - **Body** (400, 16px): explanations, error and empty-state copy.
 - **Meta** (400, 14px): track meta line (domain · progress · due), links such as "Change track".
-- **Label** (600, 13px, tabular): slider labels (14px, band-coloured), header sub-info.
+- **Label** (600, 14px, tabular): slider labels (band-coloured), header sub-info.
 - **Caption** (600, 12px): stage name beside the rail, module status under a peg.
-- **Board Tag** (700, 13px scaled by crop factor k, tabular): values written on shapes, with a 4px ground-coloured knockout stroke.
+- **Board Tag** (700, 13px scaled by crop factor k): values written on shapes, in mono when they are a quantity and in Figtree when they hold a word (`isQuantity`); they keep the size each board was laid out for, with a 4px ground-coloured knockout stroke.
 - **Board Tick** (400, 11px, tabular, mute): axis numbers, knocked out 3px.
 - **Micro** (`text-2xs`, 11px; nav labels 700 active, 600 inactive; the due badge). One or two words, never a sentence.
 - **Labels are sentence case.** No uppercase, no letterspaced captions; a section is named by a Peg Divider.
 
 ### Named Rules
+**The People And Quantities Rule.** Figtree speaks to the learner; JetBrains Mono 700 states a quantity. A label with a single word in it is words.
+
 **The Tabular Rule.** Every number (values, ticks, minutes, counts) sets in tabular figures; `.gb-surface` turns them on for the whole world.
 
 **The Label-On-The-Shape Rule.** Values sit on or beside the shape they describe, knocked out from what is drawn behind them; no detached legends on screen.
 
 ## Layout
 
-Single column, mobile first, with a 576px max container and 20px gutters on the Learn pages, Profile, Community and Billing's own plan. Layout follows the room there is, never the device: from 840px of window the tabs stand in a side rail, and from 704px (44rem, a container query, so enlarged text counts) the Learn pages (`LearnPage`) grow to 1024px with two columns. The columns follow the source order, so the page reads the same at every width. Lesson, Review and Track selection use 448px with 16px (Lesson) or 20px gutters. Headers are 56px tall with a seam beneath (the Lesson player swaps this for a 48px close + rail bar). Below 840px content scrolls above a fixed 64px bottom nav, so pages reserve about 112px of bottom padding.
+Single column, mobile first, with a 576px max container and 20px gutters on the Learn pages, Profile, Community and Billing's own plan. Layout follows the room there is, never the device: from 840px of window the tabs stand in a side rail, and from 704px (44rem, a container query, so enlarged text counts) the Learn pages (`LearnPage`) grow to 1024px with two columns. The columns follow the source order, so the page reads the same at every width. Lesson, Review and Track selection use 448px with the same 20px gutters. Headers are 64px tall with a seam beneath, which leaves the 32px tile half a tile clear above and below (the Lesson player swaps this for a 48px close + rail bar). Below 840px content scrolls above a fixed 64px bottom nav, so pages reserve about 112px of bottom padding.
 
-The lattice unit is 28px, offset 14px; it is both the CSS dot background (`.gb-lattice`) and the SVG peg grid. On a chapter's path the pegs sit in one column on that lattice, each level with its lesson card's title, and the cards set the rhythm (12px between rows); duration is written on the card ("4 min") rather than drawn as segment length.
+The lattice unit is 28px, offset 14px; it is both the CSS dot background (`.gb-lattice`) and the SVG peg grid. On a chapter's path the pegs sit in one column on that lattice, each level with its lesson card's title, and the cards set the rhythm (8px between rows); duration is written on the card ("4 min") rather than drawn as segment length.
 
-The Lesson player is full-screen (`min-h-dvh`, safe-area padding top and bottom): rail, prompt, board panel, controls, then the action footer. The prompt holds the height of the lesson's longest text (every stage, diagnosis and practice item; three lines in practice, never more than four) from the opening on, so neither a verdict nor the next stage pushes the board down. An equation never breaks at its sign (`keepEquations`); the footer keeps one primary button across stages (focus survives a stage change), with any finish error set above it. The footer is pinned to the bottom of the screen with `margin-top: auto`, so the primary action stays in the same thumb position on every stage. Vertical rhythm is 12px between prompt and board, 16px from board to controls, 24px above the footer.
+The Lesson player is full-screen (`min-h-dvh`, safe-area padding top and bottom): rail, lesson title (the page's `h1`), prompt, board panel, controls, then the action footer. The prompt holds the height of the lesson's longest text (every stage, diagnosis and practice item; three lines in practice, never more than four) from the opening on, so neither a verdict nor the next stage pushes the board down. An equation never breaks at its sign (`keepEquations`); the footer keeps one primary button across stages (focus survives a stage change), with any finish error set above it. The footer is pinned to the bottom of the screen with `margin-top: auto`, so the primary action stays in the same thumb position on every stage. **Rhythm is 8px**, with 4px only inside a group: 8px from title to prompt, 16px from prompt to board and from board to controls, 24px above the footer.
 
-**Short phones (`short:` = viewport up to 700px tall).** Lesson and Review keep prompt, board, answers and action on one 360 × 640 screen. First the air and type go: prompt 19px, formula 22px, 4 to 8px gaps, four short numeric answers in one 48px row. Then `useBoardFit` draws the board narrower by exactly what is still missing, never under 70% of its width (74% is the smallest in use, when the web font is missing and the prompt runs a line longer). The size is the one the lesson's tallest scene needs (`StageHeights` lays every stage's answers and the formula out unseen; a board that draws its own controls lists them in `ownsBelow`), so the board keeps it from the opening to the last practice item, and it never changes on a verdict: nothing moves under the learner's finger. The footer is sticky: a scene that cannot fit (enlarged text) keeps its full board and scrolls behind it. In its row the icon button, the gap and the side padding keep their pixel size, so enlarged text has the width for its longest word. `e2e/tests/short-phone.spec.ts` holds every published lesson and check to this.
+**Short phones (`short:` = viewport up to 700px tall).** Lesson and Review keep prompt, board, answers and action on one 360 × 640 screen. First the air and type go: the lesson title becomes a 12px caption over the rail (still the `h1` for screen readers), the formula 20px, 4 to 8px gaps, four short numeric answers in one 48px row. Then `useBoardFit` draws the board narrower by exactly what is still missing, never under 70% of its width (74% is the smallest in use, when the web font is missing and the prompt runs a line longer). The size is the one the lesson's tallest scene needs (`StageHeights` lays every stage's answers and the formula out unseen; a board that draws its own controls lists them in `ownsBelow`), so the board keeps it from the opening to the last practice item, and it never changes on a verdict: nothing moves under the learner's finger. The footer is sticky: a scene that cannot fit (enlarged text) keeps its full board and scrolls behind it. In its row the icon button, the gap and the side padding keep their pixel size, so enlarged text has the width for its longest word. `e2e/tests/short-phone.spec.ts` holds every published lesson and check to this.
 
 **Smallest board text.** Axis numbers, `Tag`s and rail names print at 10px or more however narrow the board is drawn (`MIN_LABEL_PX` in `board-kit.tsx`; `Svg` measures itself). A horizontal rail's name stops growing where the board's left edge would cut it. New boards use `Tag` and `PlaneTicks`, never bare `<text>`, so they get this for free. With enlarged text the stage name moves under its segments, and a slider's name and track take a row above its value and buttons.
 
@@ -307,8 +325,8 @@ The shared controls live in `packages/ui` (`import { Button, Input } from "@vers
 - **Error:** a band-red edge plus a message in band-red under the field, tied by `aria-describedby` and announced. Never red alone.
 
 ### Buttons
-Solid and tactile. Four variants, three sizes (`sm` 40px, `md` 44px, `lg` 48px, as minimum heights so long translations wrap instead of clipping).
-- **Primary:** ink fill, ground text, 700. One per screen, full width when it is the next step.
+Solid and tactile. Four variants, three sizes (`sm` and `md` 44px, `lg` 48px, as minimum heights so long translations wrap instead of clipping).
+- **Primary:** ink fill, ground text, 600. One per decision, 48px, full width when it is the next step.
 - **Secondary:** transparent, 1px seam, ink text, 600; hover darkens the border to mute.
 - **Ghost:** mute text, no border, for the quiet way out (Cancel, Import a file).
 - **Danger:** band-red fill, ground text. Only the button that confirms something irreversible, inside its dialog. The button that opens the dialog stays secondary.
@@ -353,7 +371,7 @@ Older screens spell their look out in utilities. Two things translate them, and 
 - **`legacy-bridge.css`:** rules for patterns tokens cannot reach: gradient banners become panels, other gradients a patch of lattice, pill buttons are squared, wrapped search boxes look like `Input`, label pills turn neutral. When a screen moves to the shared components, delete the rules it no longer needs; the file goes when the last one does.
 
 ### Band Slider (signature control)
-A band on a track with a peg for a thumb, built on a native range input. The 4px track fills with the variable's band colour up to the value and seam after it; the thumb is a panel-coloured circle (24px WebKit, 18px Firefox) with a 3px band-coloured ring that scales to 1.15 while dragged. The label (14px, 600) is set in the same band colour. Flanking 44px stepper buttons (5px radius, seam border, Lucide minus/plus) step by the control's increment, with the value between them in 16px bold tabular figures.
+A band on a track with a peg for a thumb, built on a native range input. The 4px track fills with the variable's band colour up to the value and seam after it; the thumb is a panel-coloured circle (24px WebKit, 18px Firefox) with a 3px band-coloured ring that scales to 1.15 while dragged. The label (14px, 600) is set in the same band colour. Flanking 44px stepper buttons (5px radius, seam border, Lucide minus/plus) step by the control's increment, with the value between them as a reading (mono 700, 20px), as wide as its longest value so the buttons never move.
 
 **Locked state** (assisted completion presets): the track fills fully with the band at 45%, the thumb shrinks to a small solid band-coloured dot with no panel ring, the cursor is default and the steppers dim. The value still reads at full strength, as a resolved figure. No lock glyph.
 
@@ -378,6 +396,9 @@ A band on a track with a peg for a thumb, built on a native range input. The 4px
 - **Plan picker:** radio rows with the real price, the saving against monthly and the monthly equivalent. Monthly is preselected. Renewal terms sit under the button.
 - **Rules:** the offer opens only when a limit stops the learner, or where they went looking for it. It claims nothing that is not true today (no invented discounts, numbers or testimonials). The carousel moves only by hand. Nothing here shows in the Android app.
 - **Leaving (`LeaveDialog`):** a learner who turns away from the plans, the limit dialog or Stripe's page is asked "Are you sure?" by a sad Ori, above a list of what the free plan lacks. Asked **once per tab**, never again after an answer; leaving is always a full-width button with a neutral label ("Continue without Fluent"), never a guilt line.
+
+### Signature
+The white radical on the original #2D6BE6 tile, with "Versado" in Figtree 800 (`Signature` in `@versado/ui`). In navigation the tile is 32px, 10px from the name, with half a tile (16px) clear on every side. A tile under 24px stands alone, without the name. Never recolour, outline or shadow it; both themes use the same tile. Learn, Course and Chapter carry it. The Lesson player and Review keep their own headers. Ori's perch, where a page has one, stands at the far end of the same row, well outside the signature's clear space (see **Ori**).
 
 ### Navigation
 Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px red peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular). From 840px the same list stands in an 88px rail at the left (seam on its right edge, 64px items, scrolls when short), and comes before the page in the tab order.

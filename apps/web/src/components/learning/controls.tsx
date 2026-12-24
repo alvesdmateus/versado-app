@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus } from "lucide-react";
 import type { ColorMappingEntry } from "./formula-types";
-import { bandColor, fmt } from "./bands";
+import { bandColor, fmt, isQuantity } from "./bands";
 import type { ControlDef, InteractiveDefinition, Values } from "./interactives";
 
 /**
@@ -163,6 +163,8 @@ export function BandSlider({
     const next = Math.round((value + dir * control.step) / control.step) * control.step;
     onChange(Math.min(control.max, Math.max(control.min, next)));
   };
+  // As wide as its longest value, so the buttons beside it never move.
+  const digits = Math.max(...[control.min, control.max, control.min + control.step, control.max - control.step].map((v) => fmt(v).length));
   const stepBtn =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-gb-seam text-gb-ink transition-colors hover:border-gb-mute active:bg-gb-seam/60 disabled:opacity-35";
   return (
@@ -188,7 +190,9 @@ export function BandSlider({
       <button type="button" className={`${stepBtn} ml-auto`} onClick={() => nudge(-1)} disabled={disabled || value <= control.min} aria-label={t("lesson.decrease", { label: control.label })}>
         <Minus className="h-4 w-4" strokeWidth={2.5} />
       </button>
-      <span className="w-9 shrink-0 text-center text-base font-bold tabular-nums">{fmt(value)}</span>
+      <span className="shrink-0 text-center font-mono text-reading" style={{ width: `${digits}ch` }}>
+        {fmt(value)}
+      </span>
       <button type="button" className={stepBtn} onClick={() => nudge(1)} disabled={disabled || value >= control.max} aria-label={t("lesson.increase", { label: control.label })}>
         <Plus className="h-4 w-4" strokeWidth={2.5} />
       </button>
@@ -314,10 +318,10 @@ export function ChoiceGrid({
             tabIndex={checked || (value === undefined && i === 0) ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange(opt)}
-            className={`flex items-center justify-center rounded-[6px] border-2 text-center font-extrabold leading-tight tabular-nums transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
+            className={`flex items-center justify-center rounded-[6px] border-2 text-center transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
               code ? "whitespace-pre" : "px-1"
             } ${
-              preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl short:text-xl"} ${control.optionLabels ? "min-h-12" : "min-h-16 short:min-h-12"}`
+              preview ? "min-h-0 p-1" : `${code || isQuantity(text(opt)) ? "font-mono text-reading" : "text-base font-semibold leading-tight"} ${control.optionLabels ? "min-h-12" : "min-h-16 short:min-h-12"}`
             }`}
             style={{
               borderColor: checked ? color : "var(--color-gb-seam)",
@@ -353,7 +357,7 @@ export function Formula({ expression, mapping }: { expression: string; mapping: 
   return (
     <figure className="flex flex-col gap-3">
       <p
-        className={`text-[28px] font-extrabold leading-tight tracking-tight short:text-[22px] ${expression.includes("\n") ? "mx-auto w-fit whitespace-pre-line" : "text-center"}`}
+        className={`font-mono text-2xl font-bold tracking-tight short:text-reading ${expression.includes("\n") ? "mx-auto w-fit whitespace-pre-line" : "text-center"}`}
         aria-label={spokenLines(expression)}
       >
         {parts.map((p, i) => {

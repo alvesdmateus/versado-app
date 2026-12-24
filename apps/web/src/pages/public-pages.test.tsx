@@ -143,7 +143,7 @@ describe("the sample lesson", () => {
     press("Continue");
     fireEvent.click(screen.getByRole("radio", { name: "13" }));
     press("Check my prediction");
-    screen.getByText("The dashed strips are the pieces your answer left out.", { selector: "h1" });
+    screen.getByText("The dashed strips are the pieces your answer left out.", { selector: "h2" });
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull(); // The gate holds.
     fireEvent.click(screen.getByRole("radio", { name: "25" }));
     press("Check my prediction");
@@ -175,7 +175,7 @@ describe("the sample lesson", () => {
     open(SAMPLE_LESSON_PATH, SIGNED_OUT);
     await playThrough();
     press("Play it again");
-    expect(screen.getByText(SAMPLE_LESSON.spec.stage1Anchoring.caption, { selector: "h1" })).toBeTruthy();
+    expect(screen.getByText(SAMPLE_LESSON.spec.stage1Anchoring.caption, { selector: "h2" })).toBeTruthy();
   });
 
   /** Sorted: these presses come faster than the player passes its progress on. */

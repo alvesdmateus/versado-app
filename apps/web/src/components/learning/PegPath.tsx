@@ -68,7 +68,7 @@ export function PegPath({
     // pl-2 puts the peg column (centre of the 40px rail) at x = 28, on the lattice.
     <ol ref={list} className="gb-lattice relative w-full py-4 pl-2 pr-3">
       {modules.map((m, i) => (
-        <li key={m.id} className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-x-2 pb-3 last:pb-0">
+        <li key={m.id} className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-x-2 pb-2 last:pb-0">
           <Rail above={segment(i - 1)} below={segment(i)} module={m} current={i === currentIndex} due={dueIds.has(m.id)} />
           <LessonCard
             module={m}
@@ -104,8 +104,8 @@ function Rail({ above, below, module, current, due }: { above: Segment; below: S
         <span className="absolute left-1/2 -translate-x-1/2 rounded-full" style={{ top: -2, height: PEG_Y + 2, ...bandStyle(above) }} />
       )}
       {below && (
-        // Runs past the row's 12px bottom gap so the band reaches the next peg unbroken.
-        <span className="absolute left-1/2 -translate-x-1/2 rounded-full" style={{ top: PEG_Y, bottom: -14, ...bandStyle(below) }} />
+        // Runs past the row's 8px bottom gap so the band reaches the next peg unbroken.
+        <span className="absolute left-1/2 -translate-x-1/2 rounded-full" style={{ top: PEG_Y, bottom: -10, ...bandStyle(below) }} />
       )}
       <svg className="absolute left-0 overflow-visible" width={40} height={40} style={{ top: PEG_Y - 20 }}>
         {due && <circle cx={20} cy={20} r={15} fill="none" stroke={bandColor("blue")} strokeWidth={2} strokeDasharray="4 3" />}
@@ -216,7 +216,7 @@ function LessonCard({
         )}
       >
         <div className="overflow-hidden">
-          <div className="flex flex-col gap-3 px-4 pb-4">
+          <div className="flex flex-col gap-2 px-4 pb-4">
             <p className="text-xs font-semibold tabular-nums text-gb-mute">{facts.join(" · ")}</p>
             {locked ? (
               <LockReason openers={lessonOpeners(m, course)} chapters={chapters} chapterId={m.chapterId} nextId={currentId} />
