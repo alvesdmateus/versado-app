@@ -6,16 +6,17 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { LoginPage } from "./pages/LoginPage";
 import { AuthCallbackPage } from "./pages/AuthCallbackPage";
 import { LearnHubPage } from "./pages/LearnHubPage";
-import { LessonPage } from "./pages/LessonPage";
 import { ErrorScreen } from "./components/shared/ErrorScreen";
 import { LoadingScreen } from "./components/shared/LoadingScreen";
 import { loadOri, OriProvider } from "./components/ori";
 import { lazyPage, type LazyPage } from "./components/shared/lazy-page";
+import { LessonPage } from "./components/learning/lesson-file";
 import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
 import { wasSignedIn } from "./lib/signed-out";
 
-// The first load carries sign-in, the Learn hub and the lesson player (imported above). Every other page is
-// downloaded when it is opened. `scripts/first-load.ts` holds the first load to a size limit.
+// The first load carries sign-in and the Learn hub (imported above). Every other page is downloaded when it is
+// opened, and the lesson player as soon as a page that leads to lessons has loaded (`lesson-file.ts`).
+// `scripts/first-load.ts` holds the first load to a size limit.
 const RegisterPage = lazyPage(() => import("./pages/RegisterPage").then((m) => m.RegisterPage));
 const ForgotPasswordPage = lazyPage(() => import("./pages/ForgotPasswordPage").then((m) => m.ForgotPasswordPage));
 const ResetPasswordPage = lazyPage(() => import("./pages/ResetPasswordPage").then((m) => m.ResetPasswordPage));
@@ -115,23 +116,9 @@ const screens: RouteObject[] = [
   // Legacy flashcard setup, unlinked; it lived at /onboarding before Ori's guide.
   openSignedIn("/onboarding/flashcards", FlashcardSetupPage),
   openSignedIn("/study/:deckId", StudySessionPage),
-  {
-    path: "/tracks/:trackId/chapters/:chapterId/lessons/:lessonId",
-    element: (
-      <ProtectedRoute>
-        <LessonPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    // Legacy lesson URL: redirects to the nested one once the module loads.
-    path: "/learn/:moduleId",
-    element: (
-      <ProtectedRoute>
-        <LessonPage />
-      </ProtectedRoute>
-    ),
-  },
+  openSignedIn("/tracks/:trackId/chapters/:chapterId/lessons/:lessonId", LessonPage),
+  // Legacy lesson URL: redirects to the nested one once the module loads.
+  openSignedIn("/learn/:moduleId", LessonPage),
   openSignedIn("/exam", ExamPage),
 ];
 
