@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
+import { lessonJustLeft } from "@/lib/last-lesson";
 import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
 import { useTrackData } from "@/hooks/useTrackData";
 import { BackLink, ErrorBlock, LearnPage, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
@@ -12,6 +14,9 @@ export function ChapterPage() {
   const navigate = useNavigate();
   const { t } = useTranslation("learn");
   const { state, retry } = useTrackData(trackId);
+  const [cameFrom, setCameFrom] = useState<string | null>(null);
+  // Asked after the first render: the lesson being closed says so only then, still before the path has loaded.
+  useEffect(() => setCameFrom(lessonJustLeft()), []);
 
   const index = state.kind === "ready" ? state.chapters.findIndex((c) => c.id === chapterId) : -1;
   const chapter = state.kind === "ready" ? state.chapters[index] : undefined;
@@ -52,6 +57,7 @@ export function ChapterPage() {
                 dueIds={state.dueIds}
                 course={state.modules}
                 chapters={state.chapters}
+                returnTo={cameFrom}
                 onContinue={(id) => {
                   const m = chapter.modules.find((x) => x.id === id);
                   if (m) navigate(lessonPath(m));
