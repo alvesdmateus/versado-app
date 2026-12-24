@@ -447,8 +447,8 @@ export const growthModules: LearningModuleInput[] = [
         reviewTarget: { answer: 3 },
         reviewOnSuccess: "The trail reaches 10, 100, then 1,000: three tenfold steps.",
         reviewVariants: [
-          { prompt: "Starting at 1, count doublings to reach 8.", target: { target_value_y: 8 }, onSuccess: "The trail reaches 2, 4, then 8: three doublings." },
-          { prompt: "Starting at 1, count doublings to reach 32.", target: { target_value_y: 32 }, onSuccess: "The trail reaches 2, 4, 8, 16, then 32: five doublings." },
+          { prompt: "Place the height reached after three doubling steps from 1.", target: { target_value_y: 8 }, onSuccess: "The trail reaches 2, 4, then 8: three doublings." },
+          { prompt: "Place the height reached after five doubling steps from 1.", target: { target_value_y: 32 }, onSuccess: "The trail reaches 2, 4, 8, 16, then 32: five doublings." },
         ],
         reviewIntervalsDays: [1, 7],
       },
