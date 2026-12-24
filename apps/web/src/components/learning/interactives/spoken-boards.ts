@@ -1,7 +1,7 @@
 import type { ModuleSpec } from "@versado/core";
 import { describeBuild } from "./breadboard/describe";
 import { formatOhms } from "./breadboard/geometry";
-import { biteOf, endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget } from "./breadboard/scenes";
+import { biteOf, endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget, type Scene } from "./breadboard/scenes";
 import { modeOf as areaModeOf } from "./MatrixArea";
 import { areaAt, edgeHeight, leftSum } from "./CalculusArea";
 import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
@@ -765,6 +765,7 @@ const breadboard: Spoken = {
         say("goalIs", { goal: `${c.num(target.milliamps ?? 20)} mA` })
       );
     }
+    if (mode === 7) return join(say("rails"), say(kind === "build" ? "twoLeds" : target.layout === 1 ? "branched" : "chained"));
     const turned = target.turned === 1;
     return join(
       turned && say("turned"),
@@ -784,6 +785,14 @@ const breadboard: Spoken = {
     if (mode === 6) {
       const ohms = kind === "build" ? nearestStop(values.ohms ?? 330) : (values.answer ?? 0);
       return join(lets(c, ohms, kind === "build" ? values.color : target.color), say("goalIs", { goal: `${c.num(target.milliamps ?? 20)} mA` }));
+    }
+    if (mode === 7) {
+      const def = modeDef(mode)!;
+      const ctx = { fixed: c.spec.stage2Exploration.fixed ?? {}, target };
+      const shine = (s: Scene, id: string) => milliamps(loopAmps(s, id));
+      if (kind !== "build") return say("pulled", { from: shine(def.outcome!(ctx, false), "led2"), to: shine(def.outcome!(ctx, true), "led2") });
+      const bench = def.bench(values, ctx);
+      return say("litCount", { n: ["led1", "led2"].filter((id) => loopAmps(bench, id) > 0).length });
     }
     if (kind === "board") {
       const i = gateCodes(mode, target).indexOf(values.answer ?? -1);

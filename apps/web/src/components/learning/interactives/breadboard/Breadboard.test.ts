@@ -136,10 +136,10 @@ describe("published content resolves on the board", () => {
     });
   }
 
-  it("leaves modes 7–16 to do, drawing an empty bench without failing", () => {
+  it("leaves modes 8–16 to do, drawing an empty bench without failing", () => {
     const later = [...content.resistanceModules.filter((m) => !built.includes(m)), ...content.devBoardsModules, ...content.buildsModules];
     const modes = [...new Set(later.map((m) => m.spec.stage2Exploration.fixed?.mode))].sort((a, b) => a! - b!);
-    expect(modes).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(modes).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
     for (const m of later) {
       expect(modeDef(m.spec.stage2Exploration.fixed?.mode)).toBeUndefined();
       expect(render(m.spec, { stage: 2 })).toContain("data-workbench");
@@ -424,6 +424,63 @@ describe("calc", () => {
       expect(html).toContain("data-push-bar");
       expect(html).not.toMatch(/mA<|Ω<| V</);
     }
+  });
+});
+
+describe("chain and branches", () => {
+  const spec = lesson("el-series-parallel-01");
+  const fixed = spec.stage2Exploration.fixed!;
+  const def = modeDef(7)!;
+  const other = (layout: number, removed: number) => loopAmps(def.bench({ layout, removed }, { fixed, target: {} }), "led2");
+  const meters = (html: string) => [...html.matchAll(/data-meter="\w+">(\d+) mA</g)].map((m) => Number(m[1]));
+
+  it("the simulator agrees with the lesson: a chain dies with one LED, a branch does not notice", () => {
+    expect(other(0, 0)).toBeGreaterThan(0.004);
+    expect(other(0, 1)).toBe(0);
+    expect(other(1, 1)).toBeCloseTo(other(1, 0), 4);
+  });
+
+  it("writes one current for the chain and one for each branch", () => {
+    expect(meters(render(spec, { stage: 2, values: { layout: 0, removed: 0 } }))).toHaveLength(1);
+    const pulled = meters(render(spec, { stage: 2, values: { layout: 1, removed: 1 } }));
+    expect(pulled).toHaveLength(2);
+    expect(pulled[0]).toBe(0);
+    expect(pulled[1]).toBeGreaterThan(10);
+  });
+
+  it("draws the pulled LED above its holes, out of the circuit", () => {
+    expect(render(spec, { stage: 2, values: { layout: 0, removed: 0 } })).not.toContain("data-bb-loose");
+    const html = render(spec, { stage: 2, values: { layout: 0, removed: 1 } });
+    expect(html).toContain('data-bb-loose="led1"');
+    expect(html).not.toContain("data-glow");
+    // Pulled on purpose: two empty holes, and no fault.
+    expect(html.match(/data-empty-hole/g)).toHaveLength(2);
+    expect(html).not.toContain("data-fault");
+  });
+
+  it("pulls the LED on the check, and names each misconception for its layout", () => {
+    const chain = spec.stage3Prediction.target;
+    const branch = spec.retentionHooks.reviewTarget!;
+    expect(render(spec, { stage: 3, target: chain }).match(/data-glow/g)).toHaveLength(2);
+    expect(render(spec, { stage: 3, target: chain, verdict: { correct: true, delta: 0 } })).not.toContain("data-glow");
+    expect(render(spec, { stage: 3, target: branch, verdict: { correct: true, delta: 0 } }).match(/data-glow/g)).toHaveLength(1);
+    expect([1, 2].map((answer) => breadboard.evaluate({ answer }, chain, 0, spec).kind)).toEqual(["ownPath", "shareMore"]);
+    expect([0, 2].map((answer) => breadboard.evaluate({ answer }, branch, 0, spec).kind)).toEqual(["chainAll", "shareMore"]);
+  });
+
+  it("one LED alone only glows in branches", () => {
+    const target = spec.practice!.items[2]!.target;
+    const grade = (layout: number, removed: number) => breadboard.evaluate({ layout, removed }, target, 0, spec);
+    expect(grade(1, 1).correct).toBe(true);
+    expect(grade(0, 1)).toMatchObject({ correct: false, kind: "ownPath" });
+    for (const layout of [0, 1]) expect(grade(layout, 0).correct).toBe(false);
+  });
+
+  it("Stage 4 sets both layouts beside their words", () => {
+    const html = render(spec, { stage: 4 });
+    expect(html).toContain('data-pair="chain"');
+    expect(html).toContain('data-pair="branches"');
+    expect(html.match(/data-glow/g)).toHaveLength(4);
   });
 });
 

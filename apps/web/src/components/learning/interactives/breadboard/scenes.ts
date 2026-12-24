@@ -15,7 +15,7 @@
  *
  * Chapter 2 (mode 4 on) runs on a stiff 5 V supply joined to the top rails, so a bare LED burns.
  *
- * Modes 7–16 are not built yet: `modeDef` returns undefined and the board draws an
+ * Modes 8–16 are not built yet: `modeDef` returns undefined and the board draws an
  * empty bench.
  */
 import { LED_COLORS, LED_RATED_AMPS, simulate, type BoardLayout, type Build, type HoleId, type Part } from "@/lib/circuit";
@@ -52,7 +52,7 @@ export type Expect = "lit" | "open" | "reversed" | "bypass" | "burnt" | "off";
 export interface Scene {
   layout: BoardLayout;
   build: Build;
-  /** Wires drawn lifted off the board and left out of the circuit (a loose end). */
+  /** Wires drawn lifted off the board and left out of the circuit (a loose end); any other part is pulled right out. */
   loose: string[];
   /** Holes whose strip glows (the free end the learner is moving). */
   glow: HoleId[];
@@ -110,6 +110,8 @@ export interface ModeDef {
   stops?: readonly number[];
   /** Outcome gates that keep both states in view: the build before the change, and after it. */
   compare?(ctx: Ctx): [Scene, Scene];
+  /** Stage 4 shows two builds, one under the other, each beside the formula's word for it. */
+  pair?(ctx: Ctx): [Scene, Scene];
   /** Value gates: the build with the learner's answer fitted (none picked yet: the place is empty). */
   fitted?(answer: number | undefined, ctx: Ctx): Scene;
   /** Stage-2 bench from the lesson's control values. */
@@ -138,7 +140,7 @@ const beat = (t: number, from: number, to: number) => {
 };
 /** A jumper from a battery terminal (end a) to a hole (end b): Stage 1 and loose ends lift end b. */
 const lead = (id: string, terminal: "bat.+" | "bat.-", hole: HoleId): Part => ({ id, kind: "wire", pins: { a: terminal, b: hole }, props: {} });
-const led = (anode: HoleId, cathode: HoleId): Part => ({ id: "led1", kind: "led", pins: { anode, cathode }, props: {} });
+const led = (anode: HoleId, cathode: HoleId, id = "led1"): Part => ({ id, kind: "led", pins: { anode, cathode }, props: {} });
 /** `tilt` (films only) poses the lever between down (0) and up (1). */
 const toggle = (a: HoleId, b: HoleId, closed: number, tilt?: number): Part => ({ id: "sw1", kind: "switch", pins: { a, b }, props: { closed: closed ? 1 : 0, ...(tilt === undefined ? {} : { tilt }) } });
 
@@ -489,9 +491,49 @@ const calcMode: ModeDef = {
   },
 };
 
-const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode, 6: calcMode };
+// ── Mode 7 · pair ───────────────────────────────────────────────────────
+// First LED at columns 5/6, second at 10/11. Chain: a wire carries on from the first to the second. Branches:
+// the first goes straight back to −, and the second gets a feed and a resistor of its own.
 
-/** Modes the board builds today (modes 7–16 are still to do). */
+const PAIR_CLOSE_UP: Frame = { height: 256, focus: railsCloseUp(11.5) };
+const PAIR_OHMS = 150;
+
+function pairScene(ctx: Ctx, branches: boolean, pulled = false): Scene {
+  const ohms = ctx.fixed.ohms ?? PAIR_OHMS;
+  const shared = [jumper("feed", "+T2", "a2"), resistor("r1", "c2", "c5", ohms), led("d5", "d6"), led("d10", "d11", "led2"), jumper("back", "a11", "-T11")];
+  const own = branches
+    ? [jumper("backA", "a6", "-T6"), jumper("feedB", "+T7", "a7"), resistor("r2", "c7", "c10", ohms)]
+    : [jumper("link", "b6", "b10")];
+  return railScene(ctx, [...shared, ...own], pulled && !branches ? "open" : "lit", { loose: pulled ? ["led1"] : [], meters: branches ? ["backA", "back"] : ["back"] });
+}
+
+/** The chain loses an LED and goes dark; rebuilt as branches, it loses the same LED and the other one stays lit. */
+function pullOne(ctx: Ctx, t: number): Moment {
+  const branches = t >= 0.5;
+  const seated = branches ? 1 - beat(t, 0.76, 0.84) * 0.65 : 1 - beat(t, 0.16, 0.24) * (1 - beat(t, 0.4, 0.48)) * 0.65;
+  const rebuilt = branches ? beat(t, 0.5, 0.6) : 1;
+  const loose = [{ wireId: "led1", t: seated, drop: true }, ...["backA", "feedB", "r2"].map((wireId) => ({ wireId, t: rebuilt, drop: true }))];
+  return { scene: pairScene(ctx, branches), loose: loose.filter((l) => l.t < 1) };
+}
+
+const pairMode: ModeDef = {
+  frame: PAIR_CLOSE_UP,
+  anchor: (t, ctx) => pullOne(ctx, t),
+  gate: "outcome",
+  options: [0, 1, 2],
+  answerKey: "answer",
+  optionKeys: () => ({ 0: "lesson.choice.breadboard.out", 1: "lesson.choice.breadboard.same", 2: "lesson.choice.breadboard.brighter" }),
+  // "Goes out" can only be wrong in branches, "the same" only in a chain.
+  outcomeKinds: { 0: "chainAll", 1: "ownPath", 2: "shareMore" },
+  bench: (v, ctx) => pairScene(ctx, v.layout === 1, v.removed === 1),
+  working: (ctx) => pairScene(ctx, ctx.target.layout === 1),
+  pair: (ctx) => [pairScene(ctx, false), pairScene(ctx, true)],
+  outcome: (ctx, after) => pairScene(ctx, ctx.target.layout === 1, after),
+};
+
+const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode, 6: calcMode, 7: pairMode };
+
+/** Modes the board builds today (modes 8–16 are still to do). */
 export const BUILT_MODES = Object.keys(MODES).map(Number);
 
 export function modeDef(mode: number | undefined): ModeDef | undefined {

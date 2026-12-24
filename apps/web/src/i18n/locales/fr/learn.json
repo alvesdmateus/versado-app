@@ -497,7 +497,12 @@
       "lets": "{{ohms}} laisse passer {{amps}}.",
       "bite": "La LED prend {{bite}} sur les {{volts}} de l'alimentation.",
       "leftOver": "Il reste {{left}} pour la résistance.",
-      "goalIs": "L'objectif est {{goal}}."
+      "goalIs": "L'objectif est {{goal}}.",
+      "chained": "Deux LED. Un fil continue de la première à la seconde : une seule boucle traverse les deux.",
+      "branched": "Deux LED. Chacune a une résistance et sa propre boucle de + à −.",
+      "pulled": "Sans la première LED, le courant dans l'autre passe de {{from}} à {{to}}.",
+      "twoLeds": "Deux LED sont en chaîne ou en branches, et la première peut être retirée.",
+      "litCount": "LED allumées : {{n}}."
     }
   },
   "pictures": {

@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.3 are published, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.4 are published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -71,7 +71,7 @@ chapter 4 once the framework story lands.
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
-| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.3) |
+| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.4) |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
@@ -518,13 +518,12 @@ module_id: "el-series-parallel-01"
 board: "breadboard"           # mode 7: two LEDs
 target_skill: "LEDs in a chain share one loop; LEDs side by side each have their own loop."
 stage_1_anchoring:
-  visual_metaphor: "Two water wheels on one stream, one after the other; dam the stream and both
-    stop. Two wheels on two branches; dam one branch and the other keeps turning."
+  visual_metaphor: "One stream of light runs through two domes. The first lifts out: both go dark.
+    Rebuilt with a branch for each, the first lifts out again and the other keeps glowing."
   caption: "One stream through both, or a branch for each."
 stage_2_exploration:
   prompt: "Switch chain and branches. Pull one LED out."
-  preset: ["USB supply", "two red LEDs, each with its own resistor in branch layout"]
-  tray: ["led"]
+  preset: ["USB supply", "two green LEDs; one 150 Ω resistor in the chain, one per branch"]
   interactive_controls:
     - { control_type: toggle, variable_name: layout, states: ["Chain", "Branches"], color: blue }
     - { control_type: toggle, variable_name: removed, label: "First LED", states: ["Seated", "Pulled out"], color: emerald }
@@ -532,19 +531,23 @@ stage_3_prediction_loop:
   gate: pick-an-outcome
   challenge_prompt: "Chained LEDs. Pull one out. The other?"
   target: { answer: 0, layout: 0 }
-  choices: { 0: "Goes dark", 1: "Stays the same", 2: "Gets brighter" }
+  choices: { 0: "Goes out", 1: "The same", 2: "Brighter" }
   misconceptions:
-    ownPath: "In a chain there is one loop. Pull one LED and the loop opens."
-    shareMore: "No current is left to share. The chain is open."
+    ownPath: "In a chain there is one loop. Pull one LED and it opens."
+    shareMore: "Nothing passes to the other LED. Look at its own loop."
     chainAll: "Branches are separate loops. The other branch keeps flowing."   # review (branches)
   on_success: "One loop through both: break it and both go dark."
 stage_4_formalization:
-  formal_expression: "chain: one loop, same I · branches: one loop each"
+  formal_expression: "chain: one current / branches: one each"   # both layouts drawn, each beside its word
   color_mapping: ["chain → single dot stream (violet)", "branches → split streams (violet)"]
 retention_hooks:
   interleaved_variation: "Branch layout: pull one out."
   spaced_review_prompt: "Branched LEDs. Pull one out. The other?"
   review_target: { answer: 1, layout: 1 }
+practice:
+  - { fade: guided, prompt: "Watch both chained LEDs go dark.", target: { answer: 0, layout: 0 } }
+  - { fade: assisted, prompt: "One LED is out. Keep the other one lit.", target: { build: 1, lit: 1, layout: 1, removed: 1 } }
+  - { fade: autonomous, prompt: "Make just one LED glow.", target: { build: 1, lit: 1 } }
 ```
 
 ### Lesson 2.5 · A knob for brightness

@@ -248,6 +248,8 @@ export function Workbench({
       const [a, b] = [geo.at(part.pins.a ?? ""), geo.at(part.pins.b ?? "")];
       return a && b ? [{ type: "gap", a: looseEnd(a, b, 0), b, holes: [part.pins.a!, part.pins.b!] }] : [];
     });
+    // A part pulled out on purpose is no fault: its empty holes say where the loop is open.
+    if (looseWires.some((l) => l.drop)) return found.filter((m) => m.type !== "gap");
     // A loose wire is the break: mark it from its own tip to its hole, not across the board.
     return hanging.length ? [...found.filter((m) => m.type !== "gap"), ...hanging] : found;
   }, [sim, faults, labels, shown, geo, looseWires]);
@@ -696,6 +698,11 @@ export function Workbench({
             {looseWires.map((l) => (
               <LooseWire key={l.part.id} part={l.part} t={l.t} drop={l.drop} geo={geo} />
             ))}
+            {faults &&
+              labels &&
+              looseWires.flatMap((l) =>
+                l.drop ? pinPoints(l.part, geo).map((p, i) => <circle key={`${l.part.id}${i}`} cx={p.x} cy={p.y} r={0.42 * P} fill="none" stroke={INK} strokeWidth={1.8} strokeDasharray="3 2.5" pointerEvents="none" data-empty-hole />) : [],
+              )}
             <FlowDots flows={currents} reduced={reduced} />
             <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
