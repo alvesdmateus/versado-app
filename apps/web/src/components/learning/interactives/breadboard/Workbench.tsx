@@ -38,7 +38,7 @@ import {
   type ViewBounds,
   type Geometry,
 } from "./geometry";
-import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, PushBar, StripGlow, Supplies, useReducedMotion, formatAmps, type CurrentGoal, type LegTags, type PushShare } from "./layers";
+import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, PushBar, StripGlow, Supplies, useReducedMotion, formatAmps, formatRange, type CurrentGoal, type LegTags, type PushShare } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
@@ -106,6 +106,8 @@ export interface WorkbenchProps {
   meters?: readonly string[];
   /** The current those wires should carry: it turns emerald when met. */
   goal?: CurrentGoal;
+  /** What a full turn of the board's knob does to that current: written instead of the instant's value. */
+  range?: [number, number];
   /** The supply's push shared out under the parts. */
   share?: PushShare;
   /** Films: show the instant before an LED burns out. Left out, a board plays that surge by itself. */
@@ -196,6 +198,7 @@ export function Workbench({
   currentTag,
   meters = [],
   goal,
+  range,
   share,
   surge,
   xray = 0,
@@ -267,7 +270,7 @@ export function Workbench({
   /** What a read-only board shows, for screen readers: a control change or a check turns the LED on or off. */
   const status =
     !editable && sim && shown.parts.some((p) => p.kind === "led")
-      ? [t(litLeds(settled ?? sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark"), ...meters.map((id) => formatAmps((settled ?? sim).parts[id]?.current ?? 0))].join(", ")
+      ? [t(litLeds(settled ?? sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark"), ...meters.map((id) => (range ? formatRange(range) : formatAmps((settled ?? sim).parts[id]?.current ?? 0)))].join(", ")
       : "";
   const live = useMemo(() => (sim ? liveHoles(sim, shown) : []), [sim, shown]);
 
@@ -707,7 +710,7 @@ export function Workbench({
             <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
             {share && <PushBar geo={geo} share={share} />}
-            {labels && (sim || goal) && meters.length > 0 && <Meters build={shown} geo={geo} sim={sim} wires={meters} goal={goal} />}
+            {labels && (sim || goal) && meters.length > 0 && <Meters build={shown} geo={geo} sim={sim} wires={meters} goal={goal} range={range} />}
             {clipTags.map(({ hole, text, color }) => {
               // Beside the strip it names, or in the centre gap.
               const r = hole ? geo.stripRect(hole) : null;

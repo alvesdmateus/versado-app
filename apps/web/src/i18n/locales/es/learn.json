@@ -171,7 +171,10 @@
         "red": "Rojo",
         "yellow": "Amarillo",
         "green": "Verde",
-        "blue": "Azul"
+        "blue": "Azul",
+        "bothEnds": "Los dos extremos",
+        "middleAndEnd": "Centro y un extremo",
+        "middleOnly": "Solo el centro"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -296,7 +299,8 @@
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "cable de {{from}} a {{to}}",
       "terminal": "batería {{sign}}",
-      "rail": "el riel {{sign}}"
+      "rail": "el riel {{sign}}",
+      "knob": "perilla, extremos en {{from}} y {{to}}, pata central en {{middle}}"
     }
   },
   "code": {
@@ -502,7 +506,14 @@
       "branched": "Dos LED. Cada uno tiene una resistencia y un circuito propio de + a −.",
       "pulled": "Sin el primer LED, la corriente del otro pasa de {{from}} a {{to}}.",
       "twoLeds": "Dos LED van en cadena o en ramas, y el primero se puede sacar.",
-      "litCount": "LED encendidos: {{n}}."
+      "litCount": "LED encendidos: {{n}}.",
+      "knobFree": "La perilla tiene tres patas: los dos extremos de su pista y una central. Tú eliges cuáles entran en el circuito.",
+      "knobIn": "El circuito pasa por la perilla por un extremo de la pista y la pata central.",
+      "knobOhms": "La perilla pone {{ohms}} en el circuito.",
+      "outerLegs": "La perilla está conectada por los dos extremos de su pista.",
+      "wiperOnly": "Solo está conectada la pata central de la perilla.",
+      "sameLegs": "Las tres patas de la perilla están en la misma columna.",
+      "notWired": "La perilla aún no está conectada."
     }
   },
   "pictures": {

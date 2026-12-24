@@ -9,7 +9,8 @@ import type { BoardProps, Values } from "../types";
 import { breadboard, gateColumns } from "./Breadboard";
 import { describeBuild } from "./describe";
 import { FOOTPRINTS, formatOhms, geometry, isPlaceable } from "./geometry";
-import { BUILT_MODES, calcOptions, gateCodes, gateKind, loopAmps, MISS_KINDS, modeDef, nearestStop, shuffle, stopIndex, STOPS, type Scene } from "./scenes";
+import { turnAt } from "./marks";
+import { BUILT_MODES, calcOptions, gateCodes, gateKind, knobRange, loopAmps, MISS_KINDS, modeDef, nearestStop, shuffle, stopIndex, STOPS, type Scene } from "./scenes";
 
 type Lesson = { id: string; interactive: string; status?: string; spec: ModuleSpec };
 // Runtime import keeps the API content outside the web TypeScript rootDir.
@@ -136,10 +137,10 @@ describe("published content resolves on the board", () => {
     });
   }
 
-  it("leaves modes 8–16 to do, drawing an empty bench without failing", () => {
+  it("leaves modes 9–16 to do, drawing an empty bench without failing", () => {
     const later = [...content.resistanceModules.filter((m) => !built.includes(m)), ...content.devBoardsModules, ...content.buildsModules];
     const modes = [...new Set(later.map((m) => m.spec.stage2Exploration.fixed?.mode))].sort((a, b) => a! - b!);
-    expect(modes).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(modes).toEqual([9, 10, 11, 12, 13, 14, 15, 16]);
     for (const m of later) {
       expect(modeDef(m.spec.stage2Exploration.fixed?.mode)).toBeUndefined();
       expect(render(m.spec, { stage: 2 })).toContain("data-workbench");
@@ -481,6 +482,64 @@ describe("chain and branches", () => {
     expect(html).toContain('data-pair="chain"');
     expect(html).toContain('data-pair="branches"');
     expect(html.match(/data-glow/g)).toHaveLength(4);
+  });
+});
+
+describe("knob", () => {
+  const spec = lesson("el-potentiometer-01");
+  const fixed = spec.stage2Exploration.fixed!;
+  const target = spec.stage3Prediction.target;
+  const ranges = (side: number) => Object.fromEntries([0, 11, 12, 8].map((code) => [code, knobRange({ fixed, target: { side } }, code).map((a) => Math.round(a * 1000))]));
+
+  it("the simulator agrees: only the middle leg with one end changes the current", () => {
+    expect(ranges(0)).toEqual({ 0: [19, 3], 11: [3, 3], 12: [0, 0], 8: [19, 19] });
+    expect(ranges(1)[0]).toEqual([3, 19]);
+  });
+
+  it("fills the track in use and writes its ohms, more with every turn", () => {
+    const at = (turn: number) => render(spec, { stage: 2, values: { turn } });
+    expect([0.25, 0.5, 1].map((x) => Number(/data-track-used="(\d+)"/.exec(at(x))![1]))).toEqual([25, 50, 100]);
+    expect(at(0.5)).toContain('data-tag="track">500 Ω<');
+    expect(at(0.5)).toContain('data-flow="pot"');
+    const amps = [0, 0.5, 1].map((x) => Number(/data-meter="back">(\d+) mA</.exec(at(x))![1]));
+    expect(amps[0]!).toBeGreaterThan(amps[1]!);
+    expect(amps[1]!).toBeGreaterThan(amps[2]!);
+  });
+
+  it("the current runs along the other stretch when the other end is wired", () => {
+    const html = render(spec, { stage: 4, target: { ...target, side: 1, turn: 0.25 } });
+    expect(html).toContain('data-track-used="75"');
+    expect(html).toContain('data-flow="pot"');
+  });
+
+  it("reads a finger's direction as a turn, and keeps to the ends below the dial", () => {
+    expect(turnAt(0, -10)).toBeCloseTo(0.5);
+    expect(turnAt(-10, 10)).toBeCloseTo(0);
+    expect(turnAt(10, 10)).toBeCloseTo(1);
+    expect([turnAt(-1, 10), turnAt(1, 10)]).toEqual([0, 1]);
+  });
+
+  it("writes what a turn does on every checked board, never before", () => {
+    expect(render(spec, { stage: 3, target })).not.toContain("data-meter");
+    const html = render(spec, { stage: 3, target, values: { answer: 11 }, verdict: { correct: false, delta: 0, kind: "outerLegs" } });
+    expect([...html.matchAll(/data-meter="back">([^<]+)</g)].map((m) => m[1]).sort()).toEqual(["0 mA", "19 mA", "19 → 3 mA", "3 mA"]);
+  });
+
+  it("practice wires the knob: both ends or the middle alone make no dimmer", () => {
+    const build = spec.practice!.items[2]!.target;
+    const [control] = breadboard.predictionControls(spec, build);
+    expect(control!.choices).toEqual([11, 0, 12]);
+    expect([11, 0, 12].map((legs) => breadboard.evaluate({ legs }, build, 0, spec).kind)).toEqual(["outerLegs", undefined, "wiperOnly"]);
+    expect(breadboard.evaluate({ legs: 0 }, build, 0, spec).correct).toBe(true);
+    expect(render(spec, { stage: 3, target: build, values: {} })).not.toContain('data-meter');
+  });
+
+  it("Stage 1 dims and brightens with no numbers", () => {
+    const at = (anchorT: number) => render(spec, { stage: 1, anchorT });
+    const glow = (html: string) => Number(/data-brightness="([\d.]+)"/.exec(html)![1]);
+    expect(glow(at(0))).toBeGreaterThan(glow(at(0.55)));
+    expect(glow(at(1))).toBeGreaterThan(glow(at(0.55)));
+    for (const x of [0, 0.3, 0.55, 1]) expect(at(x)).not.toMatch(/mA<|Ω<| V</);
   });
 });
 

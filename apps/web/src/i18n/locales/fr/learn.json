@@ -171,7 +171,10 @@
         "red": "Rouge",
         "yellow": "Jaune",
         "green": "Verte",
-        "blue": "Bleue"
+        "blue": "Bleue",
+        "bothEnds": "Les deux bouts",
+        "middleAndEnd": "Milieu et un bout",
+        "middleOnly": "Milieu seul"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -296,7 +299,8 @@
       "part": "{{part}} de {{from}} à {{to}}",
       "wire": "fil de {{from}} à {{to}}",
       "terminal": "pile {{sign}}",
-      "rail": "le rail {{sign}}"
+      "rail": "le rail {{sign}}",
+      "knob": "bouton rotatif, bouts en {{from}} et {{to}}, patte du milieu en {{middle}}"
     }
   },
   "code": {
@@ -502,7 +506,14 @@
       "branched": "Deux LED. Chacune a une résistance et sa propre boucle de + à −.",
       "pulled": "Sans la première LED, le courant dans l'autre passe de {{from}} à {{to}}.",
       "twoLeds": "Deux LED sont en chaîne ou en branches, et la première peut être retirée.",
-      "litCount": "LED allumées : {{n}}."
+      "litCount": "LED allumées : {{n}}.",
+      "knobFree": "Le bouton a trois pattes : les deux bouts de sa piste et une au milieu. À toi de choisir lesquelles entrent dans la boucle.",
+      "knobIn": "La boucle traverse le bouton par un bout de la piste et la patte du milieu.",
+      "knobOhms": "Le bouton met {{ohms}} dans la boucle.",
+      "outerLegs": "Le bouton est relié par les deux bouts de sa piste.",
+      "wiperOnly": "Seule la patte du milieu du bouton est reliée.",
+      "sameLegs": "Les trois pattes du bouton sont dans une même colonne.",
+      "notWired": "Le bouton n'est pas encore relié."
     }
   },
   "pictures": {

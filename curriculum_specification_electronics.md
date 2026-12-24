@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.4 are published, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.5 are published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -71,7 +71,7 @@ chapter 4 once the framework story lands.
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
-| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.4) |
+| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.5) |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
@@ -556,13 +556,12 @@ module_id: "el-potentiometer-01"
 board: "breadboard"           # mode 8: pot
 target_skill: "A potentiometer's middle leg slides along its resistance; middle leg + one end makes a dimmer."
 stage_1_anchoring:
-  visual_metaphor: "A slider rides along a long coil of narrow pipe: the further it slides, the
-    more coil the water must pass through."
-  caption: "The slider picks how much coil the flow passes."
+  visual_metaphor: "A pointer rides round a narrow track: the further it turns, the more track the
+    stream must pass, and the dome dims."
+  caption: "The pointer picks how much track the flow passes."
 stage_2_exploration:
-  prompt: "Turn the knob. Watch the coil length and the glow."
-  preset: ["USB supply", "red LED", "150 Ω safety resistor"]
-  tray: ["potentiometer", "wire"]
+  prompt: "Turn the knob. Watch the track and the glow."
+  preset: ["USB supply", "green LED", "150 Ω safety resistor", "1 kΩ knob"]
   interactive_controls:
     - { control_type: slider, variable_name: turn, range: 0..1, color: blue,
         visual_signaling: "The used part of the track glows amber; LED glow follows" }
@@ -574,14 +573,18 @@ stage_3_prediction_loop:
   misconceptions:
     outerLegs: "The outer legs always use the whole track. Turning changes nothing."
     wiperOnly: "Only the middle leg is wired. The loop has a gap."
-    bypass: "Both used legs grip one clip. Current skips the knob."
+    bypass: "All its legs grip one clip. Current skips the knob."
   on_success: "Middle leg and one end: the knob sets how much track is used."
 stage_4_formalization:
-  formal_expression: "R = turn × R_pot (middle leg to one end)"
-  color_mapping: ["turn → knob (blue)", "R_pot → whole track (amber)"]
+  formal_expression: "R = turn × track"
+  color_mapping: ["turn → knob (blue)", "track → the whole track (amber)"]
 retention_hooks:
   spaced_review_prompt: "Which knob dims the LED?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, side: 1 }   # the other end of the track
+practice:
+  - { fade: guided, prompt: "Watch the knob dim the LED.", target: { build: 1, turn: 1 } }
+  - { fade: assisted, prompt: "The metal clips show. Which knob dims the LED?", target: { answer: 0, seed: 3, clips: 1 } }
+  - { fade: autonomous, prompt: "Wire the knob so it dims the LED.", target: { build: 1, legs: 0 } }
 ```
 
 ---

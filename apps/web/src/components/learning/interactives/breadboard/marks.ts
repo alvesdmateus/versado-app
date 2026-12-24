@@ -3,7 +3,7 @@
  * on the parts themselves. Pure: from a `SimResult`, the build and the geometry to positions.
  * Unit-tested with hand-made `SimResult` fixtures in `marks.test.ts`.
  */
-import { LED_RATED_AMPS, stripKey, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
+import { LED_RATED_AMPS, stripKey, type Build, type HoleId, type Part, type PartResult, type SimResult } from "@/lib/circuit";
 import { FOOTPRINTS, isPlaceable, P, wirePath, type Geometry, type Pt } from "./geometry";
 
 export type FaultMark =
@@ -149,14 +149,67 @@ export function flowSpeed(amps: number): number {
   return 32 * k;
 }
 
+// ── Knob ────────────────────────────────────────────────────────────────
+// A potentiometer stands above its three legs: a round track from the first leg to the last, and a pointer,
+// joined to the middle leg, that rides on it. `turn` 0 → 1 carries the pointer from the first end to the last.
+
+export const TRACK_R = 0.7 * P;
+/** The dial's centre above the legs, in the part's own frame (first leg → last leg along +x). */
+export const DIAL_LIFT = 1.4 * P;
+/** Half of the track's opening at the bottom, so it runs from −135° to +135°. */
+const TRACK_END = 135;
+export const dialAngle = (turn: number) => (Math.min(1, Math.max(0, turn)) * 2 - 1) * TRACK_END;
+/** The turn a finger points at, from its offset to the dial's centre in the part's own frame. */
+export const turnAt = (x: number, y: number) => (Math.min(TRACK_END, Math.max(-TRACK_END, (Math.atan2(x, -y) * 180) / Math.PI)) / TRACK_END + 1) / 2;
+
+/** Point of the part's own frame (origin: the middle of its legs) → world. */
+export function potPoint(pts: readonly Pt[], x: number, y: number): Pt {
+  const [a, b] = [pts[0]!, pts[pts.length - 1]!];
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
+  return { x: (a.x + b.x) / 2 + ux * x - uy * y, y: (a.y + b.y) / 2 + uy * x + ux * y };
+}
+export const dialCentre = (pts: readonly Pt[]) => potPoint(pts, 0, -DIAL_LIFT);
+
+/** Which stretch of the track the loop uses: first end → middle leg, middle leg → last end, or all of it. */
+export type TrackUse = "first" | "last" | "all";
+export function trackUse(r: PartResult | undefined): TrackUse | null {
+  const [before, after] = [Math.abs(r?.current ?? 0) >= FLOW_MIN, Math.abs(r?.onward ?? 0) >= FLOW_MIN];
+  return before && after ? "all" : before ? "first" : after ? "last" : null;
+}
+
+/** An arc of the track between two dial angles (degrees from the top, clockwise). */
+export function trackArc(pts: readonly Pt[], from: number, to: number): { d: string; start: Pt; end: Pt; length: number } {
+  const at = (deg: number) => potPoint(pts, TRACK_R * Math.sin((deg * Math.PI) / 180), -DIAL_LIFT - TRACK_R * Math.cos((deg * Math.PI) / 180));
+  const [start, end] = [at(from), at(to)];
+  return { d: `A${TRACK_R} ${TRACK_R} 0 ${to - from > 180 ? 1 : 0} 1 ${end.x} ${end.y}`, start, end, length: (TRACK_R * Math.PI * (to - from)) / 180 };
+}
+
+/** The way through a knob: in at a leg, along the used track, out down the pointer (or at the other end). */
+function potPath(pts: Pt[], use: TrackUse, turn: number): { d: string; length: number } {
+  const [first, wiper, last] = [pts[0]!, pts[1]!, pts[2]!];
+  const centre = dialCentre(pts);
+  const tip = dialAngle(turn);
+  const arc = trackArc(pts, use === "last" ? tip : -TRACK_END, use === "first" ? tip : TRACK_END);
+  const into = use === "last" ? `M${wiper.x} ${wiper.y} L${centre.x} ${centre.y} L${arc.start.x} ${arc.start.y}` : `M${first.x} ${first.y} L${arc.start.x} ${arc.start.y}`;
+  const out = use === "first" ? `L${centre.x} ${centre.y} L${wiper.x} ${wiper.y}` : `L${last.x} ${last.y}`;
+  return { d: `${into} ${arc.d} ${out}`, length: arc.length + 3 * P };
+}
+
 /** Current paths for every part that conducts, wires included. */
 export function flows(sim: SimResult, build: Build, geo: Geometry): Flow[] {
   const out: Flow[] = [];
   for (const part of build.parts) {
     const r = sim.parts[part.id];
-    if (!r || Math.abs(r.current) < FLOW_MIN || r.state === "unplaced" || part.kind === "supply") continue;
+    if (!r || r.state === "unplaced" || part.kind === "supply") continue;
     const pts = pinPoints(part, geo);
-    if (pts.length < 2) continue;
+    const use = part.kind === "potentiometer" ? trackUse(r) : null;
+    if (use && pts.length === 3) {
+      const amps = use === "last" ? r.onward! : r.current;
+      out.push({ partId: part.id, ...potPath(pts, use, part.props.turn ?? 0.5), reverse: amps < 0, seconds: DOT_GAP / flowSpeed(amps) });
+      continue;
+    }
+    if (Math.abs(r.current) < FLOW_MIN || pts.length < 2) continue;
     out.push({ partId: part.id, ...pathOf(part, pts), reverse: r.current < 0, seconds: DOT_GAP / flowSpeed(r.current) });
   }
   return out;
@@ -237,7 +290,7 @@ export function liveHoles(sim: SimResult, build: Build): HoleId[] {
   const holes = new Set<HoleId>();
   for (const part of build.parts) {
     const r = sim.parts[part.id];
-    if (!r || Math.abs(r.current) < FLOW_MIN) continue;
+    if (!r || Math.max(Math.abs(r.current), Math.abs(r.onward ?? 0)) < FLOW_MIN) continue;
     for (const h of Object.values(part.pins)) if (h) holes.add(h);
   }
   return [...holes];

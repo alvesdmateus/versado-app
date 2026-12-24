@@ -412,7 +412,7 @@ function run(build: Build, layout: BoardLayout, options: SimulateOptions): SimRe
       case "resistor":
       case "potentiometer": {
         const anyFlow = els.some((e) => Math.abs(avgI[e]!) > CONDUCT_AMPS);
-        results[part.id] = { current: amps(k), voltage, state: anyFlow ? "ok" : "off" };
+        results[part.id] = { current: amps(k), voltage, state: anyFlow ? "ok" : "off", ...(part.kind === "potentiometer" ? { onward: amps(els[1]) } : {}) };
         break;
       }
       case "buzzer": {

@@ -171,7 +171,10 @@
         "red": "Vermelho",
         "yellow": "Amarelo",
         "green": "Verde",
-        "blue": "Azul"
+        "blue": "Azul",
+        "bothEnds": "As duas pontas",
+        "middleAndEnd": "Meio e uma ponta",
+        "middleOnly": "Só o meio"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -296,7 +299,8 @@
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "fio de {{from}} a {{to}}",
       "terminal": "bateria {{sign}}",
-      "rail": "o trilho {{sign}}"
+      "rail": "o trilho {{sign}}",
+      "knob": "botão giratório, pontas em {{from}} e {{to}}, perna do meio em {{middle}}"
     }
   },
   "code": {
@@ -502,7 +506,14 @@
       "branched": "Dois LEDs. Cada um tem um resistor e um circuito próprio de + a −.",
       "pulled": "Sem o primeiro LED, a corrente no outro vai de {{from}} para {{to}}.",
       "twoLeds": "Dois LEDs ficam em corrente ou em ramos, e o primeiro pode ser retirado.",
-      "litCount": "LEDs acesos: {{n}}."
+      "litCount": "LEDs acesos: {{n}}.",
+      "knobFree": "O botão tem três pernas: as duas pontas da trilha e uma no meio. Você escolhe quais entram no circuito.",
+      "knobIn": "O circuito passa pelo botão por uma ponta da trilha e pela perna do meio.",
+      "knobOhms": "O botão põe {{ohms}} no circuito.",
+      "outerLegs": "O botão está ligado pelas duas pontas da trilha.",
+      "wiperOnly": "Só a perna do meio do botão está ligada.",
+      "sameLegs": "As três pernas do botão estão na mesma coluna.",
+      "notWired": "O botão ainda não está ligado."
     }
   },
   "pictures": {

@@ -20,14 +20,15 @@ function outcome(s: Scene): Expect {
 const SHOWS: Record<number, Expect> = { 0: "lit", 1: "open", 2: "open", 3: "open", 4: "reversed", 6: "open", 7: "open", 8: "bypass" };
 
 /** Chapter 2 runs on a stiff 5 V supply: skipping the resistor burns the LED instead of leaving it dark. */
-const shows = (mode: number, code: number): Expect | undefined => (mode === 4 && code !== 0 ? "burnt" : SHOWS[code]);
+const shows = (mode: number, code: number): Expect | undefined =>
+  mode === 4 && code !== 0 ? "burnt" : mode === 8 ? (code === 12 ? "open" : "lit") : SHOWS[code]; // a knob wired wrong still lights, it just does not dim
 
 const ctx = (target: Record<string, number> = {}, mode = 0): Ctx => ({ fixed: mode < 4 ? { volts: 3, cellOhms: 50 } : { volts: 5 }, target });
 
 describe("breadboard modes with the real simulator", () => {
   for (const mode of BUILT_MODES) {
     const def = modeDef(mode)!;
-    for (const side of mode === 2 || mode === 4 ? [0, 1] : [0]) {
+    for (const side of mode === 2 || mode === 4 || mode === 8 ? [0, 1] : [0]) {
       it(`mode ${mode}${side ? " (side 1)" : ""}: the working build lights`, () => {
         expect(outcome(def.working(ctx({ side }, mode)))).toBe("lit");
       });
