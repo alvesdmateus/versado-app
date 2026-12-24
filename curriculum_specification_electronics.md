@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.2 are published, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.3 are published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -71,7 +71,7 @@ chapter 4 once the framework story lands.
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
-| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.2) |
+| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.3) |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
@@ -477,26 +477,28 @@ module_id: "el-pick-resistor-01"
 board: "breadboard"           # mode 6: calc
 target_skill: "Choose R = (V − Vf) / I: the leftover voltage divided by the LED's current."
 stage_1_anchoring:
-  visual_metaphor: "A water tower fills a mill wheel. The wheel takes a fixed bite of the height;
-    the rest drops through a narrow pipe sized to let just enough water through."
-  caption: "The LED takes its bite. The pipe handles the rest."
+  visual_metaphor: "A solid bar of push lies under an empty loop. A red LED drops in and bites a piece
+    off the bar's end; a resistor drops in and handles the rest. A blue LED bites deeper."
+  caption: "The LED takes its bite. The resistor handles the rest."
 stage_2_exploration:
   prompt: "Change the resistor and the LED colour. Watch the current."
   interactive_controls:
-    - { control_type: slider, variable_name: ohms, range: 100..1000 (E6 snap), color: amber,
-        visual_signaling: "Current tag on the wire turns green at 20 mA, red above 40 mA" }
-    - { control_type: slider, variable_name: color, range: 0..3 (red, yellow, green, blue), color: emerald,
-        visual_signaling: "The LED's bite (Vf) shows as a voltage tag on the LED" }
+    - { control_type: slider, variable_name: ohms, drawn as: the rail of 2.2, color: amber,
+        visual_signaling: "The current beside the wire turns green at 20 mA" }
+    - { control_type: four named choices, variable_name: color, range: 0..3 (red, yellow, green, blue), color: emerald,
+        visual_signaling: "A bar under the parts shares out the 5 V: the LED's bite grows, the rest shrinks" }
 stage_3_prediction_loop:
   gate: pick-a-value
   challenge_prompt: "5 V, red LED, 20 mA. Which resistor?"
   target: { ohms: 150, volts: 5, color: 0, milliamps: 20 }
   choices: [150, 250, 100, 0.15]
+  board: "The bar shows the LED's bite and a ? for the rest. Power fits the learner's own resistor and
+    writes its current beside the goal; 0.15 Ω burns the LED."
   misconceptions:
-    ignoreVf: "250 Ω forgets the LED's 2 V bite. Only 3 V drops on the resistor."
-    vfOnly: "100 Ω used the LED's 2 V. The resistor gets the leftover 3 V."
-    milli: "20 mA is 0.02 A, not 20 A. 3 ÷ 0.02 = 150 Ω."
-  on_success: "3 V left over, 0.02 A: 150 Ω. The LED glows at full."
+    ignoreVf: "You used all 5 V. The LED takes its bite first; divide what is left."
+    vfOnly: "That is the LED's own bite. The resistor gets the volts left over."
+    milli: "1000 mA make 1 A. Divide by amps: this resistor is far too small."
+  on_success: "3 V left over ÷ 0.02 A = 150 Ω. The LED glows at full."
 stage_4_formalization:
   formal_expression: "R = (V − Vf) / I = (5 − 2) / 0.02 = 150 Ω"
   color_mapping: ["V → supply (rose)", "Vf → LED bite (emerald)", "I → dots (violet)", "R → resistor (amber)"]
@@ -504,6 +506,10 @@ retention_hooks:
   interleaved_variation: "Blue LED (3 V bite) on the same supply."
   spaced_review_prompt: "5 V, blue LED, 20 mA. Which resistor?"
   review_target: { ohms: 100, volts: 5, color: 3, milliamps: 20 }   # choices 100, 250, 150 (vfOnly), 0.1 (milli)
+practice:
+  - { fade: guided, prompt: "Watch 150 Ω bring the red LED to 20 mA.", target: { build: 1, ohms: 150, color: 0, milliamps: 20 } }
+  - { fade: assisted, prompt: "Blue LED, 10 mA. The bar shows what is left.", target: { ohms: 200, volts: 5, color: 3, milliamps: 10, bar: 1 } }
+  - { fade: autonomous, prompt: "Red LED, 5 V, 10 mA. Pick the resistor.", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 } }
 ```
 
 ### Lesson 2.4 · Chains and branches

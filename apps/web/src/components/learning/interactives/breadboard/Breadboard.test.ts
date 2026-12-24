@@ -9,7 +9,7 @@ import type { BoardProps, Values } from "../types";
 import { breadboard, gateColumns } from "./Breadboard";
 import { describeBuild } from "./describe";
 import { FOOTPRINTS, formatOhms, geometry, isPlaceable } from "./geometry";
-import { BUILT_MODES, gateCodes, gateKind, loopAmps, MISS_KINDS, modeDef, nearestStop, shuffle, stopIndex, STOPS, type Scene } from "./scenes";
+import { BUILT_MODES, calcOptions, gateCodes, gateKind, loopAmps, MISS_KINDS, modeDef, nearestStop, shuffle, stopIndex, STOPS, type Scene } from "./scenes";
 
 type Lesson = { id: string; interactive: string; status?: string; spec: ModuleSpec };
 // Runtime import keeps the API content outside the web TypeScript rootDir.
@@ -57,6 +57,7 @@ function allScenes(): Scene[] {
       out.push(def.working(ctx));
       for (const code of def.options) if (def.board) out.push(def.board(code, ctx)!);
       if (def.compare) out.push(...def.compare(ctx));
+      if (def.fitted) out.push(def.fitted(undefined, ctx), def.fitted(150, ctx));
       if (def.outcome) out.push(def.outcome(ctx, false), def.outcome(ctx, true));
     }
   }
@@ -113,6 +114,12 @@ describe("published content resolves on the board", () => {
               expect(spec.stage3Prediction.adaptiveFeedback.byKind?.[verdict.kind!]).toBeTruthy();
             }
           }
+          if (kind === "value") {
+            for (const choice of controls[0]!.choices!.filter((c) => c !== target.ohms)) {
+              const verdict = breadboard.evaluate({ answer: choice }, target, 0, spec);
+              expect(spec.stage3Prediction.adaptiveFeedback.byKind?.[verdict.kind!]).toBeTruthy();
+            }
+          }
           if (kind === "outcome") {
             for (const choice of controls[0]!.choices!) {
               const verdict = breadboard.evaluate({ [controls[0]!.variableName]: choice }, target, 0, spec);
@@ -129,10 +136,10 @@ describe("published content resolves on the board", () => {
     });
   }
 
-  it("leaves modes 6–16 to do, drawing an empty bench without failing", () => {
+  it("leaves modes 7–16 to do, drawing an empty bench without failing", () => {
     const later = [...content.resistanceModules.filter((m) => !built.includes(m)), ...content.devBoardsModules, ...content.buildsModules];
     const modes = [...new Set(later.map((m) => m.spec.stage2Exploration.fixed?.mode))].sort((a, b) => a! - b!);
-    expect(modes).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(modes).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     for (const m of later) {
       expect(modeDef(m.spec.stage2Exploration.fixed?.mode)).toBeUndefined();
       expect(render(m.spec, { stage: 2 })).toContain("data-workbench");
@@ -363,6 +370,60 @@ describe("dim", () => {
     expect(brightness(at(0.1))[0]!).toBeGreaterThan(brightness(at(0.5))[0]!);
     expect(brightness(at(0.5))[0]!).toBeGreaterThan(brightness(at(1))[0]!);
     for (const t of [0, 0.3, 0.5, 0.7, 1]) expect(at(t)).not.toMatch(/mA<|Ω<| V</);
+  });
+});
+
+describe("calc", () => {
+  const spec = lesson("el-pick-resistor-01");
+  const gates = targetsOf(spec).filter((t) => t.build !== 1);
+
+  it("the answer the content names is (V − Vf) / I, and gives the goal's current on the board", () => {
+    for (const target of gates) {
+      const options = calcOptions(target);
+      expect(options.find((o) => !o.kind)!.ohms).toBe(target.ohms!);
+      expect(new Set(options.map((o) => o.ohms)).size).toBe(4);
+      const ctx = { fixed: spec.stage2Exploration.fixed!, target };
+      expect(Math.abs(loopAmps(modeDef(6)!.fitted!(target.ohms, ctx)) * 1000 - target.milliamps!)).toBeLessThan(1);
+      for (const o of options.filter((x) => x.kind)) {
+        expect(breadboard.evaluate({ answer: o.ohms }, target, 0, spec)).toMatchObject({ correct: false, kind: o.kind });
+        expect(Math.abs(loopAmps(modeDef(6)!.fitted!(o.ohms, ctx)) * 1000 - target.milliamps!)).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it("asks for what is left over, and writes it after the check or with the assisted help", () => {
+    const target = spec.stage3Prediction.target;
+    const open = render(spec, { stage: 3, target, values: {} });
+    expect(open).toContain('data-share="left">?<');
+    expect(open).toContain('data-share="bite">2 V<');
+    expect(open).toContain('data-goal="20 mA"');
+    expect(open).not.toContain('data-part-kind="resistor"');
+    const missed = render(spec, { stage: 3, target, values: { answer: 250 }, verdict: { correct: false, delta: 100, kind: "ignoreVf" } });
+    expect(missed).toContain('data-share="left">3 V<');
+    expect(missed).toContain('data-meter="back">12 mA<');
+    expect(render(spec, { stage: 3, target: spec.practice!.items[1]!.target, values: {} })).toContain('data-share="left">2 V<');
+  });
+
+  it("burns the LED behind a resistor worked out in milliamps", () => {
+    const target = spec.stage3Prediction.target;
+    const html = render(spec, { stage: 3, target, values: { answer: 0.15 }, verdict: { correct: false, delta: -149.85, kind: "milli" } });
+    expect(html).toContain('data-fault="burnt"');
+    expect(html).toContain('data-tag="ohms">0.15 Ω<');
+  });
+
+  it("offers the four colours by name under the board, and the bite follows the colour", () => {
+    const controls = spec.stage2Exploration.controls.map((c) => ({ ...c }));
+    const at = (color: number) => render(spec, { stage: 2, values: { ohms: 330, color }, input: { controls, onChange: () => {} } });
+    for (const name of ["Red", "Yellow", "Green", "Blue"]) expect(at(0)).toContain(`>${name}<`);
+    expect([0, 1, 2, 3].map((c) => /data-share="bite">([^<]+)</.exec(at(c))![1])).toEqual(["2 V", "2.1 V", "2.2 V", "3 V"]);
+  });
+
+  it("Stage 1 shares the push out with no numbers", () => {
+    for (const t of [0, 0.3, 0.5, 0.7, 1]) {
+      const html = render(spec, { stage: 1, anchorT: t });
+      expect(html).toContain("data-push-bar");
+      expect(html).not.toMatch(/mA<|Ω<| V</);
+    }
   });
 });
 

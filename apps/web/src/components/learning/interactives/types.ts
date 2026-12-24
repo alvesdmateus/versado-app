@@ -142,6 +142,12 @@ export interface Verdict {
     | "usedUp"
     /** Expected a bigger resistor to give more light (or a smaller one less). */
     | "bigger"
+    /** Divided all of the supply's voltage by the current: the LED's own bite is forgotten. */
+    | "ignoreVf"
+    /** Divided the LED's bite by the current, instead of what is left over. */
+    | "vfOnly"
+    /** Divided by milliamps as if they were amps. */
+    | "milli"
     // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
     | "first"
     | "added"

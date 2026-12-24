@@ -1,7 +1,7 @@
 import type { ModuleSpec } from "@versado/core";
 import { describeBuild } from "./breadboard/describe";
 import { formatOhms } from "./breadboard/geometry";
-import { endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget } from "./breadboard/scenes";
+import { biteOf, endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget } from "./breadboard/scenes";
 import { modeOf as areaModeOf } from "./MatrixArea";
 import { areaAt, edgeHeight, leftSum } from "./CalculusArea";
 import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
@@ -754,6 +754,17 @@ const breadboard: Spoken = {
       if (kind === "build") return join(say("rails"), say("resistorChoice"));
       return join(say("rails"), say("swap", { from: formatOhms(target.fromOhms ?? 220), to: formatOhms(target.toOhms ?? 1000) }), target.amps === 1 && say("flowsNow", swapOf(c)));
     }
+    if (mode === 6) {
+      const volts = fixed(c, "volts", 5);
+      const bite = biteOf(target.color);
+      const known = kind === "build" || target.bar === 1;
+      return join(
+        say("rails"),
+        say("bite", { bite: `${c.num(bite)} V`, volts: `${c.num(volts)} V` }),
+        known && say("leftOver", { left: `${c.num(volts - bite)} V` }),
+        say("goalIs", { goal: `${c.num(target.milliamps ?? 20)} mA` })
+      );
+    }
     const turned = target.turned === 1;
     return join(
       turned && say("turned"),
@@ -770,6 +781,10 @@ const breadboard: Spoken = {
     const place = mode === 4 && say(verdict?.kind === "parallel" ? "besideLed" : verdict?.kind === "bypass" ? "sameColumn" : "noResistor");
     if (place && kind === "build") return place;
     if (mode === 5) return kind === "build" ? lets(c, nearestStop(values.ohms ?? 220)) : say("swapped", { ohms: formatOhms(target.toOhms ?? 1000), ...swapOf(c) });
+    if (mode === 6) {
+      const ohms = kind === "build" ? nearestStop(values.ohms ?? 330) : (values.answer ?? 0);
+      return join(lets(c, ohms, kind === "build" ? values.color : target.color), say("goalIs", { goal: `${c.num(target.milliamps ?? 20)} mA` }));
+    }
     if (kind === "board") {
       const i = gateCodes(mode, target).indexOf(values.answer ?? -1);
       // The wrong-column board always puts the wire two columns to the left of the long leg.

@@ -8,13 +8,15 @@
  * - Stage 2: the mode's bench, built from the lesson's controls and always powered, so every
  *   control change re-simulates at once. Controls also exist on the board: tap a wire end to plug it
  *   in or pull it out (loop), tap the LED to turn it round (polarity), tap the resistor to swap it for a
- *   plain wire and back (protect), a rail of standard values under the board (dim), drag the + wire's end over
+ *   plain wire and back (protect), a rail of standard values under the board (dim, calc), drag the + wire's end over
  *   the holes or along its rails (strips), tap the switch (switch).
  * - Stage 3, by target:
  *   - pick a board (`answer` = a miss code): one mini board per option, shuffled by `target.seed`;
  *     after the check every board powers, so each miss shows its own fault mark;
  *   - pick an outcome (`brightness` in the switch lesson): the build powered, then the change runs; the
  *     dim lesson keeps the board before the swap beside the one after it;
+ *   - pick a value (calc): the learner's own resistor is fitted, and Power shows the current it lets
+ *     through beside the goal;
  *   - strips practice (`column`/`row`): place the free end, powered after the check;
  *   - build (`build: 1`): the lesson's own controls set the build; the check simulates it and
  *     grades `lit` / `faults` (the free-build gate is a later story).
@@ -26,6 +28,8 @@ import type { ModuleSpec } from "@versado/core";
 import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
 import { bandColor, GROUND, INK, SEAM } from "../../bands";
 import { BoardSpeechContext, Tag } from "../board-kit";
+import { ChoiceGrid } from "../../controls";
+import { OwnControls } from "../setup-note";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
 import { formatOhms, geometry, OX, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
@@ -33,6 +37,7 @@ import { BenchStyles, Clips, Faults, FlowDots, formatAmps, GlowDefs, LiveStrips,
 import { faultMarks, flows, litLeds, liveHoles, stalledFlows } from "./marks";
 import { describeBuild } from "./describe";
 import {
+  calcOptions,
   endHole,
   gateCodes,
   gateKind,
@@ -63,6 +68,10 @@ const fixedOf = (spec: ModuleSpec) => spec.stage2Exploration.fixed ?? {};
 export function circuitOf(s: Scene): Build {
   return s.loose.length ? { parts: s.build.parts.filter((p) => !s.loose.includes(p.id)) } : s.build;
 }
+
+/** LED colours by `LED_COLORS` index, as `learn` keys. */
+const COLORS = ["red", "yellow", "green", "blue"] as const;
+const byName = (c: ControlDef): ControlDef => ({ ...c, choices: COLORS.map((_, i) => i), choiceLabels: Object.fromEntries(COLORS.map((name, i) => [i, `lesson.choice.breadboard.${name}`])), columns: 4 });
 
 /** Stage-2 controls as the runner shows them (a toggle is two named states). */
 function stageControls(spec: ModuleSpec): ControlDef[] {
@@ -95,6 +104,7 @@ function buildSolution(mode: number | undefined, target: Values): Values {
   if (mode === 1) return { flip: 0, legs: target.legs ?? 0 };
   if (mode === 4) return { resistor: 2 };
   if (mode === 5) return { ohms: target.ohms ?? 1000 };
+  if (mode === 6) return { ohms: target.ohms ?? 150, color: target.color ?? 0 };
   if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: target.side ?? 0 };
   return {};
 }
@@ -163,11 +173,16 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
       },
     ];
   }
+  if (kind === "value") {
+    const options = calcOptions(target, fixedOf(spec).volts).map((o) => o.ohms);
+    const label = spec.stage2Exploration.controls.find((c) => c.variableName === "ohms")?.label ?? "Resistor";
+    return [{ variableName: "answer", label, min: options[0]!, max: options[options.length - 1]!, step: 0.01, colorToken: "amber", choices: options, optionLabels: options.map(formatOhms) }];
+  }
   if (kind === "strip") {
     // Rows are printed as letters, so they are read as letters too.
     return stageControls(spec).flatMap((c) => (c.variableName === "column" ? [c] : c.variableName === "row" ? [{ ...c, optionLabels: ROWS }] : []));
   }
-  if (kind === "build") return stageControls(spec).map((c) => (mode === 1 ? legSides(c, target) : mode === 4 ? resistorPlaces(c) : c));
+  if (kind === "build") return stageControls(spec).map((c) => (c.variableName === "color" ? byName(c) : mode === 1 ? legSides(c, target) : mode === 4 ? resistorPlaces(c) : c));
   return [];
 }
 
@@ -206,11 +221,17 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
     const missKind = col === goalCol ? "gap" : col === goalCol + 1 && sameSide ? "bypass" : "row";
     return { correct: false, delta: col - goalCol, kind: missKind };
   }
-  if (mode === 5) {
-    // Set the dial to the resistor asked for.
+  if (kind === "value") {
+    const picked = values.answer;
+    if (picked === undefined) return { correct: false, delta: 0 };
+    if (Math.abs(picked - target.ohms!) < 1e-6) return { correct: true, delta: 0 };
+    return { correct: false, delta: picked - target.ohms!, kind: calcOptions(target, fixedOf(spec).volts).find((o) => Math.abs(o.ohms - picked) < 1e-6)?.kind };
+  }
+  if (mode === 5 || mode === 6) {
+    // Set the dial: the resistor asked for, and in the calc lesson its LED.
     const ohms = nearestStop(values.ohms ?? 0);
-    if (ohms === target.ohms) return { correct: true, delta: 0 };
-    return { correct: false, delta: ohms - (target.ohms ?? ohms), kind: "bigger" };
+    if (ohms === target.ohms && (mode === 5 || Math.round(values.color ?? 0) === target.color)) return { correct: true, delta: 0 };
+    return { correct: false, delta: ohms - (target.ohms ?? ohms), kind: mode === 5 ? "bigger" : undefined };
   }
   // Build: simulate the learner's bench and grade the outcome keys the target names.
   const { lit, faults, sim } = buildOutcome(def.bench(values, { fixed: fixedOf(spec), target }));
@@ -238,7 +259,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
   const def = useMemo(() => framed(modeDef(mode), alone), [mode, alone]);
   const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 3 ? spec.stage3Prediction.challengePrompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage2Exploration.prompt;
   if (!def) {
-    // Modes 6–16 are still to do: an empty board of the lesson's size.
+    // Modes 7–16 are still to do: an empty board of the lesson's size.
     return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
   }
   const lesson: Ctx = { fixed, target: {} };
@@ -289,6 +310,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
   if (kind === "outcome" && def.compare) {
     const after = verdict !== null || (guiding && guide! >= 0.5);
     return <Compare scenes={def.compare(ctx)} after={after} told={after || target.amps === 1} frame={def.frame} label={label} />;
+  }
+  if (kind === "value" && def.fitted) {
+    const s = def.fitted(values.answer, ctx);
+    // Checked: what was left over is no longer a question.
+    const share = s.share && verdict ? { ...s.share, left: "volts" as const } : s.share;
+    return <Workbench layout={s.layout} build={s.build} powered={verdict !== null} frame={def.frame} meters={s.meters} goal={s.goal} share={share} label={label} />;
   }
   if (kind === "outcome" && def.outcome) {
     // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
@@ -400,7 +427,8 @@ function Bench({
   };
   // The LED lesson marks the legs while the learner explores; practice fades the marks unless it keeps them (`legs`).
   const legTags = mode === 1 && (ctx.target.legs === 1 || !("build" in ctx.target)) ? { anode: "+", cathode: "−" } : undefined;
-  return (
+  const color = input?.controls.find((c) => c.variableName === "color");
+  const bench = (
     <Workbench
       layout={s.layout}
       build={s.build}
@@ -419,6 +447,15 @@ function Bench({
       faults={faults}
       label={label}
     />
+  );
+  if (!color) return bench;
+  return (
+    <>
+      {bench}
+      <OwnControls>
+        <ChoiceGrid control={byName(color)} value={Math.round(values.color ?? 0)} onChange={(v) => set("color", v)} disabled={!can("color")} />
+      </OwnControls>
+    </>
   );
 }
 
@@ -679,7 +716,9 @@ export function Gate({
 
 export const breadboard: InteractiveDefinition = {
   Board,
-  axes: { column: "x", row: "y", ohms: "x" },
+  // `color` has no axis: the board lays its choices out itself, right under the LED they change.
+  axes: { column: "x", row: "y", ohms: "x", color: "x" },
+  ownsBelow: (name) => name === "color",
   initialValues(spec, stage, target) {
     const mode = modeOf(spec);
     const kind = gateKind(mode, target);
@@ -698,6 +737,7 @@ export const breadboard: InteractiveDefinition = {
     const def = modeDef(mode);
     const kind = gateKind(mode, target);
     if (kind === "outcome" && def?.answerKey) return { [def.answerKey]: target[def.answerKey]! };
+    if (kind === "value") return { answer: target.ohms! };
     if (kind === "strip") return { column: target.column ?? 1, row: target.row ?? 0 };
     if (kind === "build") return buildSolution(mode, target);
     return { answer: target.answer ?? 0 };

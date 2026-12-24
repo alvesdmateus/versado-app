@@ -84,7 +84,7 @@ Principles for the refactor:
   shadows | tangent wall | identity squares), `circle-wave` (amplitude rail + spin speed), `growth-race`, `exponent-ribbon`,
   `compound-growth` (e as a ceiling), `doubling-machine` (log as step count), `log-ruler`, `calculus-slope` (secant →
   tangent | derivative trail | extrema), `calculus-area` (Riemann strips | accumulation rate).
-  Electronics (`electronics.ts`; chapter 1 and the first two lessons of chapter 2 are published, the rest is draft): one board,
+  Electronics (`electronics.ts`; chapter 1 and the first three lessons of chapter 2 are published, the rest is draft): one board,
   `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
 - **Control pattern (axis rails, app-wide):** a variable that moves something along a board axis is a

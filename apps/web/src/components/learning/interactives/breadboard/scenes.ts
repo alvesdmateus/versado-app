@@ -15,10 +15,10 @@
  *
  * Chapter 2 (mode 4 on) runs on a stiff 5 V supply joined to the top rails, so a bare LED burns.
  *
- * Modes 6–16 are not built yet: `modeDef` returns undefined and the board draws an
+ * Modes 7–16 are not built yet: `modeDef` returns undefined and the board draws an
  * empty bench.
  */
-import { LED_COLORS, simulate, type BoardLayout, type Build, type HoleId, type Part } from "@/lib/circuit";
+import { LED_COLORS, LED_RATED_AMPS, simulate, type BoardLayout, type Build, type HoleId, type Part } from "@/lib/circuit";
 import { closeUp, railsCloseUp, type PlaceableKind } from "./geometry";
 import type { CurrentGoal, PushShare } from "./layers";
 import type { Frame } from "./Workbench";
@@ -95,7 +95,7 @@ export interface ModeDef {
   /** Guided build (practice), 0 → 1: the system does it, ending on the solved bench. */
   demo?(t: number, ctx: Ctx): Moment;
   /** The gate's kind for a target that names `answer` (or `build`). */
-  gate: "board" | "outcome";
+  gate: "board" | "outcome" | "value";
   /** Pick-a-board: miss codes in content order. Pick-an-outcome: the outcome values. */
   options: readonly number[];
   /** Outcome gates: the target key that holds the answer. */
@@ -110,6 +110,8 @@ export interface ModeDef {
   stops?: readonly number[];
   /** Outcome gates that keep both states in view: the build before the change, and after it. */
   compare?(ctx: Ctx): [Scene, Scene];
+  /** Value gates: the build with the learner's answer fitted (none picked yet: the place is empty). */
+  fitted?(answer: number | undefined, ctx: Ctx): Scene;
   /** Stage-2 bench from the lesson's control values. */
   bench(values: Values, ctx: Ctx): Scene;
   /** The working build (Stage 1, Stage 4). */
@@ -390,8 +392,8 @@ const protectMode: ModeDef = {
   board: (code, ctx) => (code === 0 ? protectMode.working(ctx) : [8, 9, 10].includes(code) ? protectScene(ctx, code) : undefined),
 };
 
-// ── Mode 5 · dim ──────────────────────────────────────────────
-// The protected loop with the resistor as the variable.
+// ── Mode 5 · dim / mode 6 · calc ────────────────────────────────────────
+// The protected loop with the resistor as the variable; mode 6 adds the LED's colour and the shares of the push.
 
 /** The E6 values a beginner's box holds between 100 Ω and 1 kΩ. */
 export const STOPS = [100, 150, 220, 330, 470, 680, 1000] as const;
@@ -442,9 +444,54 @@ const dimMode: ModeDef = {
   compare: (ctx) => [ohmsScene(ctx, ctx.target.fromOhms ?? 220), ohmsScene(ctx, ctx.target.toOhms ?? 1000)],
 };
 
-const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode };
+/** Tidy up a quotient (0.15, not 0.15000000000000002). */
+const tidy = (v: number) => Number(v.toFixed(6));
 
-/** Modes the board builds today (modes 6–16 are still to do). */
+/** The calc lesson's four answers, smallest first, each with the misconception it comes from. */
+export function calcOptions(target: Values, volts = 5): { ohms: number; kind?: VerdictKind }[] {
+  const bite = biteOf(target.color);
+  const amps = (target.milliamps ?? 20) / 1000;
+  const all: { ohms: number; kind?: VerdictKind }[] = [
+    { ohms: tidy((volts - bite) / amps) },
+    { ohms: tidy(volts / amps), kind: "ignoreVf" },
+    { ohms: tidy(bite / amps), kind: "vfOnly" },
+    { ohms: tidy((volts - bite) / (target.milliamps ?? 20)), kind: "milli" },
+  ];
+  return all.sort((a, b) => a.ohms - b.ohms);
+}
+
+/** The LED comes in and takes its bite, a resistor takes the rest; a blue LED then bites deeper. */
+function bites(ctx: Ctx, t: number): Moment {
+  const blue = t >= 0.66;
+  const bite = blue ? beat(t, 0.68, 0.78) : beat(t, 0.1, 0.2) * (1 - beat(t, 0.56, 0.64));
+  const fitted = beat(t, 0.3, 0.4);
+  const s = ohmsScene(ctx, 150, blue ? 3 : 0);
+  return {
+    scene: { ...s, share: { volts: ctx.fixed.volts ?? 5, bite: bite * biteOf(blue ? 3 : 0) } },
+    loose: [{ wireId: "led1", t: bite, drop: true }, { wireId: "r1", t: fitted, drop: true }].filter((l) => l.t < 1),
+  };
+}
+
+const calcMode: ModeDef = {
+  frame: RAILS_AND_RAIL,
+  stops: STOPS,
+  anchor: (t, ctx) => bites(ctx, t),
+  gate: "value",
+  options: [],
+  bench: (v, ctx) => ({ ...ohmsScene(ctx, nearestStop(v.ohms ?? 330), v.color ?? 0), share: shareOf(ctx, v.color ?? 0), goal: { amps: (ctx.target.milliamps ?? LED_RATED_AMPS * 1000) / 1000, shown: ctx.target.milliamps !== undefined } }),
+  working: (ctx) => ({ ...ohmsScene(ctx, ctx.target.ohms ?? 150, ctx.target.color ?? 0), share: shareOf(ctx, ctx.target.color ?? 0), goal: { amps: (ctx.target.milliamps ?? 20) / 1000 } }),
+  fitted(answer, ctx) {
+    const { color = 0, milliamps = 20, bar } = ctx.target;
+    const s = ohmsScene(ctx, answer ?? 150, color);
+    if (answer === undefined) s.build = { parts: s.build.parts.filter((p) => p.id !== "r1") };
+    // What is left over is the learner's to work out, unless the item helps (`bar`).
+    return { ...s, share: shareOf(ctx, color, { taken: "volts", left: bar === 1 ? "volts" : "ask" }), goal: { amps: milliamps / 1000, shown: true } };
+  },
+};
+
+const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode, 6: calcMode };
+
+/** Modes the board builds today (modes 7–16 are still to do). */
 export const BUILT_MODES = Object.keys(MODES).map(Number);
 
 export function modeDef(mode: number | undefined): ModeDef | undefined {
@@ -473,7 +520,7 @@ export function gateCodes(mode: number | undefined, target: Values): number[] {
 }
 
 /** What kind of Stage-3 item a target is, for a mode. */
-export type GateKind = "board" | "outcome" | "strip" | "build" | "none";
+export type GateKind = "board" | "outcome" | "value" | "strip" | "build" | "none";
 
 export function gateKind(mode: number | undefined, target: Values): GateKind {
   const def = modeDef(mode);
@@ -481,6 +528,7 @@ export function gateKind(mode: number | undefined, target: Values): GateKind {
   if (target.build === 1) return "build";
   if (mode === 2 && target.column !== undefined) return "strip";
   if (def.gate === "outcome" && def.answerKey && target[def.answerKey] !== undefined) return "outcome";
+  if (def.gate === "value" && target.ohms !== undefined) return "value";
   if (def.gate === "board") return "board";
   return "none";
 }

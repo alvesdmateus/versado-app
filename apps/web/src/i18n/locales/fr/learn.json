@@ -167,7 +167,11 @@
         "oneColumn": "Dans une colonne",
         "dimmer": "Plus faible",
         "same": "Pareille",
-        "brighter": "Plus vive"
+        "brighter": "Plus vive",
+        "red": "Rouge",
+        "yellow": "Jaune",
+        "green": "Verte",
+        "blue": "Bleue"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -490,7 +494,10 @@
       "flowsNow": "Il passe {{from}} maintenant et {{to}} après l'échange.",
       "swapped": "Avec {{ohms}} dans la boucle, le courant passe de {{from}} à {{to}}.",
       "resistorChoice": "La boucle contient une résistance et une LED. À toi de choisir la résistance.",
-      "lets": "{{ohms}} laisse passer {{amps}}."
+      "lets": "{{ohms}} laisse passer {{amps}}.",
+      "bite": "La LED prend {{bite}} sur les {{volts}} de l'alimentation.",
+      "leftOver": "Il reste {{left}} pour la résistance.",
+      "goalIs": "L'objectif est {{goal}}."
     }
   },
   "pictures": {

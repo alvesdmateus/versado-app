@@ -167,7 +167,11 @@
         "oneColumn": "En una columna",
         "dimmer": "Más tenue",
         "same": "Igual",
-        "brighter": "Más brillante"
+        "brighter": "Más brillante",
+        "red": "Rojo",
+        "yellow": "Amarillo",
+        "green": "Verde",
+        "blue": "Azul"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -490,7 +494,10 @@
       "flowsNow": "Pasan {{from}} ahora y {{to}} después del cambio.",
       "swapped": "Con {{ohms}} en el circuito, la corriente pasa de {{from}} a {{to}}.",
       "resistorChoice": "El circuito tiene una resistencia y un LED. Tú eliges la resistencia.",
-      "lets": "{{ohms}} deja pasar {{amps}}."
+      "lets": "{{ohms}} deja pasar {{amps}}.",
+      "bite": "El LED se queda con {{bite}} de los {{volts}} de la fuente.",
+      "leftOver": "Quedan {{left}} para la resistencia.",
+      "goalIs": "El objetivo es {{goal}}."
     }
   },
   "pictures": {
