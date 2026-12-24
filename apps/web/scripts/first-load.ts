@@ -10,7 +10,7 @@ import { gzipSync } from "node:zlib";
  *
  * When it fails, look for a page or library that became part of the first load. Raise the number only on purpose.
  */
-const BUDGET_KB = 350;
+const BUDGET_KB = 240;
 
 const dist = new URL("../dist/", import.meta.url);
 const read = (file: string) => readFileSync(new URL(file, dist));
