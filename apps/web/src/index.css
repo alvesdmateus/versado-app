@@ -38,6 +38,8 @@
 
 /* Short phones (360 x 640, or a taller one with browser bars): scenes spend less on air and type. */
 @custom-variant short (@media (max-height: 700px));
+/* A phone on its side, or a window that low: things stand beside each other. Never the device. */
+@custom-variant low (@media (min-width: 560px) and (min-aspect-ratio: 5 / 4) and (max-height: 540px));
 
 @theme static {
   /* Geoboard world: frosted board, graphite ink, hairline seams. The whole app's chrome runs on these. */
@@ -346,6 +348,112 @@ body {
 }
 
 /* Scenes end in a sticky action: a control reached by keyboard scrolls clear of it, never behind it. */
+/* One lesson or review scene. By default a column: words, board, controls, action. The children keep that order
+   in the page; only where they stand changes. `useBoardFit` sizes the board in each of the shapes below. */
+@media (min-width: 700px) {
+  /* An upright tablet: a larger board, and the action right under what it acts on (the controls hold the height
+     of the lesson's tallest ones, so the button does not move between stages). */
+  .gb-review:has(.gb-player),
+  .gb-player:has(> [data-board]) {
+    max-width: 38rem;
+  }
+  .gb-player:has(> [data-board]) {
+    --hold-controls: 1;
+  }
+  .gb-player > [data-action] {
+    margin-top: 0;
+  }
+  .gb-review:has(.gb-player) {
+    padding-bottom: 0;
+  }
+}
+@media (min-width: 560px) and (min-aspect-ratio: 5 / 4) {
+  .gb-review:has(.gb-player),
+  .gb-player:has(> [data-board]) {
+    max-width: 68rem;
+  }
+  .gb-player:has(> [data-board]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    /* The last row takes what the board is taller than the words, so no gap opens between them. */
+    grid-template-rows: repeat(7, auto) 1fr;
+    column-gap: clamp(1rem, 3vw, 3rem);
+    row-gap: 0;
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  }
+  .gb-review:has(.gb-player) {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .gb-review .gb-player {
+    padding-inline: 0;
+  }
+  /* :where keeps this weaker than the header's own rule. */
+  .gb-player > :where(:not([data-board])) {
+    grid-column: 2;
+  }
+  .gb-player > header {
+    grid-column: 1 / -1;
+  }
+  .gb-player > [data-board] {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    position: sticky;
+    top: 0.75rem;
+    align-self: start;
+  }
+  .gb-review .gb-player > [data-board] {
+    grid-row: 1 / -1;
+  }
+  /* Review's blocks have no margins of their own, and a row gap would also count the empty rows. */
+  .gb-review .gb-player > [data-board] + :not([data-action]) {
+    margin-top: 1rem;
+  }
+  .gb-player > [data-action] {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+/* Low as well: the board gets the whole height, and the close button and the stages join the words. */
+@media (min-width: 560px) and (min-aspect-ratio: 5 / 4) and (max-height: 540px) {
+  .gb-player:has(> [data-board]) {
+    --hold-controls: 0;
+  }
+  .gb-player > header {
+    grid-column: 2;
+  }
+  .gb-player > [data-board] {
+    grid-row: 1 / -1;
+    top: 0.25rem;
+    margin-block: 0.25rem;
+  }
+  .gb-player > [data-action] {
+    grid-row: 8;
+    align-self: end;
+  }
+  /* The tabs already stand at the side here, so the board needs the larger share to keep its labels readable. */
+  .gb-review:has(.gb-player) {
+    padding-top: 0;
+  }
+  .gb-review .gb-player {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    /* All of the window under the 2.75rem header, so the action keeps its corner on a small board too. */
+    min-height: calc(100dvh - 2.75rem);
+  }
+  .gb-review .gb-player > [data-board] + :not([data-action]) {
+    margin-top: 0.5rem;
+  }
+  /* Two buttons share this narrow column after a miss: the room goes to their words. */
+  .gb-review .gb-player > [data-action] button {
+    padding-inline: 0.5rem;
+  }
+  /* Ori's words have half the width here: a third line grows over the sentence below, never out of sight. */
+  .gb-player > header .ori-says {
+    bottom: auto;
+    min-height: 44px;
+  }
+}
 .gb-scene :is(button, input, [role="slider"]) {
   scroll-margin-block: 1rem 10rem;
 }
