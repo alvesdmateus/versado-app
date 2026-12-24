@@ -78,10 +78,14 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   0 same, 1 brighter for the swap target.fromOhms → target.toOhms, the loop before it beside the
  *   loop after it; target.amps = 1 writes both currents before the check (the assisted item's help).
  *   Kinds: bigger (wrong sign), same (0). Build: set the rail to target.ohms (else bigger).
- * mode 6 calc: preset supply, LED, resistor. Controls ohms (E6 snap), color (LED_COLORS index
- *   0..3). Pick a value: answer key `ohms` = (volts − Vf) / (milliamps / 1000); context keys
- *   volts, color, milliamps. Options: correct, ignoreVf = volts / I, vfOnly = Vf / I,
- *   milli = (volts − Vf) / milliamps. Kinds: ignoreVf, vfOnly, milli.
+ * mode 6 calc: preset supply, LED, resistor. Controls ohms (the rail of mode 5), color (LED_COLORS
+ *   index 0..3, four named choices under the board). A bar under the parts shares out the supply's
+ *   push: the LED's bite, and what is left over for the resistor. Pick a value: target.ohms =
+ *   (volts − Vf) / (milliamps / 1000), picked as `answer` from: correct, ignoreVf = volts / I,
+ *   vfOnly = Vf / I, milli = (volts − Vf) / milliamps. Before the check the bar shows the bite and a
+ *   "?" for the rest (target.bar = 1 fills it in: the assisted item's help); Power fits the learner's
+ *   resistor and writes its current beside the goal. Kinds: ignoreVf, vfOnly, milli.
+ *   Build (guided only): the controls go to target.ohms and target.color.
  * mode 7 pair: preset supply, two red LEDs with their own resistors. Tray: led. Controls layout
  *   (0 chain, 1 branches), removed (0 seated, 1 first LED pulled out). Pick an outcome: answer
  *   key `answer` = the other LED: 0 goes dark, 1 stays the same, 2 brighter. Kinds: ownPath (1 in
@@ -767,19 +771,19 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 5,
     prerequisites: ["el-resistance-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "Choose R = (V − Vf) / I: the leftover voltage divided by the LED's current.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 25 },
       stage1Anchoring: {
         visualMetaphor:
-          "A water tower feeds a mill wheel. The wheel takes a fixed bite of the height; the rest drops through a narrow pipe sized to let just enough water through.",
-        caption: "The LED takes its bite. The pipe handles the rest.",
+          "A solid bar of push lies under an empty loop. A red LED drops in and bites a piece off the bar's end; a narrow part drops in and handles the rest, and the LED glows. A blue LED takes its place and bites deeper: less is left over.",
+        caption: "The LED takes its bite. The resistor handles the rest.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Tower height", colorToken: "rose" },
-          { label: "Wheel's bite", colorToken: "emerald" },
-          { label: "Narrow pipe", colorToken: "amber" },
+          { label: "Push", colorToken: "rose" },
+          { label: "LED's bite", colorToken: "emerald" },
+          { label: "Resistor", colorToken: "amber" },
         ],
       },
       stage2Exploration: {
@@ -794,7 +798,7 @@ export const resistanceModules: LearningModuleInput[] = [
             step: 10,
             initial: 330,
             colorToken: "amber",
-            visualSignaling: "Snaps to standard values; the current tag on the wire turns green at 20 mA and red above 40 mA.",
+            visualSignaling: "One stop per standard value; the current beside the wire follows, and turns green at 20 mA.",
           },
           {
             controlType: "slider",
@@ -805,32 +809,32 @@ export const resistanceModules: LearningModuleInput[] = [
             step: 1,
             initial: 0,
             colorToken: "emerald",
-            visualSignaling: "Red, yellow, green, blue; the LED's bite shows as a voltage tag on the LED and the resistor's share shrinks.",
+            visualSignaling: "Red, yellow, green, blue: the LED's bite grows out of the bar under it and the resistor's share shrinks.",
           },
         ],
         fixed: { mode: 6, columns: 16, rails: 1, volts: 5 },
         spatialContiguityRules: [
-          "Each part's voltage tag sits on that part.",
-          "The current tag rides the wire.",
+          "Each part's volts are written on its own stretch of the bar under it.",
+          "The current is written beside the wire back to −.",
         ],
       },
       stage3Prediction: {
         icapTarget: "interactive",
-        challengePrompt: "5 V, red LED, 20 mA. Which resistor?",
+        challengePrompt: "5 V, red LED, 20 mA. Which resistor?",
         userAction: "Pick a resistor value before Power; the board then fits it and shows the current.",
         target: { ohms: 150, volts: 5, color: 0, milliamps: 20 },
         adaptiveFeedback: {
-          onCommonMisconception: "Compare the current tag with 20 mA on the wire.",
-          onSuccess: "3 V left over, 0.02 A: 150 Ω. The LED glows at full.",
+          onCommonMisconception: "Compare your current with the goal beside the wire.",
+          onSuccess: "3 V left over ÷ 0.02 A = 150 Ω. The LED glows at full.",
           byKind: {
-            ignoreVf: "250 Ω forgets the LED's 2 V bite. Only 3 V drops on the resistor.",
-            vfOnly: "100 Ω used the LED's 2 V. The resistor gets the leftover 3 V.",
-            milli: "20 mA is 0.02 A, not 20 A. 3 ÷ 0.02 = 150 Ω.",
+            ignoreVf: "You used all 5 V. The LED takes its bite first; divide what is left.",
+            vfOnly: "That is the LED's own bite. The resistor gets the volts left over.",
+            milli: "1000 mA make 1 A. Divide by amps: this resistor is far too small.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "R = (V − Vf) / I = (5 − 2) / 0.02 = 150 Ω",
+        formalExpression: "R = (V − Vf) / I = (5 − 2) / 0.02 = 150 Ω",
         caption: "Subtract the LED's bite, then divide by the current in amps.",
         colorMapping: [
           { symbol: "V", matchesVisual: "Supply", colorToken: "rose" },
@@ -841,21 +845,21 @@ export const resistanceModules: LearningModuleInput[] = [
       },
       retentionHooks: {
         interleavedVariation: "Blue LED (3 V bite) on the same supply.",
-        spacedReviewPrompt: "5 V, blue LED, 20 mA. Which resistor?",
+        spacedReviewPrompt: "5 V, blue LED, 20 mA. Which resistor?",
         reviewTarget: { ohms: 100, volts: 5, color: 3, milliamps: 20 },
-        reviewOnSuccess: "2 V left over, 0.02 A: 100 Ω.",
+        reviewOnSuccess: "2 V left over ÷ 0.02 A = 100 Ω.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch 150 Ω bring the red LED to 20 mA.", fade: "guided", target: { ohms: 150, volts: 5, color: 0, milliamps: 20 } },
+          { prompt: "Watch 150 Ω bring the red LED to 20 mA.", fade: "guided", target: { build: 1, ohms: 150, color: 0, milliamps: 20 } },
           {
-            prompt: "Blue LED set. Which resistor gives 10 mA?",
+            prompt: "Blue LED, 10 mA. The bar shows what is left.",
             fade: "assisted",
-            target: { ohms: 200, volts: 5, color: 3, milliamps: 10 },
-            presetControls: ["color"],
+            target: { ohms: 200, volts: 5, color: 3, milliamps: 10, bar: 1 },
+            presetControls: ["bar"],
           },
-          { prompt: "Red LED, 5 V, 10 mA. Pick the resistor.", fade: "autonomous", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 } },
+          { prompt: "Red LED, 5 V, 10 mA. Pick the resistor.", fade: "autonomous", target: { ohms: 300, volts: 5, color: 0, milliamps: 10 } },
         ],
       },
     },

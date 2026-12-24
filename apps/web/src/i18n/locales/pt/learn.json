@@ -167,7 +167,11 @@
         "oneColumn": "Em uma coluna",
         "dimmer": "Mais fraco",
         "same": "Igual",
-        "brighter": "Mais forte"
+        "brighter": "Mais forte",
+        "red": "Vermelho",
+        "yellow": "Amarelo",
+        "green": "Verde",
+        "blue": "Azul"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -490,7 +494,10 @@
       "flowsNow": "Passam {{from}} agora e {{to}} depois da troca.",
       "swapped": "Com {{ohms}} no circuito, a corrente vai de {{from}} para {{to}}.",
       "resistorChoice": "O circuito tem um resistor e um LED. Você escolhe o resistor.",
-      "lets": "{{ohms}} deixa passar {{amps}}."
+      "lets": "{{ohms}} deixa passar {{amps}}.",
+      "bite": "O LED fica com {{bite}} dos {{volts}} da fonte.",
+      "leftOver": "Sobram {{left}} para o resistor.",
+      "goalIs": "A meta é {{goal}}."
     }
   },
   "pictures": {

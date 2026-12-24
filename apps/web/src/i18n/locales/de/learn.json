@@ -167,7 +167,11 @@
         "oneColumn": "In einer Spalte",
         "dimmer": "Dunkler",
         "same": "Gleich",
-        "brighter": "Heller"
+        "brighter": "Heller",
+        "red": "Rot",
+        "yellow": "Gelb",
+        "green": "Grün",
+        "blue": "Blau"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -490,7 +494,10 @@
       "flowsNow": "Jetzt fließen {{from}}, nach dem Tausch {{to}}.",
       "swapped": "Mit {{ohms}} im Kreis geht der Strom von {{from}} auf {{to}}.",
       "resistorChoice": "Im Kreis liegen ein Widerstand und eine LED. Den Widerstand wählst du.",
-      "lets": "{{ohms}} lässt {{amps}} durch."
+      "lets": "{{ohms}} lässt {{amps}} durch.",
+      "bite": "Die LED nimmt sich {{bite}} von den {{volts}} der Quelle.",
+      "leftOver": "Für den Widerstand bleiben {{left}}.",
+      "goalIs": "Das Ziel ist {{goal}}."
     }
   },
   "pictures": {

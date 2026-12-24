@@ -167,7 +167,11 @@
         "oneColumn": "In one column",
         "dimmer": "Dimmer",
         "same": "The same",
-        "brighter": "Brighter"
+        "brighter": "Brighter",
+        "red": "Red",
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -490,7 +494,10 @@
       "flowsNow": "{{from}} flows now, {{to}} after the swap.",
       "swapped": "With {{ohms}} in the loop, the current goes from {{from}} to {{to}}.",
       "resistorChoice": "The loop holds a resistor and an LED. The resistor is yours to choose.",
-      "lets": "{{ohms}} lets {{amps}} through."
+      "lets": "{{ohms}} lets {{amps}} through.",
+      "bite": "The LED takes {{bite}} of the supply's {{volts}}.",
+      "leftOver": "That leaves {{left}} for the resistor.",
+      "goalIs": "The goal is {{goal}}."
     }
   },
   "pictures": {
