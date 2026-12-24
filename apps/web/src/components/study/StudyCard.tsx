@@ -72,7 +72,14 @@ export function StudyCard({ card, mode, theme, revealed, takeFocus, onFlip, onSw
 
   useLayoutEffect(() => {
     const answer = answerRef.current;
-    if (answer) setScrolls(answer.scrollHeight > answer.clientHeight);
+    if (!answer) return;
+    const measure = () => setScrolls(answer.scrollHeight > answer.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    // Turning the phone changes the room: an answer that fitted may have to scroll now, and the reverse
+    const seen = new ResizeObserver(measure);
+    seen.observe(answer);
+    return () => seen.disconnect();
   }, []);
 
   function dragAt(e: PointerEvent): Drag | null {

@@ -61,6 +61,20 @@ export function svgPoint(el: SVGGraphicsElement, clientX: number, clientY: numbe
   return { x: pt.x, y: pt.y };
 }
 
+const keepTouch = (e: TouchEvent) => {
+  const el = e.currentTarget as SVGGElement;
+  if (e.cancelable && !el.matches("[data-locked]")) e.preventDefault();
+};
+
+/**
+ * `ref` for anything dragged on a board: a finger put down here drags it, and the page stays still.
+ * The board around it scrolls the page, and Chrome reads `touch-action` only from the whole `<svg>`,
+ * never from a part of it. React listens to touches passively, so this listener is added by hand.
+ */
+export function holdsTouch(el: SVGGElement | null) {
+  el?.addEventListener("touchstart", keepTouch, { passive: false });
+}
+
 export interface RailBinding {
   axis: Axis;
   /** Board coordinate along the axis for a value (the board's own scale). */
@@ -131,6 +145,7 @@ export function AxisRail({
 
   return (
     <g
+      ref={holdsTouch}
       className="gb-rail"
       data-active={dragging || undefined}
       data-locked={locked || undefined}
@@ -239,6 +254,7 @@ export function DragArea({
   const at = (e: PointerEvent<SVGGElement>) => onDrag(svgPoint(e.currentTarget, e.clientX, e.clientY));
   return (
     <g
+      ref={holdsTouch}
       className="gb-handle"
       data-active={dragging || undefined}
       aria-hidden
