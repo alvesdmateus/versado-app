@@ -164,7 +164,10 @@
         "dimly": "Glows dimly",
         "across": "Beside the LED",
         "after": "After the LED",
-        "oneColumn": "In one column"
+        "oneColumn": "In one column",
+        "dimmer": "Dimmer",
+        "same": "The same",
+        "brighter": "Brighter"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -482,7 +485,12 @@
       "resistorFree": "The loop runs from the + rail through the LED to the − rail. The resistor is yours to place.",
       "noResistor": "No resistor sits in the loop.",
       "besideLed": "The resistor joins the two sides of the LED, and a plain wire feeds the LED.",
-      "sameColumn": "Both legs of the resistor sit in one column."
+      "sameColumn": "Both legs of the resistor sit in one column.",
+      "swap": "The resistor is {{from}} now. It is swapped for {{to}}.",
+      "flowsNow": "{{from}} flows now, {{to}} after the swap.",
+      "swapped": "With {{ohms}} in the loop, the current goes from {{from}} to {{to}}.",
+      "resistorChoice": "The loop holds a resistor and an LED. The resistor is yours to choose.",
+      "lets": "{{ohms}} lets {{amps}} through."
     }
   },
   "pictures": {

@@ -3,6 +3,7 @@
  * described part by part ("LED, long leg in d6, short leg in d5; wire from e6 to battery −").
  */
 import { parseHole, type Build, type HoleId } from "@/lib/circuit";
+import { formatOhms } from "./geometry";
 
 type T = (key: string, vars?: Record<string, string>) => string;
 
@@ -22,7 +23,7 @@ export function describeBuild(build: Build, t: T): string {
       const ends = Object.values(p.pins);
       const vars = { from: holeName(ends[0] ?? null, t), to: holeName(ends[ends.length - 1] ?? null, t) };
       if (p.kind === "wire") return t("breadboard.describe.wire", vars);
-      return t("breadboard.describe.part", { ...vars, part: t(`breadboard.part.${p.kind}`) });
+      return t("breadboard.describe.part", { ...vars, part: [t(`breadboard.part.${p.kind}`), p.kind === "resistor" && formatOhms(p.props.ohms ?? 330)].filter(Boolean).join(" ") });
     })
     .join("; ");
 }
