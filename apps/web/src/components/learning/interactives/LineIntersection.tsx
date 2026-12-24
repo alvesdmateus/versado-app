@@ -20,7 +20,7 @@ function crossing(m: number, b: number, c: number) {
   return (c - b) / m;
 }
 
-function Board({ stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+function Board({ stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, xMin: -1, xMax: 6, yMin: -3, yMax: 12 });
   const blue = bandColor("blue");
@@ -32,9 +32,14 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
   const b = stage >= 3 ? (target.b ?? 0) : 1;
   const c = stage === 1 ? 1 + anchorT * 6 : stage >= 3 ? (target.c ?? 0) : (values.c ?? 0);
   const xc = crossing(m, b, c);
-  const hidden = stage === 3 && verdict === null;
+  const guided = guide != null;
+  const hidden = stage === 3 && verdict === null && !guided;
+  /** A demonstration draws both lines out until they meet, and past it. */
+  const drawnTo = guided ? STUB_X + (s.xMax - STUB_X) * guide : s.xMax;
   const marker = values.x ?? 0;
-  const rising = lineEnds(s, m, b);
+  const whole = lineEnds(s, m, b);
+  const cut = s.x(drawnTo);
+  const rising = whole && whole.x2 > cut ? { ...whole, x2: cut, y2: s.y(m * drawnTo + b) } : whole;
   // Where the climbing line enters the board: below the floor row for a low start.
   const enterX = Math.max(s.xMin, m === 0 ? s.xMin : ((m > 0 ? s.yMin : s.yMax) - b) / m);
   const climbs = (x0: number, x1: number) => ({ x1: s.x(x0), y1: s.y(m * x0 + b), x2: s.x(x1), y2: s.y(m * x1 + b) });
@@ -60,15 +65,24 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
           <line {...climbs(enterX, STUB_X)} stroke={blue} strokeWidth={4} strokeLinecap="round" />
           <line {...climbs(STUB_X, STUB_X + HEADING)} stroke={blue} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
           <circle cx={s.x(0)} cy={s.y(b)} r={5} fill={blue} />
+          {/* Assisted practice (`target.climb`): the whole climb, beside the climb of one step */}
+          {target.climb === 1 && (
+            <g>
+              <line x1={s.x(0)} y1={s.y(b)} x2={s.x(0)} y2={s.y(c)} stroke={emerald} strokeWidth={3} strokeDasharray="4 4" />
+              <Tag x={s.x(0) + 9} y={s.y((b + c) / 2) + 5} color={emerald} anchor="start">
+                {signed(c - b)}
+              </Tag>
+            </g>
+          )}
         </g>
       ) : (
-        rising && <line className={stage === 3 ? "gb-snap" : undefined} {...rising} stroke={blue} strokeWidth={4} strokeLinecap="round" />
+        rising && <line className={stage === 3 && !guided ? "gb-snap" : undefined} {...rising} stroke={blue} strokeWidth={4} strokeLinecap="round" />
       )}
       <line
         key={`flat-${pulse}`}
         className="gb-pulse"
         x1={s.x(s.xMin)}
-        x2={s.x(hidden ? STUB_X : s.xMax)}
+        x2={s.x(hidden ? STUB_X : drawnTo)}
         y1={s.y(c)}
         y2={s.y(c)}
         stroke={amber}
@@ -104,7 +118,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
         </g>
       )}
 
-      {!hidden && xc >= s.xMin && xc <= s.xMax && (
+      {!hidden && xc >= s.xMin && xc <= drawnTo && (
         <g>
           <line x1={s.x(xc)} y1={s.y(c)} x2={s.x(xc)} y2={s.y(0)} stroke={emerald} strokeWidth={2} strokeDasharray="4 4" />
           <circle className="gb-snap" cx={s.x(xc)} cy={s.y(c)} r={8} fill={emerald} />
@@ -131,7 +145,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
           />
           {/* Beside the marker while the line's start, part of the question, is right above it */}
           <Tag {...(hidden && marker < 1 && b > 0 && b < 2 ? { x: s.x(marker) + 13, y: s.y(0) - 7, anchor: "start" } : { x: s.x(marker), y: s.y(0) - 24 })}>
-            {`x = ${fmt(marker)}`}
+            {`x = ${fmt(guided ? Math.round(marker) : marker)}`}
           </Tag>
         </g>
       )}

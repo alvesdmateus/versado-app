@@ -152,12 +152,12 @@ describe("the sample lesson", () => {
     await act(async () => press("Finish module"));
   }
 
-  test("is the lesson the course teaches", async () => {
+  test("is the lesson the course teaches, without the practice that comes with an account", async () => {
     const content = "../../../api/src/content"; // A variable keeps the API's sources out of the web type check.
-    const { loadLearningContent } = (await import(content)) as { loadLearningContent: () => { modules: { id: string }[] }[] };
-    const taught = loadLearningContent().flatMap((course) => course.modules).find((m) => m.id === SAMPLE_LESSON.id);
+    const { loadLearningContent } = (await import(content)) as { loadLearningContent: () => { modules: { id: string; spec: object }[] }[] };
+    const taught = loadLearningContent().flatMap((course) => course.modules).find((m) => m.id === SAMPLE_LESSON.id)!;
     const { progress, progressStatus, ...lesson } = SAMPLE_LESSON;
-    expect(lesson).toEqual(taught as never);
+    expect(lesson).toEqual({ ...taught, spec: { ...taught.spec, practice: undefined } } as never);
     expect(progress).toBeNull();
   });
 

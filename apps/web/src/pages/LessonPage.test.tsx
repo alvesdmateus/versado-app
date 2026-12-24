@@ -39,6 +39,7 @@ const { loadLearningContent } = (await import(contentPath)) as { loadLearningCon
 const courses = loadLearningContent();
 const [math] = courses;
 const AREA = math!.modules.find((m) => m.id === "math-area-product-01")!; // gate: height 4
+delete AREA.spec.practice; // Finish comes right after the formula; the practice tests use POINT.
 const POINT = math!.modules.find((m) => m.id === "math-point-01")!; // guided, across preset, on your own
 const DAY = 86_400_000;
 

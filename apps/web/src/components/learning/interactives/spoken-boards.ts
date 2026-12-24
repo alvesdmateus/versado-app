@@ -127,21 +127,25 @@ const ringGaps = (c: SpokenContext, pts: { x: number; y: number }[], f: (x: numb
 const line = (c: SpokenContext, m: number, b: number) => c.say("line", { start: c.num(b), m: c.num(m) });
 
 const areaProduct: Spoken = {
-  problem: ({ target, say, num }) => say("area", { a: num(target.a ?? 1), area: num(target.area ?? 0) }),
+  problem: ({ target, say, num }) =>
+    target.a === undefined ? say("areaOpen", { area: num(target.area ?? 0) }) : say("area", { a: num(target.a), area: num(target.area ?? 0) }),
   gap: ({ values, target, verdict, say, num }) =>
     say(verdict!.delta > 0 ? "tilesOver" : "tilesUnder", {
-      made: num((target.a ?? 1) * (values.b ?? 0)),
+      made: num((target.a ?? values.a ?? 1) * (values.b ?? 0)),
       n: num(Math.abs(verdict!.delta)),
     }),
 };
 
 const binomialSquare: Spoken = {
-  problem: ({ target, say, num }) => say("binomial", { a: num(target.a ?? 1), b: num(target.b ?? 1) }),
+  problem: ({ target, say, num }) => {
+    const { a = 1, b = 1 } = target;
+    return join(say("binomial", { a: num(a), b: num(b) }), target.squares === 1 && say("squaresGiven", { a: num(a * a), b: num(b * b) }));
+  },
   gap: (c) => gapPicked(c, c.values.total, c.def.solve(c.target, c.spec).total!),
 };
 
 const completeSquare: Spoken = {
-  problem: ({ target, say, num }) => say("completeSquare", { b: num(target.b ?? 2) }),
+  problem: ({ target, say, num }) => join(say("completeSquare", { b: num(target.b ?? 2) }), target.split === 1 && say("splitGiven")),
   gap: (c) => gapPicked(c, c.values.corner, c.def.solve(c.target, c.spec).corner!),
 };
 
@@ -231,7 +235,7 @@ const parabola: Spoken = {
 };
 
 const lineIntersection: Spoken = {
-  problem: (c) => join(line(c, c.target.m ?? 1, c.target.b ?? 0), c.say("flatLine", { c: c.num(c.target.c ?? 0) })),
+  problem: (c) => join(line(c, c.target.m ?? 1, c.target.b ?? 0), c.say("flatLine", { c: c.num(c.target.c ?? 0) }), c.target.climb === 1 && c.say("climbGiven", { n: c.num((c.target.c ?? 0) - (c.target.b ?? 0)) })),
   gap: (c) =>
     c.say(c.verdict!.delta < 0 ? "crossRight" : "crossLeft", {
       x: c.num(c.values.x ?? 0),
@@ -240,13 +244,11 @@ const lineIntersection: Spoken = {
 };
 
 const linePair: Spoken = {
-  problem: ({ target, say, num }) =>
-    say("twoLines", {
-      m: num(target.m ?? 2),
-      b: num(target.b ?? 1),
-      m2: num(target.m2 ?? 2),
-      b2: num(target.b2 ?? 4),
-    }),
+  problem: ({ target, say, num }) => {
+    const { m = 2, b = 1, m2 = 2, b2 = 4 } = target;
+    const gapAt = (x: number) => num(Math.abs((m2 - m) * x + b2 - b));
+    return join(say("twoLines", { m: num(m), b: num(b), m2: num(m2), b2: num(b2) }), target.gaps === 1 && say("gapsGiven", { left: gapAt(-1), right: gapAt(1) }));
+  },
   gap: (c) => {
     const { m = 2, b = 1, m2 = 2, b2 = 4 } = c.target;
     const truth = crossings(m, b, m2, b2);

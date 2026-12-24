@@ -126,8 +126,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   // Guided demonstration: run, then rise, between the two target points.
   const p1 = pts[0];
   const p2 = pts[1];
-  const showRun = guide != null && p1 && p2 && guide > 0.1;
-  const showRise = guide != null && p1 && p2 && guide > 0.45;
+  const showRun = guide != null && mode !== "c" && p1 && p2 && guide > 0.1;
+  const showRise = guide != null && mode !== "c" && p1 && p2 && guide > 0.45;
 
   // Labels keep off the line, the step bar, the rings, the gaps and each other.
   const at = (x: number) => raw.m * x + raw.c;

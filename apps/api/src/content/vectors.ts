@@ -396,6 +396,13 @@ export const vectorsModules: LearningModuleInput[] = [
         reviewTarget: { ux: -2, uy: 2, vx: 4, vy: 1 },
         reviewIntervalsDays: [1, 7],
       },
+      practice: {
+        items: [
+          { prompt: "Watch the second move start where the first ends.", fade: "guided", target: { ux: 1, uy: 3, vx: 2, vy: -1 }, presetControls: [] },
+          { prompt: "Across is set. Finish the shortcut's climb.", fade: "assisted", target: { ux: -3, uy: 1, vx: 1, vy: -4, sx: -2 }, presetControls: ["sx"] },
+          { prompt: "On your own: build the shortcut for both moves.", fade: "autonomous", target: { ux: 4, uy: -2, vx: -1, vy: -1 }, presetControls: [] },
+        ],
+      },
     },
   },
   {
@@ -586,6 +593,13 @@ export const vectorsModules: LearningModuleInput[] = [
         reviewOnSuccess: "One new across arrow, two new up arrows: the dot lands at (4, 2).",
         reviewTarget: { a: 2, c: 0, b: 1, d: 1, px: 1, py: 2 },
         reviewIntervalsDays: [1, 7],
+      },
+      practice: {
+        items: [
+          { prompt: "Watch: two across arrows, then one up arrow.", fade: "guided", target: { a: 1, c: 0, b: 1, d: 2, px: 2, py: 1 }, presetControls: [] },
+          { prompt: "Across is set. Mark how far up the dot lands.", fade: "assisted", target: { a: 2, c: -1, b: 0, d: 1, px: 2, py: 1, mx: 4 }, presetControls: ["mx"] },
+          { prompt: "On your own: mark where the dot lands.", fade: "autonomous", target: { a: -1, c: 1, b: 2, d: 0, px: 2, py: 1 }, presetControls: [] },
+        ],
       },
     },
   },

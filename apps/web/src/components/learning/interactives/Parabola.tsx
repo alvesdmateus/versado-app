@@ -188,8 +188,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
   // Guided demo (hk): equal heights meet halfway — the axis of symmetry — and the vertex sits on it.
   const [g1, g2] = pts;
-  const showHalf = guide != null && g1 && g2 && guide > 0.1;
-  const showLevel = guide != null && guide > 0.45 && vertex;
+  const showHalf = guide != null && mode === "hk" && g1 && g2 && guide > 0.1;
+  const showLevel = guide != null && mode === "hk" && guide > 0.45 && vertex;
 
   // Labels keep off the curve, the bars, the rings, the gaps and each other.
   const g = curve(mode, raw);
