@@ -523,6 +523,7 @@
       "notWired": "Der Drehknopf ist noch nicht angeschlossen."
     }
   },
+  "carry": "Trage diesen Pfeil. Er beginnt bei ({{x}}, {{y}}). Die Pfeiltasten bewegen ihn, die Eingabetaste wählt die nächste Stelle.",
   "pictures": {
     "rectangle": "Rechteck, {{a}} breit und {{b}} hoch",
     "splitSquare": "Quadrat mit der Seite {{a}} plus {{b}}, in vier Teile geschnitten",

@@ -171,7 +171,8 @@ describe("matrixArea reveal and practice", () => {
     const assisted = render(diagonal, { target: { a: 2, area: 3 }, values: { a: 2, d: 1 }, input: {
       controls: matrixArea.predictionControls(diagonal, { a: 2, area: 3 }), locked: ["a"], onChange() {},
     } });
-    expect(assisted.match(/class="gb-handle"/g)).toHaveLength(1);
+    expect(assisted.match(/gb-handle-grip/g)).toHaveLength(1);
+    expect(assisted.match(/gb-arrow-halo/g)).toHaveLength(1);
     expect(assisted).toContain('aria-disabled="true"');
     const formal = render(collapse, { stage: 4 });
     expect(formal).toContain("Au = Av");

@@ -166,7 +166,7 @@ describe("matrixSystem", () => {
       expect(calls).toEqual([["y", -0.5]]);
       calls.length = 0;
       const svg = view.container.querySelector("svg")!;
-      const handle = view.container.querySelector(".gb-handle")!;
+      const handle = view.container.querySelector(".gb-handle-grip")!.parentElement!;
       Object.defineProperty(svg, "getScreenCTM", { value: () => null });
       Object.defineProperty(handle, "setPointerCapture", { value() {} });
       fireEvent.pointerDown(handle, { clientX: 58, clientY: 198, pointerId: 1 });

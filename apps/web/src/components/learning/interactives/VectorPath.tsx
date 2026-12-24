@@ -1,14 +1,19 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, signed } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, tipHit, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
  * Moves add up: a trip of two moves (first blue, second amber, tip to tail) ends where one straight
  * shortcut (emerald) ends. Exploring bends the second move; predicting builds the shortcut while the
  * second move floats apart, and the reveal snaps it onto the first one's tip.
+ *
+ * While exploring, the second move can be picked up and dropped. It clicks onto the first one's tip (the trip)
+ * or beside it at the start, where both orders show as the sides of a slanted box with the shortcut across it.
+ * At the prediction it stays put: carrying it over would draw the answer.
  */
 
 const W = 340;
@@ -57,6 +62,17 @@ function floatStart(s: PlaneScale, start: P, u: P, v: P): P {
   return fit(spots[0]!);
 }
 
+/** A drop this close to a docking spot (in plane units) clicks onto it. */
+const MAGNET = 1.5;
+
+/** Where a dropped second move comes to rest: the nearest dock within reach, or the peg it was left on. */
+export function dropSpot(p: P, docks: P[]): P {
+  const near = docks
+    .map((dock) => ({ dock, far: Math.hypot(dock.x - p.x, dock.y - p.y) }))
+    .sort((a, b) => a.far - b.far)[0];
+  return near && near.far <= MAGNET ? near.dock : p;
+}
+
 function movesOf(spec: ModuleSpec, stage: number, values: Values, target: Values) {
   if (stage === 2) {
     const f = spec.stage2Exploration.fixed ?? {};
@@ -73,7 +89,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const emerald = bandColor("emerald");
   const red = bandColor("red");
   const slate = bandColor("slate");
-  const board = useBoardInput(input, values);
 
   const { u, v } = movesOf(spec, stage, values, target);
   const start = stage === 2 ? EXPLORE_START : tripStart(u, v);
@@ -81,9 +96,23 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const predicting = stage === 3;
   const revealed = !predicting || verdict !== null || guide != null;
   const floating = floatStart(s, start, u, v);
+  const exploring = stage === 2;
+  // Where the learner set the second move down (null: on the first one's tip). It answers nothing, so it
+  // stays on the board and is not a control.
+  const [dropped, setDropped] = useState<P | null>(null);
+  useEffect(() => setDropped(null), [stage]);
+  const second = exploring ? (dropped ?? chained) : revealed ? chained : floating;
+  const same = (p: P, q: P) => p.x === q.x && p.y === q.y;
+  const beside = exploring && same(second, start) && !same(start, chained);
+  const loose = exploring && !beside && !same(second, chained);
+  // Near an edge, each step count stops where the arrow's tip would leave the board.
+  const reach = exploring
+    ? trimInput(input, { vx: [s.xMin - second.x, s.xMax - second.x], vy: [s.yMin - second.y, s.yMax - second.y] })
+    : input;
+  const board = useBoardInput(reach, values);
   // The second move springs from where it floated onto the first move's tip at the reveal.
   const settle = stage !== 1 && guide == null;
-  const [vx0, vy0] = useSettle(revealed ? [chained.x, chained.y] : [floating.x, floating.y], settle) as [number, number];
+  const [vx0, vy0] = useSettle([second.x, second.y], settle) as [number, number];
   const [svx, svy] = useSettle([v.x, v.y], settle) as [number, number];
   const [sx, sy] = useSettle([values.sx ?? 0, values.sy ?? 0], settle) as [number, number];
 
@@ -123,17 +152,19 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
   // Labels sit beside their arrows, outside the triangle the trip makes, and never on another stroke.
   const arrow = (from: P, d: P) => [s.x(from.x), s.y(from.y), s.x(from.x + d.x), s.y(from.y + d.y)] as const;
-  const second = revealed ? chained : floating;
   const uArrow = arrow(start, u);
   const vArrow = arrow(second, v);
   const sArrow = arrow(start, rshort);
-  const showShortcut = !predicting || ((rshort.x !== 0 || rshort.y !== 0) && (rshort.x !== u.x || rshort.y !== u.y));
+  // A second move set down apart from the trip leaves no trip to sum up, so the shortcut waits unlabelled.
+  const showShortcut = predicting ? (rshort.x !== 0 || rshort.y !== 0) && (rshort.x !== u.x || rshort.y !== u.y) : !loose;
   const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H }, [
     tickRow(s),
     ...strokeBoxes(...uArrow),
     ...strokeBoxes(...vArrow),
     ...strokeBoxes(...sArrow),
     markBox(s.x(tip.x), s.y(tip.y), 12),
+    ...(exploring ? [markBox((vArrow[0] + vArrow[2]) / 2, (vArrow[1] + vArrow[3]) / 2, 9), markBox(vArrow[2], vArrow[3], 12)] : []),
+    ...(beside ? [...strokeBoxes(...arrow(chained, v)), ...strokeBoxes(...arrow({ x: start.x + v.x, y: start.y + v.y }, u))] : []),
     ...(missed ? [markBox(s.x(end.x), s.y(end.y), 12), ...strokeBoxes(s.x(tip.x), s.y(tip.y), s.x(end.x), s.y(end.y)), ...strokeBoxes(...arrow(floating, v))] : []),
   ]);
   /** The trip turns left or right at the first tip; its outside is the other side. */
@@ -143,9 +174,26 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     ? []
     : [
         { text: formal ? "u" : steps(u), color: blue, spots: spotsBeside(...uArrow, TAG, !turnsLeft) },
-        { text: formal ? "v" : steps(v), color: amber, spots: spotsBeside(...vArrow, TAG, !turnsLeft) },
+        { text: formal ? "v" : steps(v), color: amber, spots: spotsBeside(...vArrow, TAG, beside ? turnsLeft : !turnsLeft) },
         ...(showShortcut ? [{ text: formal ? "u + v" : steps(rshort), color: emerald, spots: spotsBeside(...sArrow, TAG, turnsLeft, 11) }] : []),
       ].map(({ text, color, spots }) => ({ text, color, ...place(text, spots, TAG) }));
+
+  const docks = [chained, start].filter((p) => same(carryTo(s, p, v.x, v.y), p));
+  const setDown = (p: P | null) => {
+    if (same(p ?? chained, second)) return;
+    setDropped(p);
+    input?.onExplore?.();
+  };
+  const carry = (p: P) => setDown(carryTo(s, p, v.x, v.y));
+  const bend = (pt: P) => {
+    board.set("vx", s.fromX(pt.x) - second.x);
+    board.set("vy", s.fromY(pt.y) - second.y);
+  };
+  const shortCursor = board.can("sx") && board.can("sy") ? "move" : board.can("sx") ? "ew-resize" : "ns-resize";
+  const aimShortcut = (pt: P) => {
+    board.set("sx", s.fromX(pt.x) - start.x);
+    board.set("sy", s.fromY(pt.y) - start.y);
+  };
 
   return (
     <Svg
@@ -162,6 +210,18 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <circle cx={s.x(start.x)} cy={s.y(start.y)} r={6} fill={slate} />
 
       <Arrow x1={s.x(start.x)} y1={s.y(start.y)} x2={s.x(chained.x)} y2={s.y(chained.y)} color={blue} />
+      {/* Side by side at the start: the same two moves in the other order close the slanted box */}
+      {beside && (
+        <g data-path="other-order">
+          <Arrow x1={s.x(chained.x)} y1={s.y(chained.y)} x2={s.x(chained.x + svx)} y2={s.y(chained.y + svy)} color={amber} width={3} opacity={0.4} />
+          <Arrow x1={s.x(start.x + svx)} y1={s.y(start.y + svy)} x2={s.x(start.x + svx + u.x)} y2={s.y(start.y + svy + u.y)} color={blue} width={3} opacity={0.4} />
+        </g>
+      )}
+      {/* Set down apart: rings mark where the second move clicks into place */}
+      {loose &&
+        docks.map((p, i) => (
+          <circle key={i} data-path="dock" cx={s.x(p.x)} cy={s.y(p.y)} r={12} fill="none" stroke={amber} strokeWidth={2.5} strokeDasharray="4 4" />
+        ))}
       {/* After a miss, the second move leaves a faint copy where it floated: the same arrow, carried to the tip */}
       {missed && (
         <Arrow x1={s.x(floating.x)} y1={s.y(floating.y)} x2={s.x(floating.x + v.x)} y2={s.y(floating.y + v.y)} color={amber} width={3} opacity={0.35} />
@@ -185,7 +245,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         y2={s.y(start.y + shortcut.y)}
         color={emerald}
         width={5}
-        opacity={0.95}
+        opacity={loose ? 0.25 : 0.95}
       />
 
       {tags.map(({ text, color, x, y, anchor }) => (
@@ -197,37 +257,33 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <PlaneTicks s={s} avoid={[start, tip, chained, ...(missed ? [end] : [])]} clear={[...labels, ...[uArrow, vArrow, sArrow].flatMap((a) => strokeBoxes(...a, 2))]} />
       {/* The shortcut's steps ride the axes; thumbs sit level with its tip */}
       <Rails
-        input={input}
+        input={reach}
         values={values}
         bind={{
           sx: { axis: "x", at: (x) => s.x(start.x + x), cross: H + RAIL_CROSS, reach: s.y(tip.y) },
           sy: { axis: "y", at: (y) => s.y(start.y + y), cross: -RAIL_CROSS, reach: s.x(tip.x) },
-          vx: { axis: "x", at: (x) => s.x(chained.x + x), cross: H + RAIL_CROSS, reach: s.y(chained.y + v.y) },
-          vy: { axis: "y", at: (y) => s.y(chained.y + y), cross: -RAIL_CROSS, reach: s.x(chained.x + v.x) },
+          vx: { axis: "x", at: (x) => s.x(second.x + x), cross: H + RAIL_CROSS, reach: vArrow[3] },
+          vy: { axis: "y", at: (y) => s.y(second.y + y), cross: -RAIL_CROSS, reach: vArrow[2] },
         }}
       />
-      {(board.can("vx") || board.can("vy")) && (
-        <PlaneHandle
-          x={s.x(chained.x + v.x)}
-          y={s.y(chained.y + v.y)}
+      {exploring && input && (
+        <ArrowCarry
+          from={{ x: vArrow[0], y: vArrow[1] }}
+          to={{ x: vArrow[2], y: vArrow[3] }}
           color={amber}
-          onDrag={(pt) => {
-            board.set("vx", s.fromX(pt.x) - chained.x);
-            board.set("vy", s.fromY(pt.y) - chained.y);
-          }}
+          label={tr("carry", { x: fmt(second.x), y: fmt(second.y) })}
+          onCarry={(tail) => carry({ x: s.fromX(tail.x), y: s.fromY(tail.y) })}
+          onDrop={() => setDropped((p) => dropSpot(p ?? chained, docks))}
+          onStep={(x, y) => carry({ x: second.x + x, y: second.y + y })}
+          onNext={() => setDown(beside || loose ? null : (docks.find((p) => !same(p, chained)) ?? null))}
         />
       )}
+      {(board.can("vx") || board.can("vy")) && <PlaneHandle x={vArrow[2]} y={vArrow[3]} color={amber} onDrag={bend} hit={exploring ? tipHit(vArrow[2] - vArrow[0], vArrow[3] - vArrow[1]) : undefined} />}
       {(board.can("sx") || board.can("sy")) && (
-        <PlaneHandle
-          x={s.x(tip.x)}
-          y={s.y(tip.y)}
-          color={emerald}
-          cursor={board.can("sx") && board.can("sy") ? "move" : board.can("sx") ? "ew-resize" : "ns-resize"}
-          onDrag={(pt) => {
-            board.set("sx", s.fromX(pt.x) - start.x);
-            board.set("sy", s.fromY(pt.y) - start.y);
-          }}
-        />
+        <>
+          <ArrowBody from={{ x: sArrow[0], y: sArrow[1] }} to={{ x: sArrow[2], y: sArrow[3] }} color={emerald} cursor={shortCursor} onDrag={aimShortcut} />
+          <PlaneHandle x={s.x(tip.x)} y={s.y(tip.y)} color={emerald} cursor={shortCursor} onDrag={aimShortcut} />
+        </>
       )}
     </Svg>
   );

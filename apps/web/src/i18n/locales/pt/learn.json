@@ -523,6 +523,7 @@
       "notWired": "O botão ainda não está ligado."
     }
   },
+  "carry": "Carregue esta seta. Ela começa em ({{x}}, {{y}}). As teclas de seta a movem, Enter escolhe o próximo lugar.",
   "pictures": {
     "rectangle": "Retângulo com {{a}} de largura e {{b}} de altura",
     "splitSquare": "Quadrado de lado {{a}} mais {{b}}, cortado em quatro peças",

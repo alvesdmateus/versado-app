@@ -24,7 +24,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  *
  * matrix-turn: a grid, both basis arrows and an F flag rotate together.
  * Modes: explore turn; predict/review a marked point's landing; faded practice.
- * Bind turn -> slider, quarter turns (-2..2, step 1); px/py are the source point.
+ * Bind turn -> slider, quarter turns (-2..2, step 1), or drag either arrow; px/py are the source point.
  * Prediction replaces the slider with x/y marker rails (-4..4, step 1, initial 0).
  * evaluate reads target x/y; turn/px/py configure the frozen case. It checks the
  * marker against R(turn)(px,py), never against the exploration slider's value.
@@ -42,6 +42,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * matrix-area: basis arrows and a signed tile on a grid.
  * Modes inferred from controls: a+d = diagonal area; angle = line collapse.
  * Diagonal binds a -> x rail, d -> y rail (-3..3, step 0.25); b=c=0 stay fixed.
+ * The tile's free corner drags a and d together.
  * evaluate reads area and compares input.a*input.d with it using tolerance;
  * accept every matching pair, not a canonical a/d pair. Assisted targets also
  * supply a as a solved preset, leaving d free. Amber area turns violet when
@@ -231,7 +232,7 @@ export const vectorsModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Shape the move. Every copy changes with it.",
+        prompt: "Carry the move to another peg. Watch its steps.",
         controls: [
           {
             controlType: "drag_handle",
@@ -337,7 +338,7 @@ export const vectorsModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Bend the second move. Watch the shortcut follow.",
+        prompt: "Carry the second move to the start. Watch the shortcut.",
         controls: [
           {
             controlType: "drag_handle",
@@ -837,7 +838,7 @@ export const vectorsModules: LearningModuleInput[] = [
         ],
       },
       stage2Exploration: {
-        prompt: "Stretch either arrow. Watch the tile's size and glow.",
+        prompt: "Pull the tile by its corner. Watch its size and glow.",
         controls: [
           {
             controlType: "drag_handle",
