@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { profileApi } from "@/lib/profile-api";
 import { haptic, setHapticEnabled } from "@/lib/feedback";
-import { cancelPendingCues, cuesEnabled, muteCues, playCue, primeCues, setCuesEnabled, type Cue } from "./cues";
+import { cancelPendingCues, cuesEnabled, holdCues, muteCues, playCue, primeCues, setCuesEnabled, type Cue } from "./cues";
 
-export { CUES, cancelPendingCues, muteCues, playCue, primeCues, setCuesEnabled, shouldPlay, soundChoices, type Cue } from "./cues";
+export { CUES, cancelPendingCues, cuesHeld, muteCues, playCue, primeCues, setCuesEnabled, shouldPlay, soundChoices, type Cue } from "./cues";
 export { ParticleLayer, burst, burstFrom, spawn, advance, type BurstOptions, type Particle } from "./particles";
 
 /** Vibration that goes with a cue on phones (respects the `hapticFeedback` preference). */
@@ -55,6 +55,7 @@ export function useLessonFeedback({ account = true }: { account?: boolean } = {}
           setSoundOn(false);
         });
     } else {
+      holdCues(true);
       setSoundOn(false);
     }
     // Every gesture, not only the first: the first may come before the preferences do.
@@ -64,6 +65,7 @@ export function useLessonFeedback({ account = true }: { account?: boolean } = {}
     return () => {
       alive = false;
       cancelPendingCues();
+      if (!account) holdCues(false);
       window.removeEventListener("pointerdown", prime);
       window.removeEventListener("keydown", prime);
     };

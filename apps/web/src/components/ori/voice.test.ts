@@ -15,10 +15,10 @@ describe("Ori's voice", () => {
     unplug();
   });
 
-  it("is silent at idle and rest, and uses all four sounds", () => {
+  it("is silent at idle and rest, and uses all three sounds", () => {
     for (const mood of ["idle", "rest", "thinking"] as const) speak(mood);
     expect(sounds).toEqual([]);
-    expect([...new Set(Object.values(SOUND_OF))].sort()).toEqual(["chime", "chirp", "flutter", "rustle"]);
+    expect([...new Set(Object.values(SOUND_OF))].sort()).toEqual(["chirp", "flutter", "rustle"]);
   });
 
   it("holds one sound at a time however fast the moods change", () => {

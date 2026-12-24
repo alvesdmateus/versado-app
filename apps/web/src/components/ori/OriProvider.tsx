@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { cn } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
-import { setCuesEnabled, soundChoices } from "@/components/learning/feedback";
+import { cuesHeld, setCuesEnabled, soundChoices } from "@/components/learning/feedback";
 import { profileApi } from "@/lib/profile-api";
 import { readMode, rememberMode } from "./companion-mode";
 import { loadOri, oriDrawing } from "./drawing";
@@ -43,7 +43,7 @@ export function OriProvider({ children }: { children: ReactNode }) {
     profileApi.getPreferences().then(
       ({ oriCompanion = "full", soundFeedback = true }) => {
         // A lesson reads this too, and has a switch of its own: whatever it set since then stands.
-        if (alive && soundChoices() === heard) setCuesEnabled(soundFeedback);
+        if (alive && !cuesHeld() && soundChoices() === heard) setCuesEnabled(soundFeedback);
         if (alive && choices.current === before) rememberMode(userId, oriCompanion);
         settle(oriCompanion);
       },

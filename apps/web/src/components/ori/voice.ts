@@ -6,7 +6,7 @@ import type { Mood } from "./machine";
  * lesson's cues and behind the same switch. He is one bird, so he has one voice: a new sound ends the last one,
  * and any cue of the lesson ends his (`quietOutput`).
  */
-const SOUNDS = { chirp, chime, rustle, flutter };
+const SOUNDS = { chirp, rustle, flutter };
 export type Sound = keyof typeof SOUNDS;
 
 /** Moods without an entry are silent: idle and rest because nothing happened, thinking and listening to leave room. */
@@ -14,7 +14,6 @@ export const SOUND_OF: Partial<Record<Mood, Sound>> = {
   curious: "chirp",
   pointing: "chirp",
   encouragement: "chirp",
-  discovery: "chime",
   celebration: "flutter",
   travel: "flutter",
   folding: "rustle",
@@ -104,11 +103,6 @@ function puffs(ac: AudioContext, out: AudioNode, band: number, width: number, li
 /** Two quick rising notes, a swallow's call. */
 function chirp(ac: AudioContext, out: AudioNode): Player {
   return [note(ac, out, 0, 0.07, 2100, 2900, 0.09), note(ac, out, 0.1, 0.09, 2400, 3300, 0.08)];
-}
-
-/** Two small bells a fifth apart. */
-function chime(ac: AudioContext, out: AudioNode): Player {
-  return [note(ac, out, 0, 0.35, 1047, 1047, 0.09), note(ac, out, 0.09, 0.41, 1568, 1568, 0.08), note(ac, out, 0.09, 0.14, 4320, 4320, 0.015)];
 }
 
 /** Paper creased twice, then pressed flat. */

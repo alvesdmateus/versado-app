@@ -73,6 +73,14 @@ export function cancelPendingCues() {
   round++;
 }
 
+/** A screen without an account (the sample lesson) has only its own switch: no preference that arrives may change it. */
+let held = false;
+export const cuesHeld = () => held;
+export function holdCues(v: boolean) {
+  held = v;
+  setCuesEnabled(false);
+}
+
 export function setCuesEnabled(v: boolean) {
   enabled = v;
   choices++;

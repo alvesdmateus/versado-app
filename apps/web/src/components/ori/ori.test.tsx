@@ -6,7 +6,8 @@ import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
-import { cue, muteCues, setCuesEnabled } from "@/components/learning/feedback";
+import { cue, muteCues, setCuesEnabled, useLessonFeedback } from "@/components/learning/feedback";
+import { cuesEnabled } from "@/components/learning/feedback/cues";
 import { finishSounds, live, plugIn, sfxFile, sounds, unplug } from "@/components/learning/feedback/feedback-probe";
 import { OriPerch, OriProvider, useOri } from ".";
 import type { Outcome } from "./machine";
@@ -18,7 +19,7 @@ let reads: number;
 let answer: () => Promise<void>;
 /** Ori's own timers still running, by length. */
 let timers: Map<unknown, number>;
-let userId: string;
+let userId: string | null;
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -31,7 +32,7 @@ beforeEach(async () => {
   answer = async () => {};
   globalThis.fetch = (async () => {
     reads++;
-    const mine = server[userId];
+    const mine = server[userId!];
     await answer();
     return new Response(JSON.stringify(mine));
   }) as unknown as typeof fetch;
@@ -66,6 +67,20 @@ function Opening() {
   setExploring = set;
   return <OriPerch thinking={!exploring} answer="Try it" />;
 }
+let hop: (peg: number) => void;
+/** The guide's board: he gets a new perch on every peg, which plays his hop from the start. */
+function Pegs() {
+  const [peg, set] = useState(1);
+  hop = (n) => {
+    speak("travel");
+    set(n);
+  };
+  return <OriPerch key={peg} pose={peg === 1 ? "idle" : "travel"} />;
+}
+function Sample() {
+  const { soundOn, toggleSound } = useLessonFeedback({ account: false });
+  return <button aria-pressed={soundOn} onClick={toggleSound}>Sound</button>;
+}
 function Root() {
   ({ setMode: choose, speak } = useOri()!);
   return <Outlet />;
@@ -76,6 +91,8 @@ const routes = [
     children: [
       { path: "/", element: <OriPerch answer="Pick a lesson" /> },
       { path: "/guide", element: <OriPerch pose="wave" /> },
+      { path: "/pegs", element: <Pegs /> },
+      { path: "/sample", element: <Sample /> },
       { path: "/lesson", element: <Lesson /> },
       { path: "/opening", element: <Opening /> },
       { path: "/profile", element: <p>Profile</p> },
@@ -85,7 +102,7 @@ const routes = [
 
 const app = (router: ReturnType<typeof createMemoryRouter>) => (
   <StrictMode>
-    <AuthContext.Provider value={{ user: { id: userId } as PublicProfile } as AuthContextValue}>
+    <AuthContext.Provider value={{ user: userId ? ({ id: userId } as PublicProfile) : null } as AuthContextValue}>
       <RouterProvider router={router} />
     </AuthContext.Provider>
   </StrictMode>
@@ -250,6 +267,32 @@ describe("his voice", () => {
     act(() => choose("hidden"));
     expect(speak("travel")).toBe(false);
     expect(sounds).toHaveLength(1);
+  });
+
+  it("keeps his wings sounding from one peg to the next, and stops them with the guide", async () => {
+    const { router } = open("/pegs");
+    await waitFor(() => expect(birds()).toEqual(["idle"]));
+    await act(async () => hop(2));
+    expect(birds()).toEqual(["travel"]);
+    expect(sounding()).toBe(1);
+    await act(() => router.navigate("/profile"));
+    expect(sounding()).toBe(0);
+  });
+
+  it("leaves the sample lesson's own switch alone when the account arrives late", async () => {
+    setCuesEnabled(false);
+    userId = null;
+    const { router, rerender } = open("/sample");
+    userId = "ana";
+    rerender(app(router));
+    await waitFor(() => expect(localStorage.getItem("versado:ori:ana")).toBe("full"));
+    expect(screen.getByRole("button", { name: "Sound" }).getAttribute("aria-pressed")).toBe("false");
+    expect(cuesEnabled()).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Sound" }));
+    expect(cuesEnabled()).toBe(true);
+    // Turned on for the sample only: the next screen starts silent until the account's own choice is read.
+    await act(() => router.navigate("/profile"));
+    expect(cuesEnabled()).toBe(false);
   });
 
   it("gives way to the lesson's cues", async () => {

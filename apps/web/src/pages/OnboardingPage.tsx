@@ -6,7 +6,6 @@ import { cn, IconButton, Logo } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { SUPPORTED_LANGUAGES } from "@/i18n/supported-languages";
 import { profileApi } from "@/lib/profile-api";
-import { haptic } from "@/lib/feedback";
 import { cue, useLessonFeedback } from "@/components/learning/feedback";
 import { useOri } from "@/components/ori";
 import { PrimaryButton } from "@/components/learning/ui";
@@ -92,10 +91,10 @@ export function OnboardingPage() {
   const move = (n: number) => {
     if (stage === "explore") {
       setPosition(n);
-      // The learner moves Ori, so the sound is his: wings on the way, a chime on the peg he was sent to.
+      // The learner moves Ori, so the way is his wings; the peg he was sent to answers with its own snap.
       const arrived = n === START;
-      if (!ori?.speak(arrived ? "discovery" : "travel")) cue(arrived ? "snap" : "place");
-      else if (arrived) haptic("light");
+      if (arrived) cue("snap");
+      else if (!ori?.speak("travel")) cue("place");
     } else {
       // No cue: Ori stays silent and still while the learner is choosing.
       setGuess(n);

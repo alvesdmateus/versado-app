@@ -19,7 +19,7 @@ const WHEN: Record<Mood, string> = {
   thinking: "The learner watches the opening or predicts. He is still.",
   pointing: "Asked for help: he points at his words.",
   encouragement: "A miss. Silent in the app: the verdict has its own sound.",
-  discovery: "A correct answer (silent there), and the right peg in the guide.",
+  discovery: "A correct answer, and the right peg in the guide. Silent: the board has its own sound.",
   celebration: "A finished lesson, and the end of the guide. Silent there.",
   travel: "Each jump in the guide.",
   rest: "Hints only, until he is asked.",

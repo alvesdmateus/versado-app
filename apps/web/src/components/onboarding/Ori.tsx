@@ -5,9 +5,9 @@ import "./ori.css";
 /*
  * One bird, cut from the same sheets in every pose: head, breast, folded wing, open wing and forked tail.
  * Each pose must be told from the others by its outline alone, at the 44px of a header and in both themes.
- * `--ori-deep` is the darkest fold; it is lighter on the dark ground, where navy would vanish (ori.css).
+ * His folds keep the same colours in both.
  */
-const DEEP = "var(--ori-deep)";
+const DEEP = "#0f326c";
 
 function Feet() {
   return (

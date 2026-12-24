@@ -1,6 +1,5 @@
 /* The figure itself, wherever he stands. */
-.ori { width: 100%; display: block; overflow: visible; --ori-deep: #0f326c; }
-.dark .ori { --ori-deep: #2a5fae; }
+.ori { width: 100%; display: block; overflow: visible; }
 
 /* Each gesture plays once, as its pose appears, and ends in the drawing itself: without motion the pose says it all.
    Thinking and rest have no motion at all. */

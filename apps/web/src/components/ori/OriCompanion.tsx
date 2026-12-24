@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Ori } from "@/components/onboarding/Ori";
@@ -19,9 +19,18 @@ export function OriCompanion({ state, onAsk }: { state: OriState; onAsk: () => v
     if (gesture.kind !== "verdict") speak(gesture.mood);
     return hush;
   }, [gesture]);
-  // In the guide the page speaks for him, from one peg to the next; leaving the guide ends it.
+  // In the guide the page speaks for him; leaving it ends the sound. Between two pegs he stands nowhere for a
+  // moment, so it ends only when no new perch has come by the time this turn is over.
   const guiding = !!perch?.pose;
-  useEffect(() => (guiding ? hush : undefined), [guiding]);
+  const left = useRef(false);
+  useEffect(() => {
+    if (!guiding) return;
+    left.current = false;
+    return () => {
+      left.current = true;
+      queueMicrotask(() => left.current && hush());
+    };
+  }, [guiding]);
 
   if (!perch || !isVisible(state)) return null;
   const figure = <Ori mood={moodOf(state)} />;
