@@ -9,6 +9,7 @@ import { lessonPath } from "@/lib/learn-routes";
 import { lessonOpeners } from "@/lib/unlocks";
 import { bandColor, INK, PEG } from "./bands";
 import { LessonThumbnail } from "./LessonThumbnail";
+import { usePreloadLesson } from "./lesson-file";
 import { LockReason } from "./LockReason";
 import { lessonTime, startLabel } from "./session";
 import { hasThumbnail } from "./thumbnails";
@@ -53,6 +54,7 @@ export function PegPath({
     // Once, when the path appears: later progress must not move the page.
   }, []);
 
+  usePreloadLesson();
   // The same rule as the course's Continue, asked of this chapter alone.
   const currentId = nextModule(modules)?.id ?? null;
   const currentIndex = modules.findIndex((m) => m.id === currentId);
