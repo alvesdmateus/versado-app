@@ -766,6 +766,7 @@ const breadboard: Spoken = {
       );
     }
     if (mode === 7) return join(say("rails"), say(kind === "build" ? "twoLeds" : target.layout === 1 ? "branched" : "chained"));
+    if (mode === 8) return join(say("rails"), say(kind === "board" ? "columns" : target.legs === undefined ? "knobIn" : "knobFree"));
     const turned = target.turned === 1;
     return join(
       turned && say("turned"),
@@ -786,6 +787,9 @@ const breadboard: Spoken = {
       const ohms = kind === "build" ? nearestStop(values.ohms ?? 330) : (values.answer ?? 0);
       return join(lets(c, ohms, kind === "build" ? values.color : target.color), say("goalIs", { goal: `${c.num(target.milliamps ?? 20)} mA` }));
     }
+    // How the knob's legs were wired, on a picked board or in the learner's own build.
+    const wiring = mode === 8 && say(verdict?.kind === "bypass" ? "sameLegs" : (verdict?.kind ?? "notWired"));
+    if (wiring && kind === "build") return target.legs === undefined ? say("knobOhms", { ohms: formatOhms(Math.round((values.turn ?? 0) * fixed(c, "potOhms", 1000))) }) : wiring;
     if (mode === 7) {
       const def = modeDef(mode)!;
       const ctx = { fixed: c.spec.stage2Exploration.fixed ?? {}, target };
@@ -797,7 +801,7 @@ const breadboard: Spoken = {
     if (kind === "board") {
       const i = gateCodes(mode, target).indexOf(values.answer ?? -1);
       // The wrong-column board always puts the wire two columns to the left of the long leg.
-      return say("onBoard", { letter: "ABCD"[i] ?? "", what: place || say(verdict?.kind ?? "open", { n: c.num(2) }) });
+      return say("onBoard", { letter: "ABCD"[i] ?? "", what: place || wiring || say(verdict?.kind ?? "open", { n: c.num(2) }) });
     }
     if (kind === "outcome") return say(target.closed === 1 ? "runs" : "stops");
     if (kind === "strip") {

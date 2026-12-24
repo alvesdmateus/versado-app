@@ -91,8 +91,13 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   current. Pick an outcome: answer key `answer` = the other LED: 0 goes out, 1 the same, 2 brighter,
  *   in target.layout. Kinds: ownPath (1 in a chain), shareMore (2), chainAll (0 in branches). Build:
  *   graded by the number of lit LEDs; ownPath when both are dark. Stage 4 draws both layouts.
- * mode 8 pot: preset supply, red LED, 150 Ω safety resistor. Tray: potentiometer, wire.
- *   Control turn (0..1). Pick a board: options 0, 11, 12, 8. Kinds: outerLegs, wiperOnly, bypass.
+ * mode 8 pot: preset supply, LED, 150 Ω safety resistor, 1 kΩ knob. Control turn (0..1; also dragged on
+ *   the knob): the used stretch of the track fills with amber, its ohms beside it. Pick a board: options
+ *   0, 11, 12, 8. Kinds: outerLegs, wiperOnly, bypass. After the check every knob turns once by itself and
+ *   each board writes its current at both ends of the turn ("19 → 3 mA"). target.side = 1 uses the other
+ *   end of the track; target.clips = 1 shows the clips. Build: target.legs = the legs to wire on, picked
+ *   as 11 both ends, 0 middle and one end, 12 middle only; passes when a turn changes the current.
+ *   target.turn without legs (guided only) turns the knob.
  *
  * Chapter 3 (dev board `mcu`, 3.3 V, pins 3V3 GND D2 D4 D5 A0; a ≤4-line program with a line
  * pointer beside the board drives SimulateOptions.pinModes; language is an open decision).
@@ -972,18 +977,18 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-series-parallel-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "A potentiometer's middle leg slides along its resistance; middle leg plus one end makes a dimmer.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "A slider rides along a long coil of narrow pipe: the further it slides, the more coil the water must pass through, and the slower the wheel turns.",
-        caption: "The slider picks how much coil the flow passes.",
+          "A pointer rides round a narrow track. The further it turns, the more track the stream of light must pass: the stream thins and the dome dims. It turns back and the dome brightens.",
+        caption: "The pointer picks how much track the flow passes.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Slider", colorToken: "blue" },
-          { label: "Coil", colorToken: "amber" },
+          { label: "Pointer", colorToken: "blue" },
+          { label: "Track", colorToken: "amber" },
         ],
       },
       stage2Exploration: {
@@ -1001,8 +1006,8 @@ export const resistanceModules: LearningModuleInput[] = [
             visualSignaling: "The part of the track in use glows amber on the knob; the LED's glow and the dot speed follow.",
           },
         ],
-        fixed: { mode: 8, columns: 20, rails: 1, volts: 5, color: 0, safetyOhms: 150 },
-        spatialContiguityRules: ["The ohms in use sit on the knob's track."],
+        fixed: { mode: 8, columns: 16, rails: 1, volts: 5, color: 2, safetyOhms: 150, potOhms: 1000 },
+        spatialContiguityRules: ["The ohms in use are written beside the knob's track.", "The current is written beside the wire back to −."],
       },
       stage3Prediction: {
         icapTarget: "interactive",
@@ -1010,40 +1015,40 @@ export const resistanceModules: LearningModuleInput[] = [
         userAction: ANSWER_ONLY,
         target: { answer: 0, seed: 1 },
         adaptiveFeedback: {
-          onCommonMisconception: "Turn each knob: only one changes the dot flow.",
+          onCommonMisconception: "Watch every knob turn: only one changes the current.",
           onSuccess: "Middle leg and one end: the knob sets how much track is used.",
           byKind: {
             outerLegs: "The outer legs always use the whole track. Turning changes nothing.",
             wiperOnly: "Only the middle leg is wired. The loop has a gap.",
-            bypass: "Both used legs grip one clip. Current skips the knob.",
+            bypass: "All its legs grip one clip. Current skips the knob.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "R = turn × R_pot (middle leg to one end)",
+        formalExpression: "R = turn × track",
         caption: "The middle leg picks how much of the track is in the loop.",
         colorMapping: [
           { symbol: "turn", matchesVisual: "Knob position", colorToken: "blue" },
-          { symbol: "R_pot", matchesVisual: "The whole track", colorToken: "amber" },
+          { symbol: "track", matchesVisual: "The whole track, end to end", colorToken: "amber" },
         ],
       },
       retentionHooks: {
         interleavedVariation: "The working knob uses the other end of the track.",
         spacedReviewPrompt: "Which knob dims the LED?",
-        reviewTarget: { answer: 0, seed: 4 },
+        reviewTarget: { answer: 0, seed: 4, side: 1 },
         reviewOnSuccess: "Middle leg and either end make a dimmer.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the knob dim the LED.", fade: "guided", target: { turn: 1 } },
+          { prompt: "Watch the knob dim the LED.", fade: "guided", target: { build: 1, turn: 1 } },
           {
-            prompt: "The knob is at half. Which board dims?",
+            prompt: "The metal clips show. Which knob dims the LED?",
             fade: "assisted",
-            target: { answer: 0, seed: 3, turn: 0.5 },
-            presetControls: ["turn"],
+            target: { answer: 0, seed: 3, clips: 1 },
+            presetControls: ["clips"],
           },
-          { prompt: "Wire the knob so it dims the LED.", fade: "autonomous", target: { build: 1, lit: 1, faults: 0 } },
+          { prompt: "Wire the knob so it dims the LED.", fade: "autonomous", target: { build: 1, legs: 0 } },
         ],
       },
     },

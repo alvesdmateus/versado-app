@@ -20,6 +20,7 @@ export function describeBuild(build: Build, t: T): string {
     .filter((p) => p.kind !== "supply")
     .map((p) => {
       if (p.kind === "led") return t("breadboard.describe.led", { anode: holeName(p.pins.anode ?? null, t), cathode: holeName(p.pins.cathode ?? null, t) });
+      if (p.kind === "potentiometer") return t("breadboard.describe.knob", { from: holeName(p.pins.a ?? null, t), middle: holeName(p.pins.wiper ?? null, t), to: holeName(p.pins.b ?? null, t) });
       const ends = Object.values(p.pins);
       const vars = { from: holeName(ends[0] ?? null, t), to: holeName(ends[ends.length - 1] ?? null, t) };
       if (p.kind === "wire") return t("breadboard.describe.wire", vars);

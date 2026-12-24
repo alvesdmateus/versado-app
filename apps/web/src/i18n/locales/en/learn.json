@@ -171,7 +171,10 @@
         "red": "Red",
         "yellow": "Yellow",
         "green": "Green",
-        "blue": "Blue"
+        "blue": "Blue",
+        "bothEnds": "Both ends",
+        "middleAndEnd": "Middle and one end",
+        "middleOnly": "Middle only"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -296,7 +299,8 @@
       "part": "{{part}} from {{from}} to {{to}}",
       "wire": "wire from {{from}} to {{to}}",
       "terminal": "battery {{sign}}",
-      "rail": "the {{sign}} rail"
+      "rail": "the {{sign}} rail",
+      "knob": "knob, ends in {{from}} and {{to}}, middle leg in {{middle}}"
     }
   },
   "code": {
@@ -502,7 +506,14 @@
       "branched": "Two LEDs. Each has a resistor and a loop of its own from + to −.",
       "pulled": "With the first LED out, the current through the other goes from {{from}} to {{to}}.",
       "twoLeds": "Two LEDs sit in a chain or on branches, and the first one can be pulled out.",
-      "litCount": "LEDs lit: {{n}}."
+      "litCount": "LEDs lit: {{n}}.",
+      "knobFree": "A knob has three legs: the two ends of its track and a middle one. Which of them join the loop is yours to choose.",
+      "knobIn": "The loop runs through the knob by one end of its track and its middle leg.",
+      "knobOhms": "The knob puts {{ohms}} in the loop.",
+      "outerLegs": "The knob is joined by the two ends of its track.",
+      "wiperOnly": "Only the knob's middle leg is joined.",
+      "sameLegs": "All three legs of the knob sit in one column.",
+      "notWired": "The knob is not wired on yet."
     }
   },
   "pictures": {

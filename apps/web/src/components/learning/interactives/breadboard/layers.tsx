@@ -7,7 +7,7 @@ import { memo, useEffect, useState } from "react";
 import { LED_COLORS, MAIN_ROWS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, MUTE, PANEL, PEG, SEAM } from "../../bands";
 import { formatOhms, P, resistorBands, suppliesOf, wirePath, wireRole, type CodeName, type Geometry, type Pt } from "./geometry";
-import { domeFrom, DOT_GAP, ledBody, pinPoints, switchPosts, type FaultMark, type Flow } from "./marks";
+import { dialAngle, dialCentre, DIAL_LIFT, domeFrom, DOT_GAP, ledBody, pinPoints, potPoint, switchPosts, trackArc, trackUse, type FaultMark, type Flow } from "./marks";
 
 const RED = bandColor("red");
 const AMBER = bandColor("amber");
@@ -95,7 +95,7 @@ export const Plate = memo(function Plate({ geo }: { geo: Geometry }) {
       <g key={line}>
         <line x1={a.x - 0.3 * P} x2={b.x + 0.3 * P} y1={a.y + dy} y2={b.y + dy} stroke={plus ? PLUS : MINUS} strokeWidth={1.5} strokeLinecap="round" opacity={plus ? 0.9 : 0.55} />
         {/* Between two holes, clear of the supply's wires, which come in at the rail's left end. */}
-        <text x={geo.at(`${line}${Math.min(4, layout.columns)}`)!.x + 0.5 * P} y={a.y + 5.5} fontSize={16} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
+        <text x={geo.at(`${line}${Math.min(4, layout.columns)}`)!.x + 0.5 * P} y={a.y + 5.5} fontSize={18} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
           {plus ? "+" : "−"}
         </text>
       </g>
@@ -414,15 +414,32 @@ export function PartGlyph({
 
   if (part.kind === "potentiometer") {
     const turn = part.props.turn ?? 0.5;
-    const knob = -135 + turn * 270;
+    const knob = dialAngle(turn);
+    const whole = trackArc(pts, -135, 135);
+    const use = trackUse(result);
+    const used = use && trackArc(pts, use === "last" ? knob : -135, use === "first" ? knob : 135);
+    const ohms = (part.props.ohms ?? 10000) * (use === "first" ? turn : use === "last" ? 1 - turn : 1);
+    const centre = dialCentre(pts);
+    const tip = trackArc(pts, knob, knob).start;
+    const beside = potPoint(pts, 1.35 * P, -DIAL_LIFT);
     return (
       <g data-part-kind="potentiometer">
         {pts.map((p, i) => <LegFoot key={i} at={p} />)}
         <g transform={`translate(${mid.x} ${mid.y}) rotate(${angle})`}>
-          <rect x={-1.4 * P} y={-2.2 * P} width={2.8 * P} height={1.9 * P} rx={3} fill={PANEL} stroke={INK} strokeWidth={1.5} />
-          <circle cy={-1.25 * P} r={0.7 * P} fill={INK} />
-          <line x1={0} y1={-1.25 * P} x2={0} y2={-1.85 * P} stroke={PANEL} strokeWidth={2} strokeLinecap="round" transform={`rotate(${knob} 0 ${-1.25 * P})`} />
+          {[-P, 0, P].map((x) => <line key={x} x1={x} x2={x} y1={0} y2={-0.4 * P} stroke={INK} strokeWidth={2.2} strokeLinecap="round" />)}
+          <rect x={-1.15 * P} y={-DIAL_LIFT - 1.1 * P} width={2.3 * P} height={2.2 * P} rx={4} fill={PANEL} stroke={INK} strokeWidth={1.5} />
         </g>
+        {/* The whole track, and on it the stretch the current has to pass. */}
+        <path d={`M${whole.start.x} ${whole.start.y} ${whole.d}`} fill="none" stroke={`color-mix(in srgb, ${AMBER} 28%, ${PANEL})`} strokeWidth={8} />
+        {used && used.length > 0.5 && <path d={`M${used.start.x} ${used.start.y} ${used.d}`} fill="none" stroke={AMBER} strokeWidth={8} data-track-used={Math.round((100 * used.length) / whole.length)} />}
+        <line x1={centre.x} y1={centre.y} x2={tip.x} y2={tip.y} stroke={PANEL} strokeWidth={7} strokeLinecap="round" />
+        <line x1={centre.x} y1={centre.y} x2={tip.x} y2={tip.y} stroke={SIGNAL} strokeWidth={4} strokeLinecap="round" data-pointer />
+        <circle cx={centre.x} cy={centre.y} r={0.24 * P} fill={SIGNAL} />
+        {tag && use && Math.abs(ux) > 0.5 && (
+          <text x={beside.x} y={beside.y + 4} fontSize={11} fontWeight={700} fill={AMBER} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round" data-tag="track">
+            {formatOhms(Math.round(ohms))}
+          </text>
+        )}
       </g>
     );
   }
@@ -639,14 +656,20 @@ export function Faults({ marks, reduced }: { marks: FaultMark[]; reduced: boolea
 /** A current as written on the board, in whole milliamps. */
 export const formatAmps = (amps: number) => `${Math.round(Math.abs(amps) * 1000)} mA`;
 
+/** What a knob does to a current from one end of its turn to the other: "19 → 3 mA", or the one value it stays at. */
+export function formatRange([from, to]: [number, number]): string {
+  const [a, b] = [formatAmps(from), formatAmps(to)];
+  return a === b ? a : `${a.replace(" mA", "")} → ${b}`;
+}
+
 /**
  * Live readouts beside what they measure: the current in the blank band next to a wire that climbs to a
  * rail, and, beside the long leg of an LED that burnt, the current that did it. A current that meets the
- * goal turns emerald; a goal to aim at stands on the wire's other side, behind a target ring.
+ * goal turns emerald; `range` writes what a turning knob does to it; a goal to aim at stands on the wire's other side, behind a target ring.
  */
-export function Meters({ build, geo, sim, wires, goal }: { build: Build; geo: Geometry; sim: SimResult | null; wires: readonly string[]; goal?: CurrentGoal }) {
+export function Meters({ build, geo, sim, wires, goal, range, size = 14 }: { build: Build; geo: Geometry; sim: SimResult | null; wires: readonly string[]; goal?: CurrentGoal; range?: [number, number]; size?: number }) {
   const text = (key: string, at: Pt, value: string, color: string) => (
-    <text key={key} x={at.x} y={at.y} fontSize={14} fontWeight={700} textAnchor="end" fill={color} paintOrder="stroke" stroke={PANEL} strokeWidth={4} strokeLinejoin="round" data-meter={key}>
+    <text key={key} x={at.x} y={at.y} fontSize={size} fontWeight={700} textAnchor="end" fill={color} paintOrder="stroke" stroke={PANEL} strokeWidth={4} strokeLinejoin="round" data-meter={key}>
       {value}
     </text>
   );
@@ -662,7 +685,7 @@ export function Meters({ build, geo, sim, wires, goal }: { build: Build; geo: Ge
         const right = Math.max(pts[0]!.x, pts[1]!.x) + 0.55 * P;
         return (
           <g key={id}>
-            {sim && text(id, { x: Math.min(pts[0]!.x, pts[1]!.x) - 0.45 * P, y: band }, formatAmps(amps), met ? bandColor("emerald") : CURRENT)}
+            {sim && text(id, { x: Math.min(pts[0]!.x, pts[1]!.x) - 0.45 * P, y: band }, range ? formatRange(range) : formatAmps(amps), met ? bandColor("emerald") : CURRENT)}
             {goal?.shown && (
               <g data-goal={formatAmps(goal.amps)}>
                 <circle cx={right} cy={band - 5} r={5} fill={PANEL} stroke={CURRENT} strokeWidth={1.6} />

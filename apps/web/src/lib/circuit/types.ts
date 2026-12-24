@@ -97,6 +97,8 @@ export interface PartResult {
   /** Voltage first pin minus second pin. */
   voltage: number;
   state: PartState;
+  /** Potentiometer only: signed current from the wiper to the last pin (`current` runs first pin → wiper). */
+  onward?: number;
   /** LED only: 0..1, current / LED_RATED_AMPS clamped. */
   brightness?: number;
 }

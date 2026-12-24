@@ -15,11 +15,11 @@
  *
  * Chapter 2 (mode 4 on) runs on a stiff 5 V supply joined to the top rails, so a bare LED burns.
  *
- * Modes 8–16 are not built yet: `modeDef` returns undefined and the board draws an
+ * Modes 9–16 are not built yet: `modeDef` returns undefined and the board draws an
  * empty bench.
  */
 import { LED_COLORS, LED_RATED_AMPS, simulate, type BoardLayout, type Build, type HoleId, type Part } from "@/lib/circuit";
-import { closeUp, railsCloseUp, type PlaceableKind } from "./geometry";
+import { closeUp, OX, P, railsCloseUp, type PlaceableKind } from "./geometry";
 import type { CurrentGoal, PushShare } from "./layers";
 import type { Frame } from "./Workbench";
 import type { Values, Verdict } from "../types";
@@ -61,6 +61,8 @@ export interface Scene {
   meters?: string[];
   /** The current those wires should carry. */
   goal?: CurrentGoal;
+  /** The current at both ends of the knob's turn (A), for boards that turn their own knob. */
+  range?: [number, number];
   /** How the supply's push is shared between the LED and the resistor. */
   share?: PushShare;
 }
@@ -531,9 +533,46 @@ const pairMode: ModeDef = {
   outcome: (ctx, after) => pairScene(ctx, ctx.target.layout === 1, after),
 };
 
-const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode, 6: calcMode, 7: pairMode };
+// ── Mode 8 · pot ────────────────────────────────────────────────────────
+// A 150 Ω resistor keeps the LED safe at every turn; the knob's legs a, middle, b sit at e5, e6, e7 and a wire
+// carries on to the LED at columns 10/11. `target.side = 1` uses the middle leg and the other end instead.
 
-/** Modes the board builds today (modes 8–16 are still to do). */
+const POT_OHMS = 1000;
+const SAFE_OHMS = 150;
+/** The gate leaves the battery out (it is the same on every board), so its boards draw as large as they can. */
+const KNOB_CLOSE_UP: Frame = { height: 256, focus: railsCloseUp(11.5), gate: { x: OX - 2 * P, y: 0.25 * P, w: 12.6 * P, h: 8.8 * P } };
+
+/** `code`: 0 middle leg and one end, 11 both ends, 12 middle leg only, 8 all legs in one strip; undefined: not wired on yet. */
+function knobScene(ctx: Ctx, code: number | undefined, turn = ctx.target.turn ?? 0.5): Scene {
+  const other = code === 0 && ctx.target.side === 1;
+  const shift = other || code === 12 ? -1 : 0;
+  const [a, wiper, b]: [HoleId, HoleId, HoleId] = code === 8 ? ["c5", "d5", "e5"] : [`e${5 + shift}`, `e${6 + shift}`, `e${7 + shift}`];
+  const knob: Part = { id: "pot", kind: "potentiometer", pins: { a, wiper, b }, props: { ohms: ctx.fixed.potOhms ?? POT_OHMS, turn } };
+  const from: Record<number, HoleId> = { 0: "b6", 8: "a5", 11: "b7", 12: "b8" };
+  const link = code === undefined ? [] : [jumper("link", from[code]!, code === 8 ? "a10" : "b10")];
+  const parts = [resistor("r1", "b2", "b5", ctx.fixed.safetyOhms ?? SAFE_OHMS), knob, led("d10", "d11"), jumper("feed", "+T2", "a2"), ...link, jumper("back", "a11", "-T11")];
+  return railScene(ctx, parts, code === 12 || code === undefined ? "open" : "lit");
+}
+
+/** The current at both ends of the knob's turn. */
+export const knobRange = (ctx: Ctx, code: number | undefined): [number, number] => [loopAmps(knobScene(ctx, code, 0)), loopAmps(knobScene(ctx, code, 1))];
+const swept = (ctx: Ctx, code: number | undefined): Scene => ({ ...knobScene(ctx, code), range: knobRange(ctx, code) });
+
+const potMode: ModeDef = {
+  frame: KNOB_CLOSE_UP,
+  // The knob turns all the way up, and back: more track in the way, a thinner stream.
+  anchor: (t, ctx) => ({ scene: knobScene(ctx, 0, beat(t, 0.12, 0.5) * (1 - 0.8 * beat(t, 0.62, 0.92))) }),
+  gate: "board",
+  options: [0, 11, 12, 8],
+  // Practice with `legs` wires the knob on; otherwise the control is its turn.
+  bench: (v, ctx) => (ctx.target.legs === undefined ? knobScene(ctx, 0, v.turn ?? 0.5) : swept(ctx, v.legs)),
+  working: (ctx) => knobScene(ctx, 0),
+  board: (code, ctx) => ([0, 8, 11, 12].includes(code) ? swept(ctx, code) : undefined),
+};
+
+const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode, 6: calcMode, 7: pairMode, 8: potMode };
+
+/** Modes the board builds today (modes 9–16 are still to do). */
 export const BUILT_MODES = Object.keys(MODES).map(Number);
 
 export function modeDef(mode: number | undefined): ModeDef | undefined {
