@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { cancelPendingCues, CUE_GAP_MS, CUES, muteCues, playCue, setCuesEnabled, shouldPlay } from "./cues";
+import { CUE_GAP_MS, CUES, shouldPlay } from "./cues";
 import { plugIn, sounds } from "./feedback-probe";
 import { advance, spawn } from "./particles";
 
@@ -19,12 +19,15 @@ describe("feedback cues", () => {
   });
 });
 
-describe("cues still on their way", () => {
+describe("cues still on their way", async () => {
+  // Its own copy: the app's one may already hold every sound, loaded by a page another test file opened.
+  const ownCopy = "./cues?on-their-way";
+  const { cancelPendingCues, muteCues, playCue, setCuesEnabled } = (await import(ownCopy)) as typeof import("./cues");
   const realFetch = globalThis.fetch;
   let arrive: () => void;
   beforeEach(() => {
     plugIn();
-    globalThis.fetch = (() => new Promise((r) => (arrive = () => r(new Response("step"))))) as unknown as typeof fetch;
+    globalThis.fetch = (() => new Promise((r) => (arrive = () => r(new Response("miss"))))) as unknown as typeof fetch;
     setCuesEnabled(true);
   });
   afterEach(() => {
@@ -33,7 +36,7 @@ describe("cues still on their way", () => {
   });
 
   it("are dropped by mute, also when sound comes back before the file, and by leaving the screen", async () => {
-    playCue("step");
+    playCue("miss");
     muteCues();
     setCuesEnabled(true);
     arrive();
@@ -44,8 +47,8 @@ describe("cues still on their way", () => {
     arrive();
     await new Promise((r) => setTimeout(r, 20));
     expect(sounds).toEqual([]);
-    playCue("step"); // Loaded now: a new one plays.
-    expect(sounds).toEqual(["step"]);
+    playCue("miss"); // Loaded now: a new one plays.
+    expect(sounds).toEqual(["miss"]);
   });
 });
 
