@@ -162,6 +162,21 @@ describe("learning content", () => {
     expect(programming.modules.every((m) => m.status === "published" && m.spec.practice)).toBe(true);
   });
 
+  /** Lessons whose practice skips a step of the fading help, and why. */
+  const FADING_EXCEPTIONS: Record<string, string> = {
+    "math-quad-roots-01": "Its one unknown is k: setting it for the learner would be the whole answer.",
+    "py-swap-01": "Its one question is a single pick, with nothing to set beforehand.",
+  };
+
+  it("practises every published lesson with help that fades: watch, finish, do it alone", () => {
+    const published = content.flatMap((c) => c.modules).filter((m) => m.status === "published");
+    for (const { id, spec } of published) {
+      const steps = [...new Set(spec.practice?.items.map((i) => i.fade))];
+      expect({ id, steps }).toEqual({ id, steps: id in FADING_EXCEPTIONS ? ["guided", "autonomous"] : ["guided", "assisted", "autonomous"] });
+    }
+    for (const id of Object.keys(FADING_EXCEPTIONS)) expect(published.some((m) => m.id === id)).toBe(true);
+  });
+
   it("only references prerequisites that exist in the same track", () => {
     for (const { modules } of content) {
       const ids = new Set(modules.map((m) => m.id));

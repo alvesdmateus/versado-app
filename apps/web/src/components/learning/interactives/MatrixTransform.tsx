@@ -166,7 +166,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const fixed = spec.stage2Exploration.fixed ?? {};
 
   const columnsPredict = mode === "columns" && stage === 3;
-  const revealed = !columnsPredict || verdict !== null;
+  const revealed = !columnsPredict || verdict !== null || guide != null;
   // The matrix on the board: the learner's (stretch, exploring) or the given one (columns predict/formal).
   const shownMatrix: M =
     stage === 1
@@ -194,7 +194,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const recipe: P = stage === 2 || stage === 1 ? { x: fixed.px ?? 2, y: fixed.py ?? 1 } : { x: target.px ?? 0, y: target.py ?? 0 };
   const image = apply(m, recipe);
   const rImage = apply(shownMatrix, recipe);
-  const anchorRecipe = stage === 1 ? span(anchorT, 0, 0.4) : 1;
+  const anchorRecipe = stage === 1 ? span(anchorT, 0, 0.4) : guide != null ? span(guide, 0, 0.4) : 1;
 
   const label =
     mode === "stretch"

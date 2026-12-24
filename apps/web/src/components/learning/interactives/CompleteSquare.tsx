@@ -28,7 +28,7 @@ const ANCHOR_B = 6;
 
 type Kind = "whole" | "linear" | "half";
 
-function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps) {
+function Board({ stage, values, target, verdict, anchorT, changed, guide }: BoardProps) {
   const { t: tr } = useTranslation("learn");
   const b = stage === 3 || stage === 4 ? (target.b ?? 2) : stage === 1 ? ANCHOR_B : (values.b ?? 2);
   const h = b / 2;
@@ -47,20 +47,24 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
   const k = box ? box.w / W : 1;
 
   // Stage 1: the whole strip sits beside the square, splits, and its second half swings below.
-  const tSplit = stage === 1 ? span(anchorT, 0.25, 0.5) : 1;
-  const tWrap = stage === 1 ? span(anchorT, 0.5, 0.85) : 1;
-  const tGap = stage === 1 ? span(anchorT, 0.85, 1) : 1;
+  // A guided demonstration replays it on the question's own strip, then fills the corner.
+  const guided = guide != null;
+  const film = stage === 1 ? anchorT : guided ? guide * 1.15 : null;
+  const tSplit = film !== null ? span(film, 0.25, 0.5) : 1;
+  const tWrap = film !== null ? span(film, 0.5, 0.85) : 1;
+  const tGap = film !== null ? span(film, 0.85, 1) : 1;
   const revealed = stage === 3 && verdict !== null;
   // The prediction shows only x² and the whole strip: halving it is the learner's step.
   // On the reveal the strip splits and wraps (gb-snap animates the move).
-  const whole = (stage === 1 && tSplit === 0) || (stage === 3 && !revealed);
-  const split = stage === 1 ? tSplit * 6 : 0; // a small gap opens between the halves before they part
+  // Assisted practice (`target.split`) hands over that step: the halves are already in place.
+  const whole = film !== null ? tSplit === 0 : stage === 3 && !revealed && target.split !== 1;
+  const split = film !== null ? tSplit * 6 : 0; // a small gap opens between the halves before they part
 
   const right = { x: OX + XS, y: OY, w: HS, h: XS };
   const besideSecond = { x: OX + XS + HS + split, y: OY, w: HS, h: XS };
   const below = { x: OX, y: OY + XS, w: XS, h: HS };
   const second =
-    stage === 1
+    film !== null
       ? {
           x: lerp(besideSecond.x, below.x, tWrap),
           y: lerp(besideSecond.y, below.y, tWrap),
@@ -74,7 +78,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
 
   const truth = h * h;
   const picked = values.corner;
-  const filled = stage === 4 || (revealed && verdict!.correct);
+  const filled = stage === 4 || (revealed && verdict!.correct) || (guided && guide >= 1);
   // A wrong tile is drawn at the corner at the size the answer implies: b² as a b-by-b square,
   // anything else as a strip b/2 wide, so the learner sees it overflow or fall short.
   const miss =
@@ -83,7 +87,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         ? { w: b * U, h: b * U }
         : { w: HS, h: (picked / h) * U }
       : null;
-  const snap = stage === 1 ? undefined : "gb-snap";
+  const snap = film !== null ? undefined : "gb-snap";
 
   return (
     <Svg anchoring={stage === 1} width={W} height={H} box={box} label={tr("pictures.squareStrip", { b })}>
@@ -102,7 +106,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         <g key={`half-${i}-${tick}`}>
           <rect className={snap} x={r.x} y={r.y} width={r.w} height={r.h} fill={GROUND} />
           <rect
-            className={stage === 1 || whole ? snap : "gb-snap gb-pulse"}
+            className={film !== null || whole ? snap : "gb-snap gb-pulse"}
             x={r.x}
             y={r.y}
             width={r.w}
@@ -139,7 +143,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
       {!whole && tGap > 0 && (
         <rect
           key={`corner-${tick}`}
-          className={stage === 1 ? undefined : "gb-snap gb-pulse"}
+          className={film !== null ? undefined : "gb-snap gb-pulse"}
           x={corner.x}
           y={corner.y}
           width={corner.s}
@@ -148,7 +152,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
           stroke={emerald}
           strokeWidth={2 * k}
           strokeDasharray={filled ? undefined : `${5 * k} ${4 * k}`}
-          opacity={stage === 1 ? tGap : 1}
+          opacity={tGap}
           style={{ ["--sw" as string]: "2px" }}
         />
       )}
@@ -179,7 +183,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         <Tag x={OX + XS + HS} y={OY - 10 * k} color={amber} k={k}>
           {b}
         </Tag>
-      ) : (
+      ) : tWrap === 1 && (
         <>
           <Tag x={OX + XS + HS / 2} y={OY - 10 * k} color={amber} k={k}>
             {h}
@@ -191,7 +195,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
       )}
 
       {/* The corner's own side, on its outer edges, once it is in place */}
-      {stage !== 1 && !whole && (
+      {stage !== 1 && !whole && tGap === 1 && (
         <>
           <Tag x={corner.x + corner.s / 2} y={corner.y + corner.s + 18 * k} color={emerald} size={12} k={k}>
             {h}
@@ -218,7 +222,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
           </Tag>
         </>
       )}
-      {(revealed || stage === 4) && (
+      {(revealed || filled) && (
         <Tag
           x={corner.x + corner.s / 2}
           y={corner.y + corner.s / 2 + 5 * k}
@@ -230,7 +234,7 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
         </Tag>
       )}
 
-      {stage === 3 && (
+      {stage === 3 && (!guided || filled) && (
         <Tag
           x={OX + (XS + HS) / 2}
           y={OY + XS + (whole ? 0 : Math.max(HS + 18 * k, miss?.h ?? 0)) + 34 * k}
@@ -238,9 +242,9 @@ function Board({ stage, values, target, verdict, anchorT, changed }: BoardProps)
           size={14}
           k={k}
         >
-          {verdict === null
+          {verdict === null && !guided
             ? `your tile: ${picked ?? "?"}`
-            : verdict.correct
+            : !verdict || verdict.correct
               ? `${h} × ${h} = ${truth}`
               : `${picked} → ${truth}  (${signed(verdict.delta)})`}
         </Tag>

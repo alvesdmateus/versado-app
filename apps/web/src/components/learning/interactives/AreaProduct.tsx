@@ -9,12 +9,14 @@ import type { BoardProps, InteractiveDefinition, Values } from "./types";
 const U = 28;
 const COLS = 10;
 const ROWS = 9;
+/** The tallest rectangle the height rail builds. */
+const MAX_HEIGHT = 8;
 const OX = 60; // room for the end-anchored "b = n" height label in stage 4
 const W = OX + COLS * U + 20;
 const H = ROWS * U + 64;
 const OY = H - 36;
 
-function Board({ stage, values, target, verdict, anchorT, changed, input }: BoardProps) {
+function Board({ stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const { t: tr } = useTranslation("learn");
   let a: number;
   let b: number;
@@ -22,13 +24,19 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
     a = 1 + Math.round(clamp(anchorT / 0.5, 0, 1) * 4);
     b = 1 + Math.round(clamp((anchorT - 0.5) / 0.5, 0, 1) * 2);
   } else {
-    a = values.a ?? 1;
-    b = values.b ?? 1;
+    // A guided demonstration lays whole rows, one at a time.
+    a = Math.round(values.a ?? 1);
+    b = Math.round(values.b ?? 1);
   }
 
   const predicting = stage === 3;
-  const showTiles = !predicting || verdict !== null;
-  const goalRows = predicting ? (target.area ?? 0) / (target.a ?? 1) : 0;
+  const showTiles = !predicting || verdict !== null || guide != null;
+  const area = target.area ?? 0;
+  // With both sides free (no `target.a`) the goal is counted on the learner's own width: it may not be whole
+  // rows, or fit on the board.
+  const exactRows = predicting ? area / (target.a ?? a) : 0;
+  const goalRows = Math.min(exactRows, ROWS);
+  const wholeRows = Number.isInteger(exactRows) && exactRows <= ROWS;
   const tiles: { x: number; y: number }[] = [];
   if (showTiles) for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) tiles.push({ x: i, y: j });
 
@@ -57,7 +65,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
           width={U - 4}
           height={U - 4}
           rx={3}
-          fill={bandFill(verdict && !verdict.correct && verdict.delta > 0 && t.y >= goalRows ? "red" : "emerald", 30)}
+          fill={bandFill(verdict && !verdict.correct && verdict.delta > 0 && t.y * a + t.x >= area ? "red" : "emerald", 30)}
         />
       ))}
 
@@ -87,7 +95,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, input }: Boar
       )}
 
       {/* The same gap in rows, beside the height band that has to grow or shrink */}
-      {predicting && verdict && !verdict.correct && (
+      {predicting && verdict && !verdict.correct && wholeRows && (
         <Tag x={OX - 12} y={OY - ((goalRows + b) / 2) * U + 5} color={red} anchor="end">
           {signed(b - goalRows)}
         </Tag>
@@ -183,7 +191,12 @@ const control = (spec: Parameters<InteractiveDefinition["predictionControls"]>[0
   spec.stage2Exploration.controls.find((c) => c.variableName === name)!;
 
 function solve(target: Values): Values {
-  return { a: target.a ?? 1, b: (target.area ?? 0) / (target.a ?? 1) };
+  const area = target.area ?? 0;
+  if (target.a !== undefined) return { a: target.a, b: area / target.a };
+  // Both sides free: any rectangle of that area is right; this one is the nearest to a square that fits.
+  const widths = Array.from({ length: COLS }, (_, i) => i + 1).filter((w) => area % w === 0 && area / w <= MAX_HEIGHT);
+  const a = widths.sort((p, q) => Math.abs(p - area / p) - Math.abs(q - area / q))[0] ?? 1;
+  return { a, b: area / a };
 }
 
 export const areaProduct: InteractiveDefinition = {
@@ -196,13 +209,15 @@ export const areaProduct: InteractiveDefinition = {
     for (const c of spec.stage2Exploration.controls) v[c.variableName] = c.initial;
     return v;
   },
-  predictionControls(spec) {
-    const b = control(spec, "b");
-    return [{ variableName: "b", label: b.label, min: b.min, max: b.max, step: b.step, colorToken: b.colorToken }];
+  predictionControls(spec, target) {
+    return (target.a === undefined ? ["a", "b"] : ["b"]).map((name) => {
+      const { variableName, label, min, max, step, colorToken } = control(spec, name);
+      return { variableName, label, min, max, step, colorToken };
+    });
   },
   solve,
   evaluate(values, target) {
-    const delta = (target.a ?? 0) * (values.b ?? 0) - (target.area ?? 0);
+    const delta = (target.a ?? values.a ?? 0) * (values.b ?? 0) - (target.area ?? 0);
     return { correct: delta === 0, delta };
   },
   formatDelta(v) {
