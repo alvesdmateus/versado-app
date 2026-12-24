@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { bandColor, fmt, PANEL, SEAM } from "../bands";
 import { useLabelSize, useLabelSizeBefore } from "./board-kit";
 import type { Axis, BoardInput, ControlDef, Values } from "./types";
@@ -245,15 +245,26 @@ export function useBoardInput(input: BoardInput | undefined, values: Values) {
  */
 export function DragArea({
   onDrag,
+  onStart,
+  onEnd,
   cursor = "grab",
   children,
 }: {
   onDrag: (pt: { x: number; y: number }) => void;
+  /** Where the pointer took hold, before the first `onDrag`. */
+  onStart?: (pt: { x: number; y: number }) => void;
+  /** The pointer let go, or the system took the gesture away (`cancelled`). */
+  onEnd?: (cancelled: boolean) => void;
   cursor?: "grab" | "ns-resize" | "ew-resize" | "move";
   children: ReactNode;
 }) {
   const [dragging, setDragging] = useState(false);
   const at = (e: PointerEvent<SVGGElement>) => onDrag(svgPoint(e.currentTarget, e.clientX, e.clientY));
+  const end = (cancelled: boolean) => {
+    if (!dragging) return;
+    setDragging(false);
+    onEnd?.(cancelled);
+  };
   return (
     <g
       ref={holdsTouch}
@@ -266,11 +277,12 @@ export function DragArea({
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
         setDragging(true);
+        onStart?.(svgPoint(e.currentTarget, e.clientX, e.clientY));
         at(e);
       }}
       onPointerMove={(e) => dragging && at(e)}
-      onPointerUp={() => setDragging(false)}
-      onPointerCancel={() => setDragging(false)}
+      onPointerUp={() => end(false)}
+      onPointerCancel={() => end(true)}
     >
       {children}
     </g>
@@ -298,6 +310,153 @@ export function PlaneHandle({
       <circle cx={x} cy={y} r={22} fill="transparent" />
       <circle className="gb-handle-grip" cx={x} cy={y} r={r} fill={PANEL} stroke={color} strokeWidth={3} />
     </DragArea>
+  );
+}
+
+type Pt = { x: number; y: number };
+
+/** Bare shaft left at an arrow's tail, so arrows that share a base do not fight over a finger there. */
+const TAIL_CLEAR = 16;
+
+/** The finger-wide strip along an arrow, with a halo that shows it can be taken. Null when the tip covers it. */
+function Shaft({ from, to, color }: { from: Pt; to: Pt; color: string }) {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  if (length <= TAIL_CLEAR) return null;
+  const k = TAIL_CLEAR / length;
+  const line = { x1: from.x + (to.x - from.x) * k, y1: from.y + (to.y - from.y) * k, x2: to.x, y2: to.y };
+  return (
+    <>
+      <line className="gb-arrow-halo" {...line} stroke={color} strokeWidth={16} strokeLinecap="round" pointerEvents="none" />
+      <line {...line} stroke="transparent" strokeWidth={28} strokeLinecap="round" />
+    </>
+  );
+}
+
+/**
+ * The whole body of an arrow as a grip: taking it anywhere pulls the tip along, and the arrow never jumps
+ * under the pointer because the distance from the pointer to the tip is kept. With `aim` the pointer's own
+ * position is passed on, for arrows that only turn. Draw it before the tips' `PlaneHandle`s, which stay on top.
+ */
+export function ArrowBody({
+  from,
+  to,
+  color,
+  onDrag,
+  cursor = "grab",
+  aim = false,
+}: {
+  from: Pt;
+  to: Pt;
+  color: string;
+  onDrag: (tip: Pt) => void;
+  cursor?: "grab" | "ns-resize" | "ew-resize" | "move";
+  aim?: boolean;
+}) {
+  const hold = useRef<Pt>({ x: 0, y: 0 });
+  return (
+    <DragArea
+      cursor={cursor}
+      onStart={(pt) => (hold.current = aim ? { x: 0, y: 0 } : { x: to.x - pt.x, y: to.y - pt.y })}
+      onDrag={(pt) => onDrag({ x: pt.x + hold.current.x, y: pt.y + hold.current.y })}
+    >
+      <Shaft from={from} to={to} color={color} />
+    </DragArea>
+  );
+}
+
+/**
+ * Picks up a whole free arrow and sets it down elsewhere, keeping its shape: the body and a solid bead at its
+ * middle (a hollow ring reshapes, a solid bead carries). No rail mirrors a carry, so the bead is a button of
+ * its own: arrow keys carry one step, Enter or a tap goes to the next spot that makes sense on the board.
+ */
+export function ArrowCarry({
+  from,
+  to,
+  color,
+  label,
+  onCarry,
+  onDrop,
+  onStep,
+  onNext,
+}: {
+  from: Pt;
+  to: Pt;
+  color: string;
+  label: string;
+  /** The arrow's new tail, in board coordinates. */
+  onCarry: (tail: Pt) => void;
+  onDrop?: () => void;
+  /** One keyboard step, in plane directions (up is +1). */
+  onStep: (dx: number, dy: number) => void;
+  onNext: () => void;
+}) {
+  const hold = useRef<Pt>({ x: 0, y: 0 });
+  const taken = useRef<Pt>({ x: 0, y: 0 });
+  const moved = useRef(false);
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  return (
+    <g
+      className="gb-carry"
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      onKeyDown={(e) => {
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+        if (step) onStep(step[0]!, step[1]!);
+        else if (e.key === "Enter" || e.key === " ") onNext();
+        else return;
+        e.preventDefault();
+      }}
+      // Assistive tech activates a button with a click that no pointer made; a pointer's tap ends in onEnd.
+      onClick={(e) => e.detail === 0 && onNext()}
+    >
+      <DragArea
+        onStart={(pt) => {
+          hold.current = { x: from.x - pt.x, y: from.y - pt.y };
+          taken.current = pt;
+          moved.current = false;
+        }}
+        onDrag={(pt) => {
+          if (!moved.current && Math.hypot(pt.x - taken.current.x, pt.y - taken.current.y) < 4) return;
+          moved.current = true;
+          onCarry({ x: pt.x + hold.current.x, y: pt.y + hold.current.y });
+        }}
+        onEnd={(cancelled) => {
+          if (moved.current) onDrop?.();
+          else if (!cancelled) onNext();
+        }}
+      >
+        <Shaft from={from} to={to} color={color} />
+        <circle cx={mid.x} cy={mid.y} r={18} fill="transparent" />
+        <circle className="gb-rail-ring" cx={mid.x} cy={mid.y} r={13} fill="none" stroke={bandColor("blue")} strokeWidth={3} pointerEvents="none" />
+        <circle className="gb-handle-grip" cx={mid.x} cy={mid.y} r={6.5} fill={color} stroke={PANEL} strokeWidth={2.5} />
+      </DragArea>
+    </g>
+  );
+}
+
+/** The closest tail to `tail` that keeps an arrow (dx, dy) on the board, on a peg. */
+export function carryTo(
+  plane: { xMin: number; xMax: number; yMin: number; yMax: number },
+  tail: Pt,
+  dx: number,
+  dy: number
+): Pt {
+  const fit = (v: number, d: number, min: number, max: number) =>
+    Math.min(max - Math.max(0, d), Math.max(min - Math.min(0, d), Math.round(v)));
+  return { x: fit(tail.x, dx, plane.xMin, plane.xMax), y: fit(tail.y, dy, plane.yMin, plane.yMax) };
+}
+
+/** The same controls with their ranges cut to what fits on the board, for an arrow carried near an edge. */
+export function trimInput(input: BoardInput | undefined, room: Record<string, readonly [number, number]>): BoardInput | undefined {
+  return (
+    input && {
+      ...input,
+      controls: input.controls.map((c) => {
+        const r = room[c.variableName];
+        return r ? { ...c, min: Math.max(c.min, r[0]), max: Math.min(c.max, r[1]) } : c;
+      }),
+    }
   );
 }
 

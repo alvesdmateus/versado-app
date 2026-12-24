@@ -1,13 +1,15 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bandColor, fmt, signed, INK } from "../bands";
 import { Arrow, labelPlacer, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
  * A vector is a move: so many steps across, so many up — wherever it starts. The main arrow leaves
  * the dot A; while exploring, faded copies leave other spots and change with it, so "the same move"
- * is something the learner sees rather than reads.
+ * is something the learner sees rather than reads. Exploring also lets the learner pick the arrow up and set
+ * it down at another start: its step counts ride along unchanged.
  */
 
 const W = 340;
@@ -21,6 +23,9 @@ const COPY_STARTS = [
   { x: -4, y: 2 },
   { x: 2, y: -4 },
 ];
+
+/** Where Enter or a tap sets the arrow down, in turn. Each is pulled back on the board if the move is long. */
+const CARRY_STOPS = [EXPLORE_START, { x: -4, y: -4 }, { x: 0, y: 3 }];
 
 /** Stage 1: one move, carried from one spot and then stamped from three others. */
 const ANCHOR_MOVE = { x: 3, y: 2 };
@@ -74,8 +79,19 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const rose = bandColor("rose");
   const slate = bandColor("slate");
   const red = bandColor("red");
-  const board = useBoardInput(input, values);
+  const exploring = stage === 2;
+  // Where the learner set the arrow down. It answers nothing, so it stays on the board and is not a control.
+  const [spot, setSpot] = useState(EXPLORE_START);
+  useEffect(() => setSpot(EXPLORE_START), [stage]);
+  const from = exploring ? spot : { x: target.ax ?? 0, y: target.ay ?? 0 };
+  // Near an edge, each step count stops where the arrow's tip would leave the board.
+  const reach = exploring
+    ? trimInput(input, { dx: [s.xMin - from.x, s.xMax - from.x], dy: [s.yMin - from.y, s.yMax - from.y] })
+    : input;
+  const board = useBoardInput(reach, values);
   const [dx, dy] = useSettle([values.dx ?? 0, values.dy ?? 0], stage !== 1 && guide == null) as [number, number];
+  const [fx, fy] = useSettle([from.x, from.y], exploring) as [number, number];
+  const base = { x: fx, y: fy };
 
   if (stage === 1) {
     // First 40%: the token rides the arrow. Then the same arrow is stamped from the other spots.
@@ -99,12 +115,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     );
   }
 
-  const exploring = stage === 2;
-  const from = exploring ? EXPLORE_START : { x: target.ax ?? 0, y: target.ay ?? 0 };
   const flag = exploring ? null : { x: target.bx ?? 0, y: target.by ?? 0 };
   const rdx = values.dx ?? 0;
   const rdy = values.dy ?? 0;
-  const land = { x: from.x + dx, y: from.y + dy };
+  const land = { x: base.x + dx, y: base.y + dy };
   const rland = { x: from.x + rdx, y: from.y + rdy };
   const formal = stage === 4;
   const missed = stage === 3 && verdict !== null && !verdict.correct;
@@ -121,6 +135,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     tickRow(s),
     markBox(px.from.x, px.from.y, 8),
     markBox(px.land.x, px.land.y, 12),
+    ...(exploring ? [markBox((px.from.x + px.land.x) / 2, (px.from.y + px.land.y) / 2, 9)] : []),
     ...strokeBoxes(px.from.x, px.from.y, px.land.x, px.land.y),
     ...strokeBoxes(px.from.x, px.from.y, px.land.x, px.from.y),
     ...strokeBoxes(px.land.x, px.from.y, px.land.x, px.land.y),
@@ -145,6 +160,13 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     if (formal) put("v", violet, spotsBeside(px.from.x, px.from.y, px.land.x, px.land.y, TAG, rdx > 0 === rdy >= 0));
   }
 
+  const carry = (p: { x: number; y: number }) => setSpot(carryTo(s, p, rdx, rdy));
+  const cursor = board.can("dx") && board.can("dy") ? "move" : board.can("dx") ? "ew-resize" : "ns-resize";
+  const shape = (pt: { x: number; y: number }) => {
+    board.set("dx", s.fromX(pt.x) - from.x);
+    board.set("dy", s.fromY(pt.y) - from.y);
+  };
+
   return (
     <Svg
       width={W}
@@ -156,7 +178,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
 
       {/* Copies from other spots: no numbers, they only mirror the main arrow */}
       {exploring &&
-        COPY_STARTS.filter((c) => inside(s, { x: c.x + rdx, y: c.y + rdy })).map((c, i) => (
+        [...COPY_STARTS, EXPLORE_START].filter((c) => (c.x !== from.x || c.y !== from.y) && inside(s, { x: c.x + rdx, y: c.y + rdy })).map((c, i) => (
           <g key={i} opacity={0.4}>
             <circle cx={s.x(c.x)} cy={s.y(c.y)} r={4} fill={slate} />
             <Arrow x1={s.x(c.x)} y1={s.y(c.y)} x2={s.x(c.x + dx)} y2={s.y(c.y + dy)} color={violet} width={3} />
@@ -177,10 +199,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       )}
 
       <g key={pulse} className="gb-pulse">
-        <Legs s={s} from={from} dx={dx} dy={dy} />
+        <Legs s={s} from={base} dx={dx} dy={dy} />
       </g>
-      <Arrow x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(land.x)} y2={s.y(land.y)} color={violet} width={5} />
-      <circle cx={s.x(from.x)} cy={s.y(from.y)} r={6.5} fill={slate} />
+      <Arrow x1={s.x(base.x)} y1={s.y(base.y)} x2={s.x(land.x)} y2={s.y(land.y)} color={violet} width={5} />
+      <circle cx={s.x(base.x)} cy={s.y(base.y)} r={6.5} fill={slate} />
 
       {tags.map(({ text, color, x, y, anchor }) => (
         <Tag key={text + color} x={x} y={y} color={color} anchor={anchor} size={TAG}>
@@ -191,24 +213,29 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       <PlaneTicks s={s} avoid={[from, rland, ...(flag ? [flag] : [])]} clear={[...labels, ...cloth, ...strokeBoxes(px.from.x, px.from.y, px.land.x, px.land.y, 2)]} />
       {/* Each step count rides the axis it moves along; the thumb sits level with the arrow's tip */}
       <Rails
-        input={input}
+        input={reach}
         values={values}
         bind={{
           dx: { axis: "x", at: (v) => s.x(from.x + v), cross: H + RAIL_CROSS, reach: s.y(rland.y) },
           dy: { axis: "y", at: (v) => s.y(from.y + v), cross: -RAIL_CROSS, reach: s.x(rland.x) },
         }}
       />
-      {(board.can("dx") || board.can("dy")) && (
-        <PlaneHandle
-          x={s.x(rland.x)}
-          y={s.y(rland.y)}
+      {exploring && input && (
+        <ArrowCarry
+          from={px.from}
+          to={px.land}
           color={violet}
-          cursor={board.can("dx") && board.can("dy") ? "move" : board.can("dx") ? "ew-resize" : "ns-resize"}
-          onDrag={(pt) => {
-            board.set("dx", s.fromX(pt.x) - from.x);
-            board.set("dy", s.fromY(pt.y) - from.y);
-          }}
+          label={tr("carry", { x: fmt(from.x), y: fmt(from.y) })}
+          onCarry={(tail) => carry({ x: s.fromX(tail.x), y: s.fromY(tail.y) })}
+          onStep={(x, y) => carry({ x: from.x + x, y: from.y + y })}
+          onNext={() => carry(CARRY_STOPS[(CARRY_STOPS.findIndex((p) => p.x === from.x && p.y === from.y) + 1) % CARRY_STOPS.length]!)}
         />
+      )}
+      {(board.can("dx") || board.can("dy")) && (
+        <>
+          {!exploring && <ArrowBody from={px.from} to={px.land} color={violet} cursor={cursor} onDrag={shape} />}
+          <PlaneHandle x={px.land.x} y={px.land.y} color={violet} cursor={cursor} onDrag={shape} />
+        </>
       )}
     </Svg>
   );

@@ -96,6 +96,10 @@ Principles for the refactor:
   offer **in-plane handles** for the same variables (`PlaneHandle` on vertices/intercepts, `DragArea`
   on lines and curves, via `useBoardInput` which snaps and respects locks); rails stay the keyboard path.
   Empty board scrolls the page: anything dragged takes `ref={holdsTouch}` (`rail.tsx`), because Chrome ignores `touch-action` inside an SVG.
+  Arrows are taken by their whole body (`ArrowBody`: pulls the tip, or `aim` to turn), not only the tip. A free
+  arrow can also be carried (`ArrowCarry`, solid bead; Stage 2 only, its spot is board state, never a control):
+  `vector-move` keeps its counts at any start, `vector-path` clicks the second move onto the first's tip or beside
+  it (parallelogram). Never offer a carry at the prediction gate: it would draw the answer.
   A computed result the learner predicts is a **multiple choice** (`ControlDef.choices` → `ChoiceGrid`),
   not a slider; build wrong options from named misconceptions so feedback stays diagnostic.
 - **Building blocks first:** `stage2Exploration.fixed` holds parameters constant so one idea is explored alone

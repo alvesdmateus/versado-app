@@ -523,6 +523,7 @@
       "notWired": "Le bouton n'est pas encore relié."
     }
   },
+  "carry": "Transportez cette flèche. Elle part de ({{x}}, {{y}}). Les touches fléchées la déplacent, Entrée choisit l'endroit suivant.",
   "pictures": {
     "rectangle": "Rectangle de {{a}} de large et {{b}} de haut",
     "splitSquare": "Carré de côté {{a}} plus {{b}}, coupé en quatre pièces",

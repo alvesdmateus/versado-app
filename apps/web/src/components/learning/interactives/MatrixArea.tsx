@@ -1,8 +1,8 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, clamp, fmt, signed } from "../bands";
-import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle } from "./board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, Svg, Tag, tickRow, usePlane, useSettle, type Spot } from "./board-kit";
+import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
 /** Signed diagonal area, or two nonzero columns folding a tile into a line. */
@@ -132,6 +132,33 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     { x: correctionA, y: correctionD }, { x: 0, y: correctionD },
   ]);
 
+  // Each stretch is written on its arrow's bare side: the tile, its corner grip and its area take the other.
+  const goalText = `? → ${fmt(target.area ?? 0)}`;
+  const goalSpot: Spot = { x: s.x(Math.max(a, 0)) + 8, y: s.y(Math.max(d, 0)) - 28, anchor: "start" };
+  const tip = { a: s.x(a), d: s.y(d), x0: s.x(0), y0: s.y(0) };
+  const { place, labels } = labelPlacer({ x0: 2, y0: 2, x1: W - 2, y1: H }, [
+    tickRow(s),
+    { x0: Math.min(tip.x0, tip.a), x1: Math.max(tip.x0, tip.a), y0: Math.min(tip.y0, tip.d), y1: Math.max(tip.y0, tip.d) },
+    markBox(tip.a, tip.y0, 11), markBox(tip.x0, tip.d, 11), markBox(tip.a, tip.d, 11),
+    ...(hidden ? [labelBox(goalText, goalSpot, 16)] : []),
+  ]);
+  const out = a >= 0 ? -1 : 1;
+  const below: Spot = { x: tip.a, y: tip.y0 + 34, anchor: "middle" };
+  const above: Spot = { x: tip.a, y: tip.y0 - 16, anchor: "middle" };
+  const bare = (y: number): Spot => ({ x: tip.x0 + 14 * out, y, anchor: out < 0 ? "end" : "start" });
+  const stretchText = { a: `${formal ? "a = " : ""}${fmt(a)}`, d: `${formal ? "d = " : ""}${fmt(d)}` };
+  const stretchTags = collapse || anchoring || morphing ? null : {
+    a: place(stretchText.a, d >= 0 ? [below, above] : [above, below], 13),
+    d: place(stretchText.d, [bare(tip.d + 5), bare(tip.d + (d >= 0 ? -10 : 18)), bare((tip.d + tip.y0) / 2 + 5)], 13),
+  };
+  const aim = (p: Point) => {
+    const x = s.fromX(p.x);
+    const y = s.fromY(p.y);
+    if (Math.hypot(x, y) <= 0.05) return;
+    const degrees = Math.atan2(y, x) / RAD;
+    board.set("angle", degrees < 0 ? x < 0 ? 180 : 0 : degrees);
+  };
+
   return (
     <Svg anchoring={anchoring} width={W} height={H} label={anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : spec.stage3Prediction.challengePrompt} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
       <defs>
@@ -200,14 +227,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             </>
           ) : (
             <>
-              <Tag x={s.x(u.x)} y={s.y(u.y) + 34} color={blue} anchor="middle">{`${formal ? "a = " : ""}${fmt(a)}`}</Tag>
-              <Tag x={s.x(v.x) + 12} y={s.y(v.y) - 10} color={amber} anchor="start">{`${formal ? "d = " : ""}${fmt(d)}`}</Tag>
+              <Tag {...stretchTags!.a} color={blue} size={13}>{stretchText.a}</Tag>
+              <Tag {...stretchTags!.d} color={amber} size={13}>{stretchText.d}</Tag>
             </>
           )}
           {/* The goal sits beyond the tile's free corner: on a small start tile, centred text hides under both handles. */}
           {visibleTile && hidden && !collapse && (
-            <Tag x={s.x(Math.max(a, 0)) + 8} y={s.y(Math.max(d, 0)) - 28} color={tileColor} size={16} anchor="start">
-              {`? → ${fmt(target.area ?? 0)}`}
+            <Tag {...goalSpot} color={tileColor} size={16}>
+              {goalText}
             </Tag>
           )}
           {/* The long formal readout sits beside the tile: centred on a narrow tile it crossed the y-axis numbers. */}
@@ -229,25 +256,26 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       )}
       {/* Beside the strip, away from the up axis: above the tile it printed over the up arrow's value. */}
       {missed && !collapse && (
-        <Tag x={s.x(correctionA) + (correctionA >= 0 ? 8 : -8)} y={s.y((correctionBaseD + correctionD) / 2) + 5} color={red} size={14} anchor={correctionA >= 0 ? "start" : "end"}>
+        <Tag x={s.x(correctionA) + (correctionA >= 0 ? 14 : -14)} y={s.y((correctionBaseD + correctionD) / 2) + 5} color={red} size={14} anchor={correctionA >= 0 ? "start" : "end"}>
           {signed(verdict.delta)}
         </Tag>
       )}
 
-      {!anchoring && <PlaneTicks s={s} avoid={[u, v, centre, ...(collapse ? [sourceU, sourceV, imageU, imageV, { x: u.x + v.x, y: u.y + v.y + 0.4 }, { x: u.x + v.x, y: u.y + v.y - 0.5 }] : formal ? [{ x: 0, y: -1 }] : [])]} />}
+      {!anchoring && <PlaneTicks s={s} avoid={[u, v, centre, ...(board.can("a") && board.can("d") ? [{ x: a, y: d }] : []), ...(collapse ? [sourceU, sourceV, imageU, imageV, { x: u.x + v.x, y: u.y + v.y + 0.4 }, { x: u.x + v.x, y: u.y + v.y - 0.5 }] : formal ? [{ x: 0, y: -1 }] : [])]} clear={labels} />}
       {!anchoring && <Rails input={input} values={values} bind={{
         a: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(0) },
         d: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(0) },
       }} />}
+      {/* Each arrow can be taken anywhere along its body; the corner where they meet stretches both at once */}
+      {board.can("a") && <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(a), y: s.y(0) }} color={blue} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
+      {board.can("d") && <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(0), y: s.y(d) }} color={amber} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
+      {board.can("angle") && <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(v.x), y: s.y(v.y) }} color={amber} onDrag={aim} />}
+      {board.can("a") && board.can("d") && (
+        <PlaneHandle x={s.x(a)} y={s.y(d)} color={tileColor} onDrag={(p) => { board.set("a", s.fromX(p.x)); board.set("d", s.fromY(p.y)); }} />
+      )}
       {board.can("a") && <PlaneHandle x={s.x(a)} y={s.y(0)} color={blue} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
       {board.can("d") && <PlaneHandle x={s.x(0)} y={s.y(d)} color={amber} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
-      {board.can("angle") && <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={amber} onDrag={(p) => {
-        const x = s.fromX(p.x);
-        const y = s.fromY(p.y);
-        if (Math.hypot(x, y) <= 0.05) return;
-        const degrees = Math.atan2(y, x) / RAD;
-        board.set("angle", degrees < 0 ? x < 0 ? 180 : 0 : degrees);
-      }} />}
+      {board.can("angle") && <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={amber} onDrag={aim} />}
     </Svg>
   );
 }

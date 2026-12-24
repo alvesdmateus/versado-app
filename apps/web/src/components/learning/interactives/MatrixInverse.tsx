@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, clamp, fmt, signed, SEAM } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /** A diagonal forward warp and its undo. Task a/d are responses; only forwardA/forwardD replace the case. */
@@ -223,6 +223,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         a: { axis: "x", at: s.x, cross: H + RAIL_CROSS, reach: s.y(UNDO_OFFSET), name: factorText },
         d: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(UNDO_OFFSET), name: factorText },
       }} />
+      {task && board.can("a") && <ArrowBody from={{ x: s.x(0), y: s.y(UNDO_OFFSET) }} to={{ x: s.x(undo.a), y: s.y(UNDO_OFFSET) }} color={emerald} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
+      {task && board.can("d") && <ArrowBody from={{ x: s.x(UNDO_OFFSET), y: s.y(0) }} to={{ x: s.x(UNDO_OFFSET), y: s.y(undo.d) }} color={emerald} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
       {task && board.can("a") && <PlaneHandle x={s.x(undo.a)} y={s.y(UNDO_OFFSET)} color={emerald} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
       {task && board.can("d") && <PlaneHandle x={s.x(UNDO_OFFSET)} y={s.y(undo.d)} color={emerald} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
     </Svg>
