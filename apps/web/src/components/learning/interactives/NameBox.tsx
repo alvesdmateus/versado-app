@@ -321,7 +321,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       <Rails
         input={input}
         values={values}
-        bind={{ step: { axis: "y", at: (v) => pointerY(LAYOUT, Math.min(v, N)), cross: -RAIL_CROSS, reach: LAYOUT.x - 14 } }}
+        bind={{ step: { axis: "y", at: (v) => pointerY(LAYOUT, Math.min(v, N)), cross: -RAIL_CROSS, reach: LAYOUT.x - 14, head: HEAD } }}
       />
     </Svg>
   );

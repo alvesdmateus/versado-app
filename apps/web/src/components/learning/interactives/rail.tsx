@@ -85,6 +85,8 @@ export interface RailBinding {
   reach?: number;
   /** What a value is called where the board prints names instead of numbers (a lettered row). */
   name?: (v: number) => string;
+  /** Room the board keeps above its top edge, for the name of a rail that starts near it. */
+  head?: number;
 }
 
 export function AxisRail({
@@ -101,7 +103,7 @@ export function AxisRail({
   locked?: boolean;
 }) {
   const [dragging, setDragging] = useState(false);
-  const { axis, at, cross, reach, name = fmt } = binding;
+  const { axis, at, cross, reach, name = fmt, head = 0 } = binding;
   const color = bandColor(control.colorToken);
   const p0 = at(control.min);
   const p1 = at(control.max);
@@ -135,7 +137,7 @@ export function AxisRail({
   const halfWidth = control.label.length * size * 0.31;
   const clipsLeft = axis === "y" && cross < 0 && cross - halfWidth < -RAIL_GUTTER + 2;
   // A rail that reaches the top row of pegs leaves less room above: the name stays inside the board.
-  const nameY = Math.max(10, Math.min(p0, p1) - 20);
+  const nameY = Math.max(10 - head, Math.min(p0, p1) - 20);
   const labelPos =
     axis === "y"
       ? clipsLeft

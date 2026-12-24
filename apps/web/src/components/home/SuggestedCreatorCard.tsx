@@ -28,6 +28,8 @@ export function SuggestedCreatorCard({
       {(onReport || onBlock) && (
         <div className="absolute right-1 top-1">
           <DropdownMenu
+            label={t("common:menu.more")}
+            triggerClassName="grid size-11 place-items-center"
             trigger={
               <span className="rounded-lg p-1 text-neutral-300 transition-colors hover:bg-neutral-100 hover:text-neutral-500">
                 <MoreVertical className="h-3.5 w-3.5" />
