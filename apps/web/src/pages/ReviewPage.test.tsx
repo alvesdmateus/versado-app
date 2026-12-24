@@ -378,6 +378,110 @@ describe("ReviewPage", () => {
     expect(await stored(SLOPE)).toMatchObject({ repetitions: 0, interval: 1 });
   });
 
+  describe("after a missed check", () => {
+    /** Three wrong answers and the worked correction. */
+    const missThrice = async () => {
+      await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+      for (const _ of [1, 2, 3]) {
+        move("Decrease", "m", 1);
+        fireEvent.click(button(/^Check/));
+      }
+      fireEvent.click(button("Show the answer"));
+      await waitFor(() => expect(button("Try a new one").disabled).toBe(false));
+    };
+    const slider = () => (document.querySelector("input[type=range]") as HTMLInputElement).value;
+
+    it("offers a fresh question whose answer never touches the schedule", async () => {
+      setup([SLOPE]);
+      open();
+      await missThrice();
+      const missed = await stored(SLOPE);
+      expect(missed).toMatchObject({ repetitions: 0, interval: 1 });
+      fireEvent.click(button("Try a new one"));
+      // Another ring (down 4 over 2), a clean board and three tries of its own.
+      expect(slider()).toBe("0");
+      expect(document.activeElement?.tagName).toBe("H2");
+      expect(screen.getByRole("status").textContent).toBe("Extra try: your schedule stays the same.");
+      expect(button("Check my prediction").disabled).toBe(true);
+      move("Decrease", "m", 4);
+      fireEvent.click(button("Check my prediction"));
+      expect(screen.getByText("Down 4 over 2 steps: m is −2.", { selector: "h2" })).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toContain("Next check: tomorrow");
+      expect(screen.queryByRole("button", { name: "Try a new one" })).toBeNull();
+      await act(async () => {});
+      expect(sent).toEqual([{ correct: false, attempts: 3 }]);
+      expect(await stored(SLOPE)).toEqual(missed);
+      expect(localStorage.getItem("versado:unsaved:u")).toBeNull();
+      fireEvent.click(button("Next"));
+      await screen.findByText("All checks done");
+    });
+
+    it("corrects a missed fresh question too, then only moves on", async () => {
+      setup([SLOPE, PARABOLA]);
+      open();
+      await missThrice();
+      fireEvent.click(button("Try a new one"));
+      for (const left of ["2 tries left", "1 try left", null]) {
+        move("Increase", "m", 1);
+        fireEvent.click(button(/^Check/));
+        if (left) expect(screen.getByText(left)).toBeTruthy();
+      }
+      fireEvent.click(button("Show the answer"));
+      expect(slider()).toBe("-2");
+      expect(screen.queryByRole("button", { name: "Try a new one" })).toBeNull();
+      expect(submissions).toBe(1);
+      fireEvent.click(button("Next"));
+      // The next check is a scheduled one again: its answer counts.
+      await screen.findByText("Bend the curve through the ringed point.", { selector: "h2" });
+      expect(screen.getByRole("status").textContent).toBe("");
+      move("Increase", "a", 1);
+      fireEvent.click(button(/^Check/));
+      move("Increase", "a", 1);
+      fireEvent.click(button(/^Check/));
+      await waitFor(() => expect(submissions).toBe(2));
+      expect(sent[1]).toEqual({ correct: true, attempts: 2 });
+    });
+
+    it("waits for the miss to be saved before offering it", async () => {
+      setup([SLOPE]);
+      faults = ["500", "500", "500", "500"];
+      open();
+      await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+      for (const _ of [1, 2, 3]) {
+        move("Decrease", "m", 1);
+        fireEvent.click(button(/^Check/));
+      }
+      await waitFor(() => expect(submissions).toBe(2));
+      await act(async () => {});
+      fireEvent.click(button("Show the answer"));
+      await screen.findByRole("button", { name: "Try again" });
+      expect(screen.queryByRole("button", { name: "Try a new one" })).toBeNull();
+      expect((await stored(SLOPE)).repetitions).toBe(1);
+      fireEvent.click(button("Try again"));
+      await waitFor(() => expect(button("Try a new one").disabled).toBe(false));
+      expect((await stored(SLOPE)).repetitions).toBe(0);
+    });
+
+    it("ignores the second tap of a double tap on Show the answer and on Try a new one", async () => {
+      setup([SLOPE]);
+      open();
+      await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+      for (const _ of [1, 2, 3]) {
+        move("Decrease", "m", 1);
+        fireEvent.click(button(/^Check/));
+      }
+      await waitFor(async () => expect((await stored(SLOPE)).repetitions).toBe(0));
+      await act(async () => {});
+      const show = button("Show the answer");
+      fireEvent.click(show);
+      fireEvent.click(screen.getByRole("button", { name: "Next" })); // Under the same finger by now.
+      expect(slider()).toBe("1.5");
+      fireEvent.click(button("Try a new one"));
+      fireEvent.click(screen.getByRole("button", { name: "Check my prediction" }));
+      expect(screen.queryByText(/tries left/)).toBeNull();
+    });
+  });
+
   it("asks the same question after a reload, and another one when the check comes back", async () => {
     const VARIABLE = "py-variable-01"; // 9 then 2; next time 7 then 3
     setup([VARIABLE]);

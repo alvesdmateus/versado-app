@@ -347,6 +347,15 @@ describe("calculusSlope", () => {
     }
   });
 
+  it("ends the pin demonstration on the pin it shows, level, after the whole hill", () => {
+    const s = specs.find((x) => x.stage2Exploration.controls.some((c) => c.variableName === "surfer_x"))!;
+    for (const target of [review(s), ...s.retentionHooks.reviewVariants.map((v) => v.target)]) {
+      const at = (guide: number) => render(s, { target, guide, values: calculusSlope.solve(target, s) });
+      expect(at(1)).toContain('data-slope="level"');
+      expect(at(0.62)).not.toContain('data-slope="level"');
+    }
+  });
+
   it("shows the exact derivative candidates and formal colors/zero-slope shelf", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((a) => slopeGraph(a, -1))).toEqual([-2, 1, 2, 2, 3, -2, 1, 0]);
     expect(render(secant, { stage: 4 })).toContain("f(x+h) − f(x)");
