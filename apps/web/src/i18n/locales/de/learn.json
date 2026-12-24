@@ -199,7 +199,9 @@
     "saveError": "Wir konnten diese Prüfung nicht speichern. Deine Antwort bleibt erhalten; versuch es noch einmal.",
     "saved": "Gespeichert.",
     "nextDue": "Nächster Check: {{when}}",
-    "showAnswer": "Antwort zeigen"
+    "showAnswer": "Antwort zeigen",
+    "tryNew": "Neue Aufgabe",
+    "extra": "Extra-Versuch: Dein Plan bleibt gleich."
   },
   "select": {
     "title": "Was willst du verstehen?",

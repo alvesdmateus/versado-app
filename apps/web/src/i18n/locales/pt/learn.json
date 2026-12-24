@@ -199,7 +199,9 @@
     "saveError": "Não conseguimos salvar esta revisão. Sua resposta está guardada; tente de novo.",
     "saved": "Salvo.",
     "nextDue": "Próxima revisão: {{when}}",
-    "showAnswer": "Mostrar a resposta"
+    "showAnswer": "Mostrar a resposta",
+    "tryNew": "Tentar outra",
+    "extra": "Tentativa extra: sua agenda não muda."
   },
   "select": {
     "title": "O que você quer entender?",

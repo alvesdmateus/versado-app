@@ -199,7 +199,9 @@
     "saveError": "We couldn’t save this check. Your answer is kept; try again.",
     "saved": "Saved.",
     "nextDue": "Next check: {{when}}",
-    "showAnswer": "Show the answer"
+    "showAnswer": "Show the answer",
+    "tryNew": "Try a new one",
+    "extra": "Extra try: your schedule stays the same."
   },
   "select": {
     "title": "What do you want to understand?",

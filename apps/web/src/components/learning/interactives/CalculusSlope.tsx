@@ -196,7 +196,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
   const requestedGap = clamp(exactGap, MIN_GAP, 3);
   const [shrinkingGap = requestedGap] = useSettle([stage === 3 && !hidden ? MIN_GAP : requestedGap], stage === 3 && !guided && mode === 1);
   const gap = mode === 1 && stage === 3 && verdict !== null && !guided ? clamp(shrinkingGap, MIN_GAP, 3) : requestedGap;
-  const probe = anchoring ? lerp(-1.8, 1.8, span(anchorT, 0.3, 0.95)) : guided ? lerp(-1.8, 1.8, guide) : mode === 3 ? values.surfer_x ?? -1.5 : values.probe_x ?? 1;
+  /** The demonstration sweeps the whole hill; one that asks for a pin then comes back to it, so it ends on the answer. */
+  const demoProbe = (t: number) =>
+    mode === 3 && target.surfer_x !== undefined
+      ? lerp(lerp(-1.8, 1.8, span(t, 0, 0.6)), target.surfer_x, span(t, 0.65, 1))
+      : lerp(-1.8, 1.8, t);
+  const probe = anchoring ? lerp(-1.8, 1.8, span(anchorT, 0.3, 0.95)) : guided ? demoProbe(guide) : mode === 3 ? values.surfer_x ?? -1.5 : values.probe_x ?? 1;
   const zoom = anchoring ? lerp(1, 50, span(anchorT, 0.05, 0.6)) : guided ? lerp(1, 50, span(guide, 0, 0.4)) : values.zoom_magnification ?? 1;
   const finiteSlope = bridgeSlope(anchor, gap);
   const [settledSlope = finiteSlope, reveal = 1] = useSettle([hidden ? finiteSlope : 2 * anchor, hidden ? 0 : 1], stage === 3 && !guided);
