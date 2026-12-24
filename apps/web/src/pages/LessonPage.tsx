@@ -83,7 +83,7 @@ export function LessonPage() {
   if (load.kind === "error") {
     return (
       <Shell onClose={close}>
-        <div className="flex flex-1 flex-col justify-center gap-4">
+        <div data-alone className="flex flex-1 flex-col justify-center gap-4">
           <div role="alert" className="flex flex-col gap-4">
             <h1 className="text-2xl font-extrabold">{t(`lesson.error.${load.reason}.title`)}</h1>
             <p className="text-gb-mute">{t(`lesson.error.${load.reason}.body`)}</p>
@@ -132,7 +132,7 @@ function Shell({
   const { t } = useTranslation("learn");
   return (
     <main className="gb-surface gb-scene flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <div className="gb-player mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] short:pt-[max(0.25rem,env(safe-area-inset-top))]">
         <header className="relative flex h-12 items-center gap-3">
           <button
             type="button"
@@ -240,7 +240,7 @@ const StageHeights = memo(
       return (
         <div>
           {own.length > 0 && (
-            <div className="pt-4 short:pt-2">
+            <div data-own className="pt-4 short:pt-2">
               <ControlStack controls={own} values={values} onChange={ignore} />
             </div>
           )}
@@ -271,6 +271,7 @@ const ActionFooter = forwardRef<HTMLElement, { children: React.ReactNode; error?
   return (
     <footer
       ref={ref}
+      data-action
       className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-gb-ground pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pt-2"
     >
       {error && (
@@ -560,7 +561,7 @@ export function LessonPlayer({
   if (!def) {
     return (
       <Shell onClose={onExit}>
-        <div className="flex flex-1 flex-col justify-center gap-4">
+        <div data-alone className="flex flex-1 flex-col justify-center gap-4">
           <h1 className="text-2xl font-extrabold">{t("lesson.error.unsupported.title")}</h1>
           <p className="text-gb-mute">{t("lesson.error.unsupported.body")}</p>
           <PrimaryButton onClick={onExit}>{t("lesson.backToTrack")}</PrimaryButton>
@@ -573,7 +574,7 @@ export function LessonPlayer({
     return (
       <Shell onClose={onExit} ori={ori}>
         <ParticleLayer />
-        <div className="flex flex-1 flex-col justify-center gap-6">
+        <div data-alone className="flex flex-1 flex-col justify-center gap-6">
           <svg ref={doneRef} viewBox="0 0 120 40" className="h-10 w-32" aria-hidden>
             <polyline points="8,32 44,8 80,32 112,8" fill="none" stroke={bandColor("red")} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
             {[8, 44, 80, 112].map((x, i) => (

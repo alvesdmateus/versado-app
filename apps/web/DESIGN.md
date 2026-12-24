@@ -268,7 +268,7 @@ Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, su
 
 ## Layout
 
-Single column, mobile first, with a 576px max container and 20px gutters on the Learn pages, Profile, Community and Billing's own plan. Layout follows the room there is, never the device: from 840px of window the tabs stand in a side rail, and from 704px (44rem, a container query, so enlarged text counts) the Learn pages (`LearnPage`) grow to 1024px with two columns. The columns follow the source order, so the page reads the same at every width. Lesson, Review and Track selection use 448px with 16px (Lesson) or 20px gutters. Headers are 56px tall with a seam beneath (the Lesson player swaps this for a 48px close + rail bar). Below 840px content scrolls above a fixed 64px bottom nav, so pages reserve about 112px of bottom padding.
+Single column, mobile first, with a 576px max container and 20px gutters on the Learn pages, Profile, Community and Billing's own plan. Layout follows the room there is, never the device: from 840px of window, or 560px in one up to 500px tall (a phone on its side), the tabs stand in a side rail, and from 704px (44rem, a container query, so enlarged text counts) the Learn pages (`LearnPage`) grow to 1024px with two columns. The columns follow the source order, so the page reads the same at every width. Lesson and Review use 448px with 16px (Lesson) or 20px gutters until there is room for more (see Board beside words); Track selection uses 448px. Headers are 56px tall with a seam beneath (the Lesson player swaps this for a 48px close + rail bar). Below 840px content scrolls above a fixed 64px bottom nav, so pages reserve about 112px of bottom padding.
 
 The lattice unit is 28px, offset 14px; it is both the CSS dot background (`.gb-lattice`) and the SVG peg grid. On a chapter's path the pegs sit in one column on that lattice, each level with its lesson card's title, and the cards set the rhythm (12px between rows); duration is written on the card ("4 min") rather than drawn as segment length.
 
@@ -276,10 +276,18 @@ The Lesson player is full-screen (`min-h-dvh`, safe-area padding top and bottom)
 
 **Short phones (`short:` = viewport up to 700px tall).** Lesson and Review keep prompt, board, answers and action on one 360 × 640 screen. First the air and type go: prompt 19px, formula 22px, 4 to 8px gaps, four short numeric answers in one 48px row. Then `useBoardFit` draws the board narrower by exactly what is still missing, never under 70% of its width (74% is the smallest in use, when the web font is missing and the prompt runs a line longer). The size is the one the lesson's tallest scene needs (`StageHeights` lays every stage's answers and the formula out unseen; a board that draws its own controls lists them in `ownsBelow`), so the board keeps it from the opening to the last practice item, and it never changes on a verdict: nothing moves under the learner's finger. The footer is sticky: a scene that cannot fit (enlarged text) keeps its full board and scrolls behind it. In its row the icon button, the gap and the side padding keep their pixel size, so enlarged text has the width for its longest word. `e2e/tests/short-phone.spec.ts` holds every published lesson and check to this.
 
+**Board beside words (`.gb-player` in `index.css`).** One scene, four shapes, chosen by the window's own size, so a split or folded window gets the shape it has room for and turning a phone keeps the answer. The source order never changes, only where things stand:
+- *Column:* the default above.
+- *Upright tablet* (from 700px wide): the same column at 608px. The action follows the controls instead of the screen's edge.
+- *Beside* (from 560px wide, at least 5:4): the board on the left, as large as its column and the window's height allow; prompt, controls and action on the right.
+- *Beside and low* (up to 540px tall, a phone on its side): the board takes the whole height, the close button and the stages join the words, and the action goes to the bottom corner.
+
+In the two large shapes the controls hold the height of the lesson's tallest ones (`--hold-controls`), so the button keeps its place between stages. `e2e/tests/screen-shapes.spec.ts` holds every published lesson and check to all of this.
+
 **Smallest board text.** Axis numbers, `Tag`s and rail names print at 10px or more however narrow the board is drawn (`MIN_LABEL_PX` in `board-kit.tsx`; `Svg` measures itself). A horizontal rail's name stops growing where the board's left edge would cut it. New boards use `Tag` and `PlaneTicks`, never bare `<text>`, so they get this for free. With enlarged text the stage name moves under its segments, and a slider's name and track take a row above its value and buttons.
 
 ### Named Rules
-**The Same-Place Action Rule.** One primary action per scene, full width, pinned at the bottom of the lesson screen in the thumb zone.
+**The Same-Place Action Rule.** One primary action per scene, full width, pinned at the bottom of the lesson screen in the thumb zone. On large screens it stands right under the controls, in the same place on every stage.
 
 ## Elevation & Depth
 
@@ -380,7 +388,7 @@ A band on a track with a peg for a thumb, built on a native range input. The 4px
 - **Leaving (`LeaveDialog`):** a learner who turns away from the plans, the limit dialog or Stripe's page is asked "Are you sure?" by a sad Ori, above a list of what the free plan lacks. Asked **once per tab**, never again after an answer; leaving is always a full-width button with a neutral label ("Continue without Fluent"), never a guilt line.
 
 ### Navigation
-Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px red peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular). From 840px the same list stands in an 88px rail at the left (seam on its right edge, 64px items, scrolls when short), and comes before the page in the tab order.
+Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px red peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular). From 840px, and in a low window from 560px, the same list stands in an 88px rail at the left (seam on its right edge, 64px items, scrolls when short), and comes before the page in the tab order.
 
 ### Flashcard Screens
 Flashcards, All decks, a deck, Study history and Statistics share one skeleton (`src/components/flashcards/`): a 56px header with a seam (back, title, at most one action), then one ink-bordered panel when there is something to do now, then seam-divided rows under peg dividers.

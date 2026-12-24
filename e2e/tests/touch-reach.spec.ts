@@ -10,6 +10,8 @@ import { lessons, stub, url } from "./stub-api";
 test.use({ hasTouch: true, isMobile: true });
 
 const LANDSCAPE = { width: 800, height: 360 };
+/** Half of an upright phone's screen: too narrow for a board beside its words, so the lesson still scrolls. */
+const SPLIT = { width: 400, height: 360 };
 const PORTRAIT = { width: 390, height: 844 };
 
 type Point = { x: number; y: number };
@@ -127,7 +129,7 @@ const board = (page: Page) => page.locator("svg.select-none").first();
 
 async function openLesson(page: Page, id: string, stage: number) {
   await stub(page, {}, stage);
-  await page.setViewportSize(LANDSCAPE);
+  await page.setViewportSize(SPLIT);
   await page.goto(url(lessons.find((m) => m.id === id)!));
   await expect(page.locator("footer")).toBeVisible();
   await expect(board(page)).toBeVisible();

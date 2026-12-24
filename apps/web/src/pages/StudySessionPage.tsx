@@ -309,8 +309,8 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
   const { interval, status } = currentCard.progress;
 
   return (
-    <main className="flex min-h-dvh flex-col bg-gb-ground text-gb-ink">
-      <header className="px-5 pt-3">
+    <main className="flex min-h-dvh flex-col bg-gb-ground text-gb-ink low:grid low:grid-cols-2 low:grid-rows-[auto_1fr] low:pl-[env(safe-area-inset-left)] low:pr-[env(safe-area-inset-right)]">
+      <header className="px-5 pt-3 low:col-span-2 low:pt-1">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -344,7 +344,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col items-center justify-center overflow-hidden px-5 py-4">
+      <div className="flex flex-1 flex-col items-center justify-center overflow-hidden px-5 py-4 low:py-2 low:pr-2">
         <StudyCard
           key={currentCard.progress.id}
           card={currentCard}
@@ -364,7 +364,7 @@ function StudySession({ deckId, mode, onStudy }: StudySessionProps) {
         </p>
       </div>
 
-      <footer className="flex min-h-36 flex-col items-center justify-end gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <footer className="flex min-h-36 flex-col items-center justify-end gap-3 px-5 low:min-h-0 low:justify-center low:pl-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {revealed ? (
           <>
             {unsaved && (
