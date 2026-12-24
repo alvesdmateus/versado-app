@@ -768,7 +768,7 @@ export function LessonPlayer({
           verdict={stage === 3 ? verdict : null}
           anchorT={opening.t}
           changed={changed}
-          input={controlsActive ? { controls, onChange: onControl, locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
+          input={controlsActive ? { controls, onChange: onControl, onExplore: () => setTouched(true), locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
         />
         </div>
       </BoardPanel>
