@@ -516,6 +516,7 @@
       "notWired": "The knob is not wired on yet."
     }
   },
+  "carry": "Carry this arrow. It starts at ({{x}}, {{y}}). Arrow keys move it, Enter picks the next spot.",
   "pictures": {
     "rectangle": "Rectangle {{a}} wide and {{b}} tall",
     "splitSquare": "Square of side {{a}} plus {{b}}, cut into four pieces",

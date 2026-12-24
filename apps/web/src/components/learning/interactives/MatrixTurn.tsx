@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, fmt, SEAM } from "../bands";
 import { Arrow, PlaneGrid, PlaneTicks, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 const W = 340;
@@ -83,6 +83,12 @@ function arcPoints(s: PlaneScale, p: Point, turn: number) {
   }).join(" ");
 }
 
+/** Quarter turns that carry an arrow from its starting direction (0 across, 1 up) to point at (x, y). */
+export function turnFrom(x: number, y: number, start: number): number {
+  const turn = Math.atan2(y, x) / (Math.PI / 2) - start;
+  return turn < -2 ? turn + 4 : turn;
+}
+
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const s = usePlane({ width: W, height: H, pad: 30, xMin: -5, xMax: 5, yMin: -5, yMax: 5 });
   const clip = useId().replace(/:/g, "");
@@ -132,6 +138,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const cueStart = { x: 0.65, y: 0 };
   const cueEnd = rotatePoint(cueStart, cueTurn);
   const cueBefore = rotatePoint(cueStart, cueTurn - Math.sign(cueTurn) * 0.16);
+
+  const turnTo = (pt: Point, start: number) => board.set("turn", turnFrom(s.fromX(pt.x), s.fromY(pt.y), start));
 
   return (
     <Svg width={W} height={H} gutter={GUTTER} anchoring={anchoring} label={anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : spec.stage3Prediction.challengePrompt}>
@@ -194,7 +202,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <PlaneHandle x={s.x(marker.x)} y={s.y(marker.y)} color={rose} onDrag={(pt) => { board.set("x", s.fromX(pt.x)); board.set("y", s.fromY(pt.y)); }} />
       )}
       {stage === 2 && board.can("turn") && (
-        <PlaneHandle x={s.x(iTip.x)} y={s.y(iTip.y)} color={turnColor} onDrag={(pt) => board.set("turn", Math.atan2(s.fromY(pt.y), s.fromX(pt.x)) / (Math.PI / 2))} />
+        <>
+          {/* Either arrow turns the whole floor: a turn never bends the corner between them */}
+          {[{ tip: iTip, start: 0, color: blue }, { tip: jTip, start: 1, color: amber }].map(({ tip, start, color }) => (
+            <g key={start}>
+              <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(tip.x), y: s.y(tip.y) }} color={color} onDrag={(pt) => turnTo(pt, start)} />
+              <PlaneHandle x={s.x(tip.x)} y={s.y(tip.y)} color={color} onDrag={(pt) => turnTo(pt, start)} />
+            </g>
+          ))}
+        </>
       )}
     </Svg>
   );

@@ -471,6 +471,28 @@ body {
   transform: scale(1.25);
 }
 
+/* Arrow bodies (rail.tsx): a halo shows the whole arrow can be taken, not only its tip */
+.gb-arrow-halo {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.gb-handle:hover > .gb-arrow-halo {
+  opacity: 0.16;
+}
+.gb-handle[data-active] > .gb-arrow-halo {
+  opacity: 0.3;
+}
+/* Carried arrows: the ring around the bead is the focus indicator, as on rails */
+.gb-carry {
+  outline: none;
+}
+.gb-surface .gb-carry:focus-visible {
+  outline: none;
+}
+.gb-carry:focus-visible .gb-rail-ring {
+  opacity: 0.45;
+}
+
 /* Band snap: shapes settle with a short spring overshoot */
 .gb-snap {
   transition:
@@ -520,6 +542,7 @@ body {
   .gb-range::-webkit-slider-thumb { transition: none; }
   .gb-rail-thumb { transition: none; }
   .gb-handle-grip { transition: none; }
+  .gb-arrow-halo { transition: none; }
 }
 
 /* Utility: hide scrollbar for horizontal scroll containers */

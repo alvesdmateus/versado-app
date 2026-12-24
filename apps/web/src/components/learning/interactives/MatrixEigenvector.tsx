@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, fmt, SEAM, signed } from "../bands";
 import { Arrow, lerp, PlaneGrid, sceneLabel, Svg, Tag, span, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { PlaneHandle, useBoardInput } from "./rail";
+import { ArrowBody, PlaneHandle, useBoardInput } from "./rail";
 import type { ControlDef, BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
 /** A nonzero probe selects a line, not a direction: Av = λv includes negative and zero λ.
@@ -162,6 +162,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const picked = values.answer === 1 ? sideways : actual;
   const letters = landingLetters(context, spec);
   const sameTrackMiss = missed && target.excludeAngle !== undefined && lineAngle(angle, target.excludeAngle) <= spec.stage3Prediction.tolerance + 1e-9;
+  const aim = (pt: Point) => {
+    const x = s.fromX(pt.x);
+    const y = s.fromY(pt.y);
+    if (Math.hypot(x, y) > 0.1) board.set("probeAngle", normalize(Math.atan2(y, x) / RAD));
+  };
   const pulse = changed ? `${changed.name}-${changed.tick}` : "still";
 
   return (
@@ -217,11 +222,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {labels && radial(v, formal ? "v" : `${fmt(angle)}°`, amber, Math.hypot(output.x - v.x, output.y - v.y) < 0.6 ? -18 : 14)}
         {formal && <Tag x={W - 32} y={48} color={bandColor("blue")} anchor="end">A</Tag>}
       </g>
-      {stage !== 1 && board.can("probeAngle") && <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={amber} onDrag={(pt) => {
-        const x = s.fromX(pt.x);
-        const y = s.fromY(pt.y);
-        if (Math.hypot(x, y) > 0.1) board.set("probeAngle", normalize(Math.atan2(y, x) / RAD));
-      }} />}
+      {stage !== 1 && board.can("probeAngle") && <>
+        <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={tip(v)} color={amber} onDrag={aim} />
+        <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={amber} onDrag={aim} />
+      </>}
       <circle cx={s.x(0)} cy={s.y(0)} r={3} fill={SEAM} />
     </Svg>
   );

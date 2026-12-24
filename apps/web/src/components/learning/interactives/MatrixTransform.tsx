@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { bandColor, bandFill, fmt, INK, MUTE, SEAM } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, strokeBoxes, Svg, Tag, tickRow, type Box, type Spot, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
+import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
@@ -250,6 +250,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     }
   }
 
+  const upCursor = board.can("b") && board.can("d") ? "move" : board.can("b") ? "ew-resize" : "ns-resize";
+  const moveUp = (pt: P) => {
+    board.set("b", s.fromX(pt.x));
+    board.set("d", s.fromY(pt.y));
+  };
+
   return (
     <Svg
       anchoring={stage === 1}
@@ -340,6 +346,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           my: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(values.mx ?? 0) },
         }}
       />
+      {/* Either arrow can be taken anywhere along its body; the tips stay on top */}
+      {board.can("a") && (
+        <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(rTipI.x), y: s.y(rTipI.y) }} color={blue} cursor="ew-resize" onDrag={(tip) => board.set("a", s.fromX(tip.x))} />
+      )}
+      {(board.can("b") || board.can("d")) && (
+        <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(rTipJ.x), y: s.y(rTipJ.y) }} color={amber} cursor={upCursor} onDrag={moveUp} />
+      )}
       {board.can("a") && (
         <PlaneHandle x={s.x(rTipI.x)} y={s.y(rTipI.y)} color={blue} cursor="ew-resize" onDrag={(pt) => board.set("a", s.fromX(pt.x))} />
       )}
@@ -348,11 +361,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           x={s.x(rTipJ.x)}
           y={s.y(rTipJ.y)}
           color={amber}
-          cursor={board.can("b") && board.can("d") ? "move" : board.can("b") ? "ew-resize" : "ns-resize"}
-          onDrag={(pt) => {
-            board.set("b", s.fromX(pt.x));
-            board.set("d", s.fromY(pt.y));
-          }}
+          cursor={upCursor}
+          onDrag={moveUp}
         />
       )}
       {(board.can("mx") || board.can("my")) && (

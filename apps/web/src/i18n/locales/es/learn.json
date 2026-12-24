@@ -516,6 +516,7 @@
       "notWired": "La perilla aún no está conectada."
     }
   },
+  "carry": "Lleva esta flecha. Empieza en ({{x}}, {{y}}). Las teclas de flecha la mueven, Intro elige el siguiente lugar.",
   "pictures": {
     "rectangle": "Rectángulo de {{a}} de ancho y {{b}} de alto",
     "splitSquare": "Cuadrado de lado {{a}} más {{b}}, cortado en cuatro piezas",
