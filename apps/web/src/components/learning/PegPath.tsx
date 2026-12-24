@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
@@ -32,6 +32,7 @@ export function PegPath({
   onContinue,
   course,
   chapters,
+  returnTo = null,
 }: {
   modules: WireModule[];
   dueIds: Set<string>;
@@ -39,7 +40,17 @@ export function PegPath({
   /** Every module of the course in order, and its chapters, to say what opens a locked lesson. */
   course: WireModule[];
   chapters: WireChapter[];
+  /** The lesson just closed: its row is brought back into view, with focus. */
+  returnTo?: string | null;
 }) {
+  const list = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const row = list.current?.children[modules.findIndex((m) => m.id === returnTo)];
+    row?.querySelector("button")?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "center" });
+    // Once, when the path appears: later progress must not move the page.
+  }, []);
+
   // The same rule as the course's Continue, asked of this chapter alone.
   const currentId = nextModule(modules)?.id ?? null;
   const currentIndex = modules.findIndex((m) => m.id === currentId);
@@ -55,7 +66,7 @@ export function PegPath({
 
   return (
     // pl-2 puts the peg column (centre of the 40px rail) at x = 28, on the lattice.
-    <ol className="gb-lattice relative w-full py-4 pl-2 pr-3">
+    <ol ref={list} className="gb-lattice relative w-full py-4 pl-2 pr-3">
       {modules.map((m, i) => (
         <li key={m.id} className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-x-2 pb-3 last:pb-0">
           <Rail above={segment(i - 1)} below={segment(i)} module={m} current={i === currentIndex} due={dueIds.has(m.id)} />

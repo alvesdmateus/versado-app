@@ -5,6 +5,7 @@ import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { learningApi, type WireModule } from "@/lib/learning-api";
 import { keepProgress, type UnsavedProgress } from "@/lib/unsaved-answers";
+import { leftLesson } from "@/lib/last-lesson";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { pathBelow, placeBelow } from "@/lib/entry-below";
 import { ApiError } from "@/lib/api-client";
@@ -66,6 +67,8 @@ export function LessonPage() {
       alive = false;
     };
   }, [moduleId, tries]);
+
+  useEffect(() => () => leftLesson(moduleId), [moduleId]);
 
   // Before the lesson is known, its address may still name the chapter.
   const close = () => leave(trackId && chapterId ? chapterPath(trackId, chapterId) : "/");
