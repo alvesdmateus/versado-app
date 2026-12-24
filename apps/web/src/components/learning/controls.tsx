@@ -283,6 +283,10 @@ export function ChoiceGrid({
   const worded = (opt: number) => control.optionLabels !== undefined || control.choiceLabels?.[opt] !== undefined;
   // Four short numbers fit one row on short phones, where a second row would push Check off the screen.
   const oneRow = options.length === 4 && options.every((opt) => !worded(opt) && text(opt).length <= 4);
+  // Large text in a narrow column: the longest word sets the size, so no answer is cut. Words share one size
+  // and numbers another, so no answer stands out.
+  const longest = (words: boolean) =>
+    Math.max(1, ...options.filter((opt) => worded(opt) === words).flatMap((opt) => text(opt).split(/\s+/).map((w) => w.length)));
   const move = (dir: 1 | -1) => {
     const i = value === undefined ? -1 : options.indexOf(value);
     const next = options[(i + dir + options.length) % options.length];
@@ -315,7 +319,7 @@ export function ChoiceGrid({
             disabled={disabled}
             onClick={() => onChange(opt)}
             className={`flex items-center justify-center rounded-[6px] border-2 text-center font-extrabold leading-tight tabular-nums transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none ${
-              code ? "whitespace-pre" : "px-1"
+              code ? "whitespace-pre" : "@container px-1"
             } ${
               preview ? "min-h-0 p-1" : `${worded(opt) ? "text-base" : "text-2xl short:text-xl"} ${control.optionLabels ? "min-h-12" : "min-h-16 short:min-h-12"}`
             }`}
@@ -330,8 +334,10 @@ export function ChoiceGrid({
                 {preview(opt, checked)}
                 <span className="sr-only">{text(opt)}</span>
               </>
-            ) : (
+            ) : code ? (
               text(opt)
+            ) : (
+              <span style={{ fontSize: `min(1em, ${150 / longest(worded(opt))}cqi)` }}>{text(opt)}</span>
             )}
           </button>
         );
