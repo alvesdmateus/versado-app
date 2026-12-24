@@ -123,7 +123,7 @@ export function ReviewPage() {
       </header>
 
       {/* short: ends exactly at the tab bar (the layout leaves 5rem for its 4rem), so a fitted check never scrolls */}
-      <div className="mx-auto max-w-md px-5 pb-28 pt-4 short:-mb-4 short:pb-0 short:pt-2">
+      <div className="gb-review mx-auto max-w-md px-5 pb-28 pt-4 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
             <p role="alert" className="text-lg font-bold">{t("review.error")}</p>
@@ -372,7 +372,7 @@ function ReviewCheck({
   const tap = useTapGuard(!finished ? "check" : !solved && !correcting ? "show" : save.kind);
 
   return (
-    <section className="flex flex-col gap-4 short:gap-2">
+    <section className="gb-player flex flex-col gap-4 short:gap-2">
       <ParticleLayer />
       {/* Every text this check can show shares one grid cell, so a verdict never moves the board */}
       <div className="grid min-h-12 short:min-h-0">
@@ -419,7 +419,7 @@ function ReviewCheck({
         </div>
       )}
       {/* Pinned above the tab bar: on short phones the board is taller than the screen, the action never is */}
-      <div ref={actionRef} className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-5 bg-gb-ground px-5 pb-1 pt-2 short:pb-0 short:pt-1">
+      <div ref={actionRef} data-action className="sticky bottom-[var(--tab-bar)] -mx-5 bg-gb-ground px-5 pb-1 pt-2 short:pb-0 short:pt-1">
         {saveFailed && (
           <p className="mb-2 text-sm font-semibold" role="alert" style={{ color: bandColor("red") }}>
             {t("review.saveError")}

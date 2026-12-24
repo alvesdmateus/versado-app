@@ -137,7 +137,7 @@ export function StudyCard({ card, mode, theme, revealed, takeFocus, onFlip, onSw
   }
 
   const aim = drag && SWIPES[mode][drag.direction];
-  const face = `flip-card-face flex min-h-[280px] w-full flex-col items-center gap-4 p-6 max-h-[60dvh] ${theme.cardClassName}`;
+  const face = `flip-card-face flex min-h-[280px] low:min-h-[50dvh] w-full flex-col items-center gap-4 p-6 max-h-[60dvh] low:gap-2 low:p-4 ${theme.cardClassName}`;
   const label = `shrink-0 text-sm font-semibold ${theme.textClassName}`;
 
   return (

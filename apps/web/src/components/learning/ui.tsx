@@ -61,7 +61,7 @@ export function StageRail({ stage, labels }: { stage: number; labels: string[] }
 /** The board sits on a hairline-seamed panel; no shadows anywhere in this world. */
 export function BoardPanel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("overflow-hidden rounded-panel border border-gb-seam bg-gb-ground p-2", className)}>
+    <div data-board className={cn("overflow-hidden rounded-panel border border-gb-seam bg-gb-ground p-2", className)}>
       {children}
     </div>
   );

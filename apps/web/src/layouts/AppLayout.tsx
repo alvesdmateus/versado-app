@@ -163,7 +163,15 @@ export function AppLayout() {
   );
 
   return (
-    <div className={cn("min-h-screen bg-gb-ground", wide && "pl-[calc(5.5rem+env(safe-area-inset-left))]")}>
+    <div
+      className={cn(
+        "min-h-screen bg-gb-ground",
+        // What a page pinning something to the bottom has to stay above.
+        wide
+          ? "pl-[calc(5.5rem+env(safe-area-inset-left))] [--tab-bar:env(safe-area-inset-bottom)]"
+          : "[--tab-bar:calc(4rem+env(safe-area-inset-bottom))]"
+      )}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-gb-panel focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-gb-ink"
