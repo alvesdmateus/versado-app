@@ -280,7 +280,8 @@ describe("his voice", () => {
   });
 
   it("leaves the sample lesson's own switch alone when the account arrives late", async () => {
-    setCuesEnabled(false);
+    const asked = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => sfxFile(url) ?? asked(url)) as unknown as typeof fetch;
     userId = null;
     const { router, rerender } = open("/sample");
     userId = "ana";
