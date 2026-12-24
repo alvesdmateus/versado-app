@@ -95,6 +95,7 @@ Principles for the refactor:
   `BandSlider`s under the board. Boards receive every active control in `BoardProps.input` and also
   offer **in-plane handles** for the same variables (`PlaneHandle` on vertices/intercepts, `DragArea`
   on lines and curves, via `useBoardInput` which snaps and respects locks); rails stay the keyboard path.
+  Empty board scrolls the page: anything dragged takes `ref={holdsTouch}` (`rail.tsx`), because Chrome ignores `touch-action` inside an SVG.
   A computed result the learner predicts is a **multiple choice** (`ControlDef.choices` → `ChoiceGrid`),
   not a slider; build wrong options from named misconceptions so feedback stays diagnostic.
 - **Building blocks first:** `stage2Exploration.fixed` holds parameters constant so one idea is explored alone
@@ -173,7 +174,8 @@ Docker: `docker compose up -d` starts PostgreSQL on port **5433** (5432 may be u
   `LEARNING` list). The service worker answers every page with the app shell, so pages open offline. `ProtectedRoute` shows
   `OfflineScreen` while the session is unknown, and sends an ended one to sign-in with a way back (`lib/return-path.ts`, in-app
   paths only). `e2e/tests/app-start.spec.ts` tests all of it on a production build (`production-app.ts`); the dev server has no
-  service worker.
+  service worker. The oldest supported browsers are the build target (`supported-browsers.ts`, Chrome 111); an inline script in
+  `index.html` checks for them by feature and shows older ones an update message. Keep that script in old syntax.
 - **Legacy flashcard tracks:** `packages/core/src/tracks.ts` (`TRACKS`) / `useTrack()` — the web app now always
   runs them as `custom`; CKA/AWS/DevOps are no longer offered. Skill tracks use `activeLearningTrackId`.
 - **First load:** only sign-in, the Learn hub and the lesson player are imported in `router.tsx`; every other page is a
