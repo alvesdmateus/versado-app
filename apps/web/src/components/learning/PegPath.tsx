@@ -183,7 +183,7 @@ function LessonCard({
         aria-expanded={open}
         aria-controls={panelId}
         aria-current={current ? "step" : undefined}
-        // The title owns the full width and its status sits on the line below, so a narrow screen never
+        // The title takes all the width beside the picture and its status sits on the line below, so a narrow screen never
         // squeezes the title into three lines; the chevron stays on the first title line (level with the peg).
         className={cn("flex w-full items-start text-left", picture ? "gap-2 py-2 pl-2 pr-4" : "gap-3 px-4 py-4")}
       >
