@@ -161,7 +161,10 @@
         "dim": "Fica fraca",
         "lights": "Acende",
         "staysDark": "Segue apagado",
-        "dimly": "Acende fraco"
+        "dimly": "Acende fraco",
+        "across": "Ao lado do LED",
+        "after": "Depois do LED",
+        "oneColumn": "Em uma coluna"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -285,7 +288,8 @@
       "led": "LED, perna longa em {{anode}}, perna curta em {{cathode}}",
       "part": "{{part}} de {{from}} a {{to}}",
       "wire": "fio de {{from}} a {{to}}",
-      "terminal": "bateria {{sign}}"
+      "terminal": "bateria {{sign}}",
+      "rail": "o trilho {{sign}}"
     }
   },
   "code": {
@@ -473,7 +477,12 @@
       "isBefore": "A chave fica antes do LED.",
       "isAfter": "A chave fica depois do LED.",
       "stops": "Com a chave aberta, a corrente para nos dois fios.",
-      "runs": "Com a chave fechada, a mesma corrente percorre todo o circuito."
+      "runs": "Com a chave fechada, a mesma corrente percorre todo o circuito.",
+      "rails": "O trilho + e o trilho − correm no alto da placa. A fonte dá 5 volts.",
+      "resistorFree": "O circuito vai do trilho +, pelo LED, até o trilho −. O resistor é você quem coloca.",
+      "noResistor": "Não há resistor no circuito.",
+      "besideLed": "O resistor liga os dois lados do LED, e um fio simples alimenta o LED.",
+      "sameColumn": "As duas pernas do resistor estão na mesma coluna."
     }
   },
   "pictures": {

@@ -216,7 +216,8 @@ export function stalledFlows(sim: SimResult, build: Build, geo: Geometry, everyw
       const pins = Object.values(part.pins);
       const ends = [pins[0], pins[pins.length - 1]];
       const from = ends.findIndex((h) => !!h && stripKey(h) === key);
-      if (from < 0 || !passes(part, from === 1)) continue;
+      // A burnt LED is a break: the dots wait in front of it.
+      if (from < 0 || !passes(part, from === 1) || sim.parts[part.id]?.state === "burnt") continue;
       used.add(part.id);
       const pts = pinPoints(part, geo);
       // A dark LED stays empty: the dots standing in it would read as light.

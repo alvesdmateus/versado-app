@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 is published, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lesson 2.1 are published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -71,11 +71,11 @@ chapter 4 once the framework story lands.
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
-| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Draft |
+| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1) |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
-**17 lessons, 1 board** (`breadboard`, 17 modes). Course and chapter 1 are `published`; chapters 2–4 and their lessons are `draft`:
+**17 lessons, 1 board** (`breadboard`, 17 modes). Course, chapters 1–2 and the finished lessons are `published`; the other lessons and chapters are `draft`:
 the API never lists them to learners until published.
 
 ### Shared visual vocabulary (all chapters)
@@ -384,7 +384,8 @@ out in full in `apps/api/src/content/electronics.ts`, which `moduleSpecSchema` v
 
 ## Chapter 2 · Resistance
 **Tagline:** *A resistor is a narrow pipe that keeps the LED alive.*
-**Supply:** USB power (`volts: 5`, stiff). **Layout:** 16–20 columns, rails on (+T, −T).
+**Supply:** USB power (`volts: 5`, stiff). **Layout:** 16–20 columns, rails on (+T, −T), framed
+close up on the top rails and rows a–e. The LED stays green, as in chapter 1, except in 2.3.
 Numbers appear in Stage 2 here for the first time: a value tag on the resistor (Ω), a current
 tag on the wire (mA), a brightness glow on the LED.
 
@@ -394,18 +395,18 @@ module_id: "el-resistor-01"
 board: "breadboard"           # mode 4: protect
 target_skill: "On a strong supply an LED needs a resistor in its loop to limit the current."
 stage_1_anchoring:
-  visual_metaphor: "A firehose blasts a paper windmill and tears it apart. A narrow nozzle on the
-    same hose: the windmill spins steadily."
-  caption: "Too much flow tears it apart. A narrow nozzle saves it."
+  visual_metaphor: "Light races round a loop into a little dome; the dome flares, smokes and goes
+    dark. A narrow part takes the place of a stretch of wire: a new dome glows steadily."
+  caption: "Too much flow burns it out. A narrow part saves it."
   pretraining_elements: ["Resistor (amber)", "LED (emerald)"]
 stage_2_exploration:
   prompt: "Power with and without the resistor."
-  preset: ["USB supply on the rails", "red LED", "wires"]
+  preset: ["USB supply on the rails", "green LED", "wires"]
   tray: ["resistor", "wire"]
   interactive_controls:
     - { control_type: toggle, variable_name: resistor, label: "Resistor", states: ["Left out", "In the loop"], color: amber,
         visual_signaling: "Without it the dots race, the LED flares and burns; with it they slow and the LED glows" }
-  note: "A burnt LED is restored by tapping it (exploration only)."
+  note: "Left out, a plain wire takes the resistor's place. Swapping parts brings a new LED."
 stage_3_prediction_loop:
   gate: pick-a-board
   challenge_prompt: "Which LED survives Power?"
@@ -421,9 +422,13 @@ stage_4_formalization:
   caption: "The resistor goes in the LED's loop, before or after it."
   color_mapping: ["─▭─ → resistor (amber)", "▷| → LED (emerald)"]
 retention_hooks:
-  interleaved_variation: "The working board has its resistor after the LED (tests plusOnly)."
+  interleaved_variation: "The working board has its resistor after the LED."
   spaced_review_prompt: "Which LED survives Power?"
-  review_target: { answer: 0, seed: 4 }
+  review_target: { answer: 0, seed: 4, side: 1 }
+practice:
+  - { fade: guided, prompt: "Watch the resistor slow the dots.", target: { build: 1, lit: 1, faults: 0 } }
+  - { fade: assisted, prompt: "The metal clips show. Which LED survives?", target: { answer: 0, seed: 3, clips: 1 } }
+  - { fade: autonomous, prompt: "Place the resistor so the LED survives.", target: { build: 1, lit: 1, faults: 0 } }
 ```
 
 ### Lesson 2.2 · Bigger resistor, dimmer LED

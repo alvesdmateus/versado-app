@@ -161,7 +161,10 @@
         "dim": "Dims",
         "lights": "Lights up",
         "staysDark": "Stays dark",
-        "dimly": "Glows dimly"
+        "dimly": "Glows dimly",
+        "across": "Beside the LED",
+        "after": "After the LED",
+        "oneColumn": "In one column"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -285,7 +288,8 @@
       "led": "LED, long leg in {{anode}}, short leg in {{cathode}}",
       "part": "{{part}} from {{from}} to {{to}}",
       "wire": "wire from {{from}} to {{to}}",
-      "terminal": "battery {{sign}}"
+      "terminal": "battery {{sign}}",
+      "rail": "the {{sign}} rail"
     }
   },
   "code": {
@@ -473,7 +477,12 @@
       "isBefore": "The switch sits before the LED.",
       "isAfter": "The switch sits after the LED.",
       "stops": "With the switch open, the current stops in both wires.",
-      "runs": "With the switch closed, the same current runs all the way round."
+      "runs": "With the switch closed, the same current runs all the way round.",
+      "rails": "The + rail and the − rail run along the top. The supply gives 5 volts.",
+      "resistorFree": "The loop runs from the + rail through the LED to the − rail. The resistor is yours to place.",
+      "noResistor": "No resistor sits in the loop.",
+      "besideLed": "The resistor joins the two sides of the LED, and a plain wire feeds the LED.",
+      "sameColumn": "Both legs of the resistor sit in one column."
     }
   },
   "pictures": {

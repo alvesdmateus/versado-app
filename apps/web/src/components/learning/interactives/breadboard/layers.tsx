@@ -94,7 +94,8 @@ export const Plate = memo(function Plate({ geo }: { geo: Geometry }) {
     return (
       <g key={line}>
         <line x1={a.x - 0.3 * P} x2={b.x + 0.3 * P} y1={a.y + dy} y2={b.y + dy} stroke={plus ? PLUS : MINUS} strokeWidth={1.5} strokeLinecap="round" opacity={plus ? 0.9 : 0.55} />
-        <text x={a.x - 0.62 * P} y={a.y + 5.5} fontSize={16} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
+        {/* Between two holes, clear of the supply's wires, which come in at the rail's left end. */}
+        <text x={geo.at(`${line}${Math.min(4, layout.columns)}`)!.x + 0.5 * P} y={a.y + 5.5} fontSize={16} fontWeight={700} textAnchor="middle" fill={plus ? PLUS : MUTE}>
           {plus ? "+" : "−"}
         </text>
       </g>
@@ -305,7 +306,8 @@ export function PartGlyph({
 
   if (part.kind === "resistor") {
     const bands = resistorBands(part.props.ohms ?? 330);
-    const L = 1.9 * P;
+    // Bent to a shorter reach (both legs in one strip), the body still leaves its two feet in sight.
+    const L = Math.min(1.9 * P, Math.hypot(b.x - a.x, b.y - a.y) - 0.6 * P);
     const T = 0.62 * P;
     return (
       <g data-part-kind="resistor">
@@ -320,8 +322,10 @@ export function PartGlyph({
         </g>
         {tag && (() => {
           const at = domeFrom(a, b, 0.8 * P);
+          // An upright resistor carries its value beside the body, not across it.
+          const upright = Math.abs(uy) > Math.abs(ux);
           return (
-            <text x={at.x} y={at.y + 4} fontSize={11} fontWeight={700} textAnchor="middle" fill={INK} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round" data-tag="ohms">
+            <text x={upright ? mid.x - 0.5 * P : at.x} y={at.y + 4} fontSize={11} fontWeight={700} textAnchor={upright ? "end" : "middle"} fill={INK} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round" data-tag="ohms">
               {formatOhms(part.props.ohms ?? 330)}
             </text>
           );
@@ -622,6 +626,39 @@ export function Faults({ marks, reduced }: { marks: FaultMark[]; reduced: boolea
         }
         return null;
       })}
+    </g>
+  );
+}
+
+/** A current as written on the board, in whole milliamps. */
+export const formatAmps = (amps: number) => `${Math.round(Math.abs(amps) * 1000)} mA`;
+
+/**
+ * Live readouts beside what they measure: the current in the blank band next to a wire that climbs to a
+ * rail, and, beside the long leg of an LED that burnt, the current that did it.
+ */
+export function Meters({ build, geo, sim, wires }: { build: Build; geo: Geometry; sim: SimResult; wires: readonly string[] }) {
+  const text = (key: string, at: Pt, value: string, color: string) => (
+    <text key={key} x={at.x} y={at.y} fontSize={14} fontWeight={700} textAnchor="end" fill={color} paintOrder="stroke" stroke={PANEL} strokeWidth={4} strokeLinejoin="round" data-meter={key}>
+      {value}
+    </text>
+  );
+  const band = (geo.at("-T1")?.y ?? 0) + 1.36 * P;
+  return (
+    <g aria-hidden pointerEvents="none">
+      {wires.map((id) => {
+        const part = build.parts.find((p) => p.id === id);
+        const pts = part ? pinPoints(part, geo) : [];
+        if (pts.length < 2) return null;
+        return text(id, { x: Math.min(pts[0]!.x, pts[1]!.x) - 0.45 * P, y: band }, formatAmps(sim.parts[id]?.current ?? 0), CURRENT);
+      })}
+      {wires.length > 0 &&
+        sim.faults.map((f) => {
+          const part = f.kind === "overcurrent" && build.parts.find((p) => p.id === f.partId);
+          const pts = part ? pinPoints(part, geo) : [];
+          if (f.kind !== "overcurrent" || pts.length < 2) return null;
+          return text(f.partId, { x: pts[0]!.x - 0.5 * P, y: pts[0]!.y + 5 }, formatAmps(f.current), RED);
+        })}
     </g>
   );
 }

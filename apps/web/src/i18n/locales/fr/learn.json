@@ -161,7 +161,10 @@
         "dim": "Faiblit",
         "lights": "S'allume",
         "staysDark": "Reste éteinte",
-        "dimly": "Brille peu"
+        "dimly": "Brille peu",
+        "across": "À côté de la LED",
+        "after": "Après la LED",
+        "oneColumn": "Dans une colonne"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -285,7 +288,8 @@
       "led": "LED, patte longue en {{anode}}, patte courte en {{cathode}}",
       "part": "{{part}} de {{from}} à {{to}}",
       "wire": "fil de {{from}} à {{to}}",
-      "terminal": "pile {{sign}}"
+      "terminal": "pile {{sign}}",
+      "rail": "le rail {{sign}}"
     }
   },
   "code": {
@@ -473,7 +477,12 @@
       "isBefore": "L'interrupteur est avant la LED.",
       "isAfter": "L'interrupteur est après la LED.",
       "stops": "Interrupteur ouvert, le courant s'arrête dans les deux fils.",
-      "runs": "Interrupteur fermé, le même courant parcourt toute la boucle."
+      "runs": "Interrupteur fermé, le même courant parcourt toute la boucle.",
+      "rails": "Le rail + et le rail − longent le haut de la plaque. L'alimentation fournit 5 volts.",
+      "resistorFree": "Le circuit va du rail +, par la LED, au rail −. C'est à vous de placer la résistance.",
+      "noResistor": "Il n'y a pas de résistance dans le circuit.",
+      "besideLed": "La résistance relie les deux côtés de la LED, et un simple fil alimente la LED.",
+      "sameColumn": "Les deux pattes de la résistance sont dans une même colonne."
     }
   },
   "pictures": {

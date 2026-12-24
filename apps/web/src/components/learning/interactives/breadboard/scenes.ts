@@ -13,11 +13,13 @@
  * LED legs sit one hole apart (the workbench footprint). `target.turned = 1` turns the battery round
  * (+ at the bottom), the reviews' and the last practice item's variation.
  *
- * Modes 4–16 (chapters 2–4) are not built yet: `modeDef` returns undefined and the board draws an
+ * Chapter 2 (mode 4 on) runs on a stiff 5 V supply joined to the top rails, so a bare LED burns.
+ *
+ * Modes 5–16 are not built yet: `modeDef` returns undefined and the board draws an
  * empty bench.
  */
 import type { BoardLayout, Build, HoleId, Part } from "@/lib/circuit";
-import { closeUp, type PlaceableKind } from "./geometry";
+import { closeUp, railsCloseUp, type PlaceableKind } from "./geometry";
 import type { Frame } from "./Workbench";
 import type { Values, Verdict } from "../types";
 
@@ -44,7 +46,7 @@ export const MISS_KINDS: Readonly<Record<number, VerdictKind>> = {
 };
 
 /** What a board is meant to show under the simulator. */
-export type Expect = "lit" | "open" | "reversed" | "bypass" | "off";
+export type Expect = "lit" | "open" | "reversed" | "bypass" | "burnt" | "off";
 
 export interface Scene {
   layout: BoardLayout;
@@ -54,6 +56,8 @@ export interface Scene {
   /** Holes whose strip glows (the free end the learner is moving). */
   glow: HoleId[];
   expect: Expect;
+  /** Wires that show their current as a number. */
+  meters?: string[];
 }
 
 /** Scene context: the lesson's fixed parameters plus the target's context keys (side, closed, …). */
@@ -72,6 +76,8 @@ export interface Moment {
   loose?: { wireId: string; t: number; drop?: boolean }[];
   /** How far the plastic has turned see-through, 0 → 1: the clips under the holes appear, left to right. */
   xray?: number;
+  /** The instant before an overloaded LED burns out: dots racing, LED flaring. */
+  surge?: boolean;
 }
 
 export interface ModeDef {
@@ -306,9 +312,76 @@ const switchMode: ModeDef = {
   },
 };
 
-const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode };
+// ── Chapter 2: 5 V on the top rails ─────────────────────────────────────
+// The supply's leads go to the rails' first holes; every loop climbs back to the − rail, and that last
+// wire ("back") carries the current's number.
 
-/** Modes the board builds today (chapters 2–4, modes 4–16, are still to do). */
+const jumper = (id: string, a: HoleId, b: HoleId): Part => ({ id, kind: "wire", pins: { a, b }, props: {} });
+const resistor = (id: string, a: HoleId, b: HoleId, ohms: number): Part => ({ id, kind: "resistor", pins: { a, b }, props: { ohms } });
+
+/** A chapter-2 build: the stiff supply on the rails, plus the lesson's parts. */
+function railScene(ctx: Ctx, parts: Part[], expect: Expect, extra: Partial<Scene> = {}): Scene {
+  const supply: Part = { id: "bat", kind: "supply", pins: { "+": "bat.+", "-": "bat.-" }, props: { volts: ctx.fixed.volts ?? 5 } };
+  const lit = parts.map((p) => (p.kind === "led" ? { ...p, props: { color: ctx.fixed.color ?? 2 } } : p));
+  return {
+    layout: { columns: ctx.fixed.columns ?? 16, rails: true },
+    build: { parts: [supply, ...lit, lead("w+", "bat.+", "+T1"), lead("w-", "bat.-", "-T1")] },
+    loose: [],
+    glow: [],
+    expect,
+    meters: ["back"],
+    ...extra,
+  };
+}
+
+// ── Mode 4 · protect ────────────────────────────────────────────────────
+// + rail → strip 2 → resistor → strip 5 → LED → strip 6 → − rail. Left out, a plain wire takes the
+// resistor's place, so the loop still closes and the LED burns.
+
+/** Outer height of chapter 2's close-ups. */
+const RAILS_CLOSE_UP: Frame = { height: 256, focus: railsCloseUp(8) };
+const PROTECT_OHMS = 220;
+
+/** `code`: 0 before the LED, 2 after it, or a miss code (8 both legs in one strip, 9 beside the LED, 10 left out). */
+function protectScene(ctx: Ctx, code: number): Scene {
+  const ohms = ctx.fixed.ohms ?? PROTECT_OHMS;
+  const feed = jumper("feed", "+T2", "a2");
+  if (code === 2) return railScene(ctx, [led("c2", "c3"), resistor("r1", "d3", "d6", ohms), feed, jumper("back", "a6", "-T6")], "lit");
+  const loop = [led("d5", "d6"), feed];
+  // Beside the LED: the return wire moves over so the resistor's far leg can share the short leg's side.
+  if (code === 9) return railScene(ctx, [...loop, resistor("r1", "e5", "e8", ohms), jumper("link", "c2", "c5"), jumper("side", "b6", "b8"), jumper("back", "a8", "-T8")], "burnt");
+  const back = jumper("back", "a6", "-T6");
+  if (code === 8) return railScene(ctx, [...loop, resistor("r1", "b2", "d2", ohms), jumper("link", "e2", "e5"), back], "burnt");
+  if (code === 10) return railScene(ctx, [...loop, jumper("link", "c2", "c5"), back], "burnt");
+  return railScene(ctx, [...loop, resistor("r1", "c2", "c5", ohms), back], "lit");
+}
+
+/** The LED flares and burns with nothing in the way; both parts lift out; a resistor and a new LED come down. */
+function rescue(ctx: Ctx, t: number): Moment {
+  const out = 1 - beat(t, 0.5, 0.58);
+  if (out > 0) {
+    const lift = ["link", "led1"].map((wireId) => ({ wireId, t: out, drop: true }));
+    return { scene: protectScene(ctx, 10), surge: t < 0.28, loose: out < 1 ? lift : undefined };
+  }
+  const down = beat(t, 0.6, 0.72);
+  return { scene: protectScene(ctx, 0), loose: ["r1", "led1"].map((wireId) => ({ wireId, t: down, drop: true })) };
+}
+
+const protectMode: ModeDef = {
+  frame: RAILS_CLOSE_UP,
+  anchor: (t, ctx) => rescue(ctx, t),
+  demo: (t, ctx) => rescue(ctx, t),
+  gate: "board",
+  options: [0, 10, 9, 8],
+  // Exploring: 0 left out, 1 in the loop. Practice places it: 2 after the LED, or by miss code.
+  bench: (v, ctx) => protectScene(ctx, v.resistor === 1 ? 0 : v.resistor || 10),
+  working: (ctx) => protectScene(ctx, ctx.target.side === 1 ? 2 : 0),
+  board: (code, ctx) => (code === 0 ? protectMode.working(ctx) : [8, 9, 10].includes(code) ? protectScene(ctx, code) : undefined),
+};
+
+const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode };
+
+/** Modes the board builds today (modes 5–16 are still to do). */
 export const BUILT_MODES = Object.keys(MODES).map(Number);
 
 export function modeDef(mode: number | undefined): ModeDef | undefined {

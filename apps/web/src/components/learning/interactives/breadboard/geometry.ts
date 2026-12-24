@@ -125,6 +125,12 @@ export function closeUp(columns: number, rows = 7.5): Rect {
   return { x, y: -1.1 * P, w: OX + (columns - 1) * P + 0.85 * P - x, h: (rows + 1.1) * P };
 }
 
+/** The same close-up with the top rails in it (chapter 2): from the + rail's line down to row e. */
+export function railsCloseUp(columns: number): Rect {
+  const y = 0.25 * P;
+  return { ...closeUp(columns), y, h: OY + 7 * P + 0.85 * P - y };
+}
+
 export function suppliesOf(build: Build): Supply[] {
   return build.parts
     .filter((p) => p.kind === "supply")

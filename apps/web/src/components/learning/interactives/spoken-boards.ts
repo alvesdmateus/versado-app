@@ -736,6 +736,7 @@ const breadboard: Spoken = {
       // The change the learner predicts starts from the other state.
       return join(say(target.side === 1 ? "ledFirst" : "switchFirst"), say(target.closed === 1 ? "startsOpen" : "startsClosed"));
     }
+    if (mode === 4) return join(say("rails"), say(kind === "build" ? "resistorFree" : "columns"));
     const turned = target.turned === 1;
     return join(
       turned && say("turned"),
@@ -748,10 +749,13 @@ const breadboard: Spoken = {
     const mode = fixed(c, "mode");
     const kind = gateKind(mode, target);
     const say = (key: string, vars?: Record<string, string | number>) => c.say(`breadboard.${key}`, vars);
+    // Where the resistor went wrong, on a picked board or in the learner's own build.
+    const place = mode === 4 && say(verdict?.kind === "parallel" ? "besideLed" : verdict?.kind === "bypass" ? "sameColumn" : "noResistor");
+    if (place && kind === "build") return place;
     if (kind === "board") {
       const i = gateCodes(mode, target).indexOf(values.answer ?? -1);
       // The wrong-column board always puts the wire two columns to the left of the long leg.
-      return say("onBoard", { letter: "ABCD"[i] ?? "", what: say(verdict?.kind ?? "open", { n: c.num(2) }) });
+      return say("onBoard", { letter: "ABCD"[i] ?? "", what: place || say(verdict?.kind ?? "open", { n: c.num(2) }) });
     }
     if (kind === "outcome") return say(target.closed === 1 ? "runs" : "stops");
     if (kind === "strip") {
