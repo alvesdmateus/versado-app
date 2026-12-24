@@ -497,7 +497,12 @@
       "lets": "{{ohms}} lässt {{amps}} durch.",
       "bite": "Die LED nimmt sich {{bite}} von den {{volts}} der Quelle.",
       "leftOver": "Für den Widerstand bleiben {{left}}.",
-      "goalIs": "Das Ziel ist {{goal}}."
+      "goalIs": "Das Ziel ist {{goal}}.",
+      "chained": "Zwei LEDs. Ein Draht führt von der ersten zur zweiten: Ein Kreis läuft durch beide.",
+      "branched": "Zwei LEDs. Jede hat einen Widerstand und einen eigenen Kreis von + nach −.",
+      "pulled": "Ohne die erste LED geht der Strom durch die andere von {{from}} auf {{to}}.",
+      "twoLeds": "Zwei LEDs sitzen in einer Kette oder auf Zweigen, und die erste lässt sich herausziehen.",
+      "litCount": "Leuchtende LEDs: {{n}}."
     }
   },
   "pictures": {

@@ -497,7 +497,12 @@
       "lets": "{{ohms}} deja pasar {{amps}}.",
       "bite": "El LED se queda con {{bite}} de los {{volts}} de la fuente.",
       "leftOver": "Quedan {{left}} para la resistencia.",
-      "goalIs": "El objetivo es {{goal}}."
+      "goalIs": "El objetivo es {{goal}}.",
+      "chained": "Dos LED. Un cable sigue del primero al segundo: un solo circuito pasa por los dos.",
+      "branched": "Dos LED. Cada uno tiene una resistencia y un circuito propio de + a −.",
+      "pulled": "Sin el primer LED, la corriente del otro pasa de {{from}} a {{to}}.",
+      "twoLeds": "Dos LED van en cadena o en ramas, y el primero se puede sacar.",
+      "litCount": "LED encendidos: {{n}}."
     }
   },
   "pictures": {

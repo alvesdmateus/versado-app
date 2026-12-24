@@ -497,7 +497,12 @@
       "lets": "{{ohms}} lets {{amps}} through.",
       "bite": "The LED takes {{bite}} of the supply's {{volts}}.",
       "leftOver": "That leaves {{left}} for the resistor.",
-      "goalIs": "The goal is {{goal}}."
+      "goalIs": "The goal is {{goal}}.",
+      "chained": "Two LEDs. A wire carries on from the first to the second: one loop runs through both.",
+      "branched": "Two LEDs. Each has a resistor and a loop of its own from + to −.",
+      "pulled": "With the first LED out, the current through the other goes from {{from}} to {{to}}.",
+      "twoLeds": "Two LEDs sit in a chain or on branches, and the first one can be pulled out.",
+      "litCount": "LEDs lit: {{n}}."
     }
   },
   "pictures": {

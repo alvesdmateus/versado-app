@@ -20,7 +20,7 @@
  *   - strips practice (`column`/`row`): place the free end, powered after the check;
  *   - build (`build: 1`): the lesson's own controls set the build; the check simulates it and
  *     grades `lit` / `faults` (the free-build gate is a later story).
- * - Stage 4: the working build (or the outcome's after-state), powered.
+ * - Stage 4: the working build, two of them where the formula sets two side by side (pair), (or the outcome's after-state), powered.
  */
 import { useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -73,6 +73,10 @@ export function circuitOf(s: Scene): Build {
 const COLORS = ["red", "yellow", "green", "blue"] as const;
 const byName = (c: ControlDef): ControlDef => ({ ...c, choices: COLORS.map((_, i) => i), choiceLabels: Object.fromEntries(COLORS.map((name, i) => [i, `lesson.choice.breadboard.${name}`])), columns: 4 });
 
+/** A part pulled out hovers this far above its holes (see `Workbench`'s `loose`). */
+const PULLED = 0.35;
+const looseParts = (s: Scene) => s.loose.map((wireId) => (s.build.parts.find((p) => p.id === wireId)?.kind === "wire" ? { wireId, t: 0 } : { wireId, t: PULLED, drop: true }));
+
 /** Stage-2 controls as the runner shows them (a toggle is two named states). */
 function stageControls(spec: ModuleSpec): ControlDef[] {
   return spec.stage2Exploration.controls.map((c) => ({
@@ -105,6 +109,7 @@ function buildSolution(mode: number | undefined, target: Values): Values {
   if (mode === 4) return { resistor: 2 };
   if (mode === 5) return { ohms: target.ohms ?? 1000 };
   if (mode === 6) return { ohms: target.ohms ?? 150, color: target.color ?? 0 };
+  if (mode === 7) return { layout: target.layout ?? 1, removed: target.removed ?? 1 };
   if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: target.side ?? 0 };
   return {};
 }
@@ -243,6 +248,8 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
   }
   if (ok) return { correct: true, delta: 0 };
   if (mode === 4) return { correct: false, delta: lit - (target.lit ?? lit), kind: MISS_KINDS[values.resistor ?? 10] ?? "bare" };
+  // Two chained LEDs with one pulled out: both dark.
+  if (mode === 7) return { correct: false, delta: lit - (target.lit ?? lit), kind: lit === 0 ? "ownPath" : undefined };
   const fault = sim.faults[0]?.kind;
   return { correct: false, delta: lit - (target.lit ?? lit), kind: fault === "open" || fault === "reversed" ? fault : undefined };
 }
@@ -259,7 +266,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
   const def = useMemo(() => framed(modeDef(mode), alone), [mode, alone]);
   const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 3 ? spec.stage3Prediction.challengePrompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage2Exploration.prompt;
   if (!def) {
-    // Modes 7–16 are still to do: an empty board of the lesson's size.
+    // Modes 8–16 are still to do: an empty board of the lesson's size.
     return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
   }
   const lesson: Ctx = { fixed, target: {} };
@@ -269,6 +276,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
   }
   const ctx: Ctx = { fixed, target };
   const kind = gateKind(mode, target);
+  if (stage === 4 && def.pair) {
+    const names = spec.stage4Formalization.colorMapping.map((m) => ({ text: m.symbol, color: bandColor(m.colorToken) }));
+    return <Pair scenes={def.pair(ctx)} names={names} frame={def.frame} label={label} />;
+  }
   if (stage === 4) {
     const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
     return (
@@ -320,7 +331,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
   if (kind === "outcome" && def.outcome) {
     // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
     const s = def.outcome(ctx, verdict !== null || (guiding && guide! >= 0.5));
-    return <Workbench layout={s.layout} build={circuitOf(s)} powered frozen={def.frozen} frame={def.frame} meters={s.meters} label={label} />;
+    return <Workbench layout={s.layout} build={s.build} loose={looseParts(s)} powered frozen={def.frozen} frame={def.frame} meters={s.meters} label={label} />;
   }
   if (kind === "build" && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} frozen={def.frozen} label={label} />;
   if (kind === "strip" || kind === "build") {
@@ -417,6 +428,7 @@ function Bench({
     }
     if (mode === 1) tapPart("flip", part("led1"));
     if (mode === 3) tapPart("closed", part("sw1"));
+    if (mode === 7) tapPart("removed", part("led1"));
     // Only the Stage-2 switch between two states: practice picks one of three places.
     if (mode === 4 && input!.controls[0]?.optionLabels) tapPart("resistor", part("r1") ?? part("link"));
     return taps.map(({ name, pt }) => {
@@ -434,7 +446,7 @@ function Bench({
       build={s.build}
       legTags={legTags}
       powered={powered}
-      loose={s.loose.map((wireId) => ({ wireId, t: 0 }))}
+      loose={looseParts(s)}
       highlight={s.glow}
       grid={def.grid}
       frozen={def.frozen}
@@ -545,7 +557,7 @@ function cropOf(boards: readonly Scene[]): Rect {
 }
 
 /** One gate board drawn into a cell, cropped to `crop` (world units). */
-function Figure({ scene, crop, powered, clips, seeThrough, reduced, readouts }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; seeThrough: boolean; reduced: boolean; readouts?: boolean }) {
+function Figure({ scene, crop, powered, clips, seeThrough, reduced, readouts, tags = readouts !== undefined }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; seeThrough: boolean; reduced: boolean; readouts?: boolean; tags?: boolean }) {
   const geo = useMemo(() => geometry(scene.layout, scene.build), [scene]);
   const settled: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
   const surging = useSurge(burntLeds(settled), reduced);
@@ -563,7 +575,7 @@ function Figure({ scene, crop, powered, clips, seeThrough, reduced, readouts }: 
         {sim && <LiveStrips geo={geo} holes={liveHoles(sim, scene.build)} />}
         {sim && clips && <StripGlow geo={geo} holes={scene.glow} />}
         <Supplies build={scene.build} labels />
-        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} tags={readouts !== undefined} />
+        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} tags={tags} />
         {sim && <FlowDots flows={flows(sim, scene.build, geo)} reduced={reduced} />}
         {sim && <FlowDots flows={stalledFlows(sim, scene.build, geo)} reduced={reduced} stalled />}
         {sim && <Faults marks={faultMarks(sim, scene.build, geo)} reduced={reduced} />}
@@ -610,6 +622,38 @@ function Compare({ scenes, after, told, frame, label }: { scenes: [Scene, Scene]
         );
       })}
       <path d={`M${BENCH_W / 2 - 6} ${height / 2} h10 m-5 -5 l5 5 l-5 5`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden />
+    </svg>
+  );
+}
+
+/** Two running loops under each other, each beside the formula's word for it. */
+function Pair({ scenes, names, frame, label }: { scenes: [Scene, Scene]; names: { text: string; color: string }[]; frame?: Frame; label: string }) {
+  const reduced = useReducedMotion();
+  const { t } = useTranslation("learn");
+  const height = frame?.height ?? BENCH_H;
+  // The rails and rows a–d of columns 1–11: the battery is the same for both and stays out of the picture.
+  const crop: Rect = { x: OX - 0.7 * P, y: 0.25 * P, w: 11.4 * P, h: 7.75 * P };
+  const gap = 8;
+  const ch = (height - gap) / 2;
+  const cw = (ch * crop.w) / crop.h;
+  return (
+    <svg viewBox={`0 0 ${BENCH_W} ${height}`} className="block h-auto w-full select-none" role="group" aria-label={label} style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>
+      <BenchStyles />
+      <GlowDefs />
+      {scenes.map((s, i) => {
+        const y = i * (ch + gap);
+        return (
+          <g key={i} data-pair={names[i]?.text} role="img" aria-label={[names[i]?.text, describeBuild(s.build, t), ...(s.meters ?? []).map((id) => formatAmps(loopAmps(s, id)))].filter(Boolean).join(". ")}>
+            <text x={BENCH_W - cw - 12} y={y + ch / 2 + 6} fontSize={17} fontWeight={700} textAnchor="end" fill={names[i]?.color}>
+              {names[i]?.text}
+            </text>
+            <svg x={BENCH_W - cw} y={y} width={cw} height={ch}>
+              <Figure scene={s} crop={crop} powered clips={false} seeThrough={false} reduced={reduced} readouts tags={false} />
+            </svg>
+            <rect x={BENCH_W - cw + 0.5} y={y + 0.5} width={cw - 1} height={ch - 1} rx={6} fill="none" stroke={SEAM} strokeWidth={1} />
+          </g>
+        );
+      })}
     </svg>
   );
 }

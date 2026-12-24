@@ -148,6 +148,12 @@ export interface Verdict {
     | "vfOnly"
     /** Divided by milliamps as if they were amps. */
     | "milli"
+    /** Took each LED of a chain to have a loop of its own. */
+    | "ownPath"
+    /** Expected a pulled LED to leave its current to the other one. */
+    | "shareMore"
+    /** Took branches for one chain: pull one LED and all go out. */
+    | "chainAll"
     // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
     | "first"
     | "added"

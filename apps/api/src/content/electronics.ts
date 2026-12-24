@@ -86,10 +86,11 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   "?" for the rest (target.bar = 1 fills it in: the assisted item's help); Power fits the learner's
  *   resistor and writes its current beside the goal. Kinds: ignoreVf, vfOnly, milli.
  *   Build (guided only): the controls go to target.ohms and target.color.
- * mode 7 pair: preset supply, two red LEDs with their own resistors. Tray: led. Controls layout
- *   (0 chain, 1 branches), removed (0 seated, 1 first LED pulled out). Pick an outcome: answer
- *   key `answer` = the other LED: 0 goes dark, 1 stays the same, 2 brighter. Kinds: ownPath (1 in
- *   a chain), shareMore (2), chainAll (0 in branches).
+ * mode 7 pair: preset supply, two LEDs; one 150 Ω resistor in the chain, one per branch. Controls
+ *   layout (0 chain, 1 branches), removed (0 seated, 1 first LED pulled out). Each stream has its own
+ *   current. Pick an outcome: answer key `answer` = the other LED: 0 goes out, 1 the same, 2 brighter,
+ *   in target.layout. Kinds: ownPath (1 in a chain), shareMore (2), chainAll (0 in branches). Build:
+ *   graded by the number of lit LEDs; ownPath when both are dark. Stage 4 draws both layouts.
  * mode 8 pot: preset supply, red LED, 150 Ω safety resistor. Tray: potentiometer, wire.
  *   Control turn (0..1). Pick a board: options 0, 11, 12, 8. Kinds: outerLegs, wiperOnly, bypass.
  *
@@ -873,18 +874,18 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 4,
     prerequisites: ["el-pick-resistor-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "LEDs in a chain share one loop; LEDs side by side each have their own loop.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "Two water wheels sit on one stream, one after the other; dam the stream and both stop. Two wheels sit on two branches; dam one branch and the other keeps turning.",
+          "One stream of light runs through two domes. The first dome lifts out: the stream stops and both are dark. Rebuilt with a branch for each dome, the first lifts out again and the other keeps glowing.",
         caption: "One stream through both, or a branch for each.",
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Stream", colorToken: "violet" },
-          { label: "Water wheel", colorToken: "emerald" },
+          { label: "Glowing dome", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -915,31 +916,30 @@ export const resistanceModules: LearningModuleInput[] = [
             visualSignaling: "The first LED lifts out; the streams that ran through it stop, and only those.",
           },
         ],
-        fixed: { mode: 7, columns: 20, rails: 1, volts: 5, color: 0 },
-        spatialContiguityRules: ["Each stream's current tag rides its own wire."],
+        fixed: { mode: 7, columns: 16, rails: 1, volts: 5, color: 2 },
+        spatialContiguityRules: ["Each stream's current is written beside its own wire back to −."],
       },
       stage3Prediction: {
         icapTarget: "interactive",
         challengePrompt: "Chained LEDs. Pull one out. The other?",
-        userAction: "Choose Goes dark, Stays the same or Gets brighter before the LED lifts out.",
+        userAction: "Choose Goes out, The same or Brighter before the LED lifts out.",
         target: { answer: 0, layout: 0 },
         adaptiveFeedback: {
-          onCommonMisconception: "Replay: watch which streams stop when the LED lifts out.",
+          onCommonMisconception: "Follow each stream: which ones still run all the way round?",
           onSuccess: "One loop through both: break it and both go dark.",
           byKind: {
-            ownPath: "In a chain there is one loop. Pull one LED and the loop opens.",
-            shareMore: "No current is left to share. The chain is open.",
+            ownPath: "In a chain there is one loop. Pull one LED and it opens.",
+            shareMore: "Nothing passes to the other LED. Look at its own loop.",
             chainAll: "Branches are separate loops. The other branch keeps flowing.",
           },
         },
       },
       stage4Formalization: {
-        formalExpression: "chain: one loop, one current · branches: one loop each",
+        formalExpression: "chain: one current\nbranches: one each",
         caption: "A chain shares one current. Each branch has its own.",
         colorMapping: [
           { symbol: "chain", matchesVisual: "Single dot stream", colorToken: "violet" },
           { symbol: "branches", matchesVisual: "Split dot streams", colorToken: "violet" },
-          { symbol: "loop", matchesVisual: "LEDs on the stream", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -953,12 +953,12 @@ export const resistanceModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch both chained LEDs go dark.", fade: "guided", target: { answer: 0, layout: 0 } },
           {
-            prompt: "Branches are set. Pull one out. The other?",
+            prompt: "One LED is out. Keep the other one lit.",
             fade: "assisted",
-            target: { answer: 1, layout: 1 },
-            presetControls: ["layout"],
+            target: { build: 1, lit: 1, layout: 1, removed: 1 },
+            presetControls: ["removed"],
           },
-          { prompt: "Wire two LEDs so each keeps its own loop.", fade: "autonomous", target: { build: 1, lit: 2, faults: 0, layout: 1 } },
+          { prompt: "Make just one LED glow.", fade: "autonomous", target: { build: 1, lit: 1 } },
         ],
       },
     },
