@@ -8,9 +8,11 @@ import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { lessonPath } from "@/lib/learn-routes";
 import { lessonOpeners } from "@/lib/unlocks";
 import { bandColor, INK, PEG } from "./bands";
+import { LessonThumbnail } from "./LessonThumbnail";
 import { usePreloadLesson } from "./lesson-file";
 import { LockReason } from "./LockReason";
 import { lessonTime, startLabel } from "./session";
+import { hasThumbnail } from "./thumbnails";
 import { DuePill, PrimaryButton, SecondaryButton } from "./ui";
 
 /**
@@ -57,6 +59,8 @@ export function PegPath({
   const currentId = nextModule(modules)?.id ?? null;
   const currentIndex = modules.findIndex((m) => m.id === currentId);
   const [openId, setOpenId] = useState<string | null>(currentId);
+  // A chapter nobody has drawn yet shows no tiles, rather than a column of blanks.
+  const pictures = modules.some((m) => hasThumbnail(m.id));
 
   /** Style of the band from module i to module i + 1. */
   const segment = (i: number): Segment => {
@@ -82,6 +86,7 @@ export function PegPath({
             course={course}
             chapters={chapters}
             currentId={currentId}
+            picture={pictures}
           />
         </li>
       ))}
@@ -135,6 +140,7 @@ function LessonCard({
   course,
   chapters,
   currentId,
+  picture,
 }: {
   module: WireModule;
   current: boolean;
@@ -145,6 +151,8 @@ function LessonCard({
   course: WireModule[];
   chapters: WireChapter[];
   currentId: string | null;
+  /** Show the lesson's still board before its title. */
+  picture: boolean;
 }) {
   const { t, i18n } = useTranslation("learn");
   const navigate = useNavigate();
@@ -165,7 +173,7 @@ function LessonCard({
   return (
     <div
       className={cn(
-        "rounded-[6px] border bg-gb-panel transition-colors duration-150",
+        "@container rounded-[6px] border bg-gb-panel transition-colors duration-150",
         current ? "border-gb-ink" : open ? "border-gb-mute" : "border-gb-seam hover:border-gb-mute"
       )}
     >
@@ -175,14 +183,15 @@ function LessonCard({
         aria-expanded={open}
         aria-controls={panelId}
         aria-current={current ? "step" : undefined}
-        // The title owns the full width and its status sits on the line below, so a narrow screen never
+        // The title takes all the width beside the picture and its status sits on the line below, so a narrow screen never
         // squeezes the title into three lines; the chevron stays on the first title line (level with the peg).
-        className="flex w-full items-start gap-3 px-4 py-4 text-left"
+        className={cn("flex w-full items-start text-left", picture ? "gap-2 py-2 pl-2 pr-4" : "gap-3 px-4 py-4")}
       >
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        {picture && <LessonThumbnail moduleId={m.id} className="size-12 hidden shrink-0 @min-[13rem]:block min-[400px]:size-16" />}
+        <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1", picture && "pt-2")}>
           <span
             className={cn(
-              "leading-6",
+              "leading-6 wrap-anywhere",
               current ? "text-lg font-extrabold tracking-tight" : "text-base font-bold",
               locked ? "text-gb-mute" : "text-gb-ink"
             )}
@@ -196,7 +205,7 @@ function LessonCard({
             <span className="text-xs font-semibold text-gb-mute">{t("path.done")}</span>
           ) : null}
         </span>
-        <span className="flex h-6 shrink-0 items-center">
+        <span className={cn("flex h-6 shrink-0 items-center", picture && "mt-2")}>
           <ChevronDown
             className={cn(
               "h-5 w-5 text-gb-mute transition-transform duration-200 ease-out motion-reduce:transition-none",

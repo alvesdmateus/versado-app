@@ -9,9 +9,11 @@ import { profileApi } from "@/lib/profile-api";
 import { useFirstRun } from "@/lib/first-run";
 import { useAuth } from "@/hooks/useAuth";
 import { bandColor } from "@/components/learning/bands";
+import { LessonThumbnail } from "@/components/learning/LessonThumbnail";
 import { usePreloadLesson } from "@/components/learning/lesson-file";
 import { ErrorBlock, LearnPage, LoadingBlock } from "@/components/learning/page-kit";
 import { lessonTime, listOf, minutesToday, startLabel, TodayMeter } from "@/components/learning/session";
+import { hasThumbnail } from "@/components/learning/thumbnails";
 import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail, TrackGlyph } from "@/components/learning/ui";
 import { lessonPath, trackPath } from "@/lib/learn-routes";
 
@@ -142,9 +144,13 @@ function ContinuePanel({ track, detail, due }: { track: TrackSummary; detail: De
   const next = detail?.modules.find((m) => m.id === track.nextModuleId);
   const chapter = detail?.chapters.find((c) => c.id === next?.chapterId);
   return (
-    <section aria-labelledby="hub-next" className="mt-6 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <section aria-labelledby="hub-next" className="@container mt-6 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <div className="flex items-start gap-3">
-        <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
+        {next && hasThumbnail(next.id) ? (
+          <LessonThumbnail moduleId={next.id} className="size-16 hidden shrink-0 @min-[13rem]:block" />
+        ) : (
+          <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
+        )}
         <div className="min-w-0 flex-1">
           <h2 id="hub-next" className="text-lg font-extrabold leading-tight text-balance">
             {next?.title ?? track.title}

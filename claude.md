@@ -87,6 +87,8 @@ Principles for the refactor:
   Electronics (`electronics.ts`; chapter 1 and the all of chapter 2 are published, the rest is draft): one board,
   `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
+- **Lesson thumbnails:** `components/learning/thumbnails.ts` holds one still diagram per lesson id on a 6 × 6 grid (all of Algebra so far);
+  every new published Algebra lesson needs one (`thumbnails.test.tsx`).
 - **Control pattern (axis rails, app-wide):** a variable that moves something along a board axis is a
   rail drawn by the board in its own coordinates — horizontal for x, vertical for y — with the thumb
   level with the element it moves (`interactives/rail.tsx`: `AxisRail`/`Rails`, `svgPoint` for pointer →
