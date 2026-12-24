@@ -142,5 +142,14 @@
     "terms": "Terms",
     "privacy": "Privacy",
     "support": "Support"
+  },
+  "ori": {
+    "title": "Ori, your guide",
+    "full": "Full companion",
+    "fullDesc": "Reacts to your answers and helps when you tap him.",
+    "hints": "Hints only",
+    "hintsDesc": "Stays still until you tap him.",
+    "hidden": "Hidden",
+    "hiddenDesc": "Not shown while you learn. Every other control stays."
   }
 }

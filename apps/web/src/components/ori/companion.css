@@ -1,0 +1,34 @@
+/* Ori beside a screen's title. The guide (components/onboarding/guide.css) has its own board. */
+.ori-companion {
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 1px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.ori-companion:hover:not(:disabled) { background: color-mix(in srgb, var(--color-gb-seam) 50%, transparent); }
+/* Off while the learner thinks. He stays as clear as before: a fading Ori would be a signal of its own. */
+.ori-companion:disabled { cursor: default; }
+
+/* Over the header's words, never over its buttons. Sized in px at the top end, like the header itself. */
+.ori-says {
+  position: absolute;
+  z-index: 1;
+  inset-block: 2px;
+  left: var(--ori-from, 20px);
+  right: var(--ori-to, 72px);
+  display: flex;
+  align-items: center;
+  overflow-y: auto;
+  background: var(--color-gb-ground);
+  font-size: min(.8125rem, 15px);
+  line-height: 1.2;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hints only: not even a blink until he is asked. */
+  .ori-companion[data-waiting] .ori[data-mood="ready"] .ori-eye { animation: none; }
+}

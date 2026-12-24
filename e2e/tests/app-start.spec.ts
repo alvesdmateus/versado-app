@@ -423,3 +423,107 @@ test.describe("the background of the account pages", () => {
     expect(await asked()).toBeLessThan(120);
   });
 });
+
+test.describe("Ori's drawing, a file of its own", () => {
+  const FILE = /\/assets\/OriCompanion-/;
+  const ori = (page: Page) => page.locator("svg.ori");
+  const check = (page: Page) => page.getByRole("button", { name: "Check my prediction" });
+
+  /** Where everything that can be pressed or read in the lesson stands, except Ori himself. */
+  const layout = (page: Page) =>
+    page.locator("button:not(:has(svg.ori)), h1, h2, [role=progressbar], input").evaluateAll((all) =>
+      all.map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [element.tagName, x, y, width, height].join(" ");
+      })
+    );
+
+  test("arrives late without moving the lesson or its answer", async ({ page }) => {
+    let send = () => {};
+    const held = new Promise<void>((done) => (send = done));
+    await page.route(FILE, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked = page.waitForRequest(FILE);
+    await page.goto(app.url + LESSON_PATH);
+    await expect(check(page)).toBeVisible();
+    await asked;
+    await page.getByRole("radio", { name: "13" }).check({ force: true }); // The tile covers its radio.
+    await expect(ori(page)).toHaveCount(0);
+    const before = await layout(page);
+    expect(before.length).toBeGreaterThan(3);
+
+    send();
+    await expect(ori(page)).toBeVisible();
+    expect(await layout(page)).toEqual(before);
+    await expect(page.getByRole("radio", { name: "13" })).toBeChecked();
+  });
+
+  test.describe("with no copy on the device", () => {
+    test.use({ serviceWorkers: "block" });
+
+    test("that fails leaves the lesson whole, and he is back with the next start", async ({ page }) => {
+      await page.goto(app.url + LESSON_PATH);
+      await expect(ori(page)).toBeVisible();
+      const whole = await layout(page);
+
+      const errors: Error[] = [];
+      page.on("pageerror", (error) => errors.push(error));
+      app.missing = FILE;
+      const refused = page.waitForResponse((answer) => FILE.test(answer.url()) && answer.status() === 404);
+      await page.reload();
+      await refused;
+      await expect(check(page)).toBeVisible();
+      const loads = countLoads(page);
+      await expect.poll(() => layout(page)).toEqual(whole);
+      await page.waitForTimeout(2_000); // A reload for a missing file would come now.
+      await page.getByRole("radio", { name: "13" }).check({ force: true });
+      await check(page).click();
+      await expect(page.getByRole("button", { name: "Check again" })).toBeVisible();
+      await expect(ori(page)).toHaveCount(0);
+      expect(loads.count).toBe(0);
+      expect(errors).toEqual([]);
+
+      await page.getByRole("button", { name: "Close lesson" }).click();
+      await expect(page).toHaveURL(app.url + CHAPTER_PATH);
+      app.missing = null;
+      await page.reload();
+      await expect(ori(page)).toBeVisible();
+    });
+
+    test("that fails does not keep the first-run guide from opening", async ({ page }) => {
+      app.missing = FILE;
+      await newLearner(page);
+      await page.goto(app.url);
+      await page.getByRole("button", { name: "Try a quick lesson" }).click();
+      await expect(page.getByRole("slider", { name: "Move Ori to 3" })).toBeVisible();
+      await expect(ori(page)).toHaveCount(0);
+    });
+  });
+
+  test("is there when the first-run guide opens", async ({ page }) => {
+    await newLearner(page);
+    await page.goto(app.url);
+    await expect(page.getByText(/I’m Ori/)).toBeVisible();
+    expect(await ori(page).count()).toBe(1); // At once: the guide waits for him.
+  });
+
+  test("is on the device after the first visit, for a guide opened with no connection", async ({ page, context }) => {
+    await openInstalled(page, "/");
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+    await context.setOffline(true);
+    // The router's own way in: a page opened from scratch offline cannot know who is learning.
+    await page.evaluate(() => {
+      history.pushState(null, "", "/onboarding");
+      dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await expect(page.getByText(/I’m Ori/)).toBeVisible();
+    await expect(ori(page)).toBeVisible();
+  });
+
+  /** Someone who has not seen the guide yet. */
+  async function newLearner(page: Page) {
+    await page.route("**/api/profile/preferences", (route) => route.fulfill({ json: { onboardingCompleted: false, nativeLanguage: "en" } }));
+  }
+});

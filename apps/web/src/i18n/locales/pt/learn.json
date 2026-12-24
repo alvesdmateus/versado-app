@@ -539,5 +539,14 @@
     "path": "Primeiro movimento {{u}}; segundo movimento {{v}}; atalho {{s}}",
     "stretch": "A seta horizontal chega a {{a}}, a seta vertical a {{d}}",
     "columns": "A seta horizontal chega a {{a}}; a seta vertical chega a {{b}}"
+  },
+  "ori": {
+    "ask": "Perguntar ao Ori o que fazer aqui",
+    "hub": "Continue sua lição ou escolha outro curso da lista.",
+    "chapter": "Cada cartão é uma lição, em ordem. Toque em um para ver dentro.",
+    "explore": "Mova um controle colorido e veja o que muda.",
+    "miss": "Leia a frase acima do tabuleiro. Ela diz para onde olhar.",
+    "next": "Leia a frase acima do tabuleiro e siga em frente.",
+    "review": "As revisões voltam aqui na hora de lembrar."
   }
 }

@@ -142,5 +142,14 @@
     "terms": "Conditions",
     "privacy": "Confidentialité",
     "support": "Assistance"
+  },
+  "ori": {
+    "title": "Ori, votre guide",
+    "full": "Compagnon complet",
+    "fullDesc": "Réagit à vos réponses et aide quand vous le touchez.",
+    "hints": "Indices seulement",
+    "hintsDesc": "Reste immobile jusqu’à ce que vous le touchiez.",
+    "hidden": "Masqué",
+    "hiddenDesc": "N’apparaît pas pendant que vous apprenez. Les autres commandes restent."
   }
 }

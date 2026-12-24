@@ -18,7 +18,7 @@ export function ChapterPage() {
   const nextChapter = state.kind === "ready" ? state.chapters[index + 1] : undefined;
 
   return (
-    <LearnPage>
+    <LearnPage ori={state.kind === "ready" ? t("ori.chapter") : ""}>
       {state.kind === "loading" && <LoadingBlock />}
       {state.kind === "error" && <ErrorBlock title={t("home.error.title")} onRetry={retry} />}
       {state.kind === "missing" && (

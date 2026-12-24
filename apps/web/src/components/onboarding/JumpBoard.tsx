@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Ori } from "./Ori";
+import { OriPerch } from "@/components/ori";
 
 export const START = 3;
 export const LANDING = START + 2;
@@ -51,7 +51,7 @@ export function JumpBoard({ stage, position, guess, missed, onMove }: JumpBoardP
         )}
       </svg>
       <div className="ori-rider" style={{ left: `${x(current) / 3.6}%` }}>
-        <div key={current} className="ori-jump"><Ori mood={mood} /></div>
+        <OriPerch key={current} pose={mood} className="ori-jump" />
       </div>
       <div className="ori-numbers" role={stage === "predict" ? "group" : undefined}
         aria-label={stage === "predict" ? t("choosePeg") : undefined}>

@@ -9,6 +9,7 @@ import {
   Clock,
   ArrowUpDown,
   Bell,
+  Bird,
   Vibrate,
   Volume2,
   Lock,
@@ -38,6 +39,8 @@ import { DeleteAccountModal } from "@/components/profile/DeleteAccountModal";
 import { LanguageModal } from "@/components/profile/LanguageModal";
 import { SubscriptionSection } from "@/components/profile/SubscriptionSection";
 import { TelemetrySettingRow } from "@/components/telemetry/TelemetryConsent";
+import { COMPANION_MODES, useOri } from "@/components/ori";
+import { muteCues, setCuesEnabled } from "@/components/learning/feedback";
 import { getCardTheme } from "@/lib/card-themes";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -50,7 +53,7 @@ const LANGUAGE_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 /** Settings saved the moment they are tapped, without a dialog. */
-type InstantSetting = "themePreference" | "pushAlerts" | "hapticFeedback" | "soundFeedback";
+type InstantSetting = "themePreference" | "pushAlerts" | "hapticFeedback" | "soundFeedback" | "oriCompanion";
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -58,6 +61,7 @@ export function ProfilePage() {
   const { themePreference, setThemePreference } = useTheme();
   const { showErrorNotification } = useErrorNotification();
   const { showToast } = useToast();
+  const ori = useOri();
   const { t, i18n } = useTranslation("profile");
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
 
@@ -164,6 +168,7 @@ export function ProfilePage() {
 
   const isLoaded = preferences !== null;
   const activeTheme = preferences?.themePreference ?? themePreference;
+  const companion = preferences?.oriCompanion ?? ori?.mode ?? "full";
   const language = i18n.language.split("-")[0]!;
 
   return (
@@ -235,6 +240,30 @@ export function ProfilePage() {
           label={t("onboarding:guide.replay")}
           onClick={() => navigate("/onboarding?replay=1")}
         />
+        <SettingRow icon={<Bird className="h-5 w-5" />} label={t("ori.title")} failure={failureFor("oriCompanion")}>
+          <fieldset disabled={!isLoaded}>
+            <legend className="sr-only">{t("ori.title")}</legend>
+            {COMPANION_MODES.map((mode) => (
+              <label key={mode} className="flex min-h-11 cursor-pointer items-start gap-3 py-2 has-disabled:cursor-default">
+                <input
+                  type="radio"
+                  name="ori-companion"
+                  value={mode}
+                  checked={companion === mode}
+                  aria-describedby={`ori-${mode}`}
+                  onChange={() => void saveSetting("oriCompanion", mode, companion, { apply: ori?.setMode })}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-gb-ink"
+                />
+                <span className="text-sm">
+                  <span className="block font-semibold text-gb-ink">{t(`ori.${mode}`)}</span>
+                  <span id={`ori-${mode}`} className="block text-gb-mute">
+                    {t(`ori.${mode}Desc`)}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </SettingRow>
         <SettingRow
           icon={<Target className="h-5 w-5" />}
           label={t("settings.dailyGoal")}
@@ -309,7 +338,7 @@ export function ProfilePage() {
               checked={preferences?.soundFeedback ?? true}
               label={t("settings.soundFeedback")}
               disabled={!isLoaded}
-              onChange={(v) => void saveSetting("soundFeedback", v, !v)}
+              onChange={(v) => void saveSetting("soundFeedback", v, !v, { apply: (on) => (on ? setCuesEnabled(true) : muteCues()) })}
             />
           }
         />

@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import i18n from "@/i18n";
+import "@/components/legal/LegalPage"; // Brings the English legal words.
 import en from "./locales/en";
 import { SUPPORTED_LANGUAGE_CODES } from "./supported-languages";
 

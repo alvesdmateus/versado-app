@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { profileApi } from "@/lib/profile-api";
 import { haptic, setHapticEnabled } from "@/lib/feedback";
-import { cuesEnabled, playCue, primeCues, setCuesEnabled, type Cue } from "./cues";
+import { cancelPendingCues, cuesEnabled, muteCues, playCue, primeCues, setCuesEnabled, type Cue } from "./cues";
 
-export { CUES, playCue, primeCues, setCuesEnabled, shouldPlay, type Cue } from "./cues";
+export { CUES, cancelPendingCues, muteCues, playCue, primeCues, setCuesEnabled, shouldPlay, type Cue } from "./cues";
 export { ParticleLayer, burst, burstFrom, spawn, advance, type BurstOptions, type Particle } from "./particles";
 
 /** Vibration that goes with a cue on phones (respects the `hapticFeedback` preference). */
@@ -61,6 +61,7 @@ export function useLessonFeedback({ account = true }: { account?: boolean } = {}
     window.addEventListener("keydown", prime);
     return () => {
       alive = false;
+      cancelPendingCues();
       window.removeEventListener("pointerdown", prime);
       window.removeEventListener("keydown", prime);
     };
@@ -69,7 +70,8 @@ export function useLessonFeedback({ account = true }: { account?: boolean } = {}
   const toggleSound = () => {
     const next = !soundOn;
     chosen.current = true;
-    setCuesEnabled(next);
+    if (next) setCuesEnabled(true);
+    else muteCues();
     setSoundOn(next);
     if (next) {
       primeCues();

@@ -49,8 +49,32 @@ const buffers = new Map<Cue, AudioBuffer>(); // by file, like `loading`
 const loading = new Map<Cue, Promise<void>>();
 const lastPlayed = new Map<Cue, number>();
 
+/** Bumped to drop every cue still waiting for its file. */
+let round = 0;
+/** Sounds playing now. */
+const playing = new Set<AudioBufferSourceNode>();
+
+/** Drops the cues still on their way: the screen they answered is gone. One already sounding ends by itself. */
+export function cancelPendingCues() {
+  round++;
+}
+
 export function setCuesEnabled(v: boolean) {
   enabled = v;
+  if (!v) cancelPendingCues();
+}
+
+/** The learner turned sound off: nothing waits, and what is playing stops. */
+export function muteCues() {
+  setCuesEnabled(false);
+  for (const src of playing) {
+    try {
+      src.stop();
+    } catch {
+      // Already over.
+    }
+  }
+  playing.clear();
 }
 
 export function cuesEnabled() {
@@ -117,10 +141,11 @@ export function playCue(cue: Cue, volume = 1) {
   if (!ac) return;
   const file = FILE[cue] ?? cue;
   lastPlayed.set(cue, now);
+  const asked = round;
   if (buffers.has(file)) start(file, ac, volume);
   else
     void load(file, ac).then(() => {
-      if (enabled && performance.now() - now <= LATE_MS) start(file, ac, volume);
+      if (enabled && asked === round && performance.now() - now <= LATE_MS) start(file, ac, volume);
     });
 }
 
@@ -137,6 +162,8 @@ function start(file: Cue, ac: AudioContext, volume: number) {
     } else {
       src.connect(master);
     }
+    playing.add(src);
+    src.onended = () => playing.delete(src);
     src.start();
   } catch {
     // Audio is a courtesy: never let it break the lesson.
