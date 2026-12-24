@@ -95,6 +95,7 @@ Principles for the refactor:
   `BandSlider`s under the board. Boards receive every active control in `BoardProps.input` and also
   offer **in-plane handles** for the same variables (`PlaneHandle` on vertices/intercepts, `DragArea`
   on lines and curves, via `useBoardInput` which snaps and respects locks); rails stay the keyboard path.
+  Empty board scrolls the page: anything dragged takes `ref={holdsTouch}` (`rail.tsx`), because Chrome ignores `touch-action` inside an SVG.
   A computed result the learner predicts is a **multiple choice** (`ControlDef.choices` → `ChoiceGrid`),
   not a slider; build wrong options from named misconceptions so feedback stays diagnostic.
 - **Building blocks first:** `stage2Exploration.fixed` holds parameters constant so one idea is explored alone
