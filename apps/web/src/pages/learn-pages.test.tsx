@@ -91,6 +91,20 @@ afterAll(() => {
 });
 
 describe("Learn hub", () => {
+  it("shows the next lesson's picture, and the track's mark when that lesson has none", async () => {
+    const drawn = lesson("math-area-product-01", "algebra", -1, "Tiles");
+    modules.push(drawn);
+    try {
+      open("/", []);
+      expect((await region("Tiles")).querySelector('[data-thumbnail="math-area-product-01"]')).not.toBeNull();
+    } finally {
+      modules.splice(modules.indexOf(drawn), 1);
+      cleanup();
+    }
+    open("/", []);
+    expect((await region("Area")).querySelector("[data-thumbnail]")).toBeNull();
+  });
+
   it("leads with the next lesson, where it sits and one button", async () => {
     const router = open("/", [done("a1", 3, 1), started("a2", 2)]);
     const panel = within(await region("Squares"));
