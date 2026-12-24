@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bandColor, fmt, signed, INK } from "../bands";
 import { Arrow, labelPlacer, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
-import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, trimInput, useBoardInput } from "./rail";
+import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, tipHit, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
@@ -160,7 +160,12 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     if (formal) put("v", violet, spotsBeside(px.from.x, px.from.y, px.land.x, px.land.y, TAG, rdx > 0 === rdy >= 0));
   }
 
-  const carry = (p: { x: number; y: number }) => setSpot(carryTo(s, p, rdx, rdy));
+  const carry = (p: { x: number; y: number }) => {
+    const to = carryTo(s, p, rdx, rdy);
+    if (to.x === from.x && to.y === from.y) return;
+    setSpot(to);
+    input?.onExplore?.();
+  };
   const cursor = board.can("dx") && board.can("dy") ? "move" : board.can("dx") ? "ew-resize" : "ns-resize";
   const shape = (pt: { x: number; y: number }) => {
     board.set("dx", s.fromX(pt.x) - from.x);
@@ -234,7 +239,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       {(board.can("dx") || board.can("dy")) && (
         <>
           {!exploring && <ArrowBody from={px.from} to={px.land} color={violet} cursor={cursor} onDrag={shape} />}
-          <PlaneHandle x={px.land.x} y={px.land.y} color={violet} cursor={cursor} onDrag={shape} />
+          <PlaneHandle x={px.land.x} y={px.land.y} color={violet} cursor={cursor} onDrag={shape} hit={exploring ? tipHit(px.land.x - px.from.x, px.land.y - px.from.y) : undefined} />
         </>
       )}
     </Svg>

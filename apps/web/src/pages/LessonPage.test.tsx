@@ -693,6 +693,18 @@ describe("LessonPage: coming back to unfinished work", () => {
   });
 });
 
+describe("LessonPage: carrying an arrow while exploring", () => {
+  for (const id of ["math-vector-01", "math-vector-sum-01"]) {
+    it(`${id}: a carry is a move, so Continue opens`, async () => {
+      openAt(math!.modules.find((m) => m.id === id)!, 2);
+      const bead = await screen.findByRole("button", { name: /^Carry this arrow/ });
+      expect(button("Move a control first").disabled).toBe(true);
+      fireEvent.keyDown(bead, { key: "Enter" });
+      expect(button("Continue").disabled).toBe(false);
+    });
+  }
+});
+
 describe("LessonPage: loading over a bad connection", () => {
   const caption = () => screen.findByText(AREA.spec.stage1Anchoring.caption, { selector: "h2" });
 

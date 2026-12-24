@@ -205,6 +205,8 @@ export type Axis = "x" | "y";
 export interface BoardInput {
   controls: ControlDef[];
   onChange: (name: string, value: number) => void;
+  /** The learner moved something that no control holds (an arrow carried whole): it counts as exploring. */
+  onExplore?: () => void;
   /** Controls preset by the system (assisted completion): shown at their value, not movable. */
   locked?: string[];
 }
