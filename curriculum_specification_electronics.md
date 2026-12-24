@@ -1,7 +1,7 @@
 # Electronics Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `electronics` · **Domain:** `engineering` · **Board:** `breadboard` (one board, many modes)
-**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lesson 2.1 are published, the rest is draft; its header is the board contract)
+**Content:** `apps/api/src/content/electronics.ts` (chapter 1 and lessons 2.1–2.2 are published, the rest is draft; its header is the board contract)
 **Circuit contract:** `apps/web/src/lib/circuit/types.ts`, `breadboard.ts` (hole ids, part kinds, faults)
 **Pedagogical sequence:** See it → Wire it → Predict it → Name it
 
@@ -71,7 +71,7 @@ chapter 4 once the framework story lands.
 | # | Chapter | Tagline | Lessons | Supply | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Closed loops | *Light only flows round a closed ring.* | 4 | coin cell 3 V | **Ship first** (live) |
-| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1) |
+| 2 | Resistance | *A resistor is a narrow pipe that keeps the LED alive.* | 5 | USB 5 V | Live lesson by lesson (2.1–2.2) |
 | 3 | Dev boards | *A pin is a switch your code flips.* | 5 | dev board 3.3 V | Draft |
 | 4 | Small builds | *Put it together: lights, sensors, alarms.* | 3 | dev board 3.3 V | Draft |
 
@@ -437,26 +437,26 @@ module_id: "el-resistance-01"
 board: "breadboard"           # mode 5: dim
 target_skill: "More resistance means less current: the LED dims as the resistor grows."
 stage_1_anchoring:
-  visual_metaphor: "Sand pours through funnels of narrowing necks: the narrower the neck, the
-    thinner the stream and the slower the wheel below turns."
-  caption: "A narrower neck, a thinner stream."
+  visual_metaphor: "Light streams through the waist of a small part into a glowing dome. The part is
+    swapped for one with a narrower waist, then a narrower one still: the stream thins, the dome dims."
+  caption: "A narrower part, a thinner stream."
 stage_2_exploration:
   prompt: "Swap resistors. Watch the dots and the glow."
-  preset: ["USB supply", "red LED", "resistor (value from the control)"]
-  tray: ["resistor"]
+  preset: ["USB supply", "green LED", "resistor (value from the control)"]
   interactive_controls:
-    - { control_type: slider, variable_name: ohms, label: "Resistor", range: 100..1000, snaps to E6:
-        [100, 150, 220, 330, 470, 680, 1000], color: amber,
-        visual_signaling: "Value tag on the resistor; dot speed and LED glow follow at once" }
+    - { control_type: slider, variable_name: ohms, label: "Resistor", drawn as: a rail under the board,
+        one stop per E6 value: [100, 150, 220, 330, 470, 680, 1000], color: amber,
+        visual_signaling: "Value tag on the resistor, whose waist narrows; dot speed, current and glow follow" }
 stage_3_prediction_loop:
   gate: pick-an-outcome
   challenge_prompt: "Swap 220 Ω for 1 kΩ. How does the LED change?"
   target: { answer: -1, fromOhms: 220, toOhms: 1000 }
-  choices: { -1: "Dimmer", 0: "Same", 1: "Brighter" }
+  choices: { -1: "Dimmer", 0: "The same", 1: "Brighter" }
+  board: "The loop before the swap beside the loop after it; the second one is dark until the check."
   misconceptions:
-    bigger: "A bigger resistor narrows the path more. Fewer dots, dimmer LED."
-    same: "The resistor does more than protect: it sets how much current flows."
-  on_success: "Five times the resistance, much less current: dimmer."
+    bigger: "Bigger resistance narrows the path. Fewer dots, so less glow."
+    same: "The resistor does more than protect: it sets the current."
+  on_success: "Much more resistance, much less current: dimmer."
 stage_4_formalization:
   formal_expression: "I = (V − Vf) / R"
   caption: "Current falls as R grows."
@@ -465,6 +465,10 @@ retention_hooks:
   interleaved_variation: "Swap the other way, 1 kΩ for 330 Ω."
   spaced_review_prompt: "Swap 1 kΩ for 330 Ω. How does the LED change?"
   review_target: { answer: 1, fromOhms: 1000, toOhms: 330 }
+practice:
+  - { fade: guided, prompt: "Watch the LED dim as the resistor grows.", target: { build: 1, ohms: 1000 } }
+  - { fade: assisted, prompt: "Both currents show. Swap 470 Ω for 150 Ω?", target: { answer: 1, fromOhms: 470, toOhms: 150, amps: 1 } }
+  - { fade: autonomous, prompt: "Make the LED as dim as you can.", target: { build: 1, ohms: 1000 } }
 ```
 
 ### Lesson 2.3 · Pick the resistor

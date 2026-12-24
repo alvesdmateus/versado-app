@@ -73,9 +73,11 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   options 0, 10, 9, 8. Kinds: bare, parallel, bypass. target.side = 1 puts the working resistor
  *   after the LED; target.clips = 1 shows the clips before Power (the assisted item's help). Build:
  *   the resistor's place is picked: 2 after the LED, 9 beside it (parallel), 8 in one column (bypass).
- * mode 5 dim: preset supply, red LED, resistor. Control ohms (100..1000, snaps to E6: 100 150
- *   220 330 470 680 1000). Pick an outcome: answer -1 dimmer, 0 same, 1 brighter for the swap
- *   target.fromOhms → target.toOhms. Kinds: bigger (wrong sign), same (0).
+ * mode 5 dim: preset supply, LED, resistor. Control ohms (a rail with one stop per E6 value: 100 150
+ *   220 330 470 680 1000; the resistor's waist narrows with it). Pick an outcome: answer -1 dimmer,
+ *   0 same, 1 brighter for the swap target.fromOhms → target.toOhms, the loop before it beside the
+ *   loop after it; target.amps = 1 writes both currents before the check (the assisted item's help).
+ *   Kinds: bigger (wrong sign), same (0). Build: set the rail to target.ohms (else bigger).
  * mode 6 calc: preset supply, LED, resistor. Controls ohms (E6 snap), color (LED_COLORS index
  *   0..3). Pick a value: answer key `ohms` = (volts − Vf) / (milliamps / 1000); context keys
  *   volts, color, milliamps. Options: correct, ignoreVf = volts / I, vfOnly = Vf / I,
@@ -680,17 +682,17 @@ export const resistanceModules: LearningModuleInput[] = [
     interactive: "breadboard",
     estimatedMinutes: 3,
     prerequisites: ["el-resistor-01"],
-    status: "draft",
+    status: "published",
     spec: {
       targetSkill: "More resistance means less current: the LED dims as the resistor grows.",
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "Sand pours through funnels with narrowing necks: the narrower the neck, the thinner the stream and the slower the wheel below turns.",
-        caption: "A narrower neck, a thinner stream.",
+          "Light streams through the waist of a small part into a glowing dome. The part is swapped for one with a narrower waist, then a narrower one still: the stream thins and slows, and the dome dims.",
+        caption: "A narrower part, a thinner stream.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Funnel neck", colorToken: "amber" },
+          { label: "Narrow part", colorToken: "amber" },
           { label: "Stream", colorToken: "violet" },
         ],
       },
@@ -706,15 +708,15 @@ export const resistanceModules: LearningModuleInput[] = [
             step: 10,
             initial: 220,
             colorToken: "amber",
-            visualSignaling: "Snaps to 100–1000 Ω standard values; the value tag sits on the resistor and dot speed and glow follow at once.",
+            visualSignaling: "One stop per standard value, 100 Ω to 1 kΩ. The resistor's waist narrows and its value changes; dot speed, current and glow follow at once.",
           },
         ],
-        fixed: { mode: 5, columns: 16, rails: 1, volts: 5, color: 0 },
-        spatialContiguityRules: ["Value tag on the resistor, current tag on the wire."],
+        fixed: { mode: 5, columns: 16, rails: 1, volts: 5, color: 2 },
+        spatialContiguityRules: ["The ohms sit on the resistor, the current beside the wire back to −."],
       },
       stage3Prediction: {
         icapTarget: "interactive",
-        challengePrompt: "Swap 220 Ω for 1 kΩ. How does the LED change?",
+        challengePrompt: "Swap 220 Ω for 1 kΩ. How does the LED change?",
         userAction: "Choose Dimmer, Same or Brighter before the swap powers.",
         target: { answer: -1, fromOhms: 220, toOhms: 1000 },
         adaptiveFeedback: {
@@ -732,26 +734,26 @@ export const resistanceModules: LearningModuleInput[] = [
         colorMapping: [
           { symbol: "I", matchesVisual: "Dot flow", colorToken: "violet" },
           { symbol: "R", matchesVisual: "Resistor", colorToken: "amber" },
-          { symbol: "V − Vf", matchesVisual: "Push left over after the LED", colorToken: "rose" },
+          { symbol: "V − Vf", matchesVisual: "Volts left over after the LED", colorToken: "rose" },
         ],
       },
       retentionHooks: {
         interleavedVariation: "Swap the other way, 1 kΩ for 330 Ω.",
-        spacedReviewPrompt: "Swap 1 kΩ for 330 Ω. How does the LED change?",
+        spacedReviewPrompt: "Swap 1 kΩ for 330 Ω. How does the LED change?",
         reviewTarget: { answer: 1, fromOhms: 1000, toOhms: 330 },
         reviewOnSuccess: "Less resistance lets more dots through: brighter.",
         reviewIntervalsDays: [1, 7],
       },
       practice: {
         items: [
-          { prompt: "Watch the LED dim as the resistor grows.", fade: "guided", target: { ohms: 1000 } },
+          { prompt: "Watch the LED dim as the resistor grows.", fade: "guided", target: { build: 1, ohms: 1000 } },
           {
-            prompt: "Resistor set to 470 Ω. Swap for 150 Ω?",
+            prompt: "Both currents show. Swap 470 Ω for 150 Ω?",
             fade: "assisted",
-            target: { answer: 1, fromOhms: 470, toOhms: 150, ohms: 470 },
-            presetControls: ["ohms"],
+            target: { answer: 1, fromOhms: 470, toOhms: 150, amps: 1 },
+            presetControls: ["amps"],
           },
-          { prompt: "Make the LED as dim as you can.", fade: "autonomous", target: { ohms: 1000 } },
+          { prompt: "Make the LED as dim as you can.", fade: "autonomous", target: { build: 1, ohms: 1000 } },
         ],
       },
     },

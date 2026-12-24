@@ -38,7 +38,7 @@ import {
   type ViewBounds,
   type Geometry,
 } from "./geometry";
-import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, PushBar, StripGlow, Supplies, useReducedMotion, formatAmps, type CurrentGoal, type LegTags, type PushShare } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
@@ -104,6 +104,10 @@ export interface WorkbenchProps {
   frozen?: boolean;
   /** Wires that carry their current as a number (Stage 2 on). */
   meters?: readonly string[];
+  /** The current those wires should carry: it turns emerald when met. */
+  goal?: CurrentGoal;
+  /** The supply's push shared out under the parts. */
+  share?: PushShare;
   /** Films: show the instant before an LED burns out. Left out, a board plays that surge by itself. */
   surge?: boolean;
   /** Written beside both battery terminals (Stage 4's "I = 0": the same on either side of the loop). */
@@ -125,6 +129,8 @@ export interface WorkbenchProps {
 export interface Frame {
   height: number;
   focus?: Rect;
+  /** Room for a rail under the focus, kept in every stage so the board never shifts between them. */
+  gutter?: number;
   /** A tighter crop for the gate's small boards, when the parts that differ fit in less. */
   gate?: Rect;
 }
@@ -189,6 +195,8 @@ export function Workbench({
   frozen = false,
   currentTag,
   meters = [],
+  goal,
+  share,
   surge,
   xray = 0,
   grid = false,
@@ -205,7 +213,7 @@ export function Workbench({
   const focus = editable ? undefined : frame?.focus;
   const geo = useMemo(() => geometry(layout, build), [layout, build]);
   const insetR = editable ? 0 : (inset?.right ?? 0);
-  const insetB = editable ? 0 : (inset?.bottom ?? 0);
+  const insetB = editable ? 0 : (inset?.bottom ?? frame?.gutter ?? 0);
   const bounds: ViewBounds = useMemo(() => {
     const [ww, wh] = [focus?.w ?? geo.width, focus?.h ?? geo.height];
     const fit = Math.min((BENCH_W - insetR) / ww, (vh - insetB) / wh);
@@ -255,7 +263,10 @@ export function Workbench({
     return [...stalledFlows(sim, shown, geo, frozen), ...tips];
   }, [sim, shown, geo, looseWires, build, frozen]);
   /** What a read-only board shows, for screen readers: a control change or a check turns the LED on or off. */
-  const status = !editable && sim && shown.parts.some((p) => p.kind === "led") ? t(litLeds(settled ?? sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark") : "";
+  const status =
+    !editable && sim && shown.parts.some((p) => p.kind === "led")
+      ? [t(litLeds(settled ?? sim, shown) > 0 ? "breadboard.say.lit" : "breadboard.say.dark"), ...meters.map((id) => formatAmps((settled ?? sim).parts[id]?.current ?? 0))].join(", ")
+      : "";
   const live = useMemo(() => (sim ? liveHoles(sim, shown) : []), [sim, shown]);
 
   // ── Viewport ──
@@ -688,7 +699,8 @@ export function Workbench({
             <FlowDots flows={currents} reduced={reduced} />
             <FlowDots flows={waiting} reduced={reduced} stalled />
             <Faults marks={marks} reduced={reduced} />
-            {labels && sim && meters.length > 0 && <Meters build={shown} geo={geo} sim={sim} wires={meters} />}
+            {share && <PushBar geo={geo} share={share} />}
+            {labels && (sim || goal) && meters.length > 0 && <Meters build={shown} geo={geo} sim={sim} wires={meters} goal={goal} />}
             {clipTags.map(({ hole, text, color }) => {
               // Beside the strip it names, or in the centre gap.
               const r = hole ? geo.stripRect(hole) : null;

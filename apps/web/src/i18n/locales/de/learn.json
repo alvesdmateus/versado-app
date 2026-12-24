@@ -164,7 +164,10 @@
         "dimly": "Glimmt nur",
         "across": "Neben der LED",
         "after": "Hinter der LED",
-        "oneColumn": "In einer Spalte"
+        "oneColumn": "In einer Spalte",
+        "dimmer": "Dunkler",
+        "same": "Gleich",
+        "brighter": "Heller"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -482,7 +485,12 @@
       "resistorFree": "Der Kreis führt von der +-Schiene durch die LED zur −-Schiene. Den Widerstand setzt du ein.",
       "noResistor": "Im Kreis sitzt kein Widerstand.",
       "besideLed": "Der Widerstand verbindet beide Seiten der LED, und ein einfacher Draht speist die LED.",
-      "sameColumn": "Beide Beine des Widerstands stecken in einer Spalte."
+      "sameColumn": "Beide Beine des Widerstands stecken in einer Spalte.",
+      "swap": "Der Widerstand hat jetzt {{from}}. Er wird gegen einen mit {{to}} getauscht.",
+      "flowsNow": "Jetzt fließen {{from}}, nach dem Tausch {{to}}.",
+      "swapped": "Mit {{ohms}} im Kreis geht der Strom von {{from}} auf {{to}}.",
+      "resistorChoice": "Im Kreis liegen ein Widerstand und eine LED. Den Widerstand wählst du.",
+      "lets": "{{ohms}} lässt {{amps}} durch."
     }
   },
   "pictures": {

@@ -15,11 +15,12 @@
  *
  * Chapter 2 (mode 4 on) runs on a stiff 5 V supply joined to the top rails, so a bare LED burns.
  *
- * Modes 5–16 are not built yet: `modeDef` returns undefined and the board draws an
+ * Modes 6–16 are not built yet: `modeDef` returns undefined and the board draws an
  * empty bench.
  */
-import type { BoardLayout, Build, HoleId, Part } from "@/lib/circuit";
+import { LED_COLORS, simulate, type BoardLayout, type Build, type HoleId, type Part } from "@/lib/circuit";
 import { closeUp, railsCloseUp, type PlaceableKind } from "./geometry";
+import type { CurrentGoal, PushShare } from "./layers";
 import type { Frame } from "./Workbench";
 import type { Values, Verdict } from "../types";
 
@@ -58,6 +59,10 @@ export interface Scene {
   expect: Expect;
   /** Wires that show their current as a number. */
   meters?: string[];
+  /** The current those wires should carry. */
+  goal?: CurrentGoal;
+  /** How the supply's push is shared between the LED and the resistor. */
+  share?: PushShare;
 }
 
 /** Scene context: the lesson's fixed parameters plus the target's context keys (side, closed, …). */
@@ -101,6 +106,10 @@ export interface ModeDef {
   outcomeKinds?: Readonly<Record<number, VerdictKind>>;
   /** Dots of an open loop stand still in every wire (the lesson is that the whole ring stops). */
   frozen?: boolean;
+  /** The resistors the lesson's box holds: its `ohms` control is a rail with one stop for each. */
+  stops?: readonly number[];
+  /** Outcome gates that keep both states in view: the build before the change, and after it. */
+  compare?(ctx: Ctx): [Scene, Scene];
   /** Stage-2 bench from the lesson's control values. */
   bench(values: Values, ctx: Ctx): Scene;
   /** The working build (Stage 1, Stage 4). */
@@ -340,6 +349,8 @@ function railScene(ctx: Ctx, parts: Part[], expect: Expect, extra: Partial<Scene
 
 /** Outer height of chapter 2's close-ups. */
 const RAILS_CLOSE_UP: Frame = { height: 256, focus: railsCloseUp(8) };
+/** The same, with a rail under the board. */
+const RAILS_AND_RAIL: Frame = { height: 304, focus: railsCloseUp(8), gutter: 48 };
 const PROTECT_OHMS = 220;
 
 /** `code`: 0 before the LED, 2 after it, or a miss code (8 both legs in one strip, 9 beside the LED, 10 left out). */
@@ -379,9 +390,61 @@ const protectMode: ModeDef = {
   board: (code, ctx) => (code === 0 ? protectMode.working(ctx) : [8, 9, 10].includes(code) ? protectScene(ctx, code) : undefined),
 };
 
-const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode };
+// ── Mode 5 · dim ──────────────────────────────────────────────
+// The protected loop with the resistor as the variable.
 
-/** Modes the board builds today (modes 5–16 are still to do). */
+/** The E6 values a beginner's box holds between 100 Ω and 1 kΩ. */
+export const STOPS = [100, 150, 220, 330, 470, 680, 1000] as const;
+
+/** Where a resistance sits among the stops, as an index with a fraction (a demonstration glides between them). */
+export function stopIndex(ohms: number): number {
+  const last = STOPS.length - 1;
+  if (ohms <= STOPS[0]) return 0;
+  for (let i = 1; i <= last; i++) if (ohms <= STOPS[i]!) return i - 1 + (ohms - STOPS[i - 1]!) / (STOPS[i]! - STOPS[i - 1]!);
+  return last;
+}
+export const nearestStop = (ohms: number): number => STOPS[Math.round(stopIndex(ohms))]!;
+
+/** The current round a loop just after Power, before anything can burn (A). */
+export function loopAmps(s: Scene, wire = "back"): number {
+  const off = new Set(s.loose);
+  return Math.abs(simulate({ parts: s.build.parts.filter((p) => !off.has(p.id)) }, s.layout, { burn: false }).parts[wire]?.current ?? 0);
+}
+
+/** What an LED of a colour takes of the supply's push (V). */
+export const biteOf = (color: number | undefined) => (LED_COLORS[Math.round(color ?? 0)] ?? LED_COLORS[0]).forwardVolts;
+
+const ohmsScene = (ctx: Ctx, ohms: number, color?: number): Scene =>
+  protectScene({ ...ctx, fixed: { ...ctx.fixed, ohms, ...(color === undefined ? {} : { color: Math.round(color) }) } }, 0);
+
+const shareOf = (ctx: Ctx, color: number | undefined, words: Pick<PushShare, "left" | "taken"> = { left: "volts", taken: "volts" }): PushShare => ({ volts: ctx.fixed.volts ?? 5, bite: biteOf(color), ...words });
+
+/** Resistors swapped one for the next: each lifts out, a narrower one comes down, and the stream thins. */
+function narrower(ctx: Ctx, t: number): Moment {
+  const beats = [[100, 0, 0.26], [330, 0.38, 0.62], [1000, 0.74, 1]] as const;
+  const i = t < 0.32 ? 0 : t < 0.68 ? 1 : 2;
+  const [ohms, from, to] = beats[i]!;
+  const seated = Math.min(i === 0 ? 1 : beat(t, from - 0.06, from + 0.04), i === 2 ? 1 : 1 - beat(t, to, to + 0.06));
+  return { scene: ohmsScene(ctx, ohms), loose: seated < 1 ? [{ wireId: "r1", t: seated, drop: true }] : undefined };
+}
+
+const dimMode: ModeDef = {
+  frame: RAILS_AND_RAIL,
+  stops: STOPS,
+  anchor: (t, ctx) => narrower(ctx, t),
+  gate: "outcome",
+  options: [-1, 0, 1],
+  answerKey: "answer",
+  optionKeys: () => ({ [-1]: "lesson.choice.breadboard.dimmer", 0: "lesson.choice.breadboard.same", 1: "lesson.choice.breadboard.brighter" }),
+  outcomeKinds: { [-1]: "bigger", 0: "same", 1: "bigger" },
+  bench: (v, ctx) => ohmsScene(ctx, nearestStop(v.ohms ?? 220)),
+  working: (ctx) => ({ ...ohmsScene(ctx, ctx.target.toOhms ?? 1000), share: shareOf(ctx, ctx.fixed.color ?? 2) }),
+  compare: (ctx) => [ohmsScene(ctx, ctx.target.fromOhms ?? 220), ohmsScene(ctx, ctx.target.toOhms ?? 1000)],
+};
+
+const MODES: Readonly<Record<number, ModeDef>> = { 0: loopMode, 1: polarityMode, 2: stripsMode, 3: switchMode, 4: protectMode, 5: dimMode };
+
+/** Modes the board builds today (modes 6–16 are still to do). */
 export const BUILT_MODES = Object.keys(MODES).map(Number);
 
 export function modeDef(mode: number | undefined): ModeDef | undefined {

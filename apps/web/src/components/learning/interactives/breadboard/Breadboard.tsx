@@ -8,12 +8,13 @@
  * - Stage 2: the mode's bench, built from the lesson's controls and always powered, so every
  *   control change re-simulates at once. Controls also exist on the board: tap a wire end to plug it
  *   in or pull it out (loop), tap the LED to turn it round (polarity), tap the resistor to swap it for a
- *   plain wire and back (protect), drag the + wire's end over
+ *   plain wire and back (protect), a rail of standard values under the board (dim), drag the + wire's end over
  *   the holes or along its rails (strips), tap the switch (switch).
  * - Stage 3, by target:
  *   - pick a board (`answer` = a miss code): one mini board per option, shuffled by `target.seed`;
  *     after the check every board powers, so each miss shows its own fault mark;
- *   - pick an outcome (`brightness` in the switch lesson): the build powered, then the change runs;
+ *   - pick an outcome (`brightness` in the switch lesson): the build powered, then the change runs; the
+ *     dim lesson keeps the board before the swap beside the one after it;
  *   - strips practice (`column`/`row`): place the free end, powered after the check;
  *   - build (`build: 1`): the lesson's own controls set the build; the check simulates it and
  *     grades `lit` / `faults` (the free-build gate is a later story).
@@ -23,12 +24,12 @@ import { useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
 import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
-import { bandColor, INK, SEAM } from "../../bands";
+import { bandColor, GROUND, INK, SEAM } from "../../bands";
 import { BoardSpeechContext, Tag } from "../board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
-import { geometry, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
-import { BenchStyles, Clips, Faults, FlowDots, GlowDefs, LiveStrips, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { formatOhms, geometry, OX, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
+import { BenchStyles, Clips, Faults, FlowDots, formatAmps, GlowDefs, LiveStrips, Meters, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, stalledFlows } from "./marks";
 import { describeBuild } from "./describe";
 import {
@@ -36,9 +37,13 @@ import {
   gateCodes,
   gateKind,
   MISS_KINDS,
+  loopAmps,
   modeDef,
+  nearestStop,
   ROWS,
   sameStrip,
+  stopIndex,
+  STOPS,
   STRIP_COLUMN,
   stripStart,
   stripTarget,
@@ -89,6 +94,7 @@ function buildSolution(mode: number | undefined, target: Values): Values {
   if (mode === 0) return { outWire: 1, backWire: 1 };
   if (mode === 1) return { flip: 0, legs: target.legs ?? 0 };
   if (mode === 4) return { resistor: 2 };
+  if (mode === 5) return { ohms: target.ohms ?? 1000 };
   if (mode === 3) return { closed: target.lit === 0 ? 0 : 1, side: target.side ?? 0 };
   return {};
 }
@@ -200,6 +206,12 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
     const missKind = col === goalCol ? "gap" : col === goalCol + 1 && sameSide ? "bypass" : "row";
     return { correct: false, delta: col - goalCol, kind: missKind };
   }
+  if (mode === 5) {
+    // Set the dial to the resistor asked for.
+    const ohms = nearestStop(values.ohms ?? 0);
+    if (ohms === target.ohms) return { correct: true, delta: 0 };
+    return { correct: false, delta: ohms - (target.ohms ?? ohms), kind: "bigger" };
+  }
   // Build: simulate the learner's bench and grade the outcome keys the target names.
   const { lit, faults, sim } = buildOutcome(def.bench(values, { fixed: fixedOf(spec), target }));
   const ok = (target.lit === undefined || lit === target.lit) && (target.faults === undefined || faults === target.faults);
@@ -214,13 +226,19 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
   return { correct: false, delta: lit - (target.lit ?? lit), kind: fault === "open" || fault === "reversed" ? fault : undefined };
 }
 
-function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: BoardProps) {
+/** A spaced check has no rail to leave room for: its board gives the gutter back. */
+function framed(def: ModeDef | undefined, alone: boolean): ModeDef | undefined {
+  if (!alone || !def?.frame?.gutter) return def;
+  return { ...def, frame: { ...def.frame, height: def.frame.height - def.frame.gutter, gutter: 0 } };
+}
+
+function Board({ spec, stage, values, target, verdict, anchorT, input, guide, alone = false }: BoardProps) {
   const fixed = fixedOf(spec);
   const mode = modeOf(spec);
-  const def = modeDef(mode);
+  const def = useMemo(() => framed(modeDef(mode), alone), [mode, alone]);
   const label = stage === 1 ? spec.stage1Anchoring.caption : stage === 3 ? spec.stage3Prediction.challengePrompt : stage === 4 ? spec.stage4Formalization.caption : spec.stage2Exploration.prompt;
   if (!def) {
-    // Modes 5–16 are still to do: an empty board of the lesson's size.
+    // Modes 6–16 are still to do: an empty board of the lesson's size.
     return <Workbench layout={{ columns: fixed.columns ?? 16, rails: fixed.rails === 1 }} build={{ parts: [] }} powered={false} label={label} />;
   }
   const lesson: Ctx = { fixed, target: {} };
@@ -241,6 +259,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
         legTags={mode === 1 ? legNames(spec) : undefined}
         frozen={def.frozen}
         meters={s.meters}
+        goal={s.goal}
+        share={s.share}
         currentTag={def.frozen ? spec.stage4Formalization.colorMapping.find((m) => m.colorToken === "violet")?.symbol : undefined}
         grid={def.grid}
         highlight={def.grid ? [`a${STRIP_COLUMN}`, `j${STRIP_COLUMN}`] : undefined}
@@ -265,6 +285,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide }: 
         label={label}
       />
     );
+  }
+  if (kind === "outcome" && def.compare) {
+    const after = verdict !== null || (guiding && guide! >= 0.5);
+    return <Compare scenes={def.compare(ctx)} after={after} told={after || target.amps === 1} frame={def.frame} label={label} />;
   }
   if (kind === "outcome" && def.outcome) {
     // Powered from the start; the check (or the guided demo) runs the change the learner predicted.
@@ -346,6 +370,7 @@ function Bench({
         </>
       );
     }
+    if (def.stops) return <StopRail input={input!} values={values} frame={def.frame!} />;
     const taps: { name: string; pt: Pt }[] = [];
     const tapPart = (name: string, p: Part | undefined) => {
       if (!p || !can(name)) return;
@@ -386,12 +411,46 @@ function Bench({
       grid={def.grid}
       frozen={def.frozen}
       meters={s.meters}
+      goal={s.goal}
+      share={s.share}
       inset={strips ? { right: RAIL_GUTTER, bottom: RAIL_GUTTER } : undefined}
       overlay={input ? overlay : undefined}
       frame={def.frame}
       faults={faults}
       label={label}
     />
+  );
+}
+
+/** The resistor box as a rail: one stop per standard value, evenly spaced, each written under its stop. */
+function StopRail({ input, values, frame }: { input: NonNullable<BoardProps["input"]>; values: Values; frame: Frame }) {
+  const control = input.controls.find((c) => c.variableName === "ohms");
+  if (!control) return null;
+  const last = STOPS.length - 1;
+  const [x0, x1, y] = [100, BENCH_W - 24, frame.height - 32];
+  const at = (i: number) => x0 + ((x1 - x0) * i) / last;
+  const now = stopIndex(values.ohms ?? control.min);
+  return (
+    <>
+      {/* The board runs on behind the rail: give the rail a ground of its own. */}
+      <rect x={0} y={frame.height - (frame.gutter ?? 0)} width={BENCH_W} height={frame.gutter ?? 0} fill={GROUND} />
+      {STOPS.map((ohms, i) => {
+        const on = Math.round(now) === i;
+        return (
+          <g key={ohms} aria-hidden pointerEvents="none">
+            <line x1={at(i)} x2={at(i)} y1={y - 5} y2={y + 5} stroke={SEAM} strokeWidth={2} strokeLinecap="round" />
+            <text x={at(i)} y={y + 25} fontSize={11} fontWeight={on ? 700 : 500} textAnchor="middle" fill={on ? bandColor(control.colorToken) : "var(--color-gb-mute)"}>
+              {ohms === 1000 ? "1k" : ohms}
+            </text>
+          </g>
+        );
+      })}
+      <Rails
+        input={{ ...input, controls: [{ ...control, min: 0, max: last, step: 1 }], onChange: (name, i) => input.onChange(name, STOPS[i]!) }}
+        values={{ ohms: now }}
+        bind={{ ohms: { axis: "x", at, cross: y, name: (i) => formatOhms(STOPS[Math.round(i)]!) } }}
+      />
+    </>
   );
 }
 
@@ -419,7 +478,7 @@ function Tap({ x, y, onTap }: { x: number; y: number; onTap: () => void }) {
 function Film({ moment, frame, frozen, label, silent = false }: { moment: Moment; frame?: Frame; frozen?: boolean; label: string; silent?: boolean }) {
   const { scene, loose } = moment;
   return (
-    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} surge={moment.surge ?? false} frozen={frozen} frame={frame} label={label} />
+    <Workbench layout={scene.layout} build={scene.build} powered labels={!silent} faults={false} loose={loose} highlight={scene.glow} xray={moment.xray} surge={moment.surge ?? false} share={scene.share} frozen={frozen} frame={frame} label={label} />
   );
 }
 
@@ -449,7 +508,7 @@ function cropOf(boards: readonly Scene[]): Rect {
 }
 
 /** One gate board drawn into a cell, cropped to `crop` (world units). */
-function Figure({ scene, crop, powered, clips, seeThrough, reduced }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; seeThrough: boolean; reduced: boolean }) {
+function Figure({ scene, crop, powered, clips, seeThrough, reduced, readouts }: { scene: Scene; crop: Rect; powered: boolean; clips: boolean; seeThrough: boolean; reduced: boolean; readouts?: boolean }) {
   const geo = useMemo(() => geometry(scene.layout, scene.build), [scene]);
   const settled: SimResult | null = useMemo(() => (powered ? simulate(scene.build, scene.layout) : null), [powered, scene]);
   const surging = useSurge(burntLeds(settled), reduced);
@@ -467,11 +526,53 @@ function Figure({ scene, crop, powered, clips, seeThrough, reduced }: { scene: S
         {sim && <LiveStrips geo={geo} holes={liveHoles(sim, scene.build)} />}
         {sim && clips && <StripGlow geo={geo} holes={scene.glow} />}
         <Supplies build={scene.build} labels />
-        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} />
+        <Parts build={scene.build} geo={geo} sim={sim} reduced={reduced} tags={readouts !== undefined} />
         {sim && <FlowDots flows={flows(sim, scene.build, geo)} reduced={reduced} />}
         {sim && <FlowDots flows={stalledFlows(sim, scene.build, geo)} reduced={reduced} stalled />}
         {sim && <Faults marks={faultMarks(sim, scene.build, geo)} reduced={reduced} />}
+        {readouts && <Meters build={scene.build} geo={geo} sim={sim ?? simulate(scene.build, scene.layout)} wires={scene.meters ?? []} />}
       </g>
+    </svg>
+  );
+}
+
+/** The part of the board a before/after pair differs in: the rails and rows a–e of the loop's own columns. */
+const LOOP_CROP: Rect = { x: OX - 0.7 * P, y: 0.25 * P, w: 7.3 * P, h: 8.8 * P };
+
+/** The same loop before and after a swap, side by side: the first one runs, the second waits for the check. */
+function Compare({ scenes, after, told, frame, label }: { scenes: [Scene, Scene]; after: boolean; told: boolean; frame?: Frame; label: string }) {
+  const reduced = useReducedMotion();
+  const { t } = useTranslation("learn");
+  const speech = useContext(BoardSpeechContext);
+  const height = frame?.height ?? BENCH_H;
+  const gap = 20;
+  const cw = (BENCH_W - gap) / 2;
+  const ch = Math.min(height, (cw * LOOP_CROP.h) / LOOP_CROP.w);
+  const y = (height - ch) / 2;
+  return (
+    <svg
+      viewBox={`0 0 ${BENCH_W} ${height}`}
+      className="block h-auto w-full select-none"
+      role="group"
+      aria-label={speech.label || label}
+      aria-describedby={speech.describedBy}
+      style={{ fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums" }}
+    >
+      <BenchStyles />
+      <GlowDefs />
+      {scenes.map((s, i) => {
+        const powered = i === 0 || after;
+        const x = i * (cw + gap);
+        return (
+          <g key={i} data-compare={i === 0 ? "before" : "after"} role="img" aria-label={[describeBuild(s.build, t), powered && t("breadboard.say.lit"), (powered || told) && formatAmps(loopAmps(s))].filter(Boolean).join(". ")}>
+            <svg x={x + 1} y={y} width={cw - 2} height={ch}>
+              <Figure scene={s} crop={LOOP_CROP} powered={powered} clips={false} seeThrough={false} reduced={reduced} readouts={told || i === 0} />
+            </svg>
+            <rect x={x + 0.5} y={y} width={cw - 1} height={ch} rx={6} fill="none" stroke={SEAM} strokeWidth={1} />
+          </g>
+        );
+      })}
+      <path d={`M${BENCH_W / 2 - 6} ${height / 2} h10 m-5 -5 l5 5 l-5 5`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden />
     </svg>
   );
 }
@@ -578,7 +679,7 @@ export function Gate({
 
 export const breadboard: InteractiveDefinition = {
   Board,
-  axes: { column: "x", row: "y" },
+  axes: { column: "x", row: "y", ohms: "x" },
   initialValues(spec, stage, target) {
     const mode = modeOf(spec);
     const kind = gateKind(mode, target);

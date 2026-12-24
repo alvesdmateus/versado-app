@@ -140,6 +140,8 @@ export interface Verdict {
     | "plusOnly"
     /** Expected the LED to use current up (dims instead of going out). */
     | "usedUp"
+    /** Expected a bigger resistor to give more light (or a smaller one less). */
+    | "bigger"
     // Programming boards (name-box, value-kinds): see apps/api/src/content/programming.ts.
     | "first"
     | "added"

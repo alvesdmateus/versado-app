@@ -164,7 +164,10 @@
         "dimly": "Brilla poco",
         "across": "Junto al LED",
         "after": "Después del LED",
-        "oneColumn": "En una columna"
+        "oneColumn": "En una columna",
+        "dimmer": "Más tenue",
+        "same": "Igual",
+        "brighter": "Más brillante"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -482,7 +485,12 @@
       "resistorFree": "El circuito va del riel +, por el LED, al riel −. La resistencia la colocas tú.",
       "noResistor": "No hay resistencia en el circuito.",
       "besideLed": "La resistencia une los dos lados del LED, y un cable simple alimenta el LED.",
-      "sameColumn": "Las dos patas de la resistencia están en una misma columna."
+      "sameColumn": "Las dos patas de la resistencia están en una misma columna.",
+      "swap": "La resistencia es ahora de {{from}}. Se cambia por una de {{to}}.",
+      "flowsNow": "Pasan {{from}} ahora y {{to}} después del cambio.",
+      "swapped": "Con {{ohms}} en el circuito, la corriente pasa de {{from}} a {{to}}.",
+      "resistorChoice": "El circuito tiene una resistencia y un LED. Tú eliges la resistencia.",
+      "lets": "{{ohms}} deja pasar {{amps}}."
     }
   },
   "pictures": {

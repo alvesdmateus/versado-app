@@ -286,7 +286,7 @@ export function PartGlyph({
         <LegFoot at={a} color={legTags ? PLUS : INK} />
         <LegFoot at={b} />
         <circle className="bb-glow" cx={dome.x} cy={dome.y} r={r * 2.6} fill={`url(#bb-glow-${part.props.color ?? 0})`} opacity={brightness} data-glow={brightness > 0 || undefined} />
-        <path d={shape} strokeLinejoin="round" fill={burnt ? `color-mix(in srgb, ${band} 30%, ${INK})` : on ? band : `color-mix(in srgb, ${band} 30%, ${PANEL})`} stroke={burnt ? INK : band} strokeWidth={2} />
+        <path d={shape} strokeLinejoin="round" fill={burnt ? `color-mix(in srgb, ${band} 30%, ${INK})` : `color-mix(in srgb, ${band} ${on ? Math.round(30 + 70 * Math.sqrt(brightness)) : 30}%, ${PANEL})`} stroke={burnt ? INK : band} strokeWidth={2} data-brightness={on ? brightness.toFixed(2) : undefined} />
         {/* Flat edge of the rim on the cathode side. */}
         <line x1={c1.x} y1={c1.y} x2={c2.x} y2={c2.y} stroke={burnt || legTags ? INK : band} strokeWidth={4} strokeLinecap="round" data-rim="cathode" />
         {legTags &&
@@ -308,24 +308,30 @@ export function PartGlyph({
     const bands = resistorBands(part.props.ohms ?? 330);
     // Bent to a shorter reach (both legs in one strip), the body still leaves its two feet in sight.
     const L = Math.min(1.9 * P, Math.hypot(b.x - a.x, b.y - a.y) - 0.6 * P);
-    const T = 0.62 * P;
+    const T = 0.86 * P;
+    // Drawn as what it does: the more ohms, the narrower the waist the current has to pass (100 Ω → 1 kΩ).
+    const neck = 0.34 * T * Math.min(1, Math.max(0, Math.log10((part.props.ohms ?? 330) / 100)));
+    const half = (x: number) => T / 2 - neck * (1 - (2 * x / L) ** 2);
+    const body = `M${-L / 2} ${-T / 2} Q0 ${-T / 2 + 2 * neck} ${L / 2} ${-T / 2} V${T / 2} Q0 ${T / 2 - 2 * neck} ${-L / 2} ${T / 2} Z`;
     return (
       <g data-part-kind="resistor">
         <Leg from={a} to={b} />
         <LegFoot at={a} />
         <LegFoot at={b} />
         <g transform={`translate(${mid.x} ${mid.y}) rotate(${angle})`}>
-          <rect x={-L / 2} y={-T / 2} width={L} height={T} rx={T / 2} fill={`color-mix(in srgb, ${AMBER} 16%, ${PANEL})`} stroke={MUTE} strokeWidth={1} />
-          {bands.map((c, i) => (
-            <rect key={i} x={-L / 2 + L * (i < 3 ? 0.2 + i * 0.16 : 0.76) - 1.6} y={-T / 2 + 0.5} width={3.2} height={T - 1} fill={CODE_COLOR[c]} data-band={c} />
-          ))}
+          <path d={body} fill={`color-mix(in srgb, ${AMBER} 16%, ${PANEL})`} stroke={MUTE} strokeWidth={1.4} strokeLinejoin="round" data-neck={neck.toFixed(1)} />
+          {bands.map((c, i) => {
+            const x = -L / 2 + L * (i < 3 ? 0.2 + i * 0.16 : 0.76);
+            const h = half(x) - 0.7;
+            return <rect key={i} x={x - 1.6} y={-h} width={3.2} height={2 * h} fill={CODE_COLOR[c]} data-band={c} />;
+          })}
         </g>
         {tag && (() => {
-          const at = domeFrom(a, b, 0.8 * P);
+          const at = domeFrom(a, b, 0.9 * P);
           // An upright resistor carries its value beside the body, not across it.
           const upright = Math.abs(uy) > Math.abs(ux);
           return (
-            <text x={upright ? mid.x - 0.5 * P : at.x} y={at.y + 4} fontSize={11} fontWeight={700} textAnchor={upright ? "end" : "middle"} fill={INK} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round" data-tag="ohms">
+            <text x={upright ? mid.x - 0.5 * P : at.x} y={at.y + 4} fontSize={11} fontWeight={700} textAnchor={upright ? "end" : "middle"} fill={AMBER} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round" data-tag="ohms">
               {formatOhms(part.props.ohms ?? 330)}
             </text>
           );
@@ -635,9 +641,10 @@ export const formatAmps = (amps: number) => `${Math.round(Math.abs(amps) * 1000)
 
 /**
  * Live readouts beside what they measure: the current in the blank band next to a wire that climbs to a
- * rail, and, beside the long leg of an LED that burnt, the current that did it.
+ * rail, and, beside the long leg of an LED that burnt, the current that did it. A current that meets the
+ * goal turns emerald; a goal to aim at stands on the wire's other side, behind a target ring.
  */
-export function Meters({ build, geo, sim, wires }: { build: Build; geo: Geometry; sim: SimResult; wires: readonly string[] }) {
+export function Meters({ build, geo, sim, wires, goal }: { build: Build; geo: Geometry; sim: SimResult | null; wires: readonly string[]; goal?: CurrentGoal }) {
   const text = (key: string, at: Pt, value: string, color: string) => (
     <text key={key} x={at.x} y={at.y} fontSize={14} fontWeight={700} textAnchor="end" fill={color} paintOrder="stroke" stroke={PANEL} strokeWidth={4} strokeLinejoin="round" data-meter={key}>
       {value}
@@ -650,15 +657,73 @@ export function Meters({ build, geo, sim, wires }: { build: Build; geo: Geometry
         const part = build.parts.find((p) => p.id === id);
         const pts = part ? pinPoints(part, geo) : [];
         if (pts.length < 2) return null;
-        return text(id, { x: Math.min(pts[0]!.x, pts[1]!.x) - 0.45 * P, y: band }, formatAmps(sim.parts[id]?.current ?? 0), CURRENT);
+        const amps = Math.abs(sim?.parts[id]?.current ?? 0);
+        const met = goal !== undefined && Math.abs(amps - goal.amps) <= 1e-3;
+        const right = Math.max(pts[0]!.x, pts[1]!.x) + 0.55 * P;
+        return (
+          <g key={id}>
+            {sim && text(id, { x: Math.min(pts[0]!.x, pts[1]!.x) - 0.45 * P, y: band }, formatAmps(amps), met ? bandColor("emerald") : CURRENT)}
+            {goal?.shown && (
+              <g data-goal={formatAmps(goal.amps)}>
+                <circle cx={right} cy={band - 5} r={5} fill={PANEL} stroke={CURRENT} strokeWidth={1.6} />
+                <circle cx={right} cy={band - 5} r={1.8} fill={CURRENT} />
+                <text x={right + 7.5} y={band - 1} fontSize={11} fontWeight={700} fill={CURRENT} paintOrder="stroke" stroke={PANEL} strokeWidth={3} strokeLinejoin="round">
+                  {formatAmps(goal.amps)}
+                </text>
+              </g>
+            )}
+          </g>
+        );
       })}
       {wires.length > 0 &&
-        sim.faults.map((f) => {
+        sim?.faults.map((f) => {
           const part = f.kind === "overcurrent" && build.parts.find((p) => p.id === f.partId);
           const pts = part ? pinPoints(part, geo) : [];
           if (f.kind !== "overcurrent" || pts.length < 2) return null;
           return text(f.partId, { x: pts[0]!.x - 0.5 * P, y: pts[0]!.y + 5 }, formatAmps(f.current), RED);
         })}
+    </g>
+  );
+}
+
+/** The current a loop is meant to carry: `shown` prints it beside the wire. */
+export interface CurrentGoal {
+  amps: number;
+  shown?: boolean;
+}
+
+/** How the supply's push is shared along the loop: the LED's bite, and the rest left over for the resistor. */
+export interface PushShare {
+  volts: number;
+  bite: number;
+  /** What each stretch says: its volts, "?" (still to work out), or nothing at all (Stage 1). */
+  left?: "volts" | "ask";
+  taken?: "volts";
+}
+
+const formatVolts = (v: number) => `${Number(v.toFixed(1))} V`;
+
+/**
+ * The supply's whole push as one bar under the parts that share it: the LED's bite (emerald) at the LED's
+ * end, what is left over (rose, the supply's colour) at the resistor's. Its length never changes.
+ */
+export function PushBar({ geo, share }: { geo: Geometry; share: PushShare }) {
+  const from = geo.at("e2");
+  if (!from) return null;
+  const [x0, y, w, h] = [from.x - 0.5 * P, from.y - 0.42 * P, 6 * P, 0.84 * P];
+  const cut = x0 + w * (1 - share.bite / share.volts);
+  const name = (key: string, x: number, value: string) => (
+    <text x={x} y={y + h / 2 + 4.5} fontSize={12.5} fontWeight={700} textAnchor="middle" fill={PANEL} data-share={key}>
+      {value}
+    </text>
+  );
+  return (
+    <g aria-hidden pointerEvents="none" data-push-bar>
+      <rect x={x0 - 3} y={y - 3} width={w + 6} height={h + 6} rx={6} fill={PANEL} />
+      <rect x={x0} y={y} width={cut - x0 - (share.bite > 0 ? 1 : 0)} height={h} rx={3} fill={PLUS} />
+      {share.bite > 0 && <rect x={cut + 1} y={y} width={Math.max(0, x0 + w - cut - 1)} height={h} rx={3} fill={bandColor("emerald")} />}
+      {share.left && name("left", (x0 + cut) / 2, share.left === "ask" ? "?" : formatVolts(share.volts - share.bite))}
+      {share.taken && share.bite > 0 && name("bite", (cut + x0 + w) / 2, formatVolts(share.bite))}
     </g>
   );
 }

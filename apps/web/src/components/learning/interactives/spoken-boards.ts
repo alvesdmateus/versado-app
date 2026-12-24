@@ -1,6 +1,7 @@
 import type { ModuleSpec } from "@versado/core";
 import { describeBuild } from "./breadboard/describe";
-import { endHole, gateCodes, gateKind, modeDef, sameStrip, STRIP_COLUMN, stripTarget } from "./breadboard/scenes";
+import { formatOhms } from "./breadboard/geometry";
+import { endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget } from "./breadboard/scenes";
 import { modeOf as areaModeOf } from "./MatrixArea";
 import { areaAt, edgeHeight, leftSum } from "./CalculusArea";
 import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
@@ -719,6 +720,18 @@ const valueKinds: Spoken = {
  * The small boards of a pick-a-board gate describe their own parts, and the bench says whether its LED is
  * lit: neither is repeated here.
  */
+/** A swap's two currents, or the one the learner's resistor lets through, as the board writes them. */
+const milliamps = (amps: number) => `${Math.round(amps * 1000)} mA`;
+const swapOf = (c: SpokenContext) => {
+  const [before, after] = modeDef(5)!.compare!({ fixed: c.spec.stage2Exploration.fixed ?? {}, target: c.target });
+  return { from: milliamps(loopAmps(before)), to: milliamps(loopAmps(after)) };
+};
+const lets = (c: SpokenContext, ohms: number, color?: number) => {
+  const fixedValues = c.spec.stage2Exploration.fixed ?? {};
+  const scene = modeDef(4)!.working({ fixed: { ...fixedValues, ohms, ...(color === undefined ? {} : { color }) }, target: {} });
+  return c.say("breadboard.lets", { ohms: formatOhms(ohms), amps: milliamps(loopAmps(scene)) });
+};
+
 const breadboard: Spoken = {
   problem: (c) => {
     const { target } = c;
@@ -737,6 +750,10 @@ const breadboard: Spoken = {
       return join(say(target.side === 1 ? "ledFirst" : "switchFirst"), say(target.closed === 1 ? "startsOpen" : "startsClosed"));
     }
     if (mode === 4) return join(say("rails"), say(kind === "build" ? "resistorFree" : "columns"));
+    if (mode === 5) {
+      if (kind === "build") return join(say("rails"), say("resistorChoice"));
+      return join(say("rails"), say("swap", { from: formatOhms(target.fromOhms ?? 220), to: formatOhms(target.toOhms ?? 1000) }), target.amps === 1 && say("flowsNow", swapOf(c)));
+    }
     const turned = target.turned === 1;
     return join(
       turned && say("turned"),
@@ -752,6 +769,7 @@ const breadboard: Spoken = {
     // Where the resistor went wrong, on a picked board or in the learner's own build.
     const place = mode === 4 && say(verdict?.kind === "parallel" ? "besideLed" : verdict?.kind === "bypass" ? "sameColumn" : "noResistor");
     if (place && kind === "build") return place;
+    if (mode === 5) return kind === "build" ? lets(c, nearestStop(values.ohms ?? 220)) : say("swapped", { ohms: formatOhms(target.toOhms ?? 1000), ...swapOf(c) });
     if (kind === "board") {
       const i = gateCodes(mode, target).indexOf(values.answer ?? -1);
       // The wrong-column board always puts the wire two columns to the left of the long leg.
