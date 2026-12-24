@@ -56,6 +56,20 @@ describe("board labels that can all be read", () => {
   }
 });
 
+describe("the up gap on the circle board", () => {
+  it("never prints over a shadow's length, also when the goal is on the floor", () => {
+    const lesson = lessons.find((m) => (m.spec as ModuleSpec).retentionHooks.reviewVariants.some((v) => v.prompt === "Move until the floor shadow points fully left."))!;
+    const { target } = (lesson.spec as ModuleSpec).retentionHooks.reviewVariants.find((v) => v.prompt === "Move until the floor shadow points fully left.")!;
+    const piles: string[] = [];
+    for (let theta = 0; theta <= 6.28; theta += 0.05) {
+      const all = labels(board(lesson, target, { theta }, true));
+      const gap = all.find((l) => l.text.startsWith("Δy"));
+      if (gap) for (const l of all) if (l !== gap && clash(gap.box, l.box)) piles.push(`${theta.toFixed(2)}: ${gap.text} | ${l.text}`);
+    }
+    expect(piles).toEqual([]);
+  });
+});
+
 describe("rail names", () => {
   it("stay inside the board in every lesson, at the prediction and in exploration", () => {
     let seen = 0;
