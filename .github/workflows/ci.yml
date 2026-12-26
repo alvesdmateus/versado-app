@@ -31,9 +31,10 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: bun test packages/validation/src/
-      - run: bun test packages/core/src/entities/
-      - run: bun test packages/auth/src/
+      - run: bun test packages
+      # Lesson content and the plan limits: plain functions, no database needed.
+      - run: bun test src/content src/lib
+        working-directory: apps/api
 
   api-integration:
     name: API Integration Tests

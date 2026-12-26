@@ -11,7 +11,7 @@
     "dev:api": "bun run --filter @versado/api dev",
     "build": "bun run --filter '*' build",
     "test": "bun run --filter '*' test",
-    "test:unit": "bun test packages/validation/src/ && bun test packages/core/src/entities/ && bun test packages/auth/src/",
+    "test:unit": "bun test packages && cd apps/api && bun test src/content src/lib",
     "test:api": "cd apps/api && bun test src/__tests__/ --exclude '**/resilience/**'",
     "test:web": "cd apps/web && bun test",
     "test:e2e": "cd e2e && bunx playwright test --config=playwright.config.ts",
