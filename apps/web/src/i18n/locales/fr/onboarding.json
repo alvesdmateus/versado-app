@@ -48,6 +48,7 @@
     "subheading": "Configurons votre profil d'apprentissage pour commencer.",
     "addPhoto": "Ajouter une Photo",
     "changePhoto": "Changer la Photo",
+    "photoError": "Impossible d'ouvrir cette image. Essayez un JPG ou un PNG.",
     "optional": "Facultatif",
     "nextStep": "Étape Suivante",
     "skip": "Passer pour l'instant"
