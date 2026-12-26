@@ -388,6 +388,9 @@ Ori is a blue origami swallow with three places: he guides the first run (`/onbo
 ### Loading screen
 The square-root block mark (the app icon) on the ground colour in either theme, drawn by `index.html` before the script loads and by `LoadingScreen` after. The mark is still under reduced motion.
 
+### A page that is loading or could not load
+`LoadingBlock`, `ErrorBlock` (Learn), `LoadFailed` (flashcards): loading is a small ring with words for screen readers; a failure is a title, one line and one button, announced as an alert. The failed page also loads by itself when the device gets its connection back (`useOnReconnect`), once and without a sound. A page that is already open is never reloaded for that. An empty list has words of its own and never looks like a failure.
+
 ### Error screen
 `ErrorScreen` takes the whole screen when a page or the app crashes: the mark, a peg square whose band has one side missing (dashed red, still), a title, one line that names the way out, then "Reload" as the one primary action with a ghost link home under it. No Ori. A page whose file did not download is not a crash: `lazyPage` retries it in place.
 

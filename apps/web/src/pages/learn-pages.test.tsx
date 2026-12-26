@@ -176,6 +176,31 @@ describe("Course and chapter", () => {
     expect(await names()).toEqual(["AreaCheck dueAbout 4 min", "SquaresCompleteAbout 4 min", "LinesCurrentAbout 4 min"]);
   });
 
+  it("says a failed load, and loads by itself when the connection returns", async () => {
+    for (const [path, failing, title, arrives] of [
+      ["/", "/api/learn/tracks", "We couldn't load the tracks", /Your next lesson|Programming/],
+      ["/tracks/math", "/api/learn/tracks/math", "We couldn't load your track", /Mathematics/],
+      ["/tracks/math/chapters/algebra", "/api/learn/tracks/math", "We couldn't load your track", /Algebra/],
+    ] as const) {
+      down = [failing];
+      open(path, []);
+      const alert = await screen.findByRole("alert");
+      within(alert).getByRole("heading", { name: title });
+      screen.getByRole("button", { name: "Try again" });
+      down = [];
+      window.dispatchEvent(new Event("online"));
+      await screen.findAllByText(arrives);
+      expect(screen.queryByRole("alert")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("tells a screen reader that the page is loading", async () => {
+    open("/tracks/math", []);
+    expect(screen.getAllByRole("status").map((s) => s.textContent)).toContain("Loading...");
+    await screen.findByRole("heading", { name: "Mathematics" });
+  });
+
   it("offers Replay on a finished lesson and links to what opens a locked one", async () => {
     open("/tracks/math/chapters/algebra", [done("a1", 1, 1), done("a2", 1, 1)]);
     const row = await screen.findByRole("button", { name: /^Area/ });

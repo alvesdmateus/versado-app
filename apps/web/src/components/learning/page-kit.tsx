@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { cn, Signature } from "@versado/ui";
 import { OriPerch } from "@/components/ori";
+import { useOnReconnect } from "@/hooks/useOnReconnect";
 import { PrimaryButton, Spinner } from "./ui";
 
 /**
@@ -40,19 +41,25 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 export function LoadingBlock() {
+  const { t } = useTranslation("common");
   return (
-    <div className="flex h-64 items-center justify-center">
+    <div role="status" className="flex h-64 items-center justify-center">
+      <span className="sr-only">{t("loading")}</span>
       <Spinner />
     </div>
   );
 }
 
+/** The page could not be loaded. It tries again when asked, and by itself when the connection returns. */
 export function ErrorBlock({ title, onRetry }: { title: string; onRetry: () => void }) {
   const { t } = useTranslation("learn");
+  useOnReconnect(onRetry);
   return (
     <section className="mx-auto flex max-w-xl flex-col gap-4 px-5 py-10">
-      <h1 className="text-display text-balance">{title}</h1>
-      <p className="text-gb-mute">{t("home.error.body")}</p>
+      <div role="alert" className="flex flex-col gap-4">
+        <h1 className="text-display text-balance">{title}</h1>
+        <p className="text-gb-mute">{t("home.error.body")}</p>
+      </div>
       <PrimaryButton onClick={onRetry}>{t("home.error.retry")}</PrimaryButton>
     </section>
   );

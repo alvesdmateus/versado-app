@@ -7,7 +7,9 @@ import { withRetry } from "@/lib/retry";
 import { keepReview, readUnsaved } from "@/lib/unsaved-answers";
 import { noteReviewTurn, reviewTurn } from "@/lib/review-turns";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnReconnect } from "@/hooks/useOnReconnect";
 import { useOnResume } from "@/hooks/useOnResume";
+import { LoadingBlock } from "@/components/learning/page-kit";
 import { useTapGuard } from "@/hooks/useTapGuard";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
@@ -90,6 +92,8 @@ export function ReviewPage() {
     if (idle && nextReviewAt && Date.parse(nextReviewAt) <= Date.now()) void load();
   });
 
+  useOnReconnect(() => void load(), failed);
+
   const onSaved = (next: string | null, cueInMs: number) => {
     // Not cancelled by Next: it still answers the check just left. Leaving the page does cancel it.
     if (!left.current) savedCue.current = setTimeout(() => cue("saved"), cueInMs);
@@ -127,15 +131,14 @@ export function ReviewPage() {
       <div className="gb-review mx-auto max-w-md px-5 pb-28 pt-4 short:-mb-4 short:pb-0 short:pt-2">
         {failed && (
           <div className="flex flex-col gap-4 py-6">
-            <p role="alert" className="text-lg font-bold">{t("review.error")}</p>
+            <div role="alert" className="flex flex-col gap-2">
+              <p className="text-lg font-bold">{t("review.error")}</p>
+              <p className="text-gb-mute">{t("home.error.body")}</p>
+            </div>
             <PrimaryButton onClick={() => void load()}>{t("home.error.retry")}</PrimaryButton>
           </div>
         )}
-        {!failed && reviews === null && (
-          <div className="flex h-64 items-center justify-center">
-            <Spinner />
-          </div>
-        )}
+        {!failed && reviews === null && <LoadingBlock />}
         {idle && (
           <div className="flex flex-col gap-3 py-6">
             <p className="text-display text-balance">
