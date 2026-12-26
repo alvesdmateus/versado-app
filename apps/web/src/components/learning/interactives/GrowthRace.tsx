@@ -124,7 +124,7 @@ function Board(props: BoardProps) {
         {[{ x: bx, top: bTop, exact: exactBlue, token: "blue" as const, previous: bPrevious },
           { x: ax, top: aTop, exact: exactAmber, token: "amber" as const, previous: aPrevious }].map((tower) => (
           <g key={tower.token} data-tower={tower.token}>
-            <rect className={!anchoring && !guided && pulse ? "gb-pulse" : undefined} style={{ ["--sw" as string]: "2px" }} x={tower.x - width / 2} y={tower.top} width={width} height={Math.max(0, FLOOR - tower.top)} rx={3} fill={bandFill(tower.token)} stroke={bandColor(tower.token)} strokeWidth={2} />
+            <rect className={!anchoring && !guided && pulse ? "gb-pulse" : undefined} x={tower.x - width / 2} y={tower.top} width={width} height={Math.max(0, FLOOR - tower.top)} rx={3} fill={bandFill(tower.token)} stroke={bandColor(tower.token)} strokeWidth={2} />
             {!hidden && <rect x={tower.x - width / 2} y={tower.top} width={width} height={Math.max(0, y(tower.previous) - tower.top)} rx={2} fill={bandFill(tower.token, 42)} />}
             {!hidden && <line x1={tower.x - width / 2} x2={tower.x + width / 2} y1={y(tower.previous)} y2={y(tower.previous)} stroke={bandColor(tower.token)} strokeWidth={1.5} strokeDasharray="3 3" />}
             {tower.exact > ceiling && <path d={`M ${tower.x - width / 2 - 3} ${TOP + 5} l ${width + 6} -8`} stroke={bandColor(tower.token)} strokeWidth={3} />}

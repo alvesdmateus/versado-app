@@ -175,7 +175,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <g data-matrix-area="tile" key={pulse} className="gb-pulse">
             {/* A small transformed grid makes the entire floor's collapse visible. */}
             {collapse && [-1, -0.5, 0, 0.5, 1].map((k) => (
-              <g key={k} opacity={0.3}>
+              <g key={k} opacity={0.3} className="gb-still">
                 <line x1={s.x(k * u.x - v.x)} y1={s.y(k * u.y - v.y)} x2={s.x(k * u.x + v.x)} y2={s.y(k * u.y + v.y)} stroke={slate} />
                 <line x1={s.x(k * v.x - u.x)} y1={s.y(k * v.y - u.y)} x2={s.x(k * v.x + u.x)} y2={s.y(k * v.y + u.y)} stroke={slate} />
               </g>

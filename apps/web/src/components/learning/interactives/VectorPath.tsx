@@ -109,7 +109,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     ? trimInput(input, { vx: [s.xMin - second.x, s.xMax - second.x], vy: [s.yMin - second.y, s.yMax - second.y] })
     : input;
   const board = useBoardInput(reach, values);
-  // The second move springs from where it floated onto the first move's tip at the reveal.
+  // The second move travels from where it floated onto the first move's tip at the reveal.
   const settle = stage !== 1 && guide == null;
   const [vx0, vy0] = useSettle([second.x, second.y], settle) as [number, number];
   const [svx, svy] = useSettle([v.x, v.y], settle) as [number, number];

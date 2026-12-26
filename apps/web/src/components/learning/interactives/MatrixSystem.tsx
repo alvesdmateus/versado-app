@@ -203,7 +203,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         )}
         {!hidden && <g data-system="shadow" key={`shadow-${pulse}`}>
           <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(tip.x)} y2={s.y(tip.y)} color={amber} />
-          <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={s.x(tip.x)} cy={s.y(tip.y)} r={6} fill={amber} stroke={amber} strokeWidth={0} style={{ ["--sw" as string]: "0px" }} />
+          <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={s.x(tip.x)} cy={s.y(tip.y)} r={6} fill={amber} stroke={amber} strokeWidth={0} />
         </g>}
         <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(p.x)} y2={s.y(p.y)} color={blue} width={5} />
         {!hidden && gap > EPS && discrepancy && <line data-system="gap" x1={s.x(discrepancy.from.x)} y1={s.y(discrepancy.from.y)} x2={s.x(discrepancy.to.x)} y2={s.y(discrepancy.to.y)} stroke={missed ? MISS : rose} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}

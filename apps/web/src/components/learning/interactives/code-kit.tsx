@@ -226,7 +226,7 @@ export function Token({
   y: number;
   value: ReactNode;
   band?: BandToken;
-  /** Where it flies in from (board coordinates); it then settles with the band's spring. */
+  /** Where it flies in from (board coordinates); it then settles into place. */
   from?: { x: number; y: number };
   /** Overwritten: drops out through the box's floor and fades. */
   departing?: boolean;
@@ -292,7 +292,6 @@ export function NameBox({
         stroke={color}
         strokeWidth={3}
         strokeLinecap="round"
-        style={{ ["--sw" as string]: "3px" }}
       />
       {name && (
       <g>
@@ -349,7 +348,7 @@ export function useReveal(active: boolean, ms: number, key: unknown): number {
     const start = performance.now();
     let raf = 0;
     const loop = (now: number) => {
-      const next = Math.min(1, (now - start) / ms);
+      const next = Math.min(1, Math.max(0, (now - start) / ms));
       setT(next);
       if (next < 1) raf = requestAnimationFrame(loop);
     };

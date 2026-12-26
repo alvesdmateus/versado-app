@@ -122,7 +122,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         stroke={blue}
         strokeWidth={5}
         strokeLinecap="round"
-        style={{ ["--sw" as string]: "5px" }}
       />
       <line
         key={pulse("b")}
@@ -134,7 +133,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         stroke={amber}
         strokeWidth={5}
         strokeLinecap="round"
-        style={{ ["--sw" as string]: "5px" }}
       />
 
       <Tag x={OX + (a * U) / 2} y={OY + 22} color={blue}>

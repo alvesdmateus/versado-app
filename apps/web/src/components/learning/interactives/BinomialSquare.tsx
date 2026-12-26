@@ -87,7 +87,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
               stroke={bandColor(p.token)}
               strokeWidth={(strip ? 3 : 2) * k}
               strokeDasharray={strip ? `${7 * k} ${4 * k}` : undefined}
-              style={{ ["--sw" as string]: "2px" }}
             />
             {strip ? (
               <MissingLabel x={p.x} y={p.y} w={p.w} h={p.h} k={k} text={tr("pictures.missingPiece", { n: p.area })} />

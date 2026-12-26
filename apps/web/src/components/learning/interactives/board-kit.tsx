@@ -449,22 +449,25 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Back-out easing: a short overshoot, then settle — the band's elastic snap. */
-function easeOutBack(t: number) {
-  const c1 = 1.56;
-  const c3 = c1 + 1;
-  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
-}
+/** Fast start, soft stop, never past the end: a shape or number on its way must not show a value it does not have. */
+const easeOut = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t));
+
+/** Whether a finger or mouse holds one of the board's controls right now. */
+const held = () =>
+  typeof document !== "undefined" &&
+  document.querySelector(".gb-rail[data-active], .gb-handle[data-active], .gb-range:active") !== null;
 
 /**
- * Settle numeric values with the world's signature spring (≤240ms, slight overshoot).
- * Returns the displayed values; snaps instantly under reduced motion or when disabled.
+ * Move numeric values to their target in ≤240ms, stopping exactly on it. Returns the displayed values.
+ * Under reduced motion, when disabled, or while a control is held, they are the target itself: the board
+ * keeps up with the finger. New input replaces a move in progress.
  */
-export function useSettle(target: number[], enabled = true, ms = 240): number[] {
+export function useSettle(target: number[], animated = true, ms = 240): number[] {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
   const raf = useRef(0);
-  /** Whether `shown` belongs to a running or finished spring (false after a disabled stretch). */
+  const enabled = animated && !held();
+  /** Whether `shown` belongs to a running or finished move (false after a disabled stretch). */
   const live = useRef(false);
   const key = target.join("|");
   const reduced = prefersReducedMotion();
@@ -472,7 +475,7 @@ export function useSettle(target: number[], enabled = true, ms = 240): number[] 
   useEffect(() => {
     cancelAnimationFrame(raf.current);
     if (!enabled || reduced) {
-      // Nothing to animate: the caller gets `target` directly. Only remember it as the next spring's
+      // Nothing to animate: the caller gets `target` directly. Only remember it as the next move's
       // origin; setting state here on every animation frame (anchoring, guided demos) would make
       // React chain effect-driven renders until it warns about update depth.
       from.current = target;
@@ -482,8 +485,9 @@ export function useSettle(target: number[], enabled = true, ms = 240): number[] 
     const start = performance.now();
     const origin = from.current;
     const loop = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
-      const k = easeOutBack(t);
+      // A frame is stamped when it began, which can be just before `start`: without the floor it moves backwards.
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      const k = easeOut(t);
       const next = target.map((v, i) => (origin[i] ?? v) + (v - (origin[i] ?? v)) * k);
       from.current = next;
       live.current = true;
@@ -495,7 +499,7 @@ export function useSettle(target: number[], enabled = true, ms = 240): number[] 
   }, [key, enabled, reduced, ms]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!enabled || reduced) return target;
-  // Until the first spring frame lands, hold the last value shown rather than a stale state.
+  // Until the first frame lands, hold the last value shown rather than a stale state.
   return live.current ? shown : from.current;
 }
 

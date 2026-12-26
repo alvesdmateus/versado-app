@@ -100,7 +100,6 @@ function Rebuilt({ a, b, opacity = 1, pulseKey }: { a: number; b: number; opacit
       strokeWidth={3.5}
       strokeLinejoin="round"
       opacity={opacity}
-      style={{ ["--sw" as string]: "3.5px" }}
     />
   );
 }
@@ -142,7 +141,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const { t } = useTranslation("learn");
   const board = useBoardInput(input, values);
   const revealed = stage === 3 && verdict !== null;
-  // The reveal turns the strip into place with the world's spring (instant under reduced motion).
+  // The reveal turns the strip into place (instant under reduced motion).
   const [turn] = useSettle([revealed ? 1 : 0], stage === 3 && guide == null, 420) as [number];
 
   const gutter = { left: RAIL_GUTTER, bottom: RAIL_GUTTER };

@@ -131,7 +131,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           fill={bandFill("amber", 30)} stroke={amber} strokeWidth={2} />
         <line className={anchoring || guided ? undefined : "gb-pulse"}
           x1={BAR - 23} x2={BAR + 23} y1={atY(height)} y2={atY(height)}
-          stroke={amber} strokeWidth={4} strokeLinecap="round" style={{ ["--sw" as string]: "4px" }} />
+          stroke={amber} strokeWidth={4} strokeLinecap="round" />
         {showTags && <Tag x={BAR} y={atY(rawHeight) - 13} color={amber}>
           {formal ? `y = ${fmt(rawHeight)}` : fmt(rawHeight)}
         </Tag>}

@@ -99,7 +99,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   } else {
     shown = hidden ? forward : { a: forward.a * undo.a, d: forward.d * undo.d };
   }
-  // A new hidden task or a collapse snaps immediately: an old spring must never disclose a result.
+  // A new hidden task or a collapse snaps immediately: an old move must never disclose a result.
   const [a, d] = useSettle([shown.a, shown.d], !anchoring && !hidden && !singular && guide == null);
   const moving = { a: a!, d: d! };
   const board = useBoardInput(input, values);

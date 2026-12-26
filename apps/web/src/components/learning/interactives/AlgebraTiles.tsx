@@ -164,7 +164,7 @@ function Anchoring({ t, label }: { t: number; label: string }) {
 
 function Edge({ token, ...line }: { x1: number; y1: number; x2: number; y2: number; token: "blue" | "rose" | "violet" }) {
   return (
-    <line className="gb-pulse" {...line} stroke={bandColor(token)} strokeWidth={5} strokeLinecap="round" style={{ ["--sw" as string]: "5px" }} />
+    <line className="gb-pulse" {...line} stroke={bandColor(token)} strokeWidth={5} strokeLinecap="round" />
   );
 }
 

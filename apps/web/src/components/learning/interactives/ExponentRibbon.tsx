@@ -57,7 +57,7 @@ function Ribbon({ length, y, token, ghost = false, labels = true, pulse = 0 }: {
       <rect key={pulse} x={LEFT} y={y} width={width} height={THICKNESS} rx={3}
         fill={bandFill(token, ghost ? 8 : 25)} stroke={bandColor(token)} strokeWidth={ghost ? 1.5 : 3}
         strokeDasharray={ghost ? "4 5" : undefined} className={ghost ? undefined : "gb-pulse"}
-        style={{ ["--sw" as string]: "3px" }} />
+        />
       {/* Whole copies and half-fold creases remain visible inside the ribbon. */}
       {Array.from({ length: Math.max(0, Math.ceil(length) - 1) }, (_, i) => (
         <line key={i} x1={LEFT + (i + 1) * UNIT} x2={LEFT + (i + 1) * UNIT} y1={y + 3} y2={y + THICKNESS - 3}

@@ -90,7 +90,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     stage === 1
       ? anchorLine(mode, anchorT, fixed)
       : { m: values.m ?? fixed.m ?? 0, c: values.c ?? fixed.c ?? 0 };
-  // The band snaps into place with the world's spring; anchoring and guided demos drive their own motion.
+  // The band moves into place; anchoring and guided demos drive their own motion.
   const [m, c] = useSettle([raw.m, raw.c], stage !== 1 && guide == null) as [number, number];
 
   const pts =
@@ -113,7 +113,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const startKey = changed?.name === "c" ? changed.tick : 0;
   // While a guided demonstration morphs the line, intermediate values are noise: show labels once it settles.
   const morphing = guide != null && guide < 1;
-  // Labels read the exact values; only the geometry springs. Keep the step label off the x-axis ticks.
+  // Labels read the exact values; only the geometry moves. Keep the step label off the x-axis ticks.
   let stepTagY = (s.y(c) + s.y(c + m)) / 2 + 5;
   if (Math.abs(stepTagY - 5 - s.y(0)) < 12) stepTagY += m >= 0 ? -16 : 16;
   stepTagY = clearOfXTicks(s, stepTagY, m < 0);

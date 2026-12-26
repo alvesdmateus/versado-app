@@ -286,7 +286,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             stroke={emerald}
             strokeWidth={2}
             strokeDasharray="4 4"
-            style={{ ["--sw" as string]: "2px" }}
           />
         </g>
       )}

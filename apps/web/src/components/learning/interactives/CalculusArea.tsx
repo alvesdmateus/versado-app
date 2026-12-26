@@ -98,7 +98,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     <Svg width={W} height={H} anchoring={anchor} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }} label={anchor ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : spec.stage3Prediction.challengePrompt}>
       <PlaneGrid s={s} />
       {ftc ? <path data-calculus="area" d={region(s, 0, edge, f)} fill={bandFill("blue", 28)} stroke={blue} strokeWidth={1.5} />
-        : <g key={pulse} className={anchor || guided ? undefined : "gb-pulse"} data-calculus="strips" data-count={n}>
+        : <g data-calculus="strips" data-count={n}>
           {Array.from({ length: n }, (_, i) => {
             const left = a + i * dx, right = left + dx, height = 2 * left;
             return <g key={i}>

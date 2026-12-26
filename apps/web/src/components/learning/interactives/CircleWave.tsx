@@ -145,7 +145,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       </g>}
 
       <g data-wave="wheel" key={`wheel-${pulse}`}>
-        <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={CX} cy={CY} r={radius} fill="none" stroke={blue} strokeOpacity={0.45} strokeWidth={2} style={{ ["--sw" as string]: "2px" }} />
+        <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={CX} cy={CY} r={radius} fill="none" stroke={blue} strokeOpacity={0.45} strokeWidth={2} />
         <circle cx={CX} cy={CY} r={3} fill={blue} />
         <line x1={CX} y1={CY} x2={hidden ? CX : bead.x} y2={hidden ? y(a) : bead.y} stroke={blue} strokeWidth={4} strokeLinecap="round" />
         {!hidden && <>

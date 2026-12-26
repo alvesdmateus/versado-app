@@ -142,7 +142,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           stroke={wrong ? missFill(45) : bandFill("emerald", 45)}
           strokeWidth={14}
           strokeLinecap="round"
-          style={{ ["--sw" as string]: "14px" }}
         />
       )}
 
@@ -190,7 +189,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
               strokeWidth={4}
               strokeLinecap="round"
               strokeDasharray={kind === ENDLESS ? "10 8" : undefined}
-              style={{ ["--sw" as string]: "4px" }}
             />
           )}
         </g>

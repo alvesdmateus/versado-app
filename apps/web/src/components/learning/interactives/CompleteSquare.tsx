@@ -113,7 +113,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
             fill={bandFill("amber", 30)}
             stroke={whole ? "none" : amber}
             strokeWidth={2 * k}
-            style={{ ["--sw" as string]: "2px" }}
           />
         </g>
       ))}
@@ -152,7 +151,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
           strokeWidth={2 * k}
           strokeDasharray={filled ? undefined : `${5 * k} ${4 * k}`}
           opacity={tGap}
-          style={{ ["--sw" as string]: "2px" }}
         />
       )}
 

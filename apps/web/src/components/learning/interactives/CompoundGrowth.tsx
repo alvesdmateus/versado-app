@@ -122,7 +122,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             strokeWidth={n > 64 ? 0.6 : 1.3} strokeOpacity={n > 64 ? 0.45 : 0.8} />;
         })}
         <line key={pulse} className={!anchoring && !guided ? "gb-pulse" : undefined} x1={BAR_X} x2={BAR_X + BAR_W}
-          y1={y(drawnTop)} y2={y(drawnTop)} stroke={blue} strokeWidth={5} strokeLinecap="round" style={{ ["--sw" as string]: "5px" }} />
+          y1={y(drawnTop)} y2={y(drawnTop)} stroke={blue} strokeWidth={5} strokeLinecap="round" />
         {tags && <Tag x={BAR_X + BAR_W / 2} y={topTagY} color={blue}>{decimal(exactTop)}</Tag>}
       </g>}
 

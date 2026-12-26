@@ -87,7 +87,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         stroke={amber}
         strokeWidth={4}
         strokeLinecap="round"
-        style={{ ["--sw" as string]: "4px" }}
       />
       {hidden && (
         <line x1={s.x(STUB_X)} x2={s.x(STUB_X + HEADING)} y1={s.y(c)} y2={s.y(c)} stroke={amber} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
