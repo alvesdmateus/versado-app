@@ -28,3 +28,28 @@ test.each(SUPPORTED_LANGUAGE_CODES)("%s brings every namespace", async (language
     expect(Object.keys(i18n.getResourceBundle(language, namespace) ?? {}).length).toBeGreaterThan(0);
   }
 });
+
+/** "a.b_one" → its text, for every text in a namespace. */
+const texts = (tree: object, path = ""): [string, string][] =>
+  Object.entries(tree).flatMap(([key, value]) => (typeof value === "object" ? texts(value, `${path}${key}.`) : [[path + key, String(value)] as [string, string]]));
+/** Languages count differently (one, few, many), so plural forms are compared as one text. */
+const single = (key: string) => key.replace(/_(zero|one|two|few|many|other)$/, "");
+const blanks = (text: string) => [...text.matchAll(/\{\{\s*(\w+)/g)].map((m) => m[1]!).sort();
+
+test.each(SUPPORTED_LANGUAGE_CODES)("%s has every text, with the same blanks to fill in", async (language) => {
+  await i18n.changeLanguage(language);
+  const problems: string[] = [];
+  for (const [namespace, tree] of Object.entries(en)) {
+    const english = new Map(texts(tree));
+    const own = new Map(texts(i18n.getResourceBundle(language, namespace)));
+    const [wanted, had] = [new Set([...english.keys()].map(single)), new Set([...own.keys()].map(single))];
+    for (const key of wanted) if (!had.has(key)) problems.push(`${namespace}: ${key} is missing`);
+    for (const key of had) if (!wanted.has(key)) problems.push(`${namespace}: ${key} is not in English`);
+    for (const [key, text] of own) {
+      const model = english.get(key) ?? english.get(`${single(key)}_other`);
+      if (!text.trim()) problems.push(`${namespace}: ${key} is empty`);
+      else if (model !== undefined && String(blanks(text)) !== String(blanks(model))) problems.push(`${namespace}: ${key} fills in {${blanks(text)}}, not {${blanks(model)}}`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
