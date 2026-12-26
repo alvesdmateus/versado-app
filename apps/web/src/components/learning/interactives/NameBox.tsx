@@ -3,7 +3,7 @@ import i18n from "i18next";
 import { bandColor, MISS, MUTE, signed, type BandToken } from "../bands";
 import { cue } from "../feedback";
 import { lerp, span, Svg, Tag } from "./board-kit";
-import { CodePanel, colX, NameBox as Box, OutputTray, pointerY, Token, useReveal, type CodeLayout, type Scrubber } from "./code-kit";
+import { CodePanel, colX, NameBox as Box, OutputTray, pointerY, Token, useReveal, type CodeLayout, type Scrubber, type Slot } from "./code-kit";
 import { blank, isAssign, lineText, lit, names, output, print, ref, runTo, set, spans, type Stmt } from "./program";
 import { RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -15,7 +15,7 @@ import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } f
  * out through the floor, a copy flies from box to box.
  * Modes (`stage2Exploration.fixed.mode`): 0 assign · 1 update · 2 copy · 3 swap. Contracts in
  * `apps/api/src/content/programming.ts`. Practice targets with `write: 1` have the learner build the
- * program for a printed goal (or pick the line order that swaps), then run it.
+ * program for a printed goal from pieces (a value per blank, or the lines of a swap), then run it.
  */
 
 export const ASSIGN = 0;
@@ -37,12 +37,12 @@ export function modeOf(spec: BoardProps["spec"] | undefined): Mode {
 const BOX_BAND: Record<string, BandToken> = { x: "blue", a: "blue", b: "violet", t: "slate" };
 const bandOf = (name: string): BandToken => BOX_BAND[name] ?? "blue";
 
-/** The three line orders offered when the learner builds a swap; order 0 is the one that works. */
-export const SWAP_ORDERS: Stmt[][] = [
-  [set("t", ref("a")), set("a", ref("b")), set("b", ref("t"))],
-  [set("a", ref("b")), set("t", ref("a")), set("b", ref("t"))],
-  [set("t", ref("a")), set("b", ref("t")), set("a", ref("b"))],
-];
+/** The lines a swap is built from, in the order that works. A choice value is an index here. */
+export const SWAP_LINES: Stmt[] = [set("t", ref("a")), set("a", ref("b")), set("b", ref("t"))];
+/** The blanks they go in, top to bottom. The last line is given: two blanks are the most a scene may ask for. */
+const LINE_SLOTS = ["line3", "line4"] as const;
+/** How the pieces lie in the tray: never the answer read from left to right. */
+const TRAY_ORDER = [2, 1, 0];
 
 /** The program a lesson runs, built from its numbers. */
 export function program(mode: Mode, p: Values): Stmt[] {
@@ -56,8 +56,7 @@ export function program(mode: Mode, p: Values): Stmt[] {
     case SWAP: {
       const head = [set("a", lit(n("a"))), set("b", lit(n("b")))];
       if (p.write === 1) {
-        const order = SWAP_ORDERS[Math.round(n("order", -1))];
-        return order ? [...head, ...order, print("a", "b")] : [...head, blank(), blank(), blank(), print("a", "b")];
+        return [...head, ...LINE_SLOTS.map((slot) => SWAP_LINES[n(slot, -1)] ?? blank()), SWAP_LINES[2]!, print("a", "b")];
       }
       return n("spare") >= 0.5
         ? [...head, set("t", ref("a")), set("a", ref("b")), set("b", ref("t")), print("a", "b")]
@@ -142,11 +141,11 @@ export function divergeLine(mode: Mode, kind: Kind | undefined, spare = 0): numb
   return 1;
 }
 
-/** Which control a literal on a line is, while the learner may edit the program. */
-function slotNames(mode: Mode, write: boolean): Record<number, string> {
+/** Which control a blank or a literal on a line is, while the learner may edit the program. */
+export function slotNames(mode: Mode, write: boolean): Record<number, string> {
   if (mode === UPDATE) return write ? { 0: "start", 1: "add", 2: "add" } : { 1: "add", 2: "add" };
   if (mode === COPY) return write ? { 0: "first", 2: "later" } : { 0: "first" };
-  if (mode === SWAP) return {};
+  if (mode === SWAP) return write ? { 2: LINE_SLOTS[0], 3: LINE_SLOTS[1] } : {};
   return write ? { 0: "first", 1: "second" } : { 1: "second" };
 }
 
@@ -193,8 +192,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         : write
           ? { ...target, ...values }
           : target;
+  const pieces = write && !guided;
   const prog = program(mode, params);
+  /** Lines that run: all of them, unless one reads an empty box and Python stops there. */
+  const stop = runTo(prog, prog.length).error;
   const N = prog.length;
+  const last = stop === undefined ? N : stop + 1;
 
   // Stage 3 runs the program after a committed answer (or a guided demonstration runs it).
   const revealing = stage === 3 && (verdict !== null || guided);
@@ -207,7 +210,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         : guided
           ? Math.min(N, Math.floor((guide ?? 0) * (N + 1)))
           : verdict
-            ? Math.min(N, Math.floor(t * (N + 1)))
+            ? Math.min(last, Math.floor(t * (N + 1)))
             : 0;
   const hidden = stage === 3 && !revealing;
 
@@ -241,7 +244,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
     return { x: BOX_CX, y: tokenY(index(name)) - 30 };
   };
 
-  const scrub: Scrubber | undefined = input
+  const scrub: Scrubber | undefined = input && !pieces
     ? {
         slot: (line, sp) => (sp.kind === "lit" && board.can(slots[line] ?? "") ? slots[line] : undefined),
         can: board.can,
@@ -251,6 +254,21 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       }
     : undefined;
 
+  const slotOf = (line: number): { slot: Slot; whole: boolean } | undefined => {
+    // Blanks last while the program is being written: once it is right, it is plain code.
+    const name = pieces && input ? slots[line] : undefined;
+    if (!name || input?.given?.includes(name)) return undefined;
+    return {
+      slot: {
+        name,
+        band: mode === SWAP ? "slate" : litBand(mode, line),
+        filled: values[name] !== undefined,
+        clear: board.can(name) ? () => input?.onClear?.(name) : undefined,
+      },
+      whole: mode === SWAP,
+    };
+  };
+
   const wrong = stage === 3 && verdict !== null && !verdict.correct && t >= 1;
   const out = frame.out;
   const picked = values.printed;
@@ -258,7 +276,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
 
   const label = hidden
     ? tr("aria.predict", { lines: N })
-    : out
+    : frame.error !== undefined
+      ? tr("aria.error", { n: frame.error + 1 })
+      : out
       ? tr("aria.printed", { value: out.join(" ") })
       : tr("aria.step", { step, lines: N });
 
@@ -273,6 +293,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         dim={stage === 2 || revealing}
         diverge={wrong ? (write ? divergeWrite(mode, prog, target, values) : divergeLine(mode, verdict?.kind, target.spare)) : null}
         scrub={scrub}
+        slotOf={slotOf}
       />
 
       {boxNames.map((name, i) => {
@@ -300,6 +321,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         {hidden || !out ? (
           <text aria-hidden x={LAYOUT.x + 74} y={trayY + 27} fontSize={18} fontWeight={700} fill={MUTE}>
             {hidden ? "?" : ""}
+            {frame.error !== undefined && <tspan fill={bandColor("red")}>NameError</tspan>}
           </text>
         ) : (
           out.map((v, i) => (
@@ -333,7 +355,9 @@ export function divergeWrite(mode: Mode, prog: Stmt[], target: Values, values: V
   if (mode === UPDATE) return (values.start ?? 0) + (values.add ?? 0) === target.goal ? 2 : 1;
   if (mode === COPY) return values.later === target.goal ? 2 : 0;
   if (mode === SWAP) {
-    // The first line that knocks a value out of its box.
+    // The line Python stops at, or the first one that knocks a value out of its box.
+    const { error } = runTo(prog, prog.length);
+    if (error !== undefined) return error;
     for (let step = 1; step <= prog.length; step++) if (runTo(prog, step).lost) return step - 1;
     return 2;
   }
@@ -474,34 +498,50 @@ function Anchor({ mode, t }: { mode: Mode; t: number }) {
 
 // ── Definition ─────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * The values in the tray for a goal: the ones that solve it, and the ones a named misconception reaches
+ * for (the goal itself in the wrong line, a sum that adds the boxes, one update instead of two).
+ */
+export function trayValues(mode: Mode, target: Values): number[] {
+  const goal = target.goal ?? 0;
+  const start = target.start ?? 0;
+  const other = (mode === COPY ? target.later : target.first) ?? 0;
+  const pool =
+    mode === UPDATE
+      ? [start, (goal - start) / 2, goal - start, (goal + start) / 2, goal]
+      : [goal, other, goal + other, Math.abs(goal - other)];
+  return [...new Set(pool)].sort((a, b) => a - b);
+}
+
+/** The blanks of a program the learner writes: a number on some lines, or the lines of a swap. */
 function writeControls(mode: Mode, target: Values): ControlDef[] {
-  const c = (variableName: string, key: string, min: number, max: number): ControlDef => ({
+  if (mode === SWAP) {
+    return LINE_SLOTS.map((variableName, i) => ({
+      variableName,
+      label: tr("line", { n: i + 3 }),
+      min: 0,
+      max: SWAP_LINES.length - 1,
+      step: 1,
+      colorToken: "slate",
+      piece: "line",
+      choices: TRAY_ORDER,
+      optionLabels: TRAY_ORDER.map((o) => lineText(SWAP_LINES[o]!)),
+    }));
+  }
+  const choices = trayValues(mode, target);
+  const c = (variableName: string, key: string): ControlDef => ({
     variableName,
     label: tr(key),
-    min,
-    max,
+    min: choices[0]!,
+    max: choices[choices.length - 1]!,
     step: 1,
     colorToken: variableName === "add" ? "emerald" : "amber",
+    piece: "value",
+    choices,
   });
-  if (mode === UPDATE) return [c("start", "line1Value", 0, 9), c("add", "amount", 1, 5)];
-  if (mode === COPY) return [c("first", "line1Value", 0, 9), c("later", "line3Value", 0, 9)];
-  if (mode === SWAP) {
-    const rot = Math.round((target.a ?? 0) + (target.b ?? 0)) % 3;
-    const choices = [0, 1, 2].map((i) => (i + rot) % 3);
-    return [
-      {
-        variableName: "order",
-        label: tr("lineOrder"),
-        min: 0,
-        max: 2,
-        step: 1,
-        colorToken: "slate",
-        choices,
-        optionLabels: choices.map((o) => SWAP_ORDERS[o]!.map(lineText).join("\n")),
-      },
-    ];
-  }
-  return [c("first", "line1Value", 0, 9), c("second", "line2Value", 0, 9)];
+  if (mode === UPDATE) return [c("start", "line1Value"), c("add", "amount")];
+  if (mode === COPY) return [c("first", "line1Value"), c("later", "line3Value")];
+  return [c("first", "line1Value"), c("second", "line2Value")];
 }
 
 function solve(target: Values, spec?: BoardProps["spec"]): Values {
@@ -510,7 +550,7 @@ function solve(target: Values, spec?: BoardProps["spec"]): Values {
     const goal = target.goal ?? 0;
     if (mode === UPDATE) return { start: target.start ?? 0, add: ((goal - (target.start ?? 0)) / 2) };
     if (mode === COPY) return { first: goal, later: target.later ?? 0 };
-    if (mode === SWAP) return { order: 0 };
+    if (mode === SWAP) return Object.fromEntries(LINE_SLOTS.map((slot, i) => [slot, i]));
     return { first: target.first ?? 0, second: goal };
   }
   return { printed: truth(mode, target) };
@@ -519,10 +559,12 @@ function solve(target: Values, spec?: BoardProps["spec"]): Values {
 function evaluateWrite(mode: Mode, values: Values, target: Values): Verdict {
   const goal = target.goal ?? 0;
   if (mode === SWAP) {
-    const out = output(program(mode, { ...target, ...values }));
-    const ok = out[0] === target.b && out[1] === target.a;
-    // Both wrong orders overwrite a value before it is saved; the board outlines the line that loses it.
-    return ok ? { correct: true, delta: 0 } : { correct: false, delta: 0 };
+    const prog = program(mode, { ...target, ...values });
+    const out = output(prog);
+    if (out[0] === target.b && out[1] === target.a) return { correct: true, delta: 0 };
+    // A wrong order reads the spare box while it is empty, or overwrites a value nobody saved; the board
+    // outlines that line.
+    return { correct: false, delta: 0, kind: runTo(prog, prog.length).error === undefined ? undefined : "unset" };
   }
   const out = output(program(mode, { ...target, ...values }))[0] ?? 0;
   const delta = out - goal;
@@ -538,13 +580,8 @@ export const nameBox: InteractiveDefinition = {
   Board,
   axes: { step: "y" },
   initialValues(spec, stage, target) {
-    const mode = modeOf(spec);
     if (stage === 3) {
-      if (target.write !== 1) return {};
-      if (mode === UPDATE) return { start: 0, add: 1 };
-      if (mode === COPY) return { first: 0, later: 0 };
-      if (mode === SWAP) return {};
-      return { first: 0, second: 0 };
+      return {}; // Nothing picked, and every blank empty.
     }
     if (stage === 4) return solve(target, spec);
     const v: Values = {};
@@ -583,7 +620,7 @@ export const nameBox: InteractiveDefinition = {
     return signed(v.delta);
   },
   cue(name, next, prev, spec, stage) {
-    if (name !== "step") return "place";
+    if (name !== "step") return stage === 3 ? "snap" : "place";
     const prog = program(modeOf(spec), { ...(stage === 2 ? spec.stage2Exploration.fixed : {}), ...prev });
     return next > (prev.step ?? 0) && isAssign(prog[next - 1]) ? "snap" : "step";
   },

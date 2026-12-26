@@ -318,7 +318,6 @@
     "line2Value": "Valor de la línea 2",
     "line3Value": "Valor de la línea 3",
     "amount": "Cantidad",
-    "lineOrder": "Orden de las líneas",
     "leftValue": "Valor izquierdo",
     "rightValue": "Valor derecho",
     "number": "Número",
@@ -330,8 +329,10 @@
       "anchor": "Los valores caen en cajas con nombre",
       "kinds": "Los dos valores se encuentran: el resultado es {{result}}",
       "kindsPredict": "Dos valores a punto de encontrarse; el resultado está oculto",
-      "kindsAnchor": "Los números se fusionan, las fichas de texto se unen, un número y una ficha rebotan"
-    }
+      "kindsAnchor": "Los números se fusionan, las fichas de texto se unen, un número y una ficha rebotan",
+      "error": "Python se detiene con un error en la línea {{n}}"
+    },
+    "line": "Línea {{n}}"
   },
   "spoken": {
     "at": "{{x}} en horizontal, {{y}} en vertical",
@@ -455,6 +456,7 @@
     "stripsGap": "Tus tiras cubren {{made}}: {{delta}} respecto al área pedida.",
     "wasTotal": "{{area}} es toda el área reunida hasta ahora, no la rapidez con que crece.",
     "codeLine": "Línea {{n}}: {{code}}.",
+    "codeGap": "hueco",
     "codeBlank": "La línea {{n}} está vacía.",
     "goalPrint": "El programa debe imprimir {{goal}}.",
     "goalSwap": "a empieza con {{a}} y b con {{b}}. El programa debe intercambiarlos.",
@@ -559,5 +561,9 @@
     "miss": "Lee la frase otra vez.",
     "next": "Lee la frase y sigue.",
     "review": "Los repasos vuelven aquí cuando toca recordar."
+  },
+  "tokens": {
+    "tray": "Piezas para los huecos",
+    "placed": "{{piece}}, colocada en {{slot}}"
   }
 }

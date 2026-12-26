@@ -318,7 +318,6 @@
     "line2Value": "Line 2 value",
     "line3Value": "Line 3 value",
     "amount": "Amount",
-    "lineOrder": "Line order",
     "leftValue": "Left value",
     "rightValue": "Right value",
     "number": "Number",
@@ -330,8 +329,10 @@
       "anchor": "Values drop into named boxes",
       "kinds": "The two values meet: the result is {{result}}",
       "kindsPredict": "Two values about to meet; the result is hidden",
-      "kindsAnchor": "Numbers merge, text tiles join, a number and a tile bounce apart"
-    }
+      "kindsAnchor": "Numbers merge, text tiles join, a number and a tile bounce apart",
+      "error": "Python stops with an error at line {{n}}"
+    },
+    "line": "Line {{n}}"
   },
   "spoken": {
     "at": "{{x}} across, {{y}} up",
@@ -455,6 +456,7 @@
     "stripsGap": "Your strips cover {{made}}: {{delta}} from the area asked for.",
     "wasTotal": "{{area}} is all the area gathered so far, not how fast it grows.",
     "codeLine": "Line {{n}}: {{code}}.",
+    "codeGap": "blank",
     "codeBlank": "Line {{n}} is empty.",
     "goalPrint": "The program has to print {{goal}}.",
     "goalSwap": "a starts as {{a}} and b as {{b}}. The program has to swap them.",
@@ -559,5 +561,9 @@
     "miss": "Read the sentence again.",
     "next": "Read the sentence, then go on.",
     "review": "Checks come back here when it is time to remember."
+  },
+  "tokens": {
+    "tray": "Pieces for the blanks",
+    "placed": "{{piece}}, placed in {{slot}}"
   }
 }

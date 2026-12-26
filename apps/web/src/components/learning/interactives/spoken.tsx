@@ -42,7 +42,9 @@ export function describeControls(c: SpokenContext, input: BoardInput, t: Transla
       const text = (v: number) => optionText(control, v, t, c.num);
       if (input.locked?.includes(name)) return c.say("locked", { label, value: text(value ?? min) });
       if (!choices) return c.say("slider", { label, value: text(value ?? min), min: text(min), max: text(max) });
-      const options = choices.map(text).join("; ");
+      // A piece the task has used already is not in the tray (see `tokens.tsx`).
+      const used = control.piece ? (input.locked ?? []).map((other) => c.values[other]) : [];
+      const options = choices.filter((v) => !used.includes(v)).map(text).join("; ");
       return value === undefined
         ? c.say("choose", { label, options })
         : c.say("picked", { label, value: text(value), options });

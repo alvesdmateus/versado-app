@@ -14,13 +14,21 @@ export interface Frame {
   out: number[] | null;
   /** The value a box lost on the last executed line (it falls out of the box). */
   lost: { name: string; value: number } | null;
+  /** Index of the line that read a box nothing was put in yet: Python stops there with a NameError. */
+  error?: number;
 }
 
 export function isAssign(s: Stmt | undefined): s is { assign: string; expr: Expr } {
   return !!s && "assign" in s;
 }
 
-/** Run the first `steps` statements. */
+/** The boxes a line reads. */
+function reads(s: Stmt): string[] {
+  if (isAssign(s)) return "ref" in s.expr ? [s.expr.ref] : [];
+  return "print" in s ? s.print : [];
+}
+
+/** Run the first `steps` statements, or as far as they get. */
 export function runTo(prog: Stmt[], steps: number): Frame {
   const env: Record<string, number> = {};
   let out: number[] | null = null;
@@ -29,6 +37,7 @@ export function runTo(prog: Stmt[], steps: number): Frame {
   for (let i = 0; i < n; i++) {
     const s = prog[i]!;
     lost = null;
+    if (reads(s).some((name) => env[name] === undefined)) return { env, out: null, lost: null, error: i };
     if (isAssign(s)) {
       const v = "lit" in s.expr ? s.expr.lit : (env[s.expr.ref] ?? 0) + (s.expr.plus ?? 0);
       const old = env[s.assign];

@@ -14,7 +14,7 @@ const progress = {
   easeFactor: 2.5, interval: 0, repetitions: 0, nextReviewAt: null, lastReviewedAt: null,
 };
 
-/** Signed in, every lesson at its prediction gate (or at `stage`); `due` picks the one check the review tab shows. */
+/** Signed in, every lesson at its prediction gate (or at `stage`; 4 is past the gate); `due` picks the one check the review tab shows. */
 export async function stub(page: Page, due: { current?: Lesson } = {}, stage = 3) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize(PHONE);
@@ -24,7 +24,7 @@ export async function stub(page: Page, due: { current?: Lesson } = {}, stage = 3
     if (path === "/auth/me") return { id: "u", email: "u@example.com", displayName: "U", tier: "free", emailVerified: true, preferences: {} };
     if (path === "/api/learn/reviews/due") return { reviews: due.current ? [{ module: due.current, progress }] : [], nextReviewAt: null };
     const id = path.match(/^\/api\/learn\/modules\/([^/]+)$/)?.[1];
-    if (id) return { module: { ...lessons.find((m) => m.id === id), progressStatus: "in_progress", progress: { ...progress, stage } } };
+    if (id) return { module: { ...lessons.find((m) => m.id === id), progressStatus: "in_progress", progress: { ...progress, stage, predictionCorrect: stage === 4 ? 1 : 0 } } };
     return { onboardingCompleted: true, activeLearningTrackId: "mathematics", progress };
   };
   await page.route(/\/(api|auth)\/[^.]*$/, (route) => {

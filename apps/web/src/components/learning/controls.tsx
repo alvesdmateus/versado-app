@@ -5,6 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import type { ColorMappingEntry } from "./formula-types";
 import { bandColor, fmt, isQuantity } from "./bands";
 import type { ControlDef, InteractiveDefinition, Values } from "./interactives";
+import { TokenTray } from "./tokens";
 
 /**
  * Controls bound to a board axis become rails drawn by the board itself; the rest stay band sliders
@@ -204,20 +205,26 @@ export function ControlStack({
   controls,
   values,
   onChange,
+  onClear,
   disabled,
   locked = [],
 }: {
   controls: ControlDef[];
   values: Values;
   onChange: (name: string, v: number) => void;
+  /** Empties a blank filled from the token tray. */
+  onClear?: (name: string) => void;
   disabled?: boolean;
   /** Controls preset by the system (assisted completion): shown at their value, not movable. */
   locked?: string[];
 }) {
   const shortLabels = controls.every((c) => c.label.length <= 2);
+  const pieces = controls.filter((c) => c.piece);
+  const rest = controls.filter((c) => !c.piece);
   return (
     <div className="flex flex-col gap-1">
-      {controls.map((c) =>
+      {pieces.length > 0 && <TokenTray controls={pieces} values={values} onChange={onChange} onClear={onClear} disabled={disabled} locked={locked} />}
+      {rest.map((c) =>
         c.choices && c.optionLabels ? (
           // A toggle: its name stays visible above the two states, like a slider's label.
           <div key={c.variableName} className="flex flex-col gap-2">

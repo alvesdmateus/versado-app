@@ -168,6 +168,8 @@ export interface Verdict {
     | "numeric"
     | "joins"
     | "error"
+    /** Name-box line order: a line reads a box that nothing was put in yet. */
+    | "unset"
     | "converts"
     | "text"
     // Value-kinds practice: what the two pieces the learner set did, when the task asked for something else.
@@ -207,8 +209,12 @@ export interface BoardInput {
   onChange: (name: string, value: number) => void;
   /** The learner moved something that no control holds (an arrow carried whole): it counts as exploring. */
   onExplore?: () => void;
+  /** Empties a blank again (see `ControlDef.piece`). */
+  onClear?: (name: string) => void;
   /** Controls preset by the system (assisted completion): shown at their value, not movable. */
   locked?: string[];
+  /** The ones the task set before the learner started; `locked` also covers every control during a run. */
+  given?: string[];
 }
 
 export interface ControlDef {
@@ -230,6 +236,12 @@ export interface ControlDef {
   optionLabels?: readonly string[];
   /** Options per row in the choice grid (default 2, or 3 for three); one row of short numbers saves height on phones. */
   columns?: number;
+  /**
+   * This answer is a blank on the board, filled with a piece from a tray under it (see `tokens.tsx`):
+   * a value in a line, or a whole line in a program. All such controls of a task share one set of pieces
+   * (the same `choices`), and the board marks each open blank with `data-slot`.
+   */
+  piece?: "value" | "line";
 }
 
 export interface InteractiveDefinition {
@@ -241,7 +253,7 @@ export interface InteractiveDefinition {
   axes?: Readonly<Record<string, Axis>>;
   /** Values the board starts from at a given stage. */
   initialValues(spec: ModuleSpec, stage: ModuleStage, target: Values): Values;
-  /** Controls unlocked at the Stage-3 prediction gate (max 2). */
+  /** Controls unlocked at the Stage-3 prediction gate (max 2; the lines of one program to order count as one, max 4). */
   predictionControls(spec: ModuleSpec, target: Values): ControlDef[];
   /** Values that represent the correct answer for a target (spec carries fixed parameters / mode). */
   solve(target: Values, spec?: ModuleSpec): Values;

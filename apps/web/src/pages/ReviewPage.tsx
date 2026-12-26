@@ -11,6 +11,7 @@ import { useOnResume } from "@/hooks/useOnResume";
 import { useTapGuard } from "@/hooks/useTapGuard";
 import type { AppLayoutContext } from "@/layouts/AppLayout";
 import { getInteractive, type Values, type Verdict } from "@/components/learning/interactives";
+import { withValue } from "@/components/learning/tokens";
 import { ControlStack, splitControls, unanswered, useDemo, usePrefersReducedMotion } from "@/components/learning/controls";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner } from "@/components/learning/ui";
@@ -320,16 +321,18 @@ function ReviewCheck({
     });
   };
 
-  const onControl = (name: string, v: number) => {
+  const onControl = (name: string, v: number | undefined) => {
     if (finished || run.running) return;
-    const sound = def.cue?.(name, v, values, spec, 3);
+    const sound = v === undefined ? "place" : def.cue?.(name, v, values, spec, 3);
     if (sound) cue(sound);
     run.cancel();
-    setValues((p) => ({ ...p, [name]: v }));
+    setValues((p) => withValue(p, name, v));
     setVerdict(null);
     setTouched(true);
     setChanged((c) => ({ name, tick: (c?.tick ?? 0) + 1 }));
   };
+
+  const onClear = (name: string) => onControl(name, undefined);
 
   const { spacedReviewPrompt, reviewOnSuccess } = spec.retentionHooks;
   const missed = told !== null && !solved && !correcting;
@@ -405,6 +408,7 @@ function ReviewCheck({
             input={{
               controls: reviewControls,
               onChange: onControl,
+              onClear,
               // Over: the board keeps its own controls too, locked, so nothing under it moves up.
               locked: finished || run.running ? reviewControls.map((c) => c.variableName) : undefined,
             }}
@@ -414,7 +418,7 @@ function ReviewCheck({
       {/* Controls stay, locked, once the check is over: the button keeps its place and the answer stays readable */}
       {free.length > 0 && (
         <div ref={controlsRef} className="[&_[aria-checked=true]:disabled]:opacity-100">
-          <ControlStack controls={free} values={shown} onChange={onControl} disabled={finished || run.running} />
+          <ControlStack controls={free} values={shown} onChange={onControl} onClear={onClear} disabled={finished || run.running} />
         </div>
       )}
       {/* Pinned above the tab bar: on short phones the board is taller than the screen, the action never is */}
