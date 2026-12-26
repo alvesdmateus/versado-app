@@ -12,7 +12,7 @@ describe("TIER_LIMITS", () => {
       maxCardsPerDeck: 100,
       dailyReviewLimit: 50,
       canUseAI: true,
-      aiGenerationLimit: 10,
+      aiGenerationLimit: 5,
       canListPaidDecks: false,
       canUseOffline: false,
     });
@@ -37,7 +37,7 @@ describe("getLimits", () => {
     expect(limits.maxDecks).toBe(5);
     expect(limits.maxCardsPerDeck).toBe(100);
     expect(limits.dailyReviewLimit).toBe(50);
-    expect(limits.aiGenerationLimit).toBe(10);
+    expect(limits.aiGenerationLimit).toBe(5);
   });
 
   test("returns fluent tier limits", () => {
