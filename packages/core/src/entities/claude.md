@@ -65,7 +65,7 @@ type DeckVisibility = "private" | "shared" | "public" | "marketplace";
 type StudyAlgorithm = "sm2" | "fsrs";
 
 // User
-type UserTier = "free" | "premium" | "team";
+type UserTier = "free" | "fluent";
 
 // CardProgress
 type CardStatus = "new" | "learning" | "review" | "relearning" | "mastered";

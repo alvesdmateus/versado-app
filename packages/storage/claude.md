@@ -1,4 +1,4 @@
-# @flashcard/storage
+# @versado/storage
 
 Storage abstraction layer for offline-first data persistence.
 
@@ -16,7 +16,7 @@ src/
 Storage uses adapter pattern for swappable implementations.
 
 ```typescript
-import { IndexedDBAdapter } from "@flashcard/storage/adapters";
+import { IndexedDBAdapter } from "@versado/storage/adapters";
 
 const storage = new IndexedDBAdapter();
 
@@ -51,6 +51,8 @@ await storage.transaction(["decks", "flashcards"], "readwrite", async (tx) => {
 | `users` | User | - |
 | `card-progress` | CardProgress | userId, deckId, cardId, dueDate |
 | `study-sessions` | StudySession | userId, deckId |
+| `sync-outbox` | Changes waiting for a connection (`@versado/sync`) | collection, timestamp |
+| `sync-metadata` | Last sync (`@versado/sync`) | - |
 
 ## Rules
 

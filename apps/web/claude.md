@@ -1,58 +1,50 @@
-# @flashcard/web
+# @versado/web
 
-React frontend application built with Vite.
+The React app (Vite, React Router v7, Tailwind v4). Product rules are in the root `claude.md`, the look in `DESIGN.md`,
+who it is for in `PRODUCT.md`.
 
 ## Structure
 
 ```
 src/
-  main.tsx       # Entry point, React root
-  App.tsx        # Root component
-  vite-env.d.ts  # Vite type definitions
+  main.tsx          # Entry point
+  router.tsx        # Every route; pages load on demand through lazyPage
+  index.css         # Tokens (--color-gb-*, --color-band-*), the .gb-* classes and the timings of touch
+  sw.ts             # Service worker: offline pages and updates
+  pages/            # One file per route
+  layouts/          # AppLayout (tab bar, banners)
+  contexts/         # Auth, theme, track, toast, sync
+  hooks/            # useAuth, useLeave, useTapGuard, useOnReconnect, ...
+  lib/              # API clients (*-api.ts) and pure helpers
+  i18n/locales/     # en, pt, es, fr, de: one JSON file per namespace
+  components/
+    learning/       # Lesson controls, feedback and page frames; the boards are in interactives/
+    ori/            # The guide: state machine, voice, perch
+    flashcards/     # Page frame and states of the flashcard screens
+    shared/         # Modal, Toast, ConfirmDialog, ErrorBoundary, offline and loading screens
 ```
 
-## Future Structure (as app grows)
+## Rules
 
-```
-src/
-  components/    # App-specific components
-  pages/         # Route pages
-  hooks/         # Custom React hooks
-  stores/        # State management
-  repositories/  # Repository implementations
-  lib/           # Utilities
-```
-
-## Dependencies
-
-- `@flashcard/core` - Domain logic and types
-- `@flashcard/ui` - Shared UI components
-
-## Repository Implementations
-
-This app will contain concrete repository implementations:
-
-```typescript
-// src/repositories/local-storage-deck-repository.ts
-import type { DeckRepository } from "@flashcard/core/repositories";
-
-export class LocalStorageDeckRepository implements DeckRepository {
-  // Implementation using localStorage or IndexedDB
-}
-```
+- `@/*` maps to `src/*`. Shared parts come from `@versado/ui`, types and rules from `@versado/core`.
+- Text goes through `react-i18next`, in all five languages at once; `i18n/languages.test.ts` checks that no key is missing.
+- API data goes through `lib/*-api.ts` (`apiClient` refreshes the session and retries). Never call `fetch` from a page.
+- A page has four states: loading, failed (with a retry, and `useOnReconnect`), empty, ready. Use the ready-made blocks:
+  `LoadingBlock` and `ErrorBlock` for Learn, `LoadingRows` and `LoadFailed` for flashcards.
+- Movement reads `usePrefersReducedMotion`; the still version shows the same steps.
+- A new board is registered in `components/learning/interactives/index.ts` under the lesson's `interactive` key.
 
 ## Commands
 
 ```bash
-bun run dev      # Start dev server (port 5173)
-bun run build    # Production build to dist/
-bun run preview  # Preview production build
+bun run dev        # port 5173
+bun run typecheck
+bun run build      # type check, then dist/
+bun run size       # what the first screen downloads; run build first
+bun test           # co-located *.test.ts(x), in happy-dom
 ```
 
-## Path Aliases
+On a busy computer one `bun test` run over every file can miss its time limits and carry a failure into the next file.
+Run the files you changed on their own: `bun test src/pages/LessonPage.test.tsx`.
 
-`@/*` maps to `./src/*` for cleaner imports:
-
-```typescript
-import { MyComponent } from "@/components/MyComponent";
-```
+Browser tests are in `e2e/tests` at the root. Those that import `stub-api.ts` need only this app, not the API or the database.

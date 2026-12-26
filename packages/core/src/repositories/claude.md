@@ -28,8 +28,8 @@ export interface ThingRepository {
 ## Implementations
 
 Concrete implementations live outside this package:
-- `@flashcard/storage` provides IndexedDB-based implementations
-- Future `apps/api` may use PostgreSQL, MongoDB, etc.
+- `@versado/storage` provides IndexedDB-based implementations
+- `apps/api` queries PostgreSQL with Drizzle; for skill tracks it implements the ports in `src/learning/repositories.ts`
 
 This separation allows swapping storage without changing business logic.
 
@@ -39,35 +39,4 @@ This separation allows swapping storage without changing business logic.
 |-----------|--------|
 | `FlashcardRepository` | `Flashcard` |
 | `DeckRepository` | `Deck` |
-
-## Phase 2: CardProgressRepository (To Be Created)
-
-```typescript
-// packages/core/src/repositories/card-progress-repository.ts
-
-import type { CardProgress, CreateCardProgressInput } from "../entities/card-progress";
-
-export interface CardProgressRepository {
-  // Standard CRUD
-  findById(id: string): Promise<CardProgress | null>;
-  create(input: CreateCardProgressInput): Promise<CardProgress>;
-  update(id: string, data: Partial<CardProgress>): Promise<CardProgress>;
-  delete(id: string): Promise<void>;
-
-  // Study-specific queries
-  findByUserAndCard(userId: string, cardId: string): Promise<CardProgress | null>;
-  findByUserAndDeck(userId: string, deckId: string): Promise<CardProgress[]>;
-  findDueCards(userId: string, deckId: string, beforeDate: Date): Promise<CardProgress[]>;
-  findNewCards(userId: string, deckId: string, limit: number): Promise<CardProgress[]>;
-  findLearningCards(userId: string, deckId: string): Promise<CardProgress[]>;
-}
-```
-
-### Query Methods Explained
-
-| Method | Purpose |
-|--------|---------|
-| `findDueCards` | Cards where `dueDate <= beforeDate` and `status = 'review'` |
-| `findNewCards` | Cards where `status = 'new'`, limited by daily new card setting |
-| `findLearningCards` | Cards where `status = 'learning'` or `'relearning'` |
-| `findByUserAndCard` | Get or create progress for a specific card |
+| `CardProgressRepository` | `CardProgress`, with `findDueCards(deckId, userId, limit?)` |
