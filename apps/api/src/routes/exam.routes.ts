@@ -11,6 +11,7 @@ import { db } from "../db";
 import { examSessions, flashcards, decks } from "../db/schema";
 import { AppError } from "../middleware/error-handler";
 import { validate } from "../lib/validate";
+import { isReadableBy } from "../lib/deck-access";
 import { checkExamLimit } from "../lib/feature-gates";
 
 export const examRoutes = new Hono();
@@ -45,6 +46,7 @@ examRoutes.post("/start", async (c) => {
       and(
         eq(flashcards.tombstone, false),
         eq(decks.tombstone, false),
+        isReadableBy(user.id),
         sql`${decks.tags} @> ${JSON.stringify(tagFilter)}::jsonb`
       )
     )

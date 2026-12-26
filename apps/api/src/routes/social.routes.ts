@@ -309,6 +309,7 @@ socialRoutes.get("/feed", async (c) => {
 
 // Popular decks
 socialRoutes.get("/popular", async (c) => {
+  const me = c.get("user");
   const query = c.req.query();
   const params = validate(popularDecksQuerySchema, {
     ...query,
@@ -346,6 +347,9 @@ socialRoutes.get("/popular", async (c) => {
         eq(decks.tombstone, false),
         sql`${decks.marketplace} IS NOT NULL`,
         sql`(${decks.marketplace}->>'listed')::boolean = true`,
+        sql`${decks.ownerId} NOT IN (
+          SELECT blocked_user_id FROM user_blocks WHERE blocker_id = ${me.id}
+        )`,
         periodCondition
       )
     )

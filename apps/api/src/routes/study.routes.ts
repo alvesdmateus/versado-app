@@ -9,6 +9,7 @@ import { db } from "../db";
 import { cardProgress, flashcards, decks, studySessions } from "../db/schema";
 import { AppError } from "../middleware/error-handler";
 import { validate } from "../lib/validate";
+import { checkDeckAccess, isReadableBy } from "../lib/deck-access";
 import { countCards, dueCardIds, isDue, isNotDue } from "../lib/due-cards";
 import { applyReview, sessionStats } from "../services/review.service";
 
@@ -41,8 +42,10 @@ function cardsInDeck(userId: string, deckId: string, limit: number, which: SQL, 
     })
     .from(cardProgress)
     .innerJoin(flashcards, eq(cardProgress.cardId, flashcards.id))
+    .innerJoin(decks, eq(flashcards.deckId, decks.id))
     .where(
       and(
+        isReadableBy(userId),
         eq(cardProgress.deckId, deckId),
         eq(cardProgress.userId, userId),
         eq(cardProgress.tombstone, false),
@@ -58,6 +61,7 @@ function cardsInDeck(userId: string, deckId: string, limit: number, which: SQL, 
 studyRoutes.get("/decks/:deckId/stats", async (c) => {
   const user = c.get("user");
   const deckId = validate(idSchema, c.req.param("deckId"));
+  await checkDeckAccess(user.id, deckId);
 
   const allProgress = await db
     .select()
@@ -120,6 +124,7 @@ studyRoutes.post("/sessions", async (c) => {
   if (!deckResults[0]) {
     throw new AppError(404, "Deck not found", "NOT_FOUND");
   }
+  await checkDeckAccess(user.id, data.deckId);
 
   const [created] = await db
     .insert(studySessions)
@@ -171,6 +176,7 @@ studyRoutes.patch("/sessions/:id/end", async (c) => {
 studyRoutes.post("/decks/:deckId/init-progress", async (c) => {
   const user = c.get("user");
   const deckId = validate(idSchema, c.req.param("deckId"));
+  await checkDeckAccess(user.id, deckId);
 
   const allCards = await db
     .select()
