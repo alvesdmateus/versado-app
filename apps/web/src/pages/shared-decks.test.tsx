@@ -211,6 +211,39 @@ test("Discover keeps the list and its filter when another one cannot be loaded, 
   expect(all.getAttribute("aria-pressed")).toBe("true");
 });
 
+test("Discover cannot add more to a list whose filter is still changing", async () => {
+  let answerCreators!: (body: object) => void;
+  discover((url) =>
+    url.searchParams.get("filter") === "users"
+      ? new Promise<object>((resolve) => (answerCreators = resolve))
+      : { items: [item("everything")], hasMore: true }
+  );
+  open("/discover");
+  await screen.findByText("everything");
+  const more = screen.getByRole<HTMLButtonElement>("button", { name: "Show More" });
+  fireEvent.click(screen.getByRole("button", { name: "Creators" }));
+  await waitFor(() => expect(more.disabled).toBe(true));
+  answerCreators({ items: [item("by creators")], hasMore: true });
+  await screen.findByText("by creators");
+  expect(screen.queryByText("everything")).toBeNull();
+  expect(more.disabled).toBe(false);
+});
+
+test("Discover goes back to the filter of the list on screen, not to one that never arrived", async () => {
+  discover((url) => {
+    const filter = url.searchParams.get("filter");
+    if (filter === "users") return new Promise<object>(() => {});
+    return filter === "tags" ? 500 : { items: [item("everything")], hasMore: false };
+  });
+  open("/discover");
+  await screen.findByText("everything");
+  fireEvent.click(screen.getByRole("button", { name: "Creators" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tags" }));
+  await screen.findByRole("alertdialog");
+  const pressed = (name: string) => screen.getAllByRole("button", { name, hidden: true })[0]!.getAttribute("aria-pressed");
+  expect([pressed("All"), pressed("Creators"), pressed("Tags")]).toEqual(["true", "false", "false"]);
+});
+
 test("Discover sends one request per follow, and takes it back when it is refused", async () => {
   let follows = 0;
   discover(() => ({ items: [], hasMore: false }), (_url, init) => (init?.method === "POST" ? (follows++, 500) : undefined));

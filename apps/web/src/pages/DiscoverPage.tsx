@@ -76,7 +76,7 @@ export function DiscoverPage() {
     reload,
     feedFilter,
     setFeedFilter,
-    isLoadingMoreFeed,
+    isLoadingFeed,
     loadMoreFeed,
     toggleFollowUser,
     toggleFollowTag,
@@ -151,7 +151,7 @@ export function DiscoverPage() {
         <ActivityFeed
           items={feedItems}
           hasMore={feedHasMore}
-          isLoadingMore={isLoadingMoreFeed}
+          isLoadingMore={isLoadingFeed}
           filter={feedFilter}
           onFilterChange={setFeedFilter}
           onLoadMore={loadMoreFeed}

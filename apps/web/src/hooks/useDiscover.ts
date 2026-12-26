@@ -12,6 +12,8 @@ interface DiscoverState {
   popularDecks: PopularDeck[];
   feedItems: FeedItem[];
   feedHasMore: boolean;
+  /** The filter the items on screen came from: the chosen one, once its feed has arrived. */
+  shownFilter: string;
   recommendations: PopularDeck[];
   suggestedCreators: SuggestedCreator[];
   trendingTags: TrendingTag[];
@@ -27,6 +29,7 @@ export function useDiscover() {
     popularDecks: [],
     feedItems: [],
     feedHasMore: false,
+    shownFilter: "all",
     recommendations: [],
     suggestedCreators: [],
     trendingTags: [],
@@ -81,6 +84,7 @@ export function useDiscover() {
       popularDecks,
       feedItems: feed.items,
       feedHasMore: feed.hasMore,
+      shownFilter: "all",
       recommendations,
       suggestedCreators,
       trendingTags,
@@ -96,17 +100,16 @@ export function useDiscover() {
   /** Shows the feed of another filter. If it cannot be loaded, the list and its filter stay as they were. */
   const changeFeedFilter = useCallback(
     async (filter: string) => {
-      const before = latest.current.feedFilter;
-      if (filter === before) return;
+      if (filter === latest.current.feedFilter) return;
       const id = ++feedRequest.current;
       setFeedFilter(filter);
       setIsLoadingMoreFeed(false);
       try {
         const feed = await socialApi.getFeed({ filter, limit: 10, offset: 0 });
-        if (id === feedRequest.current) setState((prev) => ({ ...prev, feedItems: feed.items, feedHasMore: feed.hasMore }));
+        if (id === feedRequest.current) setState((prev) => ({ ...prev, feedItems: feed.items, feedHasMore: feed.hasMore, shownFilter: filter }));
       } catch (err) {
         if (id !== feedRequest.current) return;
-        setFeedFilter(before);
+        setFeedFilter(latest.current.state.shownFilter);
         showErrorNotification(err);
       }
     },
@@ -114,8 +117,9 @@ export function useDiscover() {
   );
 
   const loadMoreFeed = useCallback(async () => {
-    const id = ++feedRequest.current;
     const { state, feedFilter } = latest.current;
+    if (feedFilter !== state.shownFilter) return;
+    const id = ++feedRequest.current;
     setIsLoadingMoreFeed(true);
     try {
       const more = await socialApi.getFeed({ filter: feedFilter, limit: 10, offset: state.feedItems.length });
@@ -168,7 +172,8 @@ export function useDiscover() {
     reload: load,
     feedFilter,
     setFeedFilter: changeFeedFilter,
-    isLoadingMoreFeed,
+    /** More of this filter, or the first of another one. */
+    isLoadingFeed: isLoadingMoreFeed || feedFilter !== state.shownFilter,
     loadMoreFeed,
     toggleFollowUser,
     toggleFollowTag,
