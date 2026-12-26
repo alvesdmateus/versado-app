@@ -39,6 +39,12 @@ const colorTokenSchema = z.enum([
   "slate",
 ]);
 
+/**
+ * What a formula's symbol can be coloured with: a band, or the text's own ink for a quantity made from two
+ * others (ab, 2ab). A control never is one, so it always has a band.
+ */
+const symbolColorSchema = z.enum([...colorTokenSchema.options, "ink"]);
+
 const controlSchema = z.object({
   controlType: z.enum(["slider", "drag_handle", "toggle"]),
   variableName: z.string().min(1).max(40),
@@ -123,7 +129,7 @@ export const moduleSpecSchema = z
           z.object({
             symbol: z.string().min(1).max(24),
             matchesVisual: z.string().min(1).max(80),
-            colorToken: colorTokenSchema,
+            colorToken: symbolColorSchema,
           })
         )
         .min(1)

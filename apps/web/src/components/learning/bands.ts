@@ -1,11 +1,20 @@
 import type { ColorToken } from "@versado/core";
 
-/** Content colour tokens plus red, the board's own signal band (current position, errors). */
-export type BandToken = ColorToken | "red";
+/**
+ * Content colour tokens plus the two that name no measured quantity of their own: red, the board's signal
+ * band (current position, errors), and ink, for what two quantities make together.
+ */
+export type BandToken = ColorToken | "red" | "ink";
+
+/**
+ * The band each quantity wears, on its edge, its control and its symbol: the first one (x, a) blue, the second
+ * (y, b) emerald, an independent third (z, c) violet. Their product belongs to neither, so it is ink.
+ */
+export const QUANTITY = { first: "blue", second: "emerald", third: "violet", product: "ink" } as const satisfies Record<string, BandToken>;
 
 /** Map a colour token to its band colour (theme-aware CSS variable). */
 export function bandColor(token: BandToken): string {
-  return `var(--color-band-${token})`;
+  return token === "ink" ? INK : `var(--color-band-${token})`;
 }
 
 export const INK = "var(--color-gb-ink)";
@@ -17,7 +26,7 @@ export const GROUND = "var(--color-gb-ground)";
 
 /** Translucent fill of a band colour for areas. */
 export function bandFill(token: BandToken, percent = 22): string {
-  return `color-mix(in srgb, var(--color-band-${token}) ${percent}%, transparent)`;
+  return `color-mix(in srgb, ${bandColor(token)} ${percent}%, transparent)`;
 }
 
 export function clamp(v: number, min: number, max: number) {

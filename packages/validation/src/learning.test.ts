@@ -101,6 +101,21 @@ describe("moduleSpecSchema", () => {
 });
 
 
+describe("symbol colours", () => {
+  const symbol = (colorToken: string) => ({ ...base, stage4Formalization: { ...base.stage4Formalization, colorMapping: [{ symbol: "2ab", matchesVisual: "Strips", colorToken }] } });
+
+  it("lets a symbol be ink, and nothing outside the palette", () => {
+    expect(moduleSpecSchema.safeParse(symbol("ink")).success).toBe(true);
+    expect(moduleSpecSchema.safeParse(symbol("red")).success).toBe(false);
+  });
+
+  it("keeps ink off controls, which always have a band", () => {
+    const [control] = base.stage2Exploration.controls;
+    const inked = { ...base, stage2Exploration: { ...base.stage2Exploration, controls: [{ ...control, colorToken: "ink" }] } };
+    expect(moduleSpecSchema.safeParse(inked).success).toBe(false);
+  });
+});
+
 describe("learning hierarchy schemas", () => {
   const chapter = { id: "math-algebra", trackId: "mathematics", position: 0, title: "Algebra", status: "published" };
   const module = {

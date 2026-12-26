@@ -246,6 +246,8 @@ Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, su
 
 **The Same Band Rule.** A quantity keeps one band colour across all four stages: its slider label, its board stroke, its board tag, and its symbol in the formula. Stage 4 colours symbols exactly like the bands the learner pulled.
 
+**The Quantity Rule.** The first quantity (x, a) is band-blue, the second (y, b) band-emerald, and an independent third (z, c) band-violet; a figure with two variables uses two bands. What two quantities make together (ab, 2ab) belongs to neither, so it is ink, on the board and in the formula (`QUANTITY` in `bands.ts`; `ink` is allowed in `colorMapping`, never on a control). Each edge or axis carries its name where it ends, and a projection or a left-out region is told apart by dashes and words, not by a hue: on these boards a miss is a dashed ink outline that says how much is missing. The square of a sum follows this today; the other Mathematics lessons keep their own bands until VI 8.1, and Programming and Electronics keep theirs. To check it by eye, open `brand/previews/index.html?shot=roles` on the dev server, in both themes and in greyscale.
+
 **The Never-Only-Colour Rule.** A band colour is always paired with a position or a label on the board (knockout tags, dashed vs solid, peg size), so colour is never the sole cue.
 
 **The Text-On-Tint Rule.** A band on its own 14% tint falls under 4.5:1. Text on a tint is the band pulled 20% to ink (`color-mix(in srgb, <band> 80%, gb-ink)`; the 700 step of the old scales).
@@ -320,7 +322,7 @@ Square-ish and engineered: 5px on controls (buttons, steppers, close button), 6p
 
 Bands are drawn as round-capped strokes: 5px for primary bands (path progress, dimension bands), 2px for future path and outlines, 1.5px for rectangle outlines and axes. Tiles inset 2px from their cell with a 3px radius.
 
-Dash grammar is semantic: dashed blue ring (4 3) = due review; dashed red, marching (6 4 or 5 4) = what the answer left out or the true position; dashed mute (3 3) = run guides and dashed band-amber (3 3) = rise guides in the guided demonstration; in the vertex demonstration a dashed mute (3 3) chord joins equal-height points with a small mute dot at its midpoint (the axis of symmetry), and a dashed violet (3 3) line carries the vertex height to the vertical axis; a dashed mute glyph marks the non-track Flashcards option.
+Dash grammar is semantic: dashed blue ring (4 3) = due review; dashed red, marching (6 4 or 5 4) = what the answer left out or the true position (dashed ink with its words on boards that follow the Quantity Rule); dashed mute (3 3) = run guides and dashed band-amber (3 3) = rise guides in the guided demonstration; in the vertex demonstration a dashed mute (3 3) chord joins equal-height points with a small mute dot at its midpoint (the axis of symmetry), and a dashed violet (3 3) line carries the vertex height to the vertical axis; a dashed mute glyph marks the non-track Flashcards option.
 
 ## Components
 

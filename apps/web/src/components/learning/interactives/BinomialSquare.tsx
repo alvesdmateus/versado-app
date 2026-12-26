@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, INK, MUTE, signed } from "../bands";
-import { Lattice, Svg, Tag } from "./board-kit";
+import { bandColor, bandFill, INK, MUTE, QUANTITY, signed } from "../bands";
+import { labelBox, Lattice, Svg, Tag } from "./board-kit";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /** (a + b)²: one square, two cuts, four pieces. */
@@ -10,6 +10,19 @@ const MAX = 13;
 const OX = 46;
 const OY = 34;
 const W = OX + MAX * U + 22;
+
+/** A strip the answer left out, named inside it: along the strip when it is too narrow to read across. */
+function MissingLabel({ x, y, w, h, k, text }: { x: number; y: number; w: number; h: number; k: number; text: string }) {
+  const [cx, cy] = [x + w / 2, y + h / 2];
+  const { x0, x1 } = labelBox(text, { x: 0, y: 0, anchor: "middle" }, 12 * k);
+  return (
+    <g transform={x1 - x0 > w - 4 * k ? `rotate(-90 ${cx} ${cy})` : undefined}>
+      <Tag x={cx} y={cy + 4 * k} size={12} k={k}>
+        {text}
+      </Tag>
+    </g>
+  );
+}
 
 function Board({ stage, values, target, verdict, anchorT, changed, guide }: BoardProps) {
   const { t: tr } = useTranslation("learn");
@@ -26,9 +39,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
   const skipped = !missed ? 0 : total === a * a + b * b ? 2 : total === a * a + a * b + b * b ? 1 : 0;
   const isMissed = (id: string) => (skipped === 2 && (id === "ab1" || id === "ab2")) || (skipped === 1 && id === "ab2");
 
-  const blue = bandColor("blue");
-  const emerald = bandColor("emerald");
-  const red = bandColor("red");
+  const sideA = bandColor(QUANTITY.first);
+  const sideB = bandColor(QUANTITY.second);
   const H = OY + MAX * U + 52;
   // Once the square is fixed (prediction, formalization) the board crops to the figure so it is
   // the hero of the scene; k keeps labels and strokes at the same on-screen size. The crop has the
@@ -46,10 +58,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
   const A = a * U;
   const B = b * U;
   const pieces = [
-    { id: "aa", x: OX, y: OY, w: A, h: A, token: "blue" as const, area: a * a, sym: "a²", pulse: tick("a") },
-    { id: "ab1", x: OX + A + gap, y: OY, w: B, h: A, token: "amber" as const, area: a * b, sym: "ab", pulse: tick("a") + tick("b") },
-    { id: "ab2", x: OX, y: OY + A + gap, w: A, h: B, token: "amber" as const, area: a * b, sym: "ab", pulse: tick("a") + tick("b") },
-    { id: "bb", x: OX + A + gap, y: OY + A + gap, w: B, h: B, token: "emerald" as const, area: b * b, sym: "b²", pulse: tick("b") },
+    { id: "aa", x: OX, y: OY, w: A, h: A, token: QUANTITY.first, area: a * a, sym: "a²", pulse: tick("a") },
+    { id: "ab1", x: OX + A + gap, y: OY, w: B, h: A, token: QUANTITY.product, area: a * b, sym: "ab", pulse: tick("a") + tick("b") },
+    { id: "ab2", x: OX, y: OY + A + gap, w: A, h: B, token: QUANTITY.product, area: a * b, sym: "ab", pulse: tick("a") + tick("b") },
+    { id: "bb", x: OX + A + gap, y: OY + A + gap, w: B, h: B, token: QUANTITY.second, area: b * b, sym: "b²", pulse: tick("b") },
   ];
 
   return (
@@ -71,13 +83,16 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
               y={p.y}
               width={p.w}
               height={p.h}
-              fill={bandFill(p.token, strip ? 45 : 26)}
-              stroke={strip ? red : bandColor(p.token)}
+              // Ink is far darker than a band: the same share of it would bury the area written on it.
+              fill={strip ? "none" : bandFill(p.token, p.token === "ink" ? 10 : 26)}
+              stroke={bandColor(p.token)}
               strokeWidth={(strip ? 3 : 2) * k}
               strokeDasharray={strip ? `${7 * k} ${4 * k}` : undefined}
               style={{ ["--sw" as string]: "2px" }}
             />
-            {Math.min(p.w, p.h) >= 26 && (
+            {strip ? (
+              <MissingLabel x={p.x} y={p.y} w={p.w} h={p.h} k={k} text={tr("pictures.missingPiece", { n: p.area })} />
+            ) : Math.min(p.w, p.h) >= 26 && (
               <Tag
                 x={p.x + p.w / 2}
                 y={p.y + p.h / 2 + 5 * k}
@@ -93,21 +108,21 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
       })}
 
       {/* Side lengths sit on the edges they measure */}
-      <Tag x={OX + A / 2} y={OY - 10 * k} color={blue} k={k}>
+      <Tag x={OX + A / 2} y={OY - 10 * k} color={sideA} k={k}>
         {stage === 4 ? `a = ${a}` : a}
       </Tag>
-      <Tag x={OX + A + gap + B / 2} y={OY - 10 * k} color={emerald} k={k}>
+      <Tag x={OX + A + gap + B / 2} y={OY - 10 * k} color={sideB} k={k}>
         {stage === 4 ? `b = ${b}` : b}
       </Tag>
-      <Tag x={OX - 10 * k} y={OY + A / 2 + 5 * k} color={blue} anchor="end" k={k}>
+      <Tag x={OX - 10 * k} y={OY + A / 2 + 5 * k} color={sideA} anchor="end" k={k}>
         {stage === 4 ? "a" : a}
       </Tag>
-      <Tag x={OX - 10 * k} y={OY + A + gap + B / 2 + 5 * k} color={emerald} anchor="end" k={k}>
+      <Tag x={OX - 10 * k} y={OY + A + gap + B / 2 + 5 * k} color={sideB} anchor="end" k={k}>
         {stage === 4 ? "b" : b}
       </Tag>
 
       {stage === 3 && (!guided || guide >= 1) && (
-        <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={verdict && !verdict.correct ? red : MUTE} size={14} k={k}>
+        <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={missed ? INK : MUTE} size={14} k={k}>
           {guided
             ? pieces.map((p) => p.area).join(" + ") + ` = ${(a + b) ** 2}`
             : verdict === null

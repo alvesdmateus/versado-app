@@ -527,6 +527,7 @@
   "pictures": {
     "rectangle": "Retângulo com {{a}} de largura e {{b}} de altura",
     "splitSquare": "Quadrado de lado {{a}} mais {{b}}, cortado em quatro peças",
+    "missingPiece": "faltam {{n}}",
     "squareStrip": "Quadrado de lado x com uma faixa de {{b}} de largura",
     "levelLine": "Uma reta que sobe encontra uma reta plana na altura {{c}}",
     "linesHidden": "Duas retas começam na borda esquerda; quantas vezes vão se cruzar?",

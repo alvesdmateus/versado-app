@@ -277,7 +277,7 @@ body {
   }
   .gb-miniature[data-gap] svg > text:last-child {
     display: inline;
-    scale: 2.2;
+    scale: 1.6; /* the widest line, "37 → 49  (−12)", still inside the picture */
   }
 }
 /* The board's pegs, carried on to the edges of the plane: same pitch, same place, same size. The numbers are

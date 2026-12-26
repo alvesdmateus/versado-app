@@ -87,6 +87,9 @@ Principles for the refactor:
   Electronics (`electronics.ts`; chapter 1 and the all of chapter 2 are published, the rest is draft): one board,
   `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
+- **Quantity colours:** first quantity (x, a) blue, second (y, b) emerald, independent third (z, c) violet, their product (ab) ink:
+  `QUANTITY` in `components/learning/bands.ts`. `colorMapping` accepts `ink`; controls never do. Only `binomial-square` follows it so far;
+  check by eye at `brand/previews/index.html?shot=roles` on the dev server.
 - **Lesson thumbnails:** `components/learning/thumbnails.ts` holds one still diagram per lesson id on a 6 × 6 grid (all of Algebra so far);
   every new published Algebra lesson needs one (`thumbnails.test.tsx`).
 - **Control pattern (axis rails, app-wide):** a variable that moves something along a board axis is a
