@@ -7,7 +7,7 @@ interface PopularDeckCarouselProps {
   decks: PopularDeck[];
   onDeckClick: (deckId: string) => void;
   onViewAll: () => void;
-  onAddDeck?: (deckId: string) => Promise<void>;
+  onAddDeck?: (deckId: string) => Promise<boolean>;
 }
 
 export function PopularDeckCarousel({
@@ -23,7 +23,7 @@ export function PopularDeckCarousel({
   return (
     <section className="mt-6">
       <SectionHeader title={t("popularDecks")} action={{ label: t("viewAll"), onClick: onViewAll }} />
-      <div className="scrollbar-hide mt-3 flex gap-3 overflow-x-auto px-5 pb-2 snap-x snap-mandatory">
+      <div className="scrollbar-hide mt-3 flex gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 snap-x snap-mandatory">
         {decks.map((deck) => (
           <div key={deck.id} className="flex-shrink-0 snap-start">
             <PopularDeckCard

@@ -14,7 +14,7 @@ interface ActivityFeedProps {
   onLoadMore: () => void;
   onDeckClick: (deckId: string) => void;
   onBrowseCommunity: () => void;
-  onAddDeck?: (deckId: string) => Promise<void>;
+  onAddDeck?: (deckId: string) => Promise<boolean>;
 }
 
 export function ActivityFeed({

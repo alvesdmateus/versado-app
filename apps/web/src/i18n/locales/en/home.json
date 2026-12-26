@@ -50,7 +50,8 @@
   },
   "discover": {
     "heading": "Discover",
-    "subtitle": "Find new decks, creators, and topics"
+    "subtitle": "Popular decks, and news from the people and topics you follow",
+    "allShared": "All shared decks"
   },
   "history": {
     "heading": "Study History",

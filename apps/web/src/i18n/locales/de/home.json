@@ -50,7 +50,8 @@
   },
   "discover": {
     "heading": "Entdecken",
-    "subtitle": "Finde neue Stapel, Ersteller und Themen"
+    "subtitle": "Beliebte Kartensets und Neues von Personen und Themen, denen du folgst",
+    "allShared": "Alle geteilten Kartensets"
   },
   "history": {
     "heading": "Lernverlauf",

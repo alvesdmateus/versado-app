@@ -1,12 +1,14 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Compass } from "lucide-react";
 import { useDiscover } from "@/hooks/useDiscover";
-import { marketplaceApi } from "@/lib/marketplace-api";
+import { useAddSharedDeck } from "@/hooks/useAddSharedDeck";
 import { blocksApi } from "@/lib/blocks-api";
 import { useToast } from "@/contexts/ToastContext";
 import { ConfirmDialog, ReportModal } from "@/components/shared";
+import { PageBody, PageHeader } from "@/components/flashcards/PageHeader";
+import { LoadFailed } from "@/components/flashcards/page-states";
+import { LinkRow, Rows } from "@/components/flashcards/rows";
 import { TrendingTagsSection } from "@/components/home/TrendingTagsSection";
 import { PopularDeckCarousel } from "@/components/home/PopularDeckCarousel";
 import { ActivityFeed } from "@/components/home/ActivityFeed";
@@ -15,7 +17,7 @@ import { SuggestedCreatorsSection } from "@/components/home/SuggestedCreatorsSec
 
 function DiscoverSkeleton() {
   return (
-    <div className="animate-pulse px-5">
+    <div aria-hidden className="motion-safe:animate-pulse px-5">
       {/* Tags skeleton */}
       <div className="mt-6 flex gap-2 overflow-hidden">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -70,6 +72,8 @@ export function DiscoverPage() {
     followedUserIds,
     followedTags,
     isLoading,
+    failed,
+    reload,
     feedFilter,
     setFeedFilter,
     isLoadingMoreFeed,
@@ -78,10 +82,7 @@ export function DiscoverPage() {
     toggleFollowTag,
   } = useDiscover();
 
-  const handleAddDeck = useCallback(async (deckId: string) => {
-    await marketplaceApi.addToLibrary(deckId);
-    showToast(t("community:addedToLibrary"));
-  }, [showToast, t]);
+  const handleAddDeck = useAddSharedDeck();
 
   async function handleBlock() {
     if (!blockTarget) return;
@@ -98,101 +99,107 @@ export function DiscoverPage() {
     }
   }
 
-  if (isLoading) {
+  const header = <PageHeader title={t("home:discover.heading")} backTo="/flashcards" />;
+
+  if (isLoading || failed) {
     return (
-      <div className="mx-auto max-w-md">
-        <div className="px-5 pt-6 pb-2">
-          <div className="flex items-center gap-2">
-            <Compass className="h-6 w-6 text-primary-500" />
-            <h1 className="text-2xl font-bold text-neutral-900">{t("discover.heading")}</h1>
+      <div className="gb-surface">
+        {header}
+        {failed ? (
+          <PageBody>
+            <LoadFailed onRetry={() => void reload()} />
+          </PageBody>
+        ) : (
+          <div className="mx-auto max-w-xl">
+            <p role="status" className="sr-only">
+              {t("common:loading")}
+            </p>
+            <DiscoverSkeleton />
           </div>
-          <p className="mt-1 text-sm text-neutral-500">
-            {t("discover.subtitle")}
-          </p>
-        </div>
-        <DiscoverSkeleton />
+        )}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-md pb-6">
-      {/* Header */}
-      <div className="px-5 pt-6 pb-2">
-        <div className="flex items-center gap-2">
-          <Compass className="h-6 w-6 text-primary-500" />
-          <h1 className="text-2xl font-bold text-neutral-900">{t("home:discover.heading")}</h1>
+    <div className="gb-surface">
+      {header}
+      <div className="mx-auto max-w-xl pb-10">
+        <div className="px-5 pt-4">
+          <p className="text-base text-gb-mute">{t("home:discover.subtitle")}</p>
+          <Rows>
+            <LinkRow to="/community" label={t("home:discover.allShared")} />
+          </Rows>
         </div>
-        <p className="mt-1 text-sm text-neutral-500">{t("home:discover.subtitle")}</p>
-      </div>
 
-      {/* Trending Tags */}
-      <TrendingTagsSection
-        tags={trendingTags}
-        followedTags={followedTags}
-        onToggleTag={toggleFollowTag}
-      />
-
-      {/* Popular Decks */}
-      <PopularDeckCarousel
-        decks={popularDecks}
-        onDeckClick={(id) => navigate(`/community/${id}`)}
-        onViewAll={() => navigate("/community")}
-        onAddDeck={handleAddDeck}
-      />
-
-      {/* Activity Feed */}
-      <ActivityFeed
-        items={feedItems}
-        hasMore={feedHasMore}
-        isLoadingMore={isLoadingMoreFeed}
-        filter={feedFilter}
-        onFilterChange={setFeedFilter}
-        onLoadMore={loadMoreFeed}
-        onDeckClick={(id) => navigate(`/community/${id}`)}
-        onBrowseCommunity={() => navigate("/community")}
-        onAddDeck={handleAddDeck}
-      />
-
-      {/* Recommended Decks */}
-      <RecommendedDecksSection
-        decks={recommendations}
-        hasFollowedTags={followedTags.size > 0}
-        onDeckClick={(id) => navigate(`/community/${id}`)}
-        onAddDeck={handleAddDeck}
-      />
-
-      {/* Suggested Creators */}
-      <SuggestedCreatorsSection
-        creators={suggestedCreators.filter((c) => !hiddenCreatorIds.has(c.id))}
-        followedUserIds={followedUserIds}
-        onToggleFollow={toggleFollowUser}
-        onReportCreator={(id, name) => setReportTarget({ id, name })}
-        onBlockCreator={(id, name) => setBlockTarget({ id, name })}
-      />
-
-      {/* Report modal */}
-      {reportTarget && (
-        <ReportModal
-          isOpen
-          onClose={() => setReportTarget(null)}
-          targetType="user"
-          targetId={reportTarget.id}
-          displayName={reportTarget.name}
+        {/* Trending Tags */}
+        <TrendingTagsSection
+          tags={trendingTags}
+          followedTags={followedTags}
+          onToggleTag={toggleFollowTag}
         />
-      )}
 
-      {/* Block confirm dialog */}
-      <ConfirmDialog
-        isOpen={!!blockTarget}
-        onClose={() => setBlockTarget(null)}
-        onConfirm={handleBlock}
-        title={t("common:block.title", { name: blockTarget?.name })}
-        message={t("common:block.message")}
-        confirmLabel={t("common:block.confirm")}
-        variant="danger"
-        isLoading={isBlocking}
-      />
+        {/* Popular Decks */}
+        <PopularDeckCarousel
+          decks={popularDecks}
+          onDeckClick={(id) => navigate(`/community/${id}`)}
+          onViewAll={() => navigate("/community")}
+          onAddDeck={handleAddDeck}
+        />
+
+        {/* Activity Feed */}
+        <ActivityFeed
+          items={feedItems}
+          hasMore={feedHasMore}
+          isLoadingMore={isLoadingMoreFeed}
+          filter={feedFilter}
+          onFilterChange={setFeedFilter}
+          onLoadMore={loadMoreFeed}
+          onDeckClick={(id) => navigate(`/community/${id}`)}
+          onBrowseCommunity={() => navigate("/community")}
+          onAddDeck={handleAddDeck}
+        />
+
+        {/* Recommended Decks */}
+        <RecommendedDecksSection
+          decks={recommendations}
+          hasFollowedTags={followedTags.size > 0}
+          onDeckClick={(id) => navigate(`/community/${id}`)}
+          onAddDeck={handleAddDeck}
+        />
+
+        {/* Suggested Creators */}
+        <SuggestedCreatorsSection
+          creators={suggestedCreators.filter((c) => !hiddenCreatorIds.has(c.id))}
+          followedUserIds={followedUserIds}
+          onToggleFollow={toggleFollowUser}
+          onReportCreator={(id, name) => setReportTarget({ id, name })}
+          onBlockCreator={(id, name) => setBlockTarget({ id, name })}
+        />
+
+        {/* Report modal */}
+        {reportTarget && (
+          <ReportModal
+            isOpen
+            onClose={() => setReportTarget(null)}
+            targetType="user"
+            targetId={reportTarget.id}
+            displayName={reportTarget.name}
+          />
+        )}
+
+        {/* Block confirm dialog */}
+        <ConfirmDialog
+          isOpen={!!blockTarget}
+          onClose={() => setBlockTarget(null)}
+          onConfirm={handleBlock}
+          title={t("common:block.title", { name: blockTarget?.name })}
+          message={t("common:block.message")}
+          confirmLabel={t("common:block.confirm")}
+          variant="danger"
+          isLoading={isBlocking}
+        />
+      </div>
     </div>
   );
 }

@@ -17,6 +17,8 @@ interface DiscoverState {
   followedUserIds: Set<string>;
   followedTags: Set<string>;
   isLoading: boolean;
+  /** Nothing at all could be loaded, which is not the same as nothing to show. */
+  failed: boolean;
 }
 
 export function useDiscover() {
@@ -30,58 +32,60 @@ export function useDiscover() {
     followedUserIds: new Set(),
     followedTags: new Set(),
     isLoading: true,
+    failed: false,
   });
 
   const [feedFilter, setFeedFilter] = useState("all");
   const [isLoadingMoreFeed, setIsLoadingMoreFeed] = useState(false);
   const feedOffsetRef = useRef(0);
 
-  // Initial data load
-  useEffect(() => {
-    async function load() {
-      const results = await Promise.allSettled([
-        socialApi.getPopularDecks({ limit: 15 }),
-        socialApi.getFeed({ limit: 10 }),
-        socialApi.getRecommendations({ limit: 8 }),
-        socialApi.getSuggestedCreators({ limit: 10 }),
-        socialApi.getTrendingTags(),
-        socialApi.getFollowing(),
-      ]);
+  const load = useCallback(async () => {
+    setState((prev) => ({ ...prev, isLoading: true, failed: false }));
+    const results = await Promise.allSettled([
+      socialApi.getPopularDecks({ limit: 15 }),
+      socialApi.getFeed({ limit: 10 }),
+      socialApi.getRecommendations({ limit: 8 }),
+      socialApi.getSuggestedCreators({ limit: 10 }),
+      socialApi.getTrendingTags(),
+      socialApi.getFollowing(),
+    ]);
 
-      const popularDecks =
-        results[0].status === "fulfilled" ? results[0].value.decks : [];
-      const feed =
-        results[1].status === "fulfilled"
-          ? results[1].value
-          : { items: [], hasMore: false };
-      const recommendations =
-        results[2].status === "fulfilled" ? results[2].value.decks : [];
-      const suggestedCreators =
-        results[3].status === "fulfilled" ? results[3].value.creators : [];
-      const trendingTags =
-        results[4].status === "fulfilled" ? results[4].value.tags : [];
-      const following =
-        results[5].status === "fulfilled"
-          ? results[5].value
-          : { users: [], tags: [] };
+    const popularDecks =
+      results[0].status === "fulfilled" ? results[0].value.decks : [];
+    const feed =
+      results[1].status === "fulfilled"
+        ? results[1].value
+        : { items: [], hasMore: false };
+    // In a small catalogue the same decks lead both lists: a deck shown as popular is not shown again.
+    const popularIds = new Set(popularDecks.map((d) => d.id));
+    const recommendations =
+      results[2].status === "fulfilled" ? results[2].value.decks.filter((d) => !popularIds.has(d.id)) : [];
+    const suggestedCreators =
+      results[3].status === "fulfilled" ? results[3].value.creators : [];
+    const trendingTags =
+      results[4].status === "fulfilled" ? results[4].value.tags : [];
+    const following =
+      results[5].status === "fulfilled"
+        ? results[5].value
+        : { users: [], tags: [] };
 
-      feedOffsetRef.current = feed.items.length;
+    feedOffsetRef.current = feed.items.length;
 
-      setState({
-        popularDecks,
-        feedItems: feed.items,
-        feedHasMore: feed.hasMore,
-        recommendations,
-        suggestedCreators,
-        trendingTags,
-        followedUserIds: new Set(following.users.map((u) => u.id)),
-        followedTags: new Set(following.tags.map((t) => t.tag)),
-        isLoading: false,
-      });
-    }
-
-    load();
+    setState({
+      popularDecks,
+      feedItems: feed.items,
+      feedHasMore: feed.hasMore,
+      recommendations,
+      suggestedCreators,
+      trendingTags,
+      followedUserIds: new Set(following.users.map((u) => u.id)),
+      followedTags: new Set(following.tags.map((t) => t.tag)),
+      isLoading: false,
+      failed: results.every((r) => r.status === "rejected"),
+    });
   }, []);
+
+  useEffect(() => void load(), [load]);
 
   // Reload feed when filter changes
   useEffect(() => {
@@ -181,6 +185,7 @@ export function useDiscover() {
 
   return {
     ...state,
+    reload: load,
     feedFilter,
     setFeedFilter,
     isLoadingMoreFeed,

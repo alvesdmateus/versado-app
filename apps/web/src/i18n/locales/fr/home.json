@@ -50,7 +50,8 @@
   },
   "discover": {
     "heading": "Découvrir",
-    "subtitle": "Trouvez de nouveaux paquets, créateurs et sujets"
+    "subtitle": "Les decks populaires et l’actualité des personnes et des thèmes que vous suivez",
+    "allShared": "Tous les decks partagés"
   },
   "history": {
     "heading": "Historique d'étude",

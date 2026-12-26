@@ -1,5 +1,7 @@
 {
   "heading": "Comunidad",
+  "intro": "Todos los mazos que otras personas han compartido.",
+  "topic": "Tema",
   "searchPlaceholder": "Busca mazos, creadores o temas...",
   "categories": {
     "all": "Todos",
@@ -31,6 +33,8 @@
   "cards": "{{count}} tarjetas",
   "byCreator": "por {{name}}",
   "sampleCards": "Tarjetas de Ejemplo",
+  "moreSamples_one": "Mostrar {{count}} tarjeta más",
+  "moreSamples_other": "Mostrar {{count}} tarjetas más",
   "reviews": "Reseñas ({{count}})",
   "yourDeck": "Tu Mazo",
   "alreadyInLibrary": "Ya en la Biblioteca",
@@ -40,6 +44,7 @@
   "alreadyInLibraryToast": "Ya está en tu biblioteca",
   "reviewDeleted": "Reseña eliminada",
   "noReviews": "Aún no hay reseñas",
+  "reviewAfterAdding": "Agrega este mazo a tu biblioteca para reseñarlo.",
   "deleteReviewTitle": "Eliminar Reseña",
   "deleteReviewMessage": "¿Estás seguro de que deseas eliminar tu reseña? Esta acción no se puede deshacer.",
   "deleteReviewLabel": "Eliminar reseña",

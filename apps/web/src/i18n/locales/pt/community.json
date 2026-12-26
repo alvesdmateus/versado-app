@@ -1,5 +1,7 @@
 {
   "heading": "Comunidade",
+  "intro": "Todos os baralhos que outras pessoas compartilharam.",
+  "topic": "Tema",
   "searchPlaceholder": "Pesquise baralhos, criadores ou tópicos...",
   "categories": {
     "all": "Todos",
@@ -31,6 +33,8 @@
   "cards": "{{count}} cartões",
   "byCreator": "por {{name}}",
   "sampleCards": "Cartões de Exemplo",
+  "moreSamples_one": "Mostrar mais {{count}} cartão",
+  "moreSamples_other": "Mostrar mais {{count}} cartões",
   "reviews": "Avaliações ({{count}})",
   "yourDeck": "Seu Baralho",
   "alreadyInLibrary": "Já na Biblioteca",
@@ -40,6 +44,7 @@
   "alreadyInLibraryToast": "Já está na sua biblioteca",
   "reviewDeleted": "Avaliação excluída",
   "noReviews": "Nenhuma avaliação ainda",
+  "reviewAfterAdding": "Adicione este baralho à sua biblioteca para avaliá-lo.",
   "deleteReviewTitle": "Excluir Avaliação",
   "deleteReviewMessage": "Tem certeza de que deseja excluir sua avaliação? Esta ação não pode ser desfeita.",
   "deleteReviewLabel": "Excluir avaliação",
