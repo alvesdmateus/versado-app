@@ -24,15 +24,25 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
     await send("touchMove", [{ x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }]);
     await page.waitForTimeout(16);
   }
+  // Set the piece down: a finger lifted at full speed is a flick, and Chromium spends the next tap on stopping it.
+  await page.waitForTimeout(100);
   await send("touchEnd", []);
   await client.detach();
+}
+
+/** The main button ignores taps for 400 ms after its action changes (`useTapGuard`), and a test is faster than a finger. */
+async function tapMain(page: Page, name: string) {
+  const button = page.getByRole("button", { name });
+  await expect(button).toBeEnabled();
+  await page.waitForTimeout(500);
+  await button.tap();
 }
 
 /** Opens a lesson's practice at its first item the learner answers. */
 async function openPractice(page: Page, id: string) {
   await stub(page, {}, 4);
   await page.goto(url(lessons.find((m) => m.id === id)!));
-  await page.getByRole("button", { name: "Practice" }).tap();
+  await tapMain(page, "Practice");
   const next = page.getByRole("button", { name: /^(Next step|Continue)$/ });
   await expect(async () => {
     if (await next.isEnabled({ timeout: 300 }).catch(() => false)) await next.tap();
@@ -52,13 +62,13 @@ test("a value is dragged into its blank, taken back with a tap, and run", async 
   await expect(page.getByRole("button", { name: "12, placed in Line 2 value" })).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await expect(check).toBeEnabled();
-  await check.tap();
+  await tapMain(page, "Check");
   await expect(page.getByRole("button", { name: "Check again" })).toBeVisible();
 
   await page.touchscreen.tap(...(Object.values(await middle(slot(page, "second"))) as [number, number]));
   await expect(page.getByRole("button", { name: "12", exact: true })).toBeVisible();
   await piece(page, "5").tap();
-  await page.getByRole("button", { name: "Check" }).tap();
+  await tapMain(page, "Check");
   await expect(page.getByRole("button", { name: "Next exercise" })).toBeVisible();
 });
 
@@ -74,14 +84,14 @@ test("the lines of a swap are put in order", async ({ page }) => {
   await expect(page.locator("[data-slot]")).toHaveCount(2);
   // b = t first: t is still empty, so Python stops there.
   for (const line of ["b = t", "a = b"]) await piece(page, line).tap();
-  await page.getByRole("button", { name: "Check" }).tap();
+  await tapMain(page, "Check");
   await expect(page.getByText("reads t while it is still empty").locator("visible=true")).toBeVisible();
   await expect(page.getByText("NameError")).toBeVisible();
 
   for (const line of ["b = t", "a = b"]) await piece(page, line).tap();
   await drag(page, await middle(piece(page, "t = a")), await middle(slot(page, "line3")));
   await piece(page, "a = b").tap();
-  await page.getByRole("button", { name: "Check" }).tap();
+  await tapMain(page, "Check");
   await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
 });
 
