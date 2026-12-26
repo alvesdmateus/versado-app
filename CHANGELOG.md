@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.41](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.40...versado-v0.1.41) (2026-12-26)
+
+
+### Bug Fixes
+
+* **api:** apply deck access rules to study and exams ([#230](https://github.com/alvesdmateus/versado-app/issues/230)) ([51357ba](https://github.com/alvesdmateus/versado-app/commit/51357ba3aaadab1184d4dd3d78b04d010dced6b4))
+
 ## [0.1.40](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.39...versado-v0.1.40) (2026-12-24)
 
 
