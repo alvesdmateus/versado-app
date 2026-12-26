@@ -51,7 +51,9 @@
   "discover": {
     "heading": "Discover",
     "subtitle": "Popular decks, and news from the people and topics you follow",
-    "allShared": "All shared decks"
+    "allShared": "All shared decks",
+    "deckCount_one": "{{count}} deck",
+    "deckCount_other": "{{count}} decks"
   },
   "history": {
     "heading": "Study History",

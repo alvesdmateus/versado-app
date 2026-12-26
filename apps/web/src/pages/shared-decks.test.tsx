@@ -165,6 +165,64 @@ test("Discover shows a deck once, and a failed Get can be tried again", async ()
   await screen.findByRole("button", { name: "Added: Bonds" });
 });
 
+const discover = (feed: (url: URL) => Answer, over: (url: URL, init?: RequestInit) => Answer | undefined = () => undefined) => {
+  answer = (url, init) => {
+    const other = over(url, init);
+    if (other !== undefined) return other;
+    if (url.pathname.endsWith("/feed")) return feed(url);
+    if (url.pathname.includes("creators")) return { creators: [{ id: "jo", displayName: "Jo", avatarUrl: null, marketplaceDeckCount: 1, matchingTags: [] }] };
+    if (url.pathname.includes("trending")) return { tags: [{ tag: "Biology", count: 3 }] };
+    if (url.pathname.endsWith("/following")) return { users: [], tags: [] };
+    return { decks: [] };
+  };
+};
+const item = (name: string) => ({ type: "deck_published", deck: { ...deck(name), cardCount: 3 }, creator: { id: "c", displayName: "Jo", avatarUrl: null }, matchReason: "followed_user", publishedAt: "2026-12-01T00:00:00.000Z", createdAt: "2026-12-01T00:00:00.000Z" });
+const feeds = () => asked.filter((url) => url.pathname.endsWith("/feed"));
+
+test("Discover asks for its feed once, and a slow filter never replaces a newer one", async () => {
+  let slow!: (body: object) => void;
+  discover((url) => {
+    const filter = url.searchParams.get("filter");
+    if (filter === "users") return new Promise<object>((resolve) => (slow = resolve));
+    return { items: [item(filter === "tags" ? "by topic" : "everything")], hasMore: false };
+  });
+  open("/discover");
+  await screen.findByText("everything");
+  await new Promise((r) => setTimeout(r, 50));
+  expect(feeds()).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Creators" }));
+  await waitFor(() => expect(slow).toBeDefined());
+  fireEvent.click(screen.getByRole("button", { name: "Tags" }));
+  await screen.findByText("by topic");
+  slow({ items: [item("late")], hasMore: false });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText("late")).toBeNull();
+  expect(screen.getByRole("button", { name: "Tags" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+test("Discover keeps the list and its filter when another one cannot be loaded, and says so", async () => {
+  discover((url) => (url.searchParams.get("filter") === "users" ? 500 : { items: [item("everything")], hasMore: false }));
+  open("/discover");
+  await screen.findByText("everything");
+  fireEvent.click(screen.getByRole("button", { name: "Creators" }));
+  await screen.findByRole("alertdialog");
+  screen.getByText("everything");
+  const all = screen.getAllByRole("button", { name: "All", hidden: true })[0]!;
+  expect(all.getAttribute("aria-pressed")).toBe("true");
+});
+
+test("Discover sends one request per follow, and takes it back when it is refused", async () => {
+  let follows = 0;
+  discover(() => ({ items: [], hasMore: false }), (_url, init) => (init?.method === "POST" ? (follows++, 500) : undefined));
+  open("/discover");
+  await screen.findByText("1 deck");
+  const topic = await screen.findByRole("button", { name: "#Biology" });
+  fireEvent.click(topic);
+  expect(topic.getAttribute("aria-pressed")).toBe("true");
+  await waitFor(() => expect(topic.getAttribute("aria-pressed")).toBe("false"));
+  expect(follows).toBe(1);
+});
+
 test("Discover says when nothing could be loaded", async () => {
   answer = () => 500;
   open("/discover");

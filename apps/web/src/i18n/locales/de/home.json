@@ -51,7 +51,9 @@
   "discover": {
     "heading": "Entdecken",
     "subtitle": "Beliebte Kartensets und Neues von Personen und Themen, denen du folgst",
-    "allShared": "Alle geteilten Kartensets"
+    "allShared": "Alle geteilten Kartensets",
+    "deckCount_one": "{{count}} Kartenset",
+    "deckCount_other": "{{count}} Kartensets"
   },
   "history": {
     "heading": "Lernverlauf",

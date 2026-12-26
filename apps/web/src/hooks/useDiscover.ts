@@ -6,6 +6,7 @@ import {
   type SuggestedCreator,
   type TrendingTag,
 } from "@/lib/social-api";
+import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
 
 interface DiscoverState {
   popularDecks: PopularDeck[];
@@ -37,9 +38,16 @@ export function useDiscover() {
 
   const [feedFilter, setFeedFilter] = useState("all");
   const [isLoadingMoreFeed, setIsLoadingMoreFeed] = useState(false);
-  const feedOffsetRef = useRef(0);
+  const { showErrorNotification } = useErrorNotification();
+  const latest = useRef({ state, feedFilter });
+  latest.current = { state, feedFilter };
+  /** The newest thing asked of the feed: an older answer that arrives later is dropped. */
+  const feedRequest = useRef(0);
 
   const load = useCallback(async () => {
+    feedRequest.current++;
+    setFeedFilter("all");
+    setIsLoadingMoreFeed(false);
     setState((prev) => ({ ...prev, isLoading: true, failed: false }));
     const results = await Promise.allSettled([
       socialApi.getPopularDecks({ limit: 15 }),
@@ -69,8 +77,6 @@ export function useDiscover() {
         ? results[5].value
         : { users: [], tags: [] };
 
-    feedOffsetRef.current = feed.items.length;
-
     setState({
       popularDecks,
       feedItems: feed.items,
@@ -87,107 +93,81 @@ export function useDiscover() {
 
   useEffect(() => void load(), [load]);
 
-  // Reload feed when filter changes
-  useEffect(() => {
-    if (state.isLoading) return;
+  /** Shows the feed of another filter. If it cannot be loaded, the list and its filter stay as they were. */
+  const changeFeedFilter = useCallback(
+    async (filter: string) => {
+      const before = latest.current.feedFilter;
+      if (filter === before) return;
+      const id = ++feedRequest.current;
+      setFeedFilter(filter);
+      setIsLoadingMoreFeed(false);
+      try {
+        const feed = await socialApi.getFeed({ filter, limit: 10, offset: 0 });
+        if (id === feedRequest.current) setState((prev) => ({ ...prev, feedItems: feed.items, feedHasMore: feed.hasMore }));
+      } catch (err) {
+        if (id !== feedRequest.current) return;
+        setFeedFilter(before);
+        showErrorNotification(err);
+      }
+    },
+    [showErrorNotification]
+  );
 
-    feedOffsetRef.current = 0;
-    socialApi
-      .getFeed({ filter: feedFilter, limit: 10, offset: 0 })
-      .then((result) => {
-        feedOffsetRef.current = result.items.length;
-        setState((prev) => ({
-          ...prev,
-          feedItems: result.items,
-          feedHasMore: result.hasMore,
-        }));
-      })
-      .catch(() => {});
-  }, [feedFilter, state.isLoading]);
-
-  // Load more feed items
   const loadMoreFeed = useCallback(async () => {
+    const id = ++feedRequest.current;
+    const { state, feedFilter } = latest.current;
     setIsLoadingMoreFeed(true);
     try {
-      const result = await socialApi.getFeed({
-        filter: feedFilter,
-        limit: 10,
-        offset: feedOffsetRef.current,
-      });
-      feedOffsetRef.current += result.items.length;
-      setState((prev) => ({
-        ...prev,
-        feedItems: [...prev.feedItems, ...result.items],
-        feedHasMore: result.hasMore,
-      }));
-    } catch {
-      // Silently fail
+      const more = await socialApi.getFeed({ filter: feedFilter, limit: 10, offset: state.feedItems.length });
+      if (id === feedRequest.current) {
+        setState((prev) => ({ ...prev, feedItems: [...prev.feedItems, ...more.items], feedHasMore: more.hasMore }));
+      }
+    } catch (err) {
+      if (id === feedRequest.current) showErrorNotification(err);
     } finally {
-      setIsLoadingMoreFeed(false);
+      if (id === feedRequest.current) setIsLoadingMoreFeed(false);
     }
-  }, [feedFilter]);
+  }, [showErrorNotification]);
 
-  // Toggle follow user (optimistic)
-  const toggleFollowUser = useCallback(async (userId: string) => {
-    setState((prev) => {
-      const next = new Set(prev.followedUserIds);
-      const isFollowing = next.has(userId);
-      if (isFollowing) {
-        next.delete(userId);
-      } else {
-        next.add(userId);
-      }
-
-      (isFollowing
-        ? socialApi.unfollowUser(userId)
-        : socialApi.followUser(userId)
-      ).catch(() => {
-        setState((revert) => {
-          const reverted = new Set(revert.followedUserIds);
-          if (isFollowing) reverted.add(userId);
-          else reverted.delete(userId);
-          return { ...revert, followedUserIds: reverted };
+  /** Shows the change at once, and takes it back when the server refuses it. */
+  const toggle = useCallback(
+    async (key: "followedUserIds" | "followedTags", id: string, send: (follow: boolean) => Promise<unknown>) => {
+      const follow = !latest.current.state[key].has(id);
+      const show = (on: boolean) =>
+        setState((prev) => {
+          const next = new Set(prev[key]);
+          if (on) next.add(id);
+          else next.delete(id);
+          return { ...prev, [key]: next };
         });
-      });
-
-      return { ...prev, followedUserIds: next };
-    });
-  }, []);
-
-  // Toggle follow tag (optimistic)
-  const toggleFollowTag = useCallback(async (tag: string) => {
-    const normalizedTag = tag.toLowerCase();
-
-    setState((prev) => {
-      const next = new Set(prev.followedTags);
-      const isFollowing = next.has(normalizedTag);
-      if (isFollowing) {
-        next.delete(normalizedTag);
-      } else {
-        next.add(normalizedTag);
+      show(follow);
+      try {
+        await send(follow);
+      } catch (err) {
+        show(!follow);
+        showErrorNotification(err);
       }
+    },
+    [showErrorNotification]
+  );
 
-      (isFollowing
-        ? socialApi.unfollowTag(normalizedTag)
-        : socialApi.followTag(normalizedTag)
-      ).catch(() => {
-        setState((revert) => {
-          const reverted = new Set(revert.followedTags);
-          if (isFollowing) reverted.add(normalizedTag);
-          else reverted.delete(normalizedTag);
-          return { ...revert, followedTags: reverted };
-        });
-      });
-
-      return { ...prev, followedTags: next };
-    });
-  }, []);
+  const toggleFollowUser = useCallback(
+    (userId: string) => toggle("followedUserIds", userId, (follow) => (follow ? socialApi.followUser(userId) : socialApi.unfollowUser(userId))),
+    [toggle]
+  );
+  const toggleFollowTag = useCallback(
+    (name: string) => {
+      const tag = name.toLowerCase();
+      return toggle("followedTags", tag, (follow) => (follow ? socialApi.followTag(tag) : socialApi.unfollowTag(tag)));
+    },
+    [toggle]
+  );
 
   return {
     ...state,
     reload: load,
     feedFilter,
-    setFeedFilter,
+    setFeedFilter: changeFeedFilter,
     isLoadingMoreFeed,
     loadMoreFeed,
     toggleFollowUser,

@@ -45,6 +45,8 @@ export function ActivityFeed({
         {FILTER_OPTIONS.map((opt) => (
           <button
             key={opt.value}
+            type="button"
+            aria-pressed={filter === opt.value}
             onClick={() => onFilterChange(opt.value)}
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               filter === opt.value
