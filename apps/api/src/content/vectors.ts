@@ -167,7 +167,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { x: 3, y: -2 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The red walk shows where the address really leads.",
+          onCommonMisconception: "The dashed walk shows where the address really leads.",
           onSuccess: "3 across, 2 down: that spot is (3, −2).",
           onSignError: "Right distances, wrong direction. Negative means left or down.",
           byKind: {
@@ -270,9 +270,9 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { ax: -2, ay: -1, bx: 2, by: 2 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The red gap shows how far your move lands from the flag.",
+          onCommonMisconception: "The dashed gap shows how far your move lands from the flag.",
           onSuccess: "4 across, 3 up carries the dot to the flag.",
-          onSignError: "Right size, wrong way. Follow the dashed red move.",
+          onSignError: "Right size, wrong way. Follow the dashed move.",
           byKind: {
             position: "That is the flag's address. A move counts steps from the dot.",
           },
@@ -378,7 +378,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { ux: 2, uy: 3, vx: 3, vy: -1 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The second move snaps onto the first. The red gap is your miss.",
+          onCommonMisconception: "The second move snaps onto the first. The dashed gap is your miss.",
           onSuccess: "2 + 3 across, 3 − 1 up: the shortcut is (5, 2).",
           onSignError: "You took the second move backwards. Chain it tip to tail.",
           byKind: {
@@ -480,7 +480,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { a: 2, b: 0, c: 0, d: -1 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The red outline marks where the flag still misses.",
+          onCommonMisconception: "The dashed outline marks where the flag still misses.",
           onSuccess: "Twice as wide, flipped upside down: the flag fits.",
           onSignError: "Right size, flipped the wrong way. A negative arrow mirrors.",
           byKind: {
@@ -586,7 +586,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { a: 1, c: 1, b: -1, d: 2, px: 2, py: 1 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "Follow the recipe on the new arrows: the red gap is your miss.",
+          onCommonMisconception: "Follow the recipe on the new arrows: the dashed gap is your miss.",
           onSuccess: "Two new across arrows, one new up arrow: the dot lands at (1, 4).",
           byKind: {
             unmoved: "The dot moves with the arrows. Rebuild its recipe on the new ones.",
@@ -676,7 +676,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { turn: 1, x: -1, y: 2 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The dotted arc ends at the landing; the red gap shows your miss.",
+          onCommonMisconception: "The dotted arc ends at the landing; the dashed gap shows your miss.",
           onSuccess: "The dot followed both arrows around the centre, landing at (−1, 2).",
           byKind: {
             clockwise: "Your dot followed the opposite arc. Follow the shown turn direction.",
@@ -771,7 +771,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { order: 0, x: -1, y: 4 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The two-step trail ends away from your marker; the red gap joins them.",
+          onCommonMisconception: "The two-step trail ends away from your marker; the dashed gap joins them.",
           onSuccess: "The widened flag turns; its marked dot lands at (−1, 4).",
           byKind: {
             reversed: "Your marker matches the other order. Follow the badges from the first step.",
@@ -972,7 +972,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { angle: 45 },
         tolerance: 1,
         adaptiveFeedback: {
-          onCommonMisconception: "The red tile still has area. Turn the moving arrow onto the first arrow's line.",
+          onCommonMisconception: "The dashed tile still has area. Turn the moving arrow onto the first arrow's line.",
           onSuccess: "Both arrows share a line. Separate source dots now overlap on it.",
           byKind: {
             thin: "A narrow tile still has area. Close the remaining gap between the arrows' tracks.",
@@ -1186,7 +1186,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { x: 1, y: 1 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The dashed red gap joins your shadow's landing to the waiting target pin.",
+          onCommonMisconception: "The dashed gap joins your shadow's landing to the waiting target pin.",
           onSuccess: "Input (1, 1) sends its shadow to the pin at (3, 1).",
           byKind: {
             destination: "You put the input at the pin. Its shadow moves again and overshoots.",
@@ -1280,7 +1280,7 @@ export const vectorsModules: LearningModuleInput[] = [
         target: { probeAngle: 45 },
         tolerance: 1,
         adaptiveFeedback: {
-          onCommonMisconception: "The red gap shows the output leaving your probe's original line.",
+          onCommonMisconception: "The dashed gap shows the output leaving your probe's original line.",
           onSuccess: "The output stays on the probe's original line; only its length changes.",
           byKind: {
             sideways: "A matching length is not enough. The output must stay on the original line.",
