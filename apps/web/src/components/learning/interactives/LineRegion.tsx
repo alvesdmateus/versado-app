@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, fmt, GROUND, MUTE, signed } from "../bands";
+import { bandColor, bandFill, fmt, GROUND, MISS, MUTE, signed } from "../bands";
 import { Arrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, svgPoint, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -76,7 +76,7 @@ export function lineText(m: number, c: number) {
 
 function Region({ s, m, c, side, miss, opacity = 1 }: { s: PlaneScale; m: number; c: number; side: Side; miss: boolean; opacity?: number }) {
   const id = useId().replace(/:/g, "");
-  const token = miss ? "red" : "emerald";
+  const token = miss ? "ink" : "emerald";
   return (
     <g opacity={opacity}>
       <defs>
@@ -106,7 +106,7 @@ function Boundary({ s, m, c, edge, miss }: { s: PlaneScale; m: number; c: number
         pegs(m, c, "level").map((p) => (
           <g key={`${p.x}:${p.y}`}>
             <circle cx={s.x(p.x)} cy={s.y(p.y)} r={5.5} fill={edge === 1 ? blue : GROUND} stroke={blue} strokeWidth={2.5} />
-            {miss && <circle className="gb-march" cx={s.x(p.x)} cy={s.y(p.y)} r={11} fill="none" stroke={bandColor("red")} strokeWidth={2.5} strokeDasharray="5 4" />}
+            {miss && <circle className="gb-march" cx={s.x(p.x)} cy={s.y(p.y)} r={11} fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" />}
           </g>
         ))}
     </g>
@@ -120,7 +120,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
   const blue = bandColor("blue");
   const emerald = bandColor("emerald");
   const violet = bandColor("violet");
-  const red = bandColor("red");
   const fixed = spec.stage2Exploration.fixed ?? {};
   const exploring = stage === 2;
 
@@ -260,11 +259,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
         shown.map((p) => (
           <g key={p.x}>
             {wrongSide ? (
-              <line className="gb-march" x1={s.x(p.x)} x2={s.x(p.x)} y1={s.y(p.line)} y2={s.y(p.y)} stroke={red} strokeWidth={3} strokeDasharray="6 4" />
+              <line className="gb-march" x1={s.x(p.x)} x2={s.x(p.x)} y1={s.y(p.line)} y2={s.y(p.y)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" />
             ) : (
               <Arrow x1={s.x(p.x)} y1={s.y(p.line)} x2={s.x(p.x)} y2={s.y(lerp(p.line, p.y, compare))} color={emerald} />
             )}
-            <circle cx={s.x(p.x)} cy={s.y(lerp(p.line, p.y, compare))} r={6.5} fill={wrongSide ? red : violet} />
+            <circle cx={s.x(p.x)} cy={s.y(lerp(p.line, p.y, compare))} r={6.5} fill={wrongSide ? MISS : violet} />
           </g>
         ))}
       <PlaneTicks s={s} avoid={[...pegs(m, c, "level"), ...shown]} />

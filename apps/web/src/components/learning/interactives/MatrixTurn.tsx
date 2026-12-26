@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, fmt, SEAM } from "../bands";
+import { bandColor, bandFill, fmt, MISS, SEAM } from "../bands";
 import { Arrow, PlaneGrid, PlaneTicks, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -96,7 +96,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const amber = bandColor("amber");
   const rose = bandColor("rose");
   const slate = bandColor("slate");
-  const red = bandColor("red");
   const anchoring = stage === 1;
   const guided = guide != null;
   const predicting = stage === 3 && !guided;
@@ -172,9 +171,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         )}
         {missed && (
           <g data-turn-miss="">
-            <line x1={s.x(marker.x)} y1={s.y(marker.y)} x2={s.x(landing.x)} y2={s.y(landing.y)} stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+            <line x1={s.x(marker.x)} y1={s.y(marker.y)} x2={s.x(landing.x)} y2={s.y(landing.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
             {/* On the learner's marker, away from the landing: the gap's midpoint can fall on a turned arrow's tip label. */}
-            <Tag {...deltaPlace(s, marker, landing, `Δ ${fmt(verdict.delta)}`, revealedTags)} color={red} size={12}>{`Δ ${fmt(verdict.delta)}`}</Tag>
+            <Tag {...deltaPlace(s, marker, landing, `Δ ${fmt(verdict.delta)}`, revealedTags)} color={MISS} size={12}>{`Δ ${fmt(verdict.delta)}`}</Tag>
           </g>
         )}
       </g>
@@ -190,8 +189,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       )}
       {predicting && (
         <g key={changed ? `${changed.name}-${changed.tick}` : "marker"} data-turn-marker="">
-          <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? red : rose} strokeWidth={2.5} />
-          <path d={`M ${s.x(marker.x) - 5} ${s.y(marker.y)} h 10 M ${s.x(marker.x)} ${s.y(marker.y) - 5} v 10`} fill="none" stroke={missed ? red : rose} strokeWidth={1.5} />
+          <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? MISS : rose} strokeWidth={2.5} />
+          <path d={`M ${s.x(marker.x) - 5} ${s.y(marker.y)} h 10 M ${s.x(marker.x)} ${s.y(marker.y) - 5} v 10`} fill="none" stroke={missed ? MISS : rose} strokeWidth={1.5} />
         </g>
       )}
       <Rails input={boardInput} values={values} bind={{

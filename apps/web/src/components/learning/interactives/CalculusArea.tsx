@@ -1,5 +1,5 @@
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, missFill, signed } from "../bands";
 import { ChoiceGrid } from "../controls";
 import { Arrow, lerp, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -68,7 +68,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const s = usePlane({ width: W, height: ftc ? 185 : 225, pad: 30, xMin: -0.3, xMax: ftc ? 4.6 : 3.6, yMin: -0.8, yMax: ftc ? 5.2 : 7 });
   const lower = usePlane({ width: W, height: 155, pad: 30, xMin: -0.3, xMax: 4.6, yMin: -1.5, yMax: 12 });
   const signedPlane = usePlane({ width: W, height: 110, pad: 22, xMin: -1.5, xMax: 1.5, yMin: -2.6, yMax: 2.6 });
-  const blue = bandColor("blue"), amber = bandColor("amber"), emerald = bandColor("emerald"), slate = bandColor("slate"), red = bandColor("red");
+  const blue = bandColor("blue"), amber = bandColor("amber"), emerald = bandColor("emerald"), slate = bandColor("slate");
   const f = ftc ? edgeHeight : (x: number) => 2 * x;
   const a = spec.stage2Exploration.fixed.left_bound_a ?? 0;
   const exact = edge * edge - a * a;
@@ -116,10 +116,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {missed && !ftc && <g data-calculus="discrepancy">
         {verdict.kind === "coarse" ? Array.from({ length: n }, (_, i) => {
           const left = a + i * dx, right = left + dx;
-          return <path key={i} d={`M ${s.x(left)},${s.y(f(left))} L ${s.x(right)},${s.y(f(left))} L ${s.x(right)},${s.y(f(right))} Z`} fill={bandFill("red", 20)} stroke={red} strokeWidth={1.5} strokeDasharray="6 4" className="gb-march" />;
-        }) : <path d={deltaPath} fill={bandFill("red", 14)} stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />}
-        {/* The red shape is area, so its number is the area gap too (the coarse delta already is). */}
-        <Tag x={s.x(diagnosticX)} y={s.y(diagnosticY)} color={red}>{signed(verdict.kind === "coarse" ? verdict.delta : exact - (taskEdge * taskEdge - a * a))}</Tag>
+          return <path key={i} d={`M ${s.x(left)},${s.y(f(left))} L ${s.x(right)},${s.y(f(left))} L ${s.x(right)},${s.y(f(right))} Z`} fill={missFill(20)} stroke={MISS} strokeWidth={1.5} strokeDasharray="6 4" className="gb-march" />;
+        }) : <path d={deltaPath} fill={missFill(14)} stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />}
+        {/* The missing shape is area, so its number is the area gap too (the coarse delta already is). */}
+        <Tag x={s.x(diagnosticX)} y={s.y(diagnosticY)} color={MISS}>{signed(verdict.kind === "coarse" ? verdict.delta : exact - (taskEdge * taskEdge - a * a))}</Tag>
       </g>}
       {labels && <>
         <Tag x={s.x(edge)} y={s.y(0) + 32} color={amber}>{formal ? `${ftc ? "x" : "b"} = ` : ""}{fmt(edge)}</Tag>
@@ -151,8 +151,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>}
         {hidden && <circle cx={lower.x(edge)} cy={lower.y(0)} r={5} fill="none" stroke={amber} strokeWidth={2} />}
         {missed && "answer" in target && Number.isFinite(values.answer) && <g data-calculus="discrepancy">
-          <path d={tangent(edge, clamp(values.answer!, -1, 12))} stroke={red} fill="none" strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={lower.x(edge) + 22} y={lower.y(areaAt(edge)) + 5} color={red} anchor="start">{signed(verdict.delta)}</Tag>
+          <path d={tangent(edge, clamp(values.answer!, -1, 12))} stroke={MISS} fill="none" strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={lower.x(edge) + 22} y={lower.y(areaAt(edge)) + 5} color={MISS} anchor="start">{signed(verdict.delta)}</Tag>
         </g>}
         {/* The rate readout sits 27px under the dot; near the floor the tick number there steps aside. */}
         {labels && <PlaneTicks s={lower} yStep={4} avoid={[{ x: edge, y: areaAt(edge) }, ...(rateVisible ? [{ x: edge, y: areaAt(edge) - 27 / lower.yUnit }] : [])]} />}
@@ -160,8 +160,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {ftc && rateVisible && (stage === 3 || stage === 4 || anchor) && <g data-calculus="nudges">
         <path d={patch(edge)} fill={bandFill("amber", 40)} stroke={amber} strokeWidth={1.5} />
         {missed && !("answer" in target) && <>
-          <path d={patch(taskEdge)} fill={bandFill("red", 20)} stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={s.x(taskEdge)} y={s.y(f(taskEdge)) - 12} color={red}>{signed(verdict.delta)}</Tag>
+          <path d={patch(taskEdge)} fill={missFill(20)} stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={s.x(taskEdge)} y={s.y(f(taskEdge)) - 12} color={MISS}>{signed(verdict.delta)}</Tag>
         </>}
       </g>}
       {!ftc && formal && <g transform="translate(0 240)" data-calculus="signed">

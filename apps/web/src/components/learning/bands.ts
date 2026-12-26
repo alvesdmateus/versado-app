@@ -24,10 +24,18 @@ export const PEG = "var(--color-gb-peg)";
 export const PANEL = "var(--color-gb-panel)";
 export const GROUND = "var(--color-gb-ground)";
 
-/** Translucent fill of a band colour for areas. */
+/** Translucent fill of a band colour for areas. Ink is far darker than a band, so it takes less: more would bury the labels on it. */
 export function bandFill(token: BandToken, percent = 22): string {
-  return `color-mix(in srgb, ${bandColor(token)} ${percent}%, transparent)`;
+  return `color-mix(in srgb, ${bandColor(token)} ${token === "ink" ? Math.round(percent * 0.4) : percent}%, transparent)`;
 }
+
+/**
+ * What a wrong prediction left out or should have been, on every board: an ink outline, dashed, with the signed
+ * difference written on it. A miss is something to look at, not a warning, so it is never red. Red stays for
+ * real errors: a TypeError, a burnt LED, a save that failed.
+ */
+export const MISS = INK;
+export const missFill = (percent: number) => bandFill("ink", percent);
 
 export function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));

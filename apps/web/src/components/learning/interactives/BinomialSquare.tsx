@@ -83,8 +83,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
               y={p.y}
               width={p.w}
               height={p.h}
-              // Ink is far darker than a band: the same share of it would bury the area written on it.
-              fill={strip ? "none" : bandFill(p.token, p.token === "ink" ? 10 : 26)}
+              fill={strip ? "none" : bandFill(p.token, 26)}
               stroke={bandColor(p.token)}
               strokeWidth={(strip ? 3 : 2) * k}
               strokeDasharray={strip ? `${7 * k} ${4 * k}` : undefined}

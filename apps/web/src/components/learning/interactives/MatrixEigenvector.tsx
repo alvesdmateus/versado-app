@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, SEAM, signed } from "../bands";
+import { bandColor, fmt, MISS, SEAM, signed } from "../bands";
 import { Arrow, lerp, PlaneGrid, sceneLabel, Svg, Tag, span, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, PlaneHandle, useBoardInput } from "./rail";
 import type { ControlDef, BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -100,7 +100,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const amber = bandColor(angleControl(spec).colorToken);
   const emerald = bandColor("emerald");
   const rose = bandColor("rose");
-  const red = bandColor("red");
   const slate = bandColor("slate");
   const anchoring = stage === 1;
   const guided = guide != null;
@@ -192,7 +191,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>}
         {stage >= 3 && target.excludeAngle !== undefined && <g>
           <line {...track(target.excludeAngle)} stroke={slate} strokeWidth={2} strokeDasharray="3 3" opacity={0.6} />
-          {/* The red miss below repeats this label; one is enough. */}
+          {/* The miss below repeats this label; one is enough. */}
           {!sameTrackMiss && tag({ x: unit(target.excludeAngle).x * 2.8, y: unit(target.excludeAngle).y * 2.8 }, `≠ ${fmt(target.excludeAngle)}°`, slate)}
         </g>}
         {!hidden && aligned && <line {...track(angle)} stroke={amber} strokeWidth={10} opacity={0.12} />}
@@ -207,17 +206,17 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>)}
         {!hidden && <g data-probe-output>
           <Arrow {...line({ x: 0, y: 0 }, output)} color={emerald} width={3} />
-          {!aligned && <line {...line(output, projected)} stroke={missed ? red : rose} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}
+          {!aligned && <line {...line(output, projected)} stroke={missed ? MISS : rose} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}
           {labels && radial(output, `${formal && aligned ? "λ = " : "× "}${aligned ? signed(evidence.factor) : fmt(Math.hypot(evidence.output.x, evidence.output.y))}`, emerald)}
-          {labels && !aligned && sideTag(actual, projected, `${Math.round(evidence.error)}°`, missed ? red : rose)}
+          {labels && !aligned && sideTag(actual, projected, `${Math.round(evidence.error)}°`, missed ? MISS : rose)}
         </g>}
         {missed && assisted && values.answer === 1 && <g>
-          <line {...line(picked, actual)} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          {tag({ x: (picked.x + actual.x) / 2, y: (picked.y + actual.y) / 2 }, "90°", red)}
+          <line {...line(picked, actual)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          {tag({ x: (picked.x + actual.x) / 2, y: (picked.y + actual.y) / 2 }, "90°", MISS)}
         </g>}
         {sameTrackMiss && target.excludeAngle !== undefined && <g>
-          <line {...track(angle)} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          {tag({ x: -v.x * 1.7, y: -v.y * 1.7 }, `≠ ${fmt(target.excludeAngle)}°`, red)}
+          <line {...track(angle)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          {tag({ x: -v.x * 1.7, y: -v.y * 1.7 }, `≠ ${fmt(target.excludeAngle)}°`, MISS)}
         </g>}
         {labels && radial(v, formal ? "v" : `${fmt(angle)}°`, amber, Math.hypot(output.x - v.x, output.y - v.y) < 0.6 ? -18 : 14)}
         {formal && <Tag x={W - 32} y={48} color={bandColor("blue")} anchor="end">A</Tag>}

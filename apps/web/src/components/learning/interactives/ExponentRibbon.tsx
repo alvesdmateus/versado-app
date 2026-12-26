@@ -1,4 +1,4 @@
-import { bandColor, bandFill, clamp, fmt, PEG, SEAM, signed, type BandToken } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, PEG, SEAM, signed, type BandToken } from "../bands";
 import { Arrow, Lattice, lerp, span, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -78,7 +78,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const wrong = stage === 3 && verdict !== null && !verdict.correct && !guided;
   const rose = bandColor("rose");
   const amber = bandColor("amber");
-  const red = bandColor("red");
   // Final anchor frame keeps both a copied and a folded ribbon: useful without motion, too.
   const anchorX = anchorT < 0.4 ? lerp(0, 2, span(anchorT, 0.05, 0.35)) : lerp(2, -2, span(anchorT, 0.45, 0.92));
   const exactX = anchoring ? anchorX : stage === 4 ? target.exponent_x ?? -2 : guided
@@ -152,17 +151,17 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           {/* A negative proposed length points behind the start, while the real strip stays positive. */}
           <rect x={Math.min(LEFT, endAt(pickedLength!))} y={RIBBON_Y - 5}
             width={Math.max(1, Math.abs(endAt(pickedLength!) - LEFT))} height={THICKNESS + 10} rx={3}
-            fill="none" stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+            fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
           <line x1={endAt(desiredLength)} x2={endAt(pickedLength!)} y1={150} y2={150}
-            stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={clamp((endAt(pickedLength!) + endAt(desiredLength)) / 2, 48, 290)} y={155} color={red}>
+            stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={clamp((endAt(pickedLength!) + endAt(desiredLength)) / 2, 48, 290)} y={155} color={MISS}>
             {signed(discrepancy)}
           </Tag>
-          {choice && <Tag x={clamp(endAt(pickedLength!) + 9, -34, 300)} y={RIBBON_Y - 12} color={red} anchor="start">{fmt(pickedLength!)}</Tag>}
+          {choice && <Tag x={clamp(endAt(pickedLength!) + 9, -34, 300)} y={RIBBON_Y - 12} color={MISS} anchor="start">{fmt(pickedLength!)}</Tag>}
           {!choice && <>
-            <circle cx={atStep(expectedX)} cy={TRACK_Y} r={13} fill="none" stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+            <circle cx={atStep(expectedX)} cy={TRACK_Y} r={13} fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
             <line x1={atStep(values.exponent_x ?? 0)} x2={atStep(expectedX)} y1={TRACK_Y - 16} y2={TRACK_Y - 16}
-              stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+              stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
           </>}
         </g>
       )}

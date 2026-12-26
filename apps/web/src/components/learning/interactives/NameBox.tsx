@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import i18n from "i18next";
-import { bandColor, MUTE, signed, type BandToken } from "../bands";
+import { bandColor, MISS, MUTE, signed, type BandToken } from "../bands";
 import { cue } from "../feedback";
 import { lerp, span, Svg, Tag } from "./board-kit";
 import { CodePanel, colX, NameBox as Box, OutputTray, pointerY, Token, useReveal, type CodeLayout, type Scrubber } from "./code-kit";
@@ -307,12 +307,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
           ))
         )}
         {write && target.goal !== undefined && (
-          <Tag x={W - 10} y={trayY + 26} anchor="end" size={13} color={wrong ? bandColor("red") : MUTE}>
+          <Tag x={W - 10} y={trayY + 26} anchor="end" size={13} color={wrong ? MISS : MUTE}>
             {tr("goal", { value: target.goal })}
           </Tag>
         )}
         {wrong && !write && picked !== undefined && (
-          <Tag x={W - 10} y={trayY + 26} anchor="end" size={13} color={bandColor("red")}>
+          <Tag x={W - 10} y={trayY + 26} anchor="end" size={13} color={MISS}>
             {tr("youPicked", { value: options(mode, target).find((o) => o.value === picked)?.label ?? "?" })}
           </Tag>
         )}

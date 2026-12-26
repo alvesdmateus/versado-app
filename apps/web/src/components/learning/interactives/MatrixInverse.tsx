@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, signed, SEAM } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, SEAM, signed } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
 import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -78,7 +78,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const emerald = bandColor("emerald");
   const slate = bandColor("slate");
-  const red = bandColor("red");
   const anchoring = stage === 1;
   const task = stage >= 3;
   const forward = forwardOf(task ? target : {}, spec);
@@ -122,7 +121,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     ...strokeBoxes(ox, oy, ox, s.y(singular ? 0 : forward.d)),
     ...(undoVisible ? [...strokeBoxes(ox, trackY, tip.a, trackY), ...strokeBoxes(trackX, oy, trackX, tip.d), markBox(tip.a, trackY, 11), markBox(trackX, tip.d, 11)] : []),
     ...[[s.x(1), s.y(1)] as const, ...(hidden ? [] : [[corner.x, corner.y] as const])].flatMap(([x, y]) => [...strokeBoxes(ox, y, x, y, 2), ...strokeBoxes(x, oy, x, y, 2)]),
-    // The red frame of a miss: the gap runs from the original edge to where the undo left it.
+    // The dashed frame of a miss: the gap runs from the original edge to where the undo left it.
     ...(missed ? [
       ...strokeBoxes(s.x(1), s.y(1), corner.x, s.y(1), 3), ...strokeBoxes(s.x(1), s.y(1), s.x(1), corner.y, 3), ...strokeBoxes(s.x(1), s.y(1), corner.x, corner.y, 3),
       { x0: Math.min(ox, corner.x), x1: Math.max(ox, corner.x), y0: Math.min(oy, corner.y), y1: Math.max(oy, corner.y) },
@@ -144,8 +143,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       put(`${factorText(forward.a)} × ${factorText(undo.a)} = ${fmt(shown.a)}`, emerald, acrossSpots(tip.a, trackY + 25));
       put(`${factorText(forward.d)} × ${factorText(undo.d)} = ${fmt(shown.d)}`, emerald, upSpots(tip.d));
       if (missed) {
-        // Yours minus the original, along the red line it measures; a side that fits has no gap to name.
-        const gap = (text: string, x2: number, y2: number) => put(text, red, [...spotsBeside(s.x(1), s.y(1), x2, y2, TAG), ...spotsBeside(s.x(1), s.y(1), x2, y2, TAG, true, 45)]);
+        // Yours minus the original, along the line it measures; a side that fits has no gap to name.
+        const gap = (text: string, x2: number, y2: number) => put(text, MISS, [...spotsBeside(s.x(1), s.y(1), x2, y2, TAG), ...spotsBeside(s.x(1), s.y(1), x2, y2, TAG, true, 45)]);
         if (Math.abs(shown.a - 1) > 1e-6) gap(`Δ ${signed(shown.a - 1)}`, corner.x, s.y(1));
         if (Math.abs(shown.d - 1) > 1e-6) gap(`Δ ${signed(shown.d - 1)}`, s.x(1), corner.y);
       }
@@ -198,7 +197,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           </g>
         ))}
         {missed && (
-          <g data-discrepancy stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" fill="none">
+          <g data-discrepancy stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" fill="none">
             <polygon points={tile(s, moving)} />
             {VERTICES.slice(1).map((p, i) => <line key={i} x1={s.x(p.x * moving.a)} y1={s.y(p.y * moving.d)} x2={s.x(p.x)} y2={s.y(p.y)} />)}
             <line x1={s.x(1)} y1={s.y(1)} x2={s.x(moving.a)} y2={s.y(1)} />

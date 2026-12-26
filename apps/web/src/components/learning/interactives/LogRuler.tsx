@@ -1,4 +1,4 @@
-import { bandColor, clamp, fmt, PANEL, SEAM, signed } from "../bands";
+import { bandColor, clamp, fmt, MISS, PANEL, SEAM, signed } from "../bands";
 import { Arrow, Lattice, lerp, span, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -57,7 +57,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
   // Placement always happens on the fully logarithmic ruler. Practice first asks for the warp.
   const placementInput = anchoring ? undefined : input && {
     ...input,
@@ -149,14 +148,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {missed && ready && (
         <g data-log-ruler="gap">
-          <line x1={x(revealedGoal)} x2={x(revealedGoal)} y1={RULER_Y - 15} y2={RULER_Y + 43} stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-          <path d={`M ${x(marker)} 259 V 269 H ${x(revealedGoal)} V 259`} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={clamp((x(marker) + x(goal)) / 2, 60, W - 60)} y={294} color={red}>{`Δ ${signed(marker - goal)}`}</Tag>
+          <line x1={x(revealedGoal)} x2={x(revealedGoal)} y1={RULER_Y - 15} y2={RULER_Y + 43} stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+          <path d={`M ${x(marker)} 259 V 269 H ${x(revealedGoal)} V 259`} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={clamp((x(marker) + x(goal)) / 2, 60, W - 60)} y={294} color={MISS}>{`Δ ${signed(marker - goal)}`}</Tag>
           {/* Ratios sit on their own ruler intervals, so a midpoint's equal factors are visible. */}
           {labels && [[low, marker], [marker, high]].map(([a = 0, b = 0], i) => (
             <g key={i}>
-              <path d={`M ${x(a)} 148 V 154 H ${x(b)} V 148`} fill="none" stroke={red} strokeWidth={1.5} strokeDasharray="6 4" className="gb-march" />
-              <Tag x={(x(a) + x(b)) / 2} y={146} color={red} size={11}>{`×${valueText(b - a)}`}</Tag>
+              <path d={`M ${x(a)} 148 V 154 H ${x(b)} V 148`} fill="none" stroke={MISS} strokeWidth={1.5} strokeDasharray="6 4" className="gb-march" />
+              <Tag x={(x(a) + x(b)) / 2} y={146} color={MISS} size={11}>{`×${valueText(b - a)}`}</Tag>
             </g>
           ))}
         </g>
@@ -169,8 +168,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             const b = x(Math.log10(value));
             const y = 118 + i * 25;
             return <g key={value}>
-              <path d={`M ${a} ${RULER_Y - 12} V ${y} H ${b} V ${RULER_Y + 12}`} fill="none" stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-              {i === 0 && <Tag x={(a + b) / 2} y={y - 10} color={red} size={12}>{`Δw ${signed(warp - 1)}`}</Tag>}
+              <path d={`M ${a} ${RULER_Y - 12} V ${y} H ${b} V ${RULER_Y + 12}`} fill="none" stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+              {i === 0 && <Tag x={(a + b) / 2} y={y - 10} color={MISS} size={12}>{`Δw ${signed(warp - 1)}`}</Tag>}
             </g>;
           })}
         </g>

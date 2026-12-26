@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, GROUND, INK, MUTE, signed } from "../bands";
+import { bandColor, bandFill, GROUND, INK, MISS, missFill, MUTE, signed } from "../bands";
 import { Lattice, lerp, span, Svg, Tag } from "./board-kit";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
@@ -36,7 +36,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
   const HS = h * U;
   const amber = bandColor("amber");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
   const tick = changed?.name === "b" ? changed.tick : 0;
   // Prediction and formalization: crop to this b's figure (whole strip, wrapped square and the
   // largest wrong tile, b by b, all fit), fixed for the question so the reveal never zooms.
@@ -165,8 +164,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
           y={corner.y}
           width={miss.w}
           height={miss.h}
-          fill={bandFill("red", 14)}
-          stroke={red}
+          fill={missFill(14)}
+          stroke={MISS}
           strokeWidth={2.5 * k}
           strokeDasharray={`${6 * k} ${4 * k}`}
         />
@@ -226,7 +225,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
         <Tag
           x={corner.x + corner.s / 2}
           y={corner.y + corner.s / 2 + 5 * k}
-          color={filled ? (stage === 4 ? emerald : INK) : revealed ? red : MUTE}
+          color={filled ? (stage === 4 ? emerald : INK) : revealed ? MISS : MUTE}
           size={HS >= 2 * U ? 15 : 12}
           k={k}
         >
@@ -238,7 +237,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
         <Tag
           x={OX + (XS + HS) / 2}
           y={OY + XS + (whole ? 0 : Math.max(HS + 18 * k, miss?.h ?? 0)) + 34 * k}
-          color={verdict && !verdict.correct ? red : MUTE}
+          color={verdict && !verdict.correct ? MISS : MUTE}
           size={14}
           k={k}
         >

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, clamp, INK, MUTE, signed } from "../bands";
+import { bandColor, bandFill, clamp, INK, MISS, MUTE, signed } from "../bands";
 import { Lattice, Svg, Tag } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -45,7 +45,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
 
   return (
     <Svg
@@ -65,7 +64,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           width={U - 4}
           height={U - 4}
           rx={3}
-          fill={bandFill(verdict && !verdict.correct && verdict.delta > 0 && t.y * a + t.x >= area ? "red" : "emerald", 30)}
+          fill={bandFill(verdict && !verdict.correct && verdict.delta > 0 && t.y * a + t.x >= area ? "ink" : "emerald", 30)}
         />
       ))}
 
@@ -78,25 +77,25 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
             width={a * U}
             height={(goalRows - b) * U}
             fill="none"
-            stroke={red}
+            stroke={MISS}
             strokeWidth={2}
             strokeDasharray="6 4"
             className="gb-march"
           />
-          <Tag x={OX + (a * U) / 2} y={OY - ((goalRows + b) / 2) * U + 5} color={red}>
+          <Tag x={OX + (a * U) / 2} y={OY - ((goalRows + b) / 2) * U + 5} color={MISS}>
             {signed(verdict.delta)} tiles
           </Tag>
         </g>
       )}
       {predicting && verdict && verdict.delta > 0 && (
-        <Tag x={OX + (a * U) / 2} y={OY - ((goalRows + b) / 2) * U + 5} color={red}>
+        <Tag x={OX + (a * U) / 2} y={OY - ((goalRows + b) / 2) * U + 5} color={MISS}>
           {signed(verdict.delta)} tiles
         </Tag>
       )}
 
       {/* The same gap in rows, beside the height band that has to grow or shrink */}
       {predicting && verdict && !verdict.correct && wholeRows && (
-        <Tag x={OX - 12} y={OY - ((goalRows + b) / 2) * U + 5} color={red} anchor="end">
+        <Tag x={OX - 12} y={OY - ((goalRows + b) / 2) * U + 5} color={MISS} anchor="end">
           {signed(b - goalRows)}
         </Tag>
       )}

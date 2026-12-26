@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, signed } from "../bands";
+import { bandColor, fmt, MISS, signed } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, tipHit, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -87,7 +87,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
   const slate = bandColor("slate");
 
   const { u, v } = movesOf(spec, stage, values, target);
@@ -233,8 +232,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* Diagnosis: where the trip really ends, and the gap to the learner's shortcut */}
       {missed && (
         <g>
-          <line x1={s.x(tip.x)} y1={s.y(tip.y)} x2={s.x(end.x)} y2={s.y(end.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
-          <circle cx={s.x(end.x)} cy={s.y(end.y)} r={11} fill="none" stroke={red} strokeWidth={2.5} />
+          <line x1={s.x(tip.x)} y1={s.y(tip.y)} x2={s.x(end.x)} y2={s.y(end.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
+          <circle cx={s.x(end.x)} cy={s.y(end.y)} r={11} fill="none" stroke={MISS} strokeWidth={2.5} />
         </g>
       )}
 

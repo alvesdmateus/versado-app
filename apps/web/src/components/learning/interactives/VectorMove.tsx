@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { bandColor, fmt, signed, INK } from "../bands";
+import { bandColor, fmt, INK, MISS, signed } from "../bands";
 import { Arrow, labelPlacer, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, tipHit, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -78,7 +78,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const violet = bandColor("violet");
   const rose = bandColor("rose");
   const slate = bandColor("slate");
-  const red = bandColor("red");
   const exploring = stage === 2;
   // Where the learner set the arrow down. It answers nothing, so it stays on the board and is not a control.
   const [spot, setSpot] = useState(EXPLORE_START);
@@ -196,10 +195,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       {missed && flag && (
         <g>
           {verdict?.kind === "sign" && (
-            <Arrow x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(flag.x)} y2={s.y(flag.y)} color={red} width={3} dashed className="gb-march" />
+            <Arrow x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(flag.x)} y2={s.y(flag.y)} color={MISS} width={3} dashed className="gb-march" />
           )}
-          <line x1={s.x(rland.x)} y1={s.y(rland.y)} x2={s.x(flag.x)} y2={s.y(flag.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
-          <circle cx={s.x(rland.x)} cy={s.y(rland.y)} r={11} fill="none" stroke={red} strokeWidth={2.5} />
+          <line x1={s.x(rland.x)} y1={s.y(rland.y)} x2={s.x(flag.x)} y2={s.y(flag.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
+          <circle cx={s.x(rland.x)} cy={s.y(rland.y)} r={11} fill="none" stroke={MISS} strokeWidth={2.5} />
         </g>
       )}
 

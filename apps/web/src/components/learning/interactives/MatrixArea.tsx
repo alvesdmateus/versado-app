@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, missFill, signed } from "../bands";
 import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, Svg, Tag, tickRow, usePlane, useSettle, type Spot } from "./board-kit";
 import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -84,7 +84,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const amber = bandColor("amber");
   const slate = bandColor("slate");
   const rose = bandColor("rose");
-  const red = bandColor("red");
   const tileColor = bandColor(fillToken);
   const corners = (p: Point, q: Point) => [{ x: 0, y: 0 }, p, { x: p.x + q.x, y: p.y + q.y }, q];
   const points = (ps: Point[]) => ps.map((p) => `${s.x(p.x)},${s.y(p.y)}`).join(" ");
@@ -182,13 +181,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
               </g>
             ))}
             <polygon points={tile} fill={bandFill(fillToken, 30)} stroke={tileColor} strokeWidth={flat ? 5 : 2} strokeLinejoin="round" />
-            {missed && collapse && !flat && <polygon points={tile} fill={bandFill("red", 15)} stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />}
+            {missed && collapse && !flat && <polygon points={tile} fill={missFill(15)} stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />}
           </g>
         )}
         {missed && !collapse && (
           <g data-matrix-area="discrepancy">
-            <polygon points={strip} fill={bandFill("red", 20)} stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
-            {Math.abs(neededD) > 4 && <line x1={s.x(0)} x2={s.x(correctionA)} y1={s.y(correctionD)} y2={s.y(correctionD)} stroke={red} strokeWidth={4} />}
+            <polygon points={strip} fill={missFill(20)} stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+            {Math.abs(neededD) > 4 && <line x1={s.x(0)} x2={s.x(correctionA)} y1={s.y(correctionD)} y2={s.y(correctionD)} stroke={MISS} strokeWidth={4} />}
           </g>
         )}
         {collapse && (
@@ -211,7 +210,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <g>
           <circle cx={s.x(ux!)} cy={s.y(uy!)} r={6} fill={rose} />
           <circle cx={s.x(vx!)} cy={s.y(vy!)} r={10} fill="none" stroke={rose} strokeWidth={2.5} />
-          {missed && "answer" in target && <circle cx={s.x(ux!)} cy={s.y(uy!)} r={15} fill="none" stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />}
+          {missed && "answer" in target && <circle cx={s.x(ux!)} cy={s.y(uy!)} r={15} fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />}
           {formal && <Tag x={s.x(ux!) + 12} y={s.y(uy!) - 16} color={rose} anchor="start">Au = Av</Tag>}
           {formal && <Tag x={s.x(sourceV.x) - 12} y={s.y(sourceV.y) + 4} color={rose} anchor="end">u ≠ v</Tag>}
         </g>
@@ -250,13 +249,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>
       )}
       {missed && collapse && (
-        <Tag x={s.x(u.x + v.x)} y={s.y(u.y + v.y) + 16} color={red} size={14}>
+        <Tag x={s.x(u.x + v.x)} y={s.y(u.y + v.y) + 16} color={MISS} size={14}>
           {"answer" in target ? "Au = Av" : `${signed(verdict.delta)}°`}
         </Tag>
       )}
       {/* Beside the strip, away from the up axis: above the tile it printed over the up arrow's value. */}
       {missed && !collapse && (
-        <Tag x={s.x(correctionA) + (correctionA >= 0 ? 14 : -14)} y={s.y((correctionBaseD + correctionD) / 2) + 5} color={red} size={14} anchor={correctionA >= 0 ? "start" : "end"}>
+        <Tag x={s.x(correctionA) + (correctionA >= 0 ? 14 : -14)} y={s.y((correctionBaseD + correctionD) / 2) + 5} color={MISS} size={14} anchor={correctionA >= 0 ? "start" : "end"}>
           {signed(verdict.delta)}
         </Tag>
       )}

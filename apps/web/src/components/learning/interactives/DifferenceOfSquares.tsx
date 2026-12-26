@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, GROUND, INK, MUTE, signed } from "../bands";
+import { bandColor, bandFill, GROUND, INK, MISS, missFill, MUTE, signed } from "../bands";
 import { Lattice, span, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -169,7 +169,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const blue = bandColor("blue");
   const rose = bandColor("rose");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
   const dims = { a, b, long: a + b, short: a - b };
   const label = asking
     ? t("differenceOfSquares.aria.predict", { a, b, long, short })
@@ -205,10 +204,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           <path
             data-miss
             fillRule="evenodd"
-            fill={bandFill("red", 30)}
+            fill={missFill(30)}
             d={`M${X(0)},${Y(b)}V${Y(a)}H${X(a + b)}V${Y(b)}Z M${X(0)},${Y(b)}V${Y(b + short)}H${X(long)}V${Y(b)}Z`}
           />
-          <rect className="gb-march" x={X(0)} y={Y(b + short)} width={long * U} height={short * U} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" />
+          <rect className="gb-march" x={X(0)} y={Y(b + short)} width={long * U} height={short * U} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" />
         </g>
       )}
 
@@ -241,7 +240,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       )}
       {/* Beside the rail's leader, never under it */}
       {missed && (
-        <Tag x={X(long + (long < 7 ? 3.3 : -3.3))} y={BASE + 22} color={red} size={14}>
+        <Tag x={X(long + (long < 7 ? 3.3 : -3.3))} y={BASE + 22} color={MISS} size={14}>
           {`${long} × ${short} → ${a + b} × ${a - b}`}
         </Tag>
       )}

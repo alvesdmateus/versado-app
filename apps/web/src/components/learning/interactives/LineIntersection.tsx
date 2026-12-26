@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, fmt, MUTE, signed } from "../bands";
+import { bandColor, fmt, MISS, missFill, MUTE, signed } from "../bands";
 import { lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, usePlane } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -26,7 +26,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
 
   const m = stage >= 3 ? (target.m ?? 1) : 2;
   const b = stage >= 3 ? (target.b ?? 0) : 1;
@@ -110,9 +109,13 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
             y={s.y(0) - 8}
             width={Math.abs(s.x(marker) - s.x(xc))}
             height={16}
-            fill={bandFill("red", 30)}
+            fill={missFill(30)}
+            stroke={MISS}
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            className="gb-march"
           />
-          <Tag x={(s.x(marker) + s.x(xc)) / 2} y={s.y(0) + 30} color={red} size={12}>
+          <Tag x={(s.x(marker) + s.x(xc)) / 2} y={s.y(0) + 30} color={MISS} size={12}>
             {signed(marker - xc)}
           </Tag>
         </g>
