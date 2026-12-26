@@ -74,6 +74,8 @@
     "minutes": "Etwa {{minutes}} Min.",
     "stageOf": "Schritt {{stage}} von 4 · etwa {{minutes}} Min.",
     "done": "Erledigt",
+    "current": "Aktuell",
+    "upcoming": "Später",
     "checkDue": "Check fällig",
     "locked": "gesperrt",
     "reviewNow": "Jetzt wiederholen",

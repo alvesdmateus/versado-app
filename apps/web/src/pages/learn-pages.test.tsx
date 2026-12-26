@@ -159,9 +159,21 @@ describe("Course and chapter", () => {
 
   it("opens a chapter at its own current lesson when Continue is elsewhere", async () => {
     open("/tracks/math/chapters/vectors", [done("a1", 1, 1), started("a2", 2)]);
-    const row = await screen.findByRole("button", { name: "Points" });
+    const row = await screen.findByRole("button", { name: /^Points/ });
     expect(row.getAttribute("aria-expanded")).toBe("true");
     expect(row.getAttribute("aria-current")).toBe("step");
+  });
+
+  it("says each lesson's status and length on its row, whatever the peg looks like", async () => {
+    const names = async () => (await screen.findAllByRole("button", { expanded: undefined })).map((b) => b.textContent).filter((text) => /min/.test(text ?? ""));
+    open("/tracks/math/chapters/algebra", [done("a1", 1, 1), started("a2", 3)]);
+    await screen.findByRole("button", { name: /^Squares/ });
+    expect(await names()).toEqual(["AreaCompleteAbout 4 min", "SquaresCurrentStage 3 of 4 · about 4 min", "LineslockedAbout 4 min"]);
+    cleanup();
+    // Progress moves the words; a check that is due says so instead of Complete.
+    open("/tracks/math/chapters/algebra", [done("a1", 3, -1), done("a2", 1, 1)]);
+    await screen.findByRole("button", { name: /^Squares/ });
+    expect(await names()).toEqual(["AreaCheck dueAbout 4 min", "SquaresCompleteAbout 4 min", "LinesCurrentAbout 4 min"]);
   });
 
   it("offers Replay on a finished lesson and links to what opens a locked one", async () => {

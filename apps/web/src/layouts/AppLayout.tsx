@@ -140,12 +140,12 @@ export function AppLayout() {
               >
                 <Icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.4 : 1.9} aria-hidden />
                 <span>{label}</span>
-                {/* The active tab is marked by a red peg, the board's only colour in the chrome */}
+                {/* The active tab is marked by a solid peg, like the current lesson on a chapter path */}
                 <span
                   aria-hidden
                   className={cn(
                     "absolute top-1.5 h-1.5 w-1.5 rounded-full transition-opacity",
-                    on ? "bg-band-red opacity-100" : "opacity-0"
+                    on ? "bg-gb-ink opacity-100" : "opacity-0"
                   )}
                 />
                 {badge ? (

@@ -63,7 +63,7 @@ export function JumpBoard({ stage, position, guess, missed, onMove }: JumpBoardP
           );
         })}
         {missed && guess !== null && (
-          <g stroke="var(--color-band-red)" strokeWidth="3" strokeLinecap="round">
+          <g stroke="var(--color-gb-ink)" strokeWidth="3" strokeLinecap="round">
             <path d={`M${x(guess)} 158H${x(LANDING)}`} className="gb-march" strokeDasharray="4 4" />
             <path d={`M${x(LANDING) + Math.sign(guess - LANDING) * 9} 150L${x(LANDING)} 158l${Math.sign(guess - LANDING) * 9} 8`} />
           </g>

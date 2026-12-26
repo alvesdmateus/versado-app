@@ -386,7 +386,6 @@ function ReviewCheck({
           tabIndex={-1}
           className={`outline-none ${PROMPT_CELL} ${missed ? "text-hint" : "text-prompt"}`}
           aria-live="polite"
-          style={missed ? { color: bandColor("red") } : undefined}
         >
           {keepEquations(prompt)}
         </h2>

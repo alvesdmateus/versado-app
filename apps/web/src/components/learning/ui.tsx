@@ -33,17 +33,21 @@ export function SecondaryButton({ children, ...rest }: ButtonHTMLAttributes<HTML
   );
 }
 
-/** Four hairline segments: the lesson blueprint as a progress rail. Enlarged, the stage name takes its own line. */
+/**
+ * Four hairline segments: the lesson blueprint as a progress rail. The current one is twice as thick, so the place
+ * shows without colour. Enlarged, the stage name takes its own line.
+ */
 export function StageRail({ stage, labels }: { stage: number; labels: string[] }) {
   return (
     <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-      <ol className="flex flex-1 basis-16 gap-1" aria-label={`${stage} / ${labels.length}`}>
+      <ol className="flex h-2 flex-1 basis-16 items-center gap-1" aria-label={`${stage} / ${labels.length}`}>
         {labels.map((label, i) => (
           <li key={label} className="flex-1">
             <span
               className={cn(
-                "block h-1 rounded-full transition-colors duration-200",
-                i + 1 < stage ? "bg-gb-ink" : i + 1 === stage ? "bg-band-red" : "bg-gb-seam"
+                "block rounded-full transition-colors duration-200",
+                i + 1 === stage ? "h-2" : "h-1",
+                i + 1 <= stage ? "bg-gb-ink" : "bg-gb-seam"
               )}
             />
             <span className="sr-only">

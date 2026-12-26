@@ -74,6 +74,8 @@
     "minutes": "Environ {{minutes}} min",
     "stageOf": "Étape {{stage}} sur 4 · environ {{minutes}} min",
     "done": "Terminé",
+    "current": "En cours",
+    "upcoming": "À venir",
     "checkDue": "Révision en attente",
     "locked": "verrouillé",
     "reviewNow": "Réviser maintenant",

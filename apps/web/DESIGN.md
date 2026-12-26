@@ -201,7 +201,7 @@ components:
 
 **Creative North Star: "Geoboard & Bands"**
 
-Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The whole app sits on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, and for the single red peg that marks where you are.
+Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The whole app sits on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, while the place you are at is a solid ink peg.
 
 Density is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.
 
@@ -219,10 +219,10 @@ This world deliberately refuses the category default of white cards on blue, a b
 A graphite-on-acrylic neutral set carrying a quarantined family of seven band colours, each retuned brighter for the dark ground.
 
 ### Primary
-- **Signal Red** (band-red): the board's own band. It marks the current position (current peg, current stage segment, the learner's path band up to now, the active nav peg) and errors (miss prompts, missing-piece outlines, delta labels, finish errors). Never decorative.
+- **Signal Red** (band-red): the board's own band. It marks what failed or cannot be undone: a save that did not arrive, a dangerous circuit, deleting something. The place you are at is ink (VI 7.1), and so are a miss's words. Never decorative.
 
 ### Secondary
-- **Due Blue** (band-blue): content band, and the one meaning colour allowed in chrome besides red: due reviews (dashed ring around a peg, the "N checks due" link, the nav badge), plus focus rings and text selection.
+- **Due Blue** (band-blue): content band, and the one meaning colour allowed in chrome besides warnings: due reviews (dashed ring around a peg, the "N checks due" link, the nav badge), plus focus rings and text selection.
 - **Correct Emerald** (band-emerald): content band; also the fill for the correct or target area on area boards.
 
 ### Tertiary
@@ -242,7 +242,7 @@ A graphite-on-acrylic neutral set carrying a quarantined family of seven band co
 Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, sunk #252a32, ink #e8ecf0, mute #9aa4b0, soft #949eaa, seam #2b313a, edge #6c7682, peg #3d444e, and brighter bands (red #ff5d5f, amber #f4a259, emerald #45c79c, blue #74a6e6, violet #a98ad9, rose #f0709e, slate #9aa4b0).
 
 ### Named Rules
-**The Quarantine Rule.** Colour appears only on the board, in symbols mapped to a band on the board, and in the chrome's two signals (red = you are here, this is wrong, or this cannot be undone; blue = due, and the focus ring). Every other chrome element is ink, mute, seam, sunk, or ground. Difficulty, price, plan and category labels are words in mute, not coloured pills.
+**The Quarantine Rule.** Colour appears only on the board, in symbols mapped to a band on the board, and in the chrome's two signals (red = this failed or cannot be undone; blue = due, and the focus ring). Every other chrome element is ink, mute, seam, sunk, or ground. Difficulty, price, plan and category labels are words in mute, not coloured pills.
 
 **The Same Band Rule.** A quantity keeps one band colour across all four stages: its slider label, its board stroke, its board tag, and its symbol in the formula. Stage 4 colours symbols exactly like the bands the learner pulled.
 
@@ -265,7 +265,7 @@ Dark mode (`.dark`) redefines the same tokens: ground #14171c, panel #1b1f25, su
 ### Hierarchy
 - **Display** (800, 28px, 1.08, tracking -0.025em, balanced): page titles, the lesson title, the completion title and error titles (`text-display`).
 - **Prompt** (400, 18px/24px, `text-prompt`): the one instruction above the board in Lesson and Review, balanced, announced with `aria-live`. An `h2` under the title.
-- **Hint** (400, 16px/24px, `text-hint`): help towards the next move. After a miss it takes the prompt's place and says where to look (band-red until VI 7.1). Also what opens a locked lesson, and what the checks are.
+- **Hint** (400, 16px/24px, `text-hint`): help towards the next move. After a miss it takes the prompt's place and says where to look, in ink. Also what opens a locked lesson, and what the checks are.
 - **Reading** (mono 700, 20px/24px, `font-mono text-reading`): a slider's value and a numeric answer.
 - **Formula** (mono 700, 24px; 20px on short phones): the Stage 4 expression.
 - **Wordmark** (800, 25px, tracking -0.04em): "Versado" beside the 32px tile, only through `Signature`.
@@ -318,7 +318,7 @@ Flat. Depth is tonal and linear: panel tone over ground tone, and 1px seams. The
 
 ## Shapes
 
-Square-ish and engineered: 5px on controls (buttons, steppers, close button), 6px on panels (board panel, path frame, current-module panel, dialogs). In code: `rounded-control` and `rounded-panel`; `rounded-lg` resolves to the first and `rounded-xl` and up to the second. Fully round is reserved for pegs, rails, switches, avatars and status pills, so a round button is always a mistake: lattice dots (1.6 to 1.8px radius), path pegs (7px, current 9px with a 14px red halo at 18%), the nav peg (6px dot), rail segments and meters (4px tall, round caps).
+Square-ish and engineered: 5px on controls (buttons, steppers, close button), 6px on panels (board panel, path frame, current-module panel, dialogs). In code: `rounded-control` and `rounded-panel`; `rounded-lg` resolves to the first and `rounded-xl` and up to the second. Fully round is reserved for pegs, rails, switches, avatars and status pills, so a round button is always a mistake: lattice dots (1.6 to 1.8px radius), path pegs (7px; current 9px, solid, with a 14px ink halo at 18%; finished 9px with a tick), the nav peg (6px dot), rail segments and meters (4px tall, round caps; the current stage 8px).
 
 Bands are drawn as round-capped strokes: 5px for primary bands (path progress, dimension bands), 2px for future path and outlines, 1.5px for rectangle outlines and axes. Tiles inset 2px from their cell with a 3px radius.
 
@@ -427,7 +427,7 @@ A band on a track with a peg for a thumb, built on a native range input. The 4px
 The white radical on the original #2D6BE6 tile, with "Versado" in Figtree 800 (`Signature` in `@versado/ui`). In navigation the tile is 32px, 10px from the name, with half a tile (16px) clear on every side. A tile under 24px stands alone, without the name. Never recolour, outline or shadow it; both themes use the same tile. Learn, Course and Chapter carry it. The Lesson player and Review keep their own headers. Ori's perch, where a page has one, stands at the far end of the same row, well outside the signature's clear space (see **Ori**).
 
 ### Navigation
-Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px red peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular). From 840px, and in a low window from 560px, the same list stands in an 88px rail at the left (seam on its right edge, 64px items, scrolls when short), and comes before the page in the tab order.
+Fixed bottom bar, panel fill, seam top border, 64px tall plus safe area, max 448px of items: Learn, Review, Flashcards, Profile. Lucide outline icons at 22px (stroke 1.9 inactive, 2.4 active), 11px labels. Active is ink and bold, inactive mute; the active item is marked by a 6px ink peg above its icon. The Review item carries a blue due-count badge (pill, 2px panel-coloured border, 10px bold tabular). From 840px, and in a low window from 560px, the same list stands in an 88px rail at the left (seam on its right edge, 64px items, scrolls when short), and comes before the page in the tab order.
 
 ### Flashcard Screens
 Flashcards, All decks, a deck, Study history and Statistics share one skeleton (`src/components/flashcards/`): a 56px header with a seam (back, title, at most one action), then one ink-bordered panel when there is something to do now, then seam-divided rows under peg dividers.
@@ -440,13 +440,13 @@ Flashcards, All decks, a deck, Study history and Statistics share one skeleton (
 - **Back** returns to the list the learner came from (`state.from`), never to a finished study session.
 
 ### Stage Rail
-Four equal 4px round segments with 4px gaps (five when the module has a practice phase): done segments ink, the current segment red, upcoming seam, followed by the stage name as a 12px mute caption. In practice the caption carries the count ("Practice 2/3"); nothing sits above the scene prompt. Screen readers get each stage's name and the current marker.
+Four equal 4px round segments with 4px gaps (five when the module has a practice phase): done segments ink, the current segment ink and twice as thick, upcoming seam, followed by the stage name as a 12px mute caption. In practice the caption carries the count ("Practice 2/3"); nothing sits above the scene prompt. Screen readers get each stage's name and the current marker.
 
 ### Practice Phase (faded worked examples)
 After formalization, an optional run of exercises fades help in a fixed order: **guided** (the system morphs the band into place while drawing run, then rise, between the target points; value tags stay hidden until it settles; replay + Continue), **assisted** (some controls preset to their solved value and locked), **autonomous** (all controls live). Help never returns once faded. The help level is shown by the board and the controls, not by a label.
 
 ### Peg Path (signature)
-The track drawn as one band hooked peg to peg down the lattice. Done segments are 5px ink; the segment into the current module is 5px red; future segments are 2px red at 40%. Done pegs are filled ink, the current peg is large red with a soft halo, locked pegs are hollow with a peg-grey stroke, and due modules wear the dashed blue ring. Text never sits on the lattice: each lesson is a card beside its peg.
+The track drawn as one band hooked peg to peg down the lattice. Done segments are 5px ink; so is the segment into the current module; future segments are 2px ink at 30%. Done pegs carry a tick, the current peg is large and solid with a soft halo, locked pegs are hollow with a peg-grey stroke, and due modules wear the dashed blue ring. Text never sits on the lattice: each lesson is a card beside its peg, and the line under its title says in words where it stands (Complete, Current, Upcoming, Locked, or the due pill) and how long it takes.
 
 - **Coming back:** closing a lesson, by its button or the phone's Back, returns to that lesson's row in the middle of the screen with focus on it. The next lesson stays open; reaching the chapter any other way starts at the top.
 - **Lesson card (disclosure):** panel fill, 1px seam border that darkens to mute on hover and while open, 6px radius, no shadow. The current lesson's card has the 1px ink border, carries `aria-current="step"`, and opens by default; only one card is open at a time. Closed: the title takes all the width beside the lesson thumbnail, or the full width in a chapter without drawings (16px bold; current 18px 800; locked in mute; 24px line box) with its status on the line below (blue **Due Pill**, or "Done" as a 12px mute caption), and a chevron on the first title line that turns 180° on open. The peg sits level with the first title line, and the peg column sits on the 28px lattice.
@@ -511,7 +511,7 @@ SVG boards built from shared parts: a viewBox crop that fits the figure (with a 
 - **Do** ship a static, equally informative frame for every motion under reduced motion.
 
 ### Don't:
-- **Don't** use band colours for chrome decoration, headings, backgrounds, or brand accents; outside the board only red (current, error) and blue (due, focus) carry colour.
+- **Don't** use band colours for chrome decoration, headings, backgrounds, or brand accents; outside the board only red (failed, cannot be undone) and blue (due, focus) carry colour.
 - **Don't** add drop shadows or elevated cards; use a seam or a tone step.
 - **Don't** introduce a new hue for a state; tint the existing band with `color-mix` instead.
 - **Don't** add streak flames, a brand-blue progress path, or mascots. Ori is the only exception, within the limits in **Ori**; no other character, and no new place for him without adding it there.

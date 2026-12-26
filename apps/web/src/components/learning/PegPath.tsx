@@ -7,7 +7,7 @@ import { cn } from "@versado/ui";
 import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { lessonPath } from "@/lib/learn-routes";
 import { lessonOpeners } from "@/lib/unlocks";
-import { bandColor, INK, PEG } from "./bands";
+import { bandColor, GROUND, INK, PEG } from "./bands";
 import { LessonThumbnail } from "./LessonThumbnail";
 import { usePreloadLesson } from "./lesson-file";
 import { LockReason } from "./LockReason";
@@ -18,7 +18,7 @@ import { DuePill, PrimaryButton, SecondaryButton } from "./ui";
 /**
  * A chapter as one elastic band hooked peg to peg down a geoboard, with each lesson
  * as a card beside its peg. Cards set the rhythm; minutes are written on the card.
- * Only the current lesson is in full colour, and only one card is open at a time.
+ * The current lesson has the large solid peg, finished ones carry a tick, and only one card is open at a time.
  */
 
 /**
@@ -97,8 +97,8 @@ export function PegPath({
 function bandStyle(s: Exclude<Segment, null>) {
   return {
     width: s === "ahead" ? 2 : 5,
-    background: s === "done" ? INK : bandColor("red"),
-    opacity: s === "ahead" ? 0.4 : 1,
+    background: INK,
+    opacity: s === "ahead" ? 0.3 : 1,
   };
 }
 
@@ -116,15 +116,18 @@ function Rail({ above, below, module, current, due }: { above: Segment; below: S
       )}
       <svg className="absolute left-0 overflow-visible" width={40} height={40} style={{ top: PEG_Y - 20 }}>
         {due && <circle cx={20} cy={20} r={15} fill="none" stroke={bandColor("blue")} strokeWidth={2} strokeDasharray="4 3" />}
-        {current && <circle cx={20} cy={20} r={14} fill={bandColor("red")} opacity={0.18} />}
+        {current && <circle cx={20} cy={20} r={14} fill={INK} opacity={0.18} />}
         <circle
           cx={20}
           cy={20}
-          r={current ? 9 : 7}
-          fill={current ? bandColor("red") : status === "completed" ? INK : "var(--color-gb-ground)"}
-          stroke={status === "locked" ? PEG : current ? bandColor("red") : INK}
+          r={current || status === "completed" ? 9 : 7}
+          fill={current ? INK : GROUND}
+          stroke={status === "locked" ? PEG : INK}
           strokeWidth={2}
         />
+        {!current && status === "completed" && (
+          <path d="M16 20.5l3 3 5.5-6.5" fill="none" stroke={INK} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" />
+        )}
       </svg>
     </div>
   );
@@ -161,9 +164,11 @@ function LessonCard({
   const completed = m.progressStatus === "completed";
   const p = m.progress;
 
-  // One line of facts about the lesson; never its takeaway (that would spoil the prediction).
+  // Where the lesson stands, in words, so no state rests on the peg alone.
+  const status = completed ? "done" : current ? "current" : locked ? "locked" : m.progressStatus === "available" ? "upcoming" : null;
+
+  // One line of facts about its reviews; never its takeaway (that would spoil the prediction).
   const facts: string[] = [];
-  facts.push(lessonTime(m, t));
   if (completed && p) {
     const last = p.lastReviewedAt ?? p.completedAt;
     if (last) facts.push(t("path.lastCheck", { when: relative(last, i18n.language) }));
@@ -197,13 +202,15 @@ function LessonCard({
             )}
           >
             {m.title}
-            {locked && <span className="sr-only"> ({t("path.locked")})</span>}
           </span>
-          {due ? (
-            <DuePill>{t("path.checkDue")}</DuePill>
-          ) : completed ? (
-            <span className="text-xs font-semibold text-gb-mute">{t("path.done")}</span>
-          ) : null}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tabular-nums text-gb-mute">
+            {due ? (
+              <DuePill>{t("path.checkDue")}</DuePill>
+            ) : status ? (
+              <span className={cn("inline-block first-letter:uppercase", current && "text-gb-ink")}>{t(`path.${status}`)}</span>
+            ) : null}
+            <span>{lessonTime(m, t)}</span>
+          </span>
         </span>
         <span className={cn("flex h-6 shrink-0 items-center", picture && "mt-2")}>
           <ChevronDown
@@ -228,7 +235,7 @@ function LessonCard({
       >
         <div className="overflow-hidden">
           <div className="flex flex-col gap-2 px-4 pb-4">
-            <p className="text-xs font-semibold tabular-nums text-gb-mute">{facts.join(" · ")}</p>
+            {facts.length > 0 && <p className="text-xs font-semibold tabular-nums text-gb-mute">{facts.join(" · ")}</p>}
             {locked ? (
               <LockReason openers={lessonOpeners(m, course)} chapters={chapters} chapterId={m.chapterId} nextId={currentId} />
             ) : due ? (
