@@ -8,6 +8,7 @@ import {
 import { db } from "../db";
 import { cardProgress, flashcards, decks, studySessions } from "../db/schema";
 import { AppError } from "../middleware/error-handler";
+import { pageOf } from "../lib/lists";
 import { validate } from "../lib/validate";
 import { checkDeckAccess, isReadableBy } from "../lib/deck-access";
 import { countCards, dueCardIds, isDue, isNotDue } from "../lib/due-cards";
@@ -30,7 +31,7 @@ studyRoutes.get("/decks/:deckId/practice", async (c) => {
 function queueParams(c: Context) {
   return {
     deckId: validate(idSchema, c.req.param("deckId")),
-    limit: Math.min(Number(c.req.query("limit") ?? 20), 100),
+    limit: pageOf(c.req.query(), 20, 100).limit,
   };
 }
 
@@ -215,8 +216,7 @@ studyRoutes.post("/decks/:deckId/init-progress", async (c) => {
 // List study sessions (history)
 studyRoutes.get("/sessions", async (c) => {
   const user = c.get("user");
-  const limit = Math.min(Number(c.req.query("limit") ?? 20), 50);
-  const offset = Number(c.req.query("offset") ?? 0);
+  const { limit, offset } = pageOf(c.req.query(), 20, 50);
   // `?studied=true` leaves out sessions that were opened and closed without rating a card
   const which = and(
     eq(studySessions.userId, user.id),

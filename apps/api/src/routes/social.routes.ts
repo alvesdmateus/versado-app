@@ -9,6 +9,7 @@ import {
 } from "@versado/validation";
 import { db } from "../db";
 import { decks, users, follows } from "../db/schema";
+import { deckHasTag, pageOf } from "../lib/lists";
 import { validate } from "../lib/validate";
 import { AppError } from "../middleware/error-handler";
 import { rateLimitMiddleware } from "../middleware/rate-limit";
@@ -200,7 +201,7 @@ socialRoutes.get("/feed", async (c) => {
         SELECT 1 FROM follows f
         WHERE f.follower_id = ${me.id}
           AND f.follow_type = 'tag'
-          AND ${decks.tags} @> jsonb_build_array(f.followed_tag)
+          AND ${deckHasTag(sql`f.followed_tag`)}
       )
     `;
   } else {
@@ -214,7 +215,7 @@ socialRoutes.get("/feed", async (c) => {
           SELECT 1 FROM follows f
           WHERE f.follower_id = ${me.id}
             AND f.follow_type = 'tag'
-            AND ${decks.tags} @> jsonb_build_array(f.followed_tag)
+            AND ${deckHasTag(sql`f.followed_tag`)}
         )
       )
     `;
@@ -247,7 +248,7 @@ socialRoutes.get("/feed", async (c) => {
         )`
       )
     )
-    .orderBy(sql`${decks.updatedAt} DESC`)
+    .orderBy(sql`${decks.updatedAt} DESC`, decks.id)
     .limit(limit + 1)
     .offset(offset);
 
@@ -353,7 +354,7 @@ socialRoutes.get("/popular", async (c) => {
         periodCondition
       )
     )
-    .orderBy(sql`(${decks.marketplace}->>'purchaseCount')::int DESC`)
+    .orderBy(sql`(${decks.marketplace}->>'purchaseCount')::int DESC`, decks.id)
     .limit(limit);
 
   return c.json({
@@ -403,7 +404,7 @@ socialRoutes.get("/recommendations", async (c) => {
       and(
         eq(follows.followerId, me.id),
         eq(follows.followType, "tag"),
-        sql`${decks.tags} @> jsonb_build_array(${follows.followedTag})`
+        deckHasTag(follows.followedTag)
       )
     )
     .where(
@@ -424,7 +425,8 @@ socialRoutes.get("/recommendations", async (c) => {
     .groupBy(decks.id, users.id, users.displayName)
     .orderBy(
       sql`COUNT(*) DESC`,
-      sql`(${decks.marketplace}->>'purchaseCount')::int DESC`
+      sql`(${decks.marketplace}->>'purchaseCount')::int DESC`,
+      decks.id
     )
     .limit(limit)
     .offset(offset);
@@ -448,7 +450,7 @@ socialRoutes.get("/recommendations", async (c) => {
 socialRoutes.get("/suggested-creators", async (c) => {
   const me = c.get("user");
   const query = c.req.query();
-  const limit = Math.min(Number(query.limit) || 6, 20);
+  const { limit } = pageOf(query, 6, 20);
 
   // Get followed tags
   const myTagFollows = await db
@@ -495,7 +497,7 @@ socialRoutes.get("/suggested-creators", async (c) => {
         )
       )
       .groupBy(users.id)
-      .orderBy(sql`COUNT(DISTINCT ${decks.id}) DESC`)
+      .orderBy(sql`COUNT(DISTINCT ${decks.id}) DESC`, users.id)
       .limit(limit);
 
     return c.json({
@@ -532,7 +534,7 @@ socialRoutes.get("/suggested-creators", async (c) => {
       and(
         eq(follows.followerId, me.id),
         eq(follows.followType, "tag"),
-        sql`${decks.tags} @> jsonb_build_array(${follows.followedTag})`
+        deckHasTag(follows.followedTag)
       )
     )
     .where(
@@ -548,7 +550,7 @@ socialRoutes.get("/suggested-creators", async (c) => {
       )
     )
     .groupBy(users.id)
-    .orderBy(sql`COUNT(DISTINCT ${decks.id}) DESC`)
+    .orderBy(sql`COUNT(DISTINCT ${decks.id}) DESC`, users.id)
     .limit(limit);
 
   // Get matching tags for each creator
@@ -592,14 +594,14 @@ socialRoutes.get("/suggested-creators", async (c) => {
   });
 });
 
-// Trending tags
+// Trending tags: one row per word, in the spelling most decks use
 socialRoutes.get("/trending-tags", async (c) => {
   const result = await db.execute<{ tag: string; count: number }>(sql`
-    SELECT tag, COUNT(*)::int as count
+    SELECT mode() WITHIN GROUP (ORDER BY tag) AS tag, COUNT(DISTINCT decks.id)::int AS count
     FROM decks, jsonb_array_elements_text(tags) AS tag
     WHERE visibility = 'marketplace' AND tombstone = false
-    GROUP BY tag
-    ORDER BY count DESC
+    GROUP BY lower(tag)
+    ORDER BY count DESC, lower(tag)
     LIMIT 20
   `);
 

@@ -8,6 +8,7 @@ import {
 } from "@versado/validation";
 import { db } from "../db";
 import { decks, users, flashcards, cardProgress, marketplaceReviews, purchases } from "../db/schema";
+import { deckHasTag, pageOf } from "../lib/lists";
 import { validate } from "../lib/validate";
 import { AppError } from "../middleware/error-handler";
 import { requireFeature } from "../lib/feature-gates";
@@ -41,7 +42,7 @@ marketplaceRoutes.get("/", async (c) => {
   }
 
   if (params.tag) {
-    conditions.push(sql`${decks.tags} @> ${JSON.stringify([params.tag])}::jsonb`);
+    conditions.push(deckHasTag(params.tag));
   }
 
   if (params.minRating) {
@@ -84,7 +85,7 @@ marketplaceRoutes.get("/", async (c) => {
     .from(decks)
     .innerJoin(users, eq(decks.ownerId, users.id))
     .where(and(...conditions))
-    .orderBy(orderBy)
+    .orderBy(orderBy, decks.id)
     .limit(params.limit ?? 20)
     .offset(params.offset ?? 0);
 
@@ -404,8 +405,7 @@ marketplaceRoutes.get("/:deckId/reviews", async (c) => {
   const user = c.get("user");
   const deckId = validate(idSchema, c.req.param("deckId"));
   const query = c.req.query();
-  const limit = Math.min(Number(query.limit) || 20, 50);
-  const offset = Number(query.offset) || 0;
+  const { limit, offset } = pageOf(query, 20, 50);
 
   const reviews = await db
     .select({
@@ -427,7 +427,7 @@ marketplaceRoutes.get("/:deckId/reviews", async (c) => {
         )`
       )
     )
-    .orderBy(sql`${marketplaceReviews.createdAt} DESC`)
+    .orderBy(sql`${marketplaceReviews.createdAt} DESC`, marketplaceReviews.id)
     .limit(limit)
     .offset(offset);
 
