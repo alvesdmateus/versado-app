@@ -61,6 +61,11 @@ test("a visitor plays the whole lesson with the keyboard and signs up into the f
   await tabTo(page, "button", "Next step");
   while (await page.getByRole("button", { name: "Next step" }).isVisible()) await pressPrimary();
   await pressPrimary(); // Continue keeps the focus.
+  await tabTo(page, "slider", "b"); // One side alone first, then both.
+  await expect(page.getByRole("slider", { name: "a", exact: true })).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await tabTo(page, "button", "Continue");
+  await pressPrimary();
   await tabTo(page, "slider", "a");
   await page.keyboard.press("ArrowRight");
   await tabTo(page, "button", "Continue");
