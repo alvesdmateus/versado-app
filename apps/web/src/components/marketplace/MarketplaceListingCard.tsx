@@ -103,7 +103,7 @@ export function MarketplaceListingCard({
               }`}
             >
               {isAdding ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" />
               ) : isAdded ? (
                 <>
                   <Check className="h-3 w-3" />
