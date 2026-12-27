@@ -10,7 +10,7 @@ export function SectionHeader({ title, action }: SectionHeaderProps) {
       {action && (
         <button
           onClick={action.onClick}
-          className="text-sm font-medium text-primary-500 transition-colors hover:text-primary-600"
+          className="-my-2 min-h-11 text-sm font-medium text-primary-500 transition-colors hover:text-primary-600"
         >
           {action.label}
         </button>

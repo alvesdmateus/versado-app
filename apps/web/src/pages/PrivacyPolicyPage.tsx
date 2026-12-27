@@ -59,7 +59,7 @@ export function PrivacyPolicyPage() {
         <ul className="mt-1 gap-x-8 sm:columns-2">
           {sections.map((s) => (
             <li key={s.id} className="break-inside-avoid">
-              <a href={`#${s.id}`} className="block py-2.5 font-semibold underline-offset-4 hover:underline sm:py-1.5">
+              <a href={`#${s.id}`} className="block py-2.5 font-semibold underline-offset-4 hover:underline">
                 {s.title}
               </a>
             </li>
