@@ -69,6 +69,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
     const { x0, x1 } = labelBox(text, { x: 0, y: 0, anchor: "middle" }, 12 * k);
     return x1 - x0 <= w - 4 * k && h >= 18 * k;
   };
+  /** The pieces in the order they are drawn, added up. */
+  const sum = (parts: (string | number)[]) => `${parts.join(" + ")} = ${(a + b) ** 2}`;
   const picture = tr("pictures.splitSquare", { a, b });
   const shown = stage === 2 || stage === 4 || (stage === 3 && verdict?.correct);
 
@@ -136,17 +138,18 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
       {stage === 3 && (!guided || guide >= 1) && (
         <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={missed ? INK : MUTE} size={14} k={k}>
           {guided
-            ? pieces.map((p) => p.area).join(" + ") + ` = ${(a + b) ** 2}`
+            ? sum(pieces.map((p) => p.area))
             : verdict === null
             ? `your total: ${values.total ?? "?"}`
             : verdict.correct
-              ? `${(a + b) ** 2}`
+              ? sum(pieces.map((p) => p.area))
               : `${values.total} → ${(a + b) ** 2}  (${signed(verdict.delta)})`}
         </Tag>
       )}
       {stage === 4 && (
         <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={INK} size={15} k={k}>
-          {`(${a} + ${b})² = ${(a + b) ** 2}`}
+          {/* Each strip is one ab; the formula under the board then counts them together as 2ab */}
+          {sum(pieces.map((p) => p.sym))}
         </Tag>
       )}
     </Svg>
