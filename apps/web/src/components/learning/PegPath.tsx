@@ -189,14 +189,14 @@ function LessonCard({
         aria-controls={panelId}
         aria-current={current ? "step" : undefined}
         // The title takes all the width beside the picture and its status sits on the line below, so a narrow screen never
-        // squeezes the title into three lines; the chevron stays on the first title line (level with the peg).
-        className={cn("flex w-full items-start text-left", picture ? "gap-2 py-2 pl-2 pr-4" : "gap-3 px-4 py-4")}
+        // squeezes the title into three lines (with much enlarged text the chevron moves below them); the chevron stays on the first title line (level with the peg).
+        className={cn("flex w-full items-start text-left @max-[9rem]:flex-wrap", picture ? "gap-2 py-2 pl-2 pr-4" : "gap-3 px-4 py-4")}
       >
         {picture && <LessonThumbnail moduleId={m.id} className="size-12 hidden shrink-0 @min-[13rem]:block min-[400px]:size-16" />}
-        <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1", picture && "pt-2")}>
+        <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 @max-[9rem]:basis-full", picture && "pt-2")}>
           <span
             className={cn(
-              "leading-6 wrap-anywhere",
+              "leading-6 wrap-anywhere @max-[9rem]:hyphens-auto",
               current ? "text-lg font-extrabold tracking-tight" : "text-base font-bold",
               locked ? "text-gb-mute" : "text-gb-ink"
             )}
@@ -212,7 +212,7 @@ function LessonCard({
             <span>{lessonTime(m, t)}</span>
           </span>
         </span>
-        <span className={cn("flex h-6 shrink-0 items-center", picture && "mt-2")}>
+        <span className={cn("flex h-6 shrink-0 items-center @max-[9rem]:ml-auto", picture && "mt-2")}>
           <ChevronDown
             className={cn(
               "h-5 w-5 text-gb-mute transition-transform duration-200 ease-out motion-reduce:transition-none",

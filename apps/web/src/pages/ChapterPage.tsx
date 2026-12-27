@@ -43,7 +43,7 @@ export function ChapterPage() {
         <div className="grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-28 pt-4 @min-[44rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section className="@min-[44rem]:sticky @min-[44rem]:top-4 @min-[44rem]:self-start">
             <BackLink to={trackPath(state.track.id)}>{state.track.title}</BackLink>
-            <h1 className="text-display text-balance">{chapter.title}</h1>
+            <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{chapter.title}</h1>
             <MetaLine
               parts={[t("track.chapter", { n: index + 1 }), t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })]}
               dueUnknown={state.dueUnknown}

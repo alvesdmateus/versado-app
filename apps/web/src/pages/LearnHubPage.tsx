@@ -75,7 +75,7 @@ function HubContent({ data }: { data: Loaded }) {
   if (tracks.length === 0) {
     return (
       <section className="flex flex-col gap-3 px-5 py-10">
-        <h1 className="text-display text-balance">{t("home.empty.title")}</h1>
+        <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{t("home.empty.title")}</h1>
         <p className="text-gb-mute">{t("home.empty.body")}</p>
       </section>
     );
@@ -92,7 +92,7 @@ function HubContent({ data }: { data: Loaded }) {
     // Two columns read as one: what to do now, then everything else.
     <div className="grid grid-cols-1 gap-x-10 gap-y-8 px-5 pb-28 pt-6 @min-[44rem]:grid-cols-2">
       <div>
-        <h1 className="text-display text-balance">{t("hub.title")}</h1>
+        <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{t("hub.title")}</h1>
         {/* Minutes add up over every course, so one that did not load leaves the total unknown */}
         <TodayMeter minutes={details.size === tracks.length ? minutesToday([...details.values()].flatMap((d) => d.modules)) : null} />
 
