@@ -77,32 +77,54 @@ for (const screen of SCREENS) {
   });
 
   test(`${screen.name}: the keyboard reaches every control and shows where it is`, async ({ page }) => {
+    test.setTimeout(90_000);
     await open(page);
     await page.setViewportSize(SIZES[1]!);
-    const steps: { name: string; shown: boolean; inView: boolean }[] = [];
-    for (let i = 0; i < 60; i++) {
-      await page.keyboard.press("Tab");
-      const step = await page.evaluate(() => {
-        const el = document.activeElement;
-        if (!el || el === document.body || (el as HTMLElement).dataset.visited) return null;
-        (el as HTMLElement).dataset.visited = "yes";
-        const ring = (e: Element | null) => {
-          if (!e) return false;
-          const s = getComputedStyle(e);
-          return (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2) || s.boxShadow !== "none";
-        };
+    await page.waitForLoadState("networkidle"); // Settings that arrive late bring more controls.
+    // Every control in sight, named once; a group of radios is one stop, whichever of them is picked.
+    const all = await page.evaluate(() => {
+      const names: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [role=slider], [role=switch], [role=radio]")) {
         const r = el.getBoundingClientRect();
-        return {
-          name: `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`,
-          // The ring may be drawn on the thumb or the box around the control instead.
-          shown: ring(el) || ring(el.parentElement) || [...el.querySelectorAll("*")].some(ring) || el.matches("input[type=range]"),
-          inView: r.bottom > 0 && r.top < innerHeight,
-        };
+        if (el.matches(":disabled, [aria-disabled=true], [inert] *") || r.width <= 1 || !el.checkVisibility({ visibilityProperty: true })) continue;
+        const group = el.matches("[role=radio], input[type=radio]") ? el.closest("[role=radiogroup], fieldset") ?? el.parentElement! : null;
+        el.dataset.stop = group ? (group.dataset.group ??= `group ${names.length}`) : `${names.length} ${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`;
+        if (!names.includes(el.dataset.stop)) names.push(el.dataset.stop);
+      }
+      return names;
+    });
+    const reached = new Set<string>();
+    const unseen: string[] = [];
+    for (let i = 0; i < all.length + 15 && reached.size < all.length; i++) {
+      await page.keyboard.press("Tab");
+      const box = await page.evaluate(async () => {
+        const el = document.activeElement as HTMLElement;
+        // The page may scroll to the control first: wait until it lies still.
+        for (let y = NaN, still = 0; still < 3; ) {
+          await new Promise((next) => setTimeout(next, 50));
+          const now = el.getBoundingClientRect().y;
+          still = now === y ? still + 1 : 0;
+          y = now;
+        }
+        const r = el.getBoundingClientRect();
+        return { stop: el.dataset.stop, x: r.x - 8, y: r.y - 8, width: r.width + 16, height: r.height + 16 };
       });
-      if (!step) break;
-      steps.push(step);
+      if (!box.stop || reached.has(box.stop)) continue;
+      reached.add(box.stop);
+      // Compare pictures with and without the focus: a ring may be drawn on the control, its thumb or the box around it.
+      const [x, y] = [Math.max(0, box.x), Math.max(0, box.y)];
+      const clip = { x, y, width: Math.min(SIZES[1]!.width, box.x + box.width) - x, height: Math.min(SIZES[1]!.height, box.y + box.height) - y };
+      if (clip.width <= 0 || clip.height <= 0) {
+        unseen.push(`${box.stop} is off the screen`);
+        continue;
+      }
+      const picture = async () => (await page.waitForTimeout(200), page.screenshot({ clip }));
+      const focused = await picture();
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur()); // Tab goes on from here all the same.
+      if (focused.equals(await picture())) unseen.push(`${box.stop} at ${Math.round(box.x)}, ${Math.round(box.y)}`);
     }
-    expect(steps.length).toBeGreaterThan(1);
-    expect(steps.filter((s) => !s.shown || !s.inView)).toEqual([]);
+    expect(all.length).toBeGreaterThan(1);
+    expect(all.filter((name) => !reached.has(name)), "not reached").toEqual([]);
+    expect(unseen, "focus not shown").toEqual([]);
   });
 }
