@@ -44,6 +44,15 @@ describe("binomialSquare colour roles", () => {
     }
   });
 
+  it("shows and says the four areas while exploring, down to the narrowest strip", () => {
+    for (const [b, areas] of [[1, [36, 6, 6, 1]], [5, [36, 30, 30, 25]]] as const) {
+      const html = render(2, { values: { a: 6, b } });
+      const drawn = [...html.matchAll(/<text[^>]*>(\d+)<\/text>/g)].map((m) => Number(m[1]));
+      expect(drawn.slice(0, 4)).toEqual([...areas]);
+      expect(html).toContain(`Areas ${areas[0]}, ${areas[1]}, ${areas[2]} and ${areas[3]}`);
+    }
+  });
+
   it("turns the words along a strip that is too narrow to read across", () => {
     expect(answer(13)).not.toContain("rotate(-90");
     expect(answer(40, { a: 6, b: 2 }).match(/rotate\(-90/g)).toHaveLength(1);

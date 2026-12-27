@@ -531,6 +531,7 @@
   "pictures": {
     "rectangle": "Rechteck, {{a}} breit und {{b}} hoch",
     "splitSquare": "Quadrat mit der Seite {{a}} plus {{b}}, in vier Teile geschnitten",
+    "splitAreas": "Flächen {{first}}, {{strip}}, {{strip}} und {{last}}",
     "missingPiece": "{{n}} fehlen",
     "squareStrip": "Quadrat mit der Seite x und einem {{b}} breiten Streifen",
     "levelLine": "Eine steigende Gerade trifft eine flache Gerade auf Höhe {{c}}",

@@ -98,6 +98,11 @@ export const moduleSpecSchema = z
       prompt: microPrompt(12),
       controls: z.array(controlSchema).min(1).max(2),
       /**
+       * An opening step with one of the two controls, the other held at its start: the learner sees what each
+       * does alone before moving both. Its own prompt; the one above belongs to the free part that follows.
+       */
+      first: z.object({ prompt: microPrompt(12), variableName: z.string().min(1).max(40) }).optional(),
+      /**
        * Parameters held constant while exploring (visual pretraining: isolate one building block,
        * e.g. explore the slope with the intercept fixed at 0).
        */
@@ -171,6 +176,14 @@ export const moduleSpecSchema = z
         code: z.ZodIssueCode.custom,
         message: "stage2Exploration exposes more controls than maxSimultaneousVariables",
         path: ["stage2Exploration", "controls"],
+      });
+    }
+    const { first, controls } = spec.stage2Exploration;
+    if (first && (controls.length < 2 || !controls.some((c) => c.variableName === first.variableName))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "stage2Exploration.first must name one of two controls",
+        path: ["stage2Exploration", "first", "variableName"],
       });
     }
     const items = spec.practice?.items ?? [];

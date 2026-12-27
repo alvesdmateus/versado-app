@@ -27,6 +27,7 @@ export const squareOfASum: LearningModuleInput = {
       ],
     },
     stage2Exploration: {
+      first: { prompt: "Slide b, the short side. Which pieces change?", variableName: "b" },
       prompt: "Slide a and b. Watch each piece resize.",
       controls: [
         {

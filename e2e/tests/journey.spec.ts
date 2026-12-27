@@ -85,7 +85,10 @@ test("a lesson from the course to its checks, with a miss and two outages on the
   // Watch (one step per tap, as motion is reduced), then explore: the way on opens once a control moved.
   await watch();
   await expect(button("Move a control first")).toBeVisible();
+  await expect(button("Increase a")).toHaveCount(0); // b alone first, then both
   await press("Increase b");
+  await press("Continue");
+  await press("Increase a");
   await press("Continue");
 
   // Predict: 13 forgets both strips. The board shows them, and nothing counts as learned.

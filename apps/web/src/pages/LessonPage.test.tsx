@@ -693,6 +693,40 @@ describe("LessonPage: coming back to unfinished work", () => {
   });
 });
 
+describe("LessonPage: one control before both", () => {
+  const SQUARE = math!.modules.find((m) => m.id === "math-binomial-square-01")!;
+  const { first, prompt } = SQUARE.spec.stage2Exploration;
+  const sliders = () => ["a", "b"].filter((name) => screen.queryByRole("slider", { name }));
+  const board = () => document.querySelector("[data-board] svg")!.getAttribute("aria-label");
+
+  it("offers b alone, then both from where the learner left it, then the gate", async () => {
+    openAt(SQUARE, 2);
+    await screen.findByText(first!.prompt, { selector: "h2" });
+    expect(sliders()).toEqual(["b"]);
+    expect(button("Move a control first").disabled).toBe(true);
+    const start = board();
+    fireEvent.click(button("Increase b"));
+    const moved = board();
+    expect(moved).not.toBe(start);
+
+    await press("Continue");
+    expect(screen.getByText(prompt, { selector: "h2" })).toBeTruthy();
+    expect(sliders()).toEqual(["a", "b"]);
+    expect(board()).toBe(moved);
+    expect(button("Continue").disabled).toBe(false); // They have explored: more is their choice.
+
+    await press("Continue");
+    await screen.findByText(SQUARE.spec.stage3Prediction.challengePrompt, { selector: "h2" });
+  });
+
+  it("opens with both when coming back from the gate", async () => {
+    openAt(SQUARE, 3);
+    await press("Explore again");
+    expect(screen.getByText(prompt, { selector: "h2" })).toBeTruthy();
+    expect(sliders()).toEqual(["a", "b"]);
+  });
+});
+
 describe("LessonPage: carrying an arrow while exploring", () => {
   for (const id of ["math-vector-01", "math-vector-sum-01"]) {
     it(`${id}: a carry is a move, so Continue opens`, async () => {

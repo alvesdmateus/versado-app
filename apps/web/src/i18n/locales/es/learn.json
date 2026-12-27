@@ -531,6 +531,7 @@
   "pictures": {
     "rectangle": "Rectángulo de {{a}} de ancho y {{b}} de alto",
     "splitSquare": "Cuadrado de lado {{a}} más {{b}}, cortado en cuatro piezas",
+    "splitAreas": "Áreas {{first}}, {{strip}}, {{strip}} y {{last}}",
     "missingPiece": "faltan {{n}}",
     "squareStrip": "Cuadrado de lado x con una tira de {{b}} de ancho",
     "levelLine": "Una recta que sube encuentra una recta plana a la altura {{c}}",

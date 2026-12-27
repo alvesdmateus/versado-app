@@ -75,9 +75,14 @@ test("turning the phone keeps the picked answer, and the button's place on a lar
   const top = () => page.evaluate(() => Math.round(document.querySelector("[data-action]")!.getBoundingClientRect().top));
   const board = () => page.evaluate(() => Math.round(document.querySelector("[data-board]")!.getBoundingClientRect().width));
   await expect.poll(board).toBeGreaterThan(480);
-  const [exploring, wide] = [await top(), await board()];
+  const wide = await board();
+  // One control first, then both.
   await page.getByRole("slider").first().press("ArrowRight");
   await page.waitForTimeout(500); // a press right after the button changes is ignored on purpose (useTapGuard)
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("slider")).toHaveCount(2);
+  const exploring = await top();
+  await page.waitForTimeout(500);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("button", { name: "Check my prediction" })).toBeVisible();
   expect(await top()).toBe(exploring);

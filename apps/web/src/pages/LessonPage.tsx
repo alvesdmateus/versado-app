@@ -217,6 +217,7 @@ function lessonTexts(spec: ModuleSpec, practised: string): string[] {
   const items = spec.practice?.items ?? [];
   return [
     spec.stage1Anchoring.caption,
+    ...(spec.stage2Exploration.first ? [spec.stage2Exploration.first.prompt] : []),
     spec.stage2Exploration.prompt,
     challengePrompt,
     adaptiveFeedback.onSuccess,
@@ -226,9 +227,10 @@ function lessonTexts(spec: ModuleSpec, practised: string): string[] {
   ];
 }
 
-/** Stage 2's controls in the shape the control stack and the boards read. */
-function exploreControls(spec: ModuleSpec): ControlDef[] {
-  return spec.stage2Exploration.controls.map((c) => ({
+/** Stage 2's controls in the shape the control stack and the boards read; only the `first` one while it is alone. */
+function exploreControls(spec: ModuleSpec, alone = false): ControlDef[] {
+  const { controls, first } = spec.stage2Exploration;
+  return controls.filter((c) => !alone || c.variableName === first?.variableName).map((c) => ({
     variableName: c.variableName,
     label: c.label,
     min: c.min,
@@ -364,6 +366,8 @@ export function LessonPlayer({
   const [done, setDone] = useState(false);
   /** Explore has been worked through: coming back to it from Predict asks for nothing again. */
   const [explored, setExplored] = useState(resumeStage >= 3);
+  /** Explore opens with one control, the other held still, when the lesson has such a first step. */
+  const [alone, setAlone] = useState(!!spec.stage2Exploration.first);
   /** Predictions committed on this module. */
   const attempts = useRef(module.progress?.predictionAttempts ?? 0);
   /** Where the last press of Finish stands. A learner who leaves before it is saved is told, once. */
@@ -421,7 +425,7 @@ export function LessonPlayer({
   const guide = useDemo(item?.fade === "guided", GUIDE_SECONDS, practice ?? -1, { view: boardRef, seen: repeated, still: repeated });
 
   // The primary button keeps its place while its action changes: what it does now, in one word each.
-  const tap = useTapGuard([stage, practice, done, !!told?.correct, opening.stepping || guide.stepping].join());
+  const tap = useTapGuard([stage, alone, practice, done, !!told?.correct, opening.stepping || guide.stepping].join());
 
   const stageLabels = useMemo(() => {
     const base = [t("stage.anchor"), t("stage.explore"), t("stage.predict"), t("stage.formalize")];
@@ -462,9 +466,17 @@ export function LessonPlayer({
   const focusPrimary = () =>
     requestAnimationFrame(() => footerRef.current?.querySelector<HTMLButtonElement>("button:last-of-type")?.focus());
 
+  /** From the one control to both, with the board as the learner left it. Trying more is up to them. */
+  const exploreTogether = () => {
+    setAlone(false);
+    setExplored(true);
+    resetInteraction();
+  };
+
   /** Back from the gate to the controls. Attempts already made stay counted. */
   const exploreAgain = () => {
     goTo(2);
+    setAlone(false);
     setPredictionLost(false);
     focusPrimary();
   };
@@ -712,7 +724,7 @@ export function LessonPlayer({
     stage === 1
       ? spec.stage1Anchoring.caption
       : stage === 2
-        ? spec.stage2Exploration.prompt
+        ? ((alone && spec.stage2Exploration.first?.prompt) || spec.stage2Exploration.prompt)
         : stage === 3
           ? told
             ? told.correct
@@ -723,7 +735,7 @@ export function LessonPlayer({
 
   const controls =
     stage === 2
-      ? exploreControls(spec)
+      ? exploreControls(spec, alone)
       : stage === 3
         ? def.predictionControls(spec, target)
         : [];
@@ -738,7 +750,7 @@ export function LessonPlayer({
       : stage === 2
         ? {
             label: touched || explored ? t("lesson.continue") : t("lesson.tryControls"),
-            onClick: () => goTo(3),
+            onClick: alone ? exploreTogether : () => goTo(3),
             disabled: !touched && !explored,
           }
         : stage === 3

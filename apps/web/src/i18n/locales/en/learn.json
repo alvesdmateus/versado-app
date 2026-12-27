@@ -531,6 +531,7 @@
   "pictures": {
     "rectangle": "Rectangle {{a}} wide and {{b}} tall",
     "splitSquare": "Square of side {{a}} plus {{b}}, cut into four pieces",
+    "splitAreas": "Areas {{first}}, {{strip}}, {{strip}} and {{last}}",
     "missingPiece": "{{n}} missing",
     "squareStrip": "Square of side x with a strip {{b}} wide",
     "levelLine": "A rising line meets a flat line at height {{c}}",
