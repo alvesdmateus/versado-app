@@ -15,7 +15,7 @@ import { useWideScreen } from "@/hooks/useWideScreen";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { profileApi } from "@/lib/profile-api";
 import { learningApi } from "@/lib/learning-api";
-import { setMotionPreference } from "@/lib/motion";
+import { motionPreference, setMotionPreference } from "@/lib/motion";
 import { endFirstRun, useFirstRun } from "@/lib/first-run";
 import { TIER_LIMITS } from "@/lib/feature-limits";
 import type { UserTier } from "@versado/core/entities";
@@ -53,6 +53,7 @@ export function AppLayout() {
   useEffect(() => {
     if (!user || hasSyncedPrefs.current) return;
     hasSyncedPrefs.current = true;
+    const motionBefore = motionPreference();
     profileApi
       .getPreferences()
       .then((prefs) => {
@@ -63,7 +64,9 @@ export function AppLayout() {
         } else if (prefs.darkMode === true) {
           setDarkMode(true);
         }
-        if (prefs.motion) setMotionPreference(prefs.motion);
+        // Belongs to the account, so one without it goes back to the device, whoever used this browser before.
+        // A switch turned while the answer was on its way is newer than the answer.
+        if (motionPreference() === motionBefore) setMotionPreference(prefs.motion ?? "system");
         if (prefs.nativeLanguage && prefs.nativeLanguage !== i18n.language) {
           i18n.changeLanguage(prefs.nativeLanguage);
         }

@@ -3,6 +3,7 @@ import { setAccessToken } from "./api-client";
 import { authApi } from "./auth-api";
 import { clearLocalData, leaveDeletedAccount } from "./clear-local-data";
 import { beginFirstRun } from "./first-run";
+import { motionReduced, setMotionPreference } from "./motion";
 import { savePracticeDone } from "./practice-position";
 import { setLogoutPending } from "./signed-out";
 import { configureTelemetry, getConsent, setConsent, trackEvent } from "./telemetry";
@@ -15,12 +16,14 @@ test("a deleted account leaves nothing about the person in localStorage", async 
   setLogoutPending(true);
   localStorage.setItem("versado:dashboard-stats", "{}");
   localStorage.setItem("versado:study-session-count", "2");
+  setMotionPreference("still");
   localStorage.setItem("theme", "dark");
   localStorage.setItem("i18nextLng", "pt");
 
   await clearLocalData();
 
   expect(Object.keys(localStorage).sort()).toEqual(["i18nextLng", "theme"]);
+  expect(motionReduced()).toBe(false); // Also on this page, before a reload.
 });
 
 test("leaving a deleted account drops waiting events and the consent answer before signing out", async () => {

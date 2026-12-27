@@ -71,12 +71,13 @@ test("blocked storage does not stop the choice", () => {
 });
 
 /** One reader: a screen that asks the device itself would miss the choice made in Profile. */
-test("no other file asks the device about movement", async () => {
+test("no other file asks the device about movement without the choice in Profile", async () => {
   const outside: string[] = [];
-  for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"))) {
+  for await (const file of new Bun.Glob("**/*.{ts,tsx,css}").scan(new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"))) {
     if (/\.test\.|lib[\\/]motion\.ts$/.test(file)) continue;
     const source = readFileSync(new URL(`../${file.replaceAll("\\", "/")}`, import.meta.url), "utf8");
-    if (/matchMedia[^\n]*reduced-motion/.test(source)) outside.push(file);
+    // Styles may ask the device, next to a rule for `data-motion`; code asks motion.ts.
+    if (/\(prefers-reduced-motion/.test(source) && !source.includes("data-motion")) outside.push(file);
   }
   expect(outside).toEqual([]);
 });
