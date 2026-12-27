@@ -10,7 +10,7 @@ export function TermsOfServicePage() {
     <div className="min-h-screen bg-neutral-50">
       {/* Header */}
       <div className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-0 px-5 py-4">
-        <div className="mx-auto flex max-w-2xl items-center">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center">
           <button
             // "default" is the first page of the visit: there is nothing of ours to go back to.
             onClick={() => (key === "default" ? navigate("/") : navigate(-1))}
@@ -19,14 +19,14 @@ export function TermsOfServicePage() {
             <ChevronLeft className="h-5 w-5" />
             <span className="text-sm">Back</span>
           </button>
-          <h1 className="flex-1 text-center text-lg font-semibold text-neutral-900 pr-14">
+          <h1 className="flex-1 text-center text-lg font-semibold text-neutral-900 pr-[min(3.5rem,15vw)]">
             Terms of Service
           </h1>
         </div>
       </div>
 
       {/* Content */}
-      <div className="mx-auto max-w-2xl px-5 py-8">
+      <div className="mx-auto max-w-2xl px-5 py-8 wrap-break-word">
         <p className="mb-8 text-sm text-neutral-400">
           Last updated: December 16, 2026
         </p>
