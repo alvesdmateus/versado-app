@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { scheduleReview, type ReviewRating } from "@versado/algorithms";
-import { usePrefersReducedMotion } from "@/components/learning/controls";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { CardLabelBadges } from "@/components/shared/CardLabelBadges";
 import type { CardTheme } from "@/lib/card-themes";
 import type { DueCard } from "@/lib/study-api";

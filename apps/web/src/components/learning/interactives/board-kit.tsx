@@ -1,5 +1,6 @@
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { bandColor, INK, isQuantity, MUTE, PEG, SEAM } from "../bands";
 
 /**
@@ -445,10 +446,6 @@ export function readingPoint(s: PlaneScale, f: (x: number) => number, targets: {
   return null;
 }
 
-function prefersReducedMotion() {
-  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
 /** Fast start, soft stop, never past the end: a shape or number on its way must not show a value it does not have. */
 const easeOut = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t));
 
@@ -470,7 +467,7 @@ export function useSettle(target: number[], animated = true, ms = 240): number[]
   /** Whether `shown` belongs to a running or finished move (false after a disabled stretch). */
   const live = useRef(false);
   const key = target.join("|");
-  const reduced = prefersReducedMotion();
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     cancelAnimationFrame(raf.current);

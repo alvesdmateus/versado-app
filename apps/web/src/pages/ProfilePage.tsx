@@ -17,11 +17,13 @@ import {
   Trash2,
   LogOut,
   Languages,
+  Wind,
   Route,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { PRIVACY_EMAIL } from "@/lib/legal";
+import { motionPreference, setMotionPreference, usePrefersReducedMotion } from "@/lib/motion";
 import { profileApi, type UserPreferences } from "@/lib/profile-api";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { UserInfoCard } from "@/components/profile/UserInfoCard";
@@ -54,7 +56,7 @@ const LANGUAGE_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 /** Settings saved the moment they are tapped, without a dialog. */
-type InstantSetting = "themePreference" | "pushAlerts" | "hapticFeedback" | "soundFeedback" | "oriCompanion";
+type InstantSetting = "themePreference" | "motion" | "pushAlerts" | "hapticFeedback" | "soundFeedback" | "oriCompanion";
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -170,6 +172,8 @@ export function ProfilePage() {
   const isLoaded = preferences !== null;
   const activeTheme = preferences?.themePreference ?? themePreference;
   const companion = preferences?.oriCompanion ?? ori?.mode ?? "full";
+  const reducedMotion = usePrefersReducedMotion();
+  const motion = preferences?.motion ?? motionPreference();
   const language = i18n.language.split("-")[0]!;
 
   return (
@@ -210,6 +214,24 @@ export function ProfilePage() {
                 </button>
               ))}
             </div>
+          }
+        />
+        <SettingRow
+          icon={<Wind className="h-5 w-5" />}
+          label={t("settings.reduceMotion")}
+          failure={failureFor("motion")}
+          rightElement={
+            // A device that already asks for stillness is always followed: nothing to switch here.
+            reducedMotion && motion === "system" ? (
+              <span className="text-right text-sm text-neutral-500">{t("settings.reduceMotionDevice")}</span>
+            ) : (
+              <ToggleSwitch
+                checked={motion === "still"}
+                label={t("settings.reduceMotion")}
+                disabled={!isLoaded}
+                onChange={(on) => void saveSetting("motion", on ? "still" : "system", motion, { apply: setMotionPreference })}
+              />
+            )
           }
         />
         <SettingRow

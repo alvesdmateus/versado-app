@@ -36,6 +36,23 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Movement: `motion-reduce` and `motion-safe` follow the device's setting and the choice in Profile (lib/motion.ts). */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  [data-motion="still"] & {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="still"])) & {
+      @slot;
+    }
+  }
+}
+
 /* Short phones (360 x 640, or a taller one with browser bars): scenes spend less on air and type. */
 @custom-variant short (@media (max-height: 700px));
 /* A phone on its side, or a window that low: things stand beside each other. Never the device. */
@@ -726,18 +743,14 @@ body {
 .gb-depart {
   animation: gb-depart 300ms cubic-bezier(0.55, 0, 1, 0.45) both;
 }
-@media (prefers-reduced-motion: reduce) {
-  .gb-snap { transition: none; }
-  .gb-pulse, .gb-pulse *, .gb-march { animation: none !important; }
-  .gb-arrive { animation: none; }
-  .gb-depart { animation: none; opacity: 0; }
-  .gb-range::-webkit-slider-thumb { transition: none !important; }
-  .gb-range::-moz-range-thumb { transition: none !important; }
-  .gb-rail-thumb { transition: none !important; }
-  .gb-handle-grip { transition: none !important; }
-  .gb-arrow-halo { transition: none; }
-  .gb-piece { transition: none; }
-}
+/* Without movement every change is there at once. */
+.gb-snap, .gb-arrow-halo, .gb-piece { @variant motion-reduce { transition: none; } }
+.gb-pulse, .gb-pulse *, .gb-march { @variant motion-reduce { animation: none !important; } }
+.gb-arrive { @variant motion-reduce { animation: none; } }
+.gb-depart { @variant motion-reduce { animation: none; opacity: 0; } }
+.gb-range::-webkit-slider-thumb { @variant motion-reduce { transition: none !important; } }
+.gb-range::-moz-range-thumb { @variant motion-reduce { transition: none !important; } }
+.gb-rail-thumb, .gb-handle-grip { @variant motion-reduce { transition: none !important; } }
 
 /* Utility: hide scrollbar for horizontal scroll containers */
 .scrollbar-hide::-webkit-scrollbar {
@@ -791,15 +804,11 @@ body {
 }
 
 /* Reduced motion: the card swaps faces in place and leaves by fading, loaders hold still */
-@media (prefers-reduced-motion: reduce) {
-  .flip-card-inner {
-    transition: none;
-  }
-  .flip-card:is(.swipe-exit-left, .swipe-exit-right, .swipe-exit-up) {
+.flip-card-inner { @variant motion-reduce { transition: none; } }
+.flip-card:is(.swipe-exit-left, .swipe-exit-right, .swipe-exit-up) {
+  @variant motion-reduce {
     transition: opacity 0.15s linear;
     transform: none !important;
   }
-  .animate-pulse {
-    animation: none;
-  }
 }
+.animate-pulse { @variant motion-reduce { animation: none; } }

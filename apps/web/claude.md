@@ -31,7 +31,8 @@ src/
 - API data goes through `lib/*-api.ts` (`apiClient` refreshes the session and retries). Never call `fetch` from a page.
 - A page has four states: loading, failed (with a retry, and `useOnReconnect`), empty, ready. Use the ready-made blocks:
   `LoadingBlock` and `ErrorBlock` for Learn, `LoadingRows` and `LoadFailed` for flashcards.
-- Movement reads `usePrefersReducedMotion`; the still version shows the same steps.
+- Movement reads `usePrefersReducedMotion` from `lib/motion.ts` (in styles: `motion-reduce`, `motion-safe`), which also knows the
+  choice in Profile; the still version shows the same steps.
 - A new board is registered in `components/learning/interactives/index.ts` under the lesson's `interactive` key.
 
 ## Commands

@@ -11,6 +11,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { OriProvider } from "@/components/ori";
 import { cuesEnabled, setCuesEnabled } from "@/components/learning/feedback/cues";
+import { motionReduced, setMotionPreference } from "@/lib/motion";
 import { ProfilePage } from "./ProfilePage";
 
 (globalThis as Record<string, unknown>).__APP_VERSION__ = "test";
@@ -89,9 +90,36 @@ async function errorWithFocus() {
 describe("switches", () => {
   test("each setting has one named switch, and none sits inside another button", async () => {
     await open();
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
-    for (const key of ["pushAlerts", "hapticFeedback", "soundFeedback"]) toggle(key);
+    expect(screen.getAllByRole("switch")).toHaveLength(4);
+    for (const key of ["reduceMotion", "pushAlerts", "hapticFeedback", "soundFeedback"]) toggle(key);
     expect(document.querySelector("button button")).toBeNull();
+  });
+
+  test("turning movement off stops it at once, and a failed save brings it back", async () => {
+    answers = ["ok", "fail"].map((a) => Promise.resolve(a as "ok" | "fail"));
+    await open();
+    expect(isOn("reduceMotion")).toBe(false);
+    fireEvent.click(toggle("reduceMotion"));
+    expect(motionReduced()).toBe(true);
+    await waitFor(() => expect(server.motion).toBe("still"));
+    fireEvent.click(toggle("reduceMotion"));
+    expect(motionReduced()).toBe(false);
+    await waitFor(() => expect(notSaved()).toBeTruthy());
+    expect(motionReduced()).toBe(true);
+    expect(isOn("reduceMotion")).toBe(true);
+    setMotionPreference("system");
+  });
+
+  test("a device that asks for stillness is named instead of a switch that would do nothing", async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("reduced-motion"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof real;
+    try {
+      await open();
+      expect(screen.getByText(text("settings.reduceMotionDevice"))).toBeTruthy();
+      expect(screen.queryByRole("switch", { name: text("settings.reduceMotion"), hidden: true })).toBeNull();
+    } finally {
+      window.matchMedia = real;
+    }
   });
 
   test("turning sound off silences the app at once, and a failed save gives it back", async () => {

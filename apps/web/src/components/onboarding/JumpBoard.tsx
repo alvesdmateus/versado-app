@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OriPerch } from "@/components/ori";
-import { usePrefersReducedMotion } from "@/components/learning/controls";
+import { usePrefersReducedMotion } from "@/lib/motion";
 
 export const START = 3;
 export const LANDING = START + 2;

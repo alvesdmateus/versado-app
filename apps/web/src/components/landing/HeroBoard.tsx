@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ControlStack, useDemo, usePrefersReducedMotion } from "@/components/learning/controls";
+import { ControlStack, useDemo } from "@/components/learning/controls";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { getInteractive, type Values } from "@/components/learning/interactives";
 import { SAMPLE_LESSON } from "@/lib/sample-lesson";
 

@@ -19,6 +19,8 @@
     "system": "System",
     "light": "Hell",
     "dark": "Dunkel",
+    "reduceMotion": "Bewegung reduzieren",
+    "reduceMotionDevice": "An, von deinem Gerät eingestellt",
     "themeColor": "Akzentfarbe",
     "cardTheme": "Kartendesign",
     "dailyGoal": "Tagesziel für Karteikarten",

@@ -19,6 +19,8 @@
     "system": "système",
     "light": "clair",
     "dark": "sombre",
+    "reduceMotion": "Réduire les animations",
+    "reduceMotionDevice": "Activé par votre appareil",
     "themeColor": "Couleur du thème",
     "cardTheme": "Thème des cartes",
     "dailyGoal": "Objectif quotidien de cartes",

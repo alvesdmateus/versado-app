@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { motionReduced, onMotionChange } from "@/lib/motion";
 import { bandColor, clamp, fmt, MISS, missFill, SEAM, signed } from "../bands";
 import { Arrow, Lattice, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -38,11 +39,10 @@ function useWheelTime(running: boolean, timeSpan: number) {
   const still = timeSpan / 5;
   const [time, setTime] = useState(still);
   useEffect(() => {
-    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const start = () => {
       cancelAnimationFrame(frame);
-      if (!running || media?.matches) {
+      if (!running || motionReduced()) {
         setTime(still);
         return;
       }
@@ -54,10 +54,10 @@ function useWheelTime(running: boolean, timeSpan: number) {
       frame = requestAnimationFrame(tick);
     };
     start();
-    media?.addEventListener?.("change", start);
+    const stop = onMotionChange(start);
     return () => {
       cancelAnimationFrame(frame);
-      media?.removeEventListener?.("change", start);
+      stop();
     };
   }, [running, timeSpan, still]);
   return running ? time : still;
