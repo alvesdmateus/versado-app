@@ -8,7 +8,7 @@ import {
 } from "@versado/validation";
 import { db } from "../db";
 import { decks, users, flashcards, cardProgress, marketplaceReviews, purchases } from "../db/schema";
-import { deckHasTag, pageOf } from "../lib/lists";
+import { containing, deckHasTag, pageOf } from "../lib/lists";
 import { validate } from "../lib/validate";
 import { AppError } from "../middleware/error-handler";
 import { requireFeature } from "../lib/feature-gates";
@@ -38,7 +38,7 @@ marketplaceRoutes.get("/", async (c) => {
   ];
 
   if (params.search) {
-    conditions.push(ilike(decks.name, `%${params.search}%`));
+    conditions.push(ilike(decks.name, containing(params.search)));
   }
 
   if (params.tag) {

@@ -93,6 +93,21 @@ describe("Lists of shared decks", () => {
     }
   });
 
+  test("a search is taken letter by letter: %, _ and \\ are not wildcards", async () => {
+    const { user: author } = await createTestUser();
+    const { token } = await createTestUser();
+    for (const name of ["100% Cotton", "1000 words", "snake_case", "snakes", "C:\\ paths"]) await shared(author.id, [], name);
+    const found = async (search: string) => {
+      const res = await authRequest(`/api/marketplace?search=${encodeURIComponent(search)}`, token);
+      expect([search, res.status]).toEqual([search, 200]);
+      return ((await res.json()) as { listings: { name: string }[] }).listings.map((l) => l.name);
+    };
+    expect(await found("100%")).toEqual(["100% Cotton"]);
+    expect(await found("snake_")).toEqual(["snake_case"]);
+    expect(await found("c:\\")).toEqual(["C:\\ paths"]);
+    expect(await found("SNAKE")).toHaveLength(2);
+  });
+
   test("an impossible page is refused, and one that is too large is cut to size", async () => {
     const { user, token } = await createTestUser();
     const deck = await shared(user.id);

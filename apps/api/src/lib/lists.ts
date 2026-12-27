@@ -7,6 +7,11 @@ export function deckHasTag(tag: string | SQLWrapper): SQL {
   return sql`EXISTS (SELECT 1 FROM jsonb_array_elements_text(${decks.tags}) AS deck_tag WHERE lower(deck_tag) = lower(${tag}))`;
 }
 
+/** A pattern for LIKE that finds the text itself anywhere in a name: `%`, `_` and `\` stand for themselves. */
+export function containing(text: string): string {
+  return `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
 /** Page size and start from the address: left out means the usual size, too large is cut to `max`, anything else is refused. */
 export function pageOf(query: Record<string, string>, usual: number, max: number) {
   return { limit: Math.min(whole("limit", query.limit, usual, 1), max), offset: whole("offset", query.offset, 0, 0) };
