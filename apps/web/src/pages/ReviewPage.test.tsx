@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { TrackProvider } from "@/contexts/TrackContext";
 import { setAccessToken } from "@/lib/api-client";
+import { formatDueDate } from "@/lib/due-date";
 import { AppLayout } from "@/layouts/AppLayout";
 import { plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
 import { senderOf, tokenOf } from "@/__tests__/access-token";
@@ -24,6 +25,7 @@ const user = { id: "u", email: "u@example.test", displayName: "U", emailVerified
  * can break the connection at any point and still ask the "server" what it really stored.
  */
 const SLOPE = "math-linear-slope-01"; // review target: m = 1.5, three steps up from flat
+const SQUARE = "math-binomial-square-01";
 const PARABOLA = "math-quad-shape-01";
 type Course = { track: LearningTrack; chapters: LearningChapter[]; modules: LearningModule[] };
 // A variable keeps the API's sources out of the web type check.
@@ -177,6 +179,30 @@ describe("ReviewPage", () => {
     fireEvent.click(button("Next"));
     await screen.findByText("All checks done");
     expect(screen.getByText(new RegExp(`Next check: ${date}`))).toBeTruthy();
+  });
+
+  it("asks the square again with other sides, gives nothing away, and says when it returns", async () => {
+    setup([SQUARE]);
+    // Finished yesterday and never checked since.
+    await repos.progress.save({ ...(await stored(SQUARE)), repetitions: 0 });
+    open();
+    await screen.findByText("a is 5, b is 1. Predict the total area.", { selector: "h2" });
+    const board = document.querySelector("[data-board] svg")!;
+    expect(board.textContent).not.toMatch(/25|36/); // Its spoken text names the four answers on offer, no more.
+    const predict = (total: string) => {
+      fireEvent.click(screen.getByRole("radio", { name: total }));
+      fireEvent.click(button("Check my prediction"));
+    };
+    predict("26"); // 25 + 1: both strips forgotten
+    await waitFor(() => expect(board.textContent).toContain("5 missing"));
+    expect(submissions).toBe(0); // A miss may still be put right: nothing is sent yet.
+    predict("36");
+    await waitFor(() => expect(button("Next").disabled).toBe(false));
+    expect(sent).toEqual([{ correct: true, attempts: 2 }]);
+    expect(board.textContent).toContain("25 + 5 + 5 + 1 = 36");
+    const due = (await stored(SQUARE)).nextReviewAt!;
+    expect(Math.round((due.getTime() - Date.now()) / DAY)).toBe(1);
+    expect(screen.getByRole("status").textContent).toContain(`Next check: ${formatDueDate(due.toISOString(), "en")}`);
   });
 
   it("keeps the answer and offers Retry when the save fails, without claiming the check is done", async () => {
