@@ -32,7 +32,28 @@ const due = async (server: Server) => {
   await server.repos.progress.save({ ...row, completedAt: new Date(Date.now() - 2 * DAY), nextReviewAt: new Date(Date.now() - DAY) });
 };
 
-const SCREENS: { name: string; url: string; ready: string; before?: (server: Server) => Promise<void> }[] = [
+/** Lessons in every state the understanding page tells apart, in two chapters. */
+const checks = async ({ repos }: Server) => {
+  const day = (n: number) => new Date(Date.now() + n * DAY);
+  const lessons = course.modules.filter((m) => m.status === "published");
+  const rows = [
+    { repetitions: 3, interval: 15, lastReviewedAt: day(-2), nextReviewAt: day(13) },
+    { repetitions: 0, interval: 1, lastReviewedAt: day(-3), nextReviewAt: day(-2), easeFactor: 1.7 },
+    { repetitions: 0, interval: 1, lastReviewedAt: day(0), nextReviewAt: day(1), easeFactor: 1.7 },
+    { repetitions: 1, interval: 1, lastReviewedAt: day(-1), nextReviewAt: day(-0.1) },
+    { nextReviewAt: day(1) },
+    { stage: 2 as const, completedAt: null },
+  ];
+  const row = {
+    userId: "u", stage: 4 as const, predictionAttempts: 1, predictionCorrect: 1, completedAt: day(-20),
+    easeFactor: 2.5, interval: 0, repetitions: 0, nextReviewAt: null, lastReviewedAt: null,
+  };
+  const other = lessons.find((m) => m.chapterId !== lessons[0]!.chapterId)!;
+  for (const [i, over] of rows.entries()) await repos.progress.save({ ...row, ...over, moduleId: lessons[i]!.id });
+  await repos.progress.save({ ...row, ...rows[1]!, moduleId: other.id });
+};
+
+const SCREENS: { name: string; url: string; ready: string; before?: (server: Server) => Promise<void>; then?: (page: Page) => Promise<void> }[] = [
   { name: "Learn", url: "/", ready: course.track.title },
   { name: "course", url: path, ready: course.track.title },
   { name: "chapter", url: chapter, ready: SQUARE.title },
@@ -43,6 +64,13 @@ const SCREENS: { name: string; url: string; ready: string; before?: (server: Ser
   { name: "review", url: "/review", ready: SQUARE.spec.retentionHooks.spacedReviewPrompt, before: due },
   { name: "review, nothing due", url: "/review", ready: "Nothing due" },
   { name: "profile", url: "/profile", ready: "Reduce motion" },
+  {
+    name: "understanding", url: "/profile/understanding", ready: "Your understanding", before: checks,
+    then: async (page) => {
+      for (const chapter of await page.locator("button[aria-expanded]").all()) await chapter.click();
+    },
+  },
+  { name: "understanding, nothing opened", url: "/profile/understanding", ready: "Nothing to score yet", before: async (server) => void (server.learner = "new") },
   { name: "privacy", url: "/privacy", ready: "Your rights" },
   { name: "terms", url: "/terms", ready: "Terms of Service" },
 ];
@@ -54,6 +82,7 @@ for (const screen of SCREENS) {
     await page.goto(screen.url);
     // The lesson keeps every prompt's height reserved with hidden copies, so its text alone is not proof.
     await expect(page.getByRole("heading", { name: screen.ready }).or(page.getByText(screen.ready)).filter({ visible: true }).first()).toBeVisible();
+    await screen.then?.(page);
   };
 
   test(`${screen.name}: fits, reads and can be pressed at every size, light and dark`, async ({ page }) => {
