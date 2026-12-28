@@ -35,6 +35,8 @@ src/
   `LoadingBlock` and `ErrorBlock` for Learn, `LoadingRows` and `LoadFailed` for flashcards.
 - Movement reads `usePrefersReducedMotion` from `lib/motion.ts` (in styles: `motion-reduce`, `motion-safe`), which also knows the
   choice in Profile; the still version shows the same steps.
+- A page that holds lessons opens one with `useOpenLesson` (`useContinueLesson` for its one Continue button), never with `navigate`: it hands the
+  lesson over, moves its picture and says where Back leads. Its data comes from `useLearnRead`, so Back finds the page as it was.
 - A new board is registered in `components/learning/interactives/index.ts` under the lesson's `interactive` key.
 
 ## Commands

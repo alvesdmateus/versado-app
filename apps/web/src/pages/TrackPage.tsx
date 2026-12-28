@@ -1,11 +1,14 @@
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
+import { cn } from "@versado/ui";
 import { CONTENT_LANG } from "@/lib/content-language";
 import type { WireChapter, WireModule } from "@/lib/learning-api";
-import { chapterPath, lessonPath } from "@/lib/learn-routes";
+import { chapterPath } from "@/lib/learn-routes";
 import { chapterOpeners } from "@/lib/unlocks";
+import { useContinueLesson } from "@/hooks/useOpenLesson";
 import { useTrackData } from "@/hooks/useTrackData";
+import { usePreloadLesson } from "@/components/learning/lesson-file";
 import { lessonTime, startLabel } from "@/components/learning/session";
 import { BackLink, ErrorBlock, LearnPage, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
 import { LockReason } from "@/components/learning/LockReason";
@@ -47,7 +50,7 @@ export function TrackPage() {
                 <section key={chapter.id} className="flex min-w-0 flex-col gap-2" aria-labelledby={`chapter-${chapter.id}`}>
                   <PegDivider id={`chapter-${chapter.id}`} label={t("track.chapter", { n: i + 1 })} />
                   {current ? (
-                    <ChapterContinue chapter={chapter} nextId={state.track.nextModuleId} due={due} />
+                    <ChapterContinue chapter={chapter} nextId={state.track.nextModuleId} due={due} readAt={state.readAt} />
                   ) : (
                     <ChapterRow chapter={chapter} due={due} course={state.modules} chapters={state.chapters} nextId={state.track.nextModuleId} />
                   )}
@@ -63,19 +66,20 @@ export function TrackPage() {
 }
 
 /** The chapter you are in: the next lesson and one action to carry on. */
-function ChapterContinue({ chapter, nextId, due }: { chapter: WireChapter; nextId: string | null; due: number }) {
+function ChapterContinue({ chapter, nextId, due, readAt }: { chapter: WireChapter; nextId: string | null; due: number; readAt: number }) {
   const { t } = useTranslation("learn");
-  const navigate = useNavigate();
   const next = chapter.modules.find((m) => m.id === nextId);
+  const { panel, moving, open } = useContinueLesson<HTMLDivElement>(next, readAt);
+  usePreloadLesson();
   return (
-    <div className="@container flex-1 rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <div ref={panel} className="@container flex-1 rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <h3 className="text-lg font-extrabold leading-tight">
         <span lang={CONTENT_LANG}>{chapter.title}</span>
         <span className="sr-only"> {t("track.current")}</span>
       </h3>
       {next && (
         <div className="mt-2 flex items-center gap-3">
-          {hasThumbnail(next.id) && <LessonThumbnail moduleId={next.id} className="size-16 hidden shrink-0 @min-[13rem]:block" />}
+          {hasThumbnail(next.id) && <LessonThumbnail moduleId={next.id} className={cn("size-16 hidden shrink-0 @min-[13rem]:block", moving && "gb-lesson-board")} />}
           <div className="min-w-0 flex-1">
             <p lang={CONTENT_LANG} className="text-sm font-semibold">{next.title}</p>
             <p className="text-sm text-gb-mute">{lessonTime(next, t)}</p>
@@ -86,7 +90,7 @@ function ChapterContinue({ chapter, nextId, due }: { chapter: WireChapter; nextI
       <ProgressCaption label={t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })} due={due} dueLabel={t("home.due", { count: due })} className="mt-4" />
       <ProgressRail done={chapter.completedCount} total={chapter.moduleCount} className="mt-2" />
       {next && (
-        <PrimaryButton className="mt-4" onClick={() => navigate(lessonPath(next))}>
+        <PrimaryButton className="mt-4" onClick={open}>
           {startLabel(next, t)}
         </PrimaryButton>
       )}

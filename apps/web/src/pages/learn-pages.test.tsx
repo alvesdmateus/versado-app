@@ -1,11 +1,13 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { cleanup, configure, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { RouterProvider } from "react-router";
 import type { PublicProfile } from "@versado/auth";
 import { createMemoryLearningRepositories, LearningService, type LearningChapter, type LearningModule, type LearningTrack, type ModuleProgress } from "@versado/core";
 import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
+import { closeTab, openTab } from "@/__tests__/browser-history";
+import { clearCachedUserData } from "@/lib/signed-out";
 import { ChapterPage } from "./ChapterPage";
 import { LearnHubPage } from "./LearnHubPage";
 import { TrackPage } from "./TrackPage";
@@ -59,7 +61,7 @@ async function server(input: RequestInfo | URL): Promise<Response> {
 function open(path: string, progress: ModuleProgress[]) {
   service = new LearningService(createMemoryLearningRepositories({ tracks, chapters, modules, progress }));
   const at = (name: string) => ({ path: name, element: <p>at {name}</p> });
-  const router = createMemoryRouter(
+  const router = openTab(
     [
       { path: "/", element: <LearnHubPage /> },
       { path: "/tracks/:trackId", element: <TrackPage /> },
@@ -67,7 +69,7 @@ function open(path: string, progress: ModuleProgress[]) {
       at("/review"),
       at("/tracks/:trackId/chapters/:chapterId/lessons/:lessonId"),
     ],
-    { initialEntries: [path] }
+    path
   );
   const user = { id: "u" } as PublicProfile;
   render(
@@ -85,7 +87,11 @@ beforeEach(async () => {
   down = [];
   globalThis.fetch = server as typeof fetch;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  closeTab();
+  clearCachedUserData(); // Every test is another learner.
+});
 afterAll(() => {
   globalThis.fetch = realFetch;
 });
