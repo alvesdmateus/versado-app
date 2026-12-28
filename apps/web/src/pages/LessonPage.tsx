@@ -5,7 +5,7 @@ import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { learningApi, type WireModule } from "@/lib/learning-api";
 import { keepProgress, type UnsavedProgress } from "@/lib/unsaved-answers";
-import { handedLesson } from "@/lib/handed-lesson";
+import { dropHandedLesson, handedLesson } from "@/lib/handed-lesson";
 import { enteredLesson, leftLesson } from "@/lib/last-lesson";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { pathBelow, placeBelow } from "@/lib/entry-below";
@@ -78,6 +78,7 @@ export function LessonPage() {
 
   useEffect(() => {
     enteredLesson(moduleId);
+    dropHandedLesson();
     return () => leftLesson(moduleId);
   }, [moduleId]);
 

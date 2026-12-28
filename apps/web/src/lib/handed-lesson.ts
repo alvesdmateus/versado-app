@@ -15,3 +15,8 @@ export function handLesson(module: WireModule) {
 
 export const handedLesson = (moduleId: string): WireModule | null =>
   handed?.module.id === moduleId && Math.abs(Date.now() - handed.at) < TAKE_WITHIN_MS ? handed.module : null;
+
+/** The lesson screen has it now: the next visit asks the server, which knows what the learner did meanwhile. */
+export const dropHandedLesson = () => {
+  handed = null;
+};
