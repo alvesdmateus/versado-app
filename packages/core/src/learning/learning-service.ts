@@ -17,6 +17,7 @@ import {
   recordPrediction,
   resolveModuleStatuses,
 } from "./progress";
+import { understandSubject, type UnderstoodSubject } from "./mastery";
 import { interleaveChecks } from "./review-queue";
 
 export class LearningError extends Error {
@@ -159,6 +160,17 @@ export class LearningService {
 
   async listDueReviews(userId: string, now = new Date()): Promise<DueReview[]> {
     return (await this.getReviewQueue(userId, now)).reviews;
+  }
+
+  /** How well the learner understands every published subject, by chapter and lesson (`mastery.ts`). */
+  async getUnderstanding(userId: string, now = new Date()): Promise<UnderstoodSubject[]> {
+    const [tracks, progress] = await Promise.all([this.repos.tracks.listPublished(), this.repos.progress.listForUser(userId)]);
+    return Promise.all(
+      tracks.map(async (track) => {
+        const { chapters, modules } = await this.publishedContent(track.id);
+        return understandSubject(track, chapters, resolveModuleStatuses(modules, progress, chapters), now);
+      })
+    );
   }
 
   async submitReview(
