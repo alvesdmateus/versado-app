@@ -42,6 +42,13 @@ test("a request that failed just after the connection returned is tried once mor
   expect(tries).toBe(1);
 });
 
+test("a connection that was lost again starts nothing", () => {
+  reconnect();
+  window.dispatchEvent(new Event("offline"));
+  render(<Failed />);
+  expect(tries).toBe(0);
+});
+
 test("a connection that returned long ago starts nothing", () => {
   reconnect();
   clock += 30_000;

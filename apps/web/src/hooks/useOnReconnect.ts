@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 let returnedAt = -Infinity;
 const STILL_NEWS_MS = 20_000;
 window.addEventListener("online", () => (returnedAt = Date.now()));
+window.addEventListener("offline", () => (returnedAt = -Infinity));
 
 /** Runs `onReconnect` each time the device gets its connection back, while `waiting`; at once if that has only just happened. */
 export function useOnReconnect(onReconnect: () => void, waiting = true) {

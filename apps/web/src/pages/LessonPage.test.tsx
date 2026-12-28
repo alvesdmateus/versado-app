@@ -215,6 +215,7 @@ describe("prompt", () => {
 beforeEach(async () => {
   usePressClock();
   localStorage.clear();
+  window.dispatchEvent(new Event("offline")); // Forgets that the last test got its connection back.
   await i18n.changeLanguage("en");
   fault = () => undefined;
   posts = [];
