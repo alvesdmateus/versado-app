@@ -160,7 +160,7 @@ export function BandSlider({
     // With enlarged text the name and track take a row of their own, above the value and its buttons.
     <div className="flex flex-wrap items-center gap-2">
       <label className="flex min-w-0 flex-1 basis-[8.5rem] items-center gap-3">
-        <span className={`${shortLabel ? "min-w-4" : "w-20"} shrink-0 text-sm font-semibold leading-tight`} style={{ color }}>
+        <span lang={CONTENT_LANG} className={`${shortLabel ? "min-w-4" : "w-20"} shrink-0 text-sm font-semibold leading-tight`} style={{ color }}>
           {control.label}
         </span>
         <input
@@ -216,7 +216,7 @@ export function ControlStack({
         c.choices && c.optionLabels ? (
           // A toggle: its name stays visible above the two states, like a slider's label.
           <div key={c.variableName} className="flex flex-col gap-2">
-            <span className="text-sm font-semibold leading-tight" style={{ color: bandColor(c.colorToken) }}>
+            <span lang={CONTENT_LANG} className="text-sm font-semibold leading-tight" style={{ color: bandColor(c.colorToken) }}>
               {c.label}
             </span>
             <ChoiceGrid
@@ -273,7 +273,7 @@ export function ChoiceGrid({
   /** Extra grid classes, e.g. to fill a fixed strip on a board. */
   className?: string;
 }) {
-  const { t } = useTranslation("learn");
+  const { t, i18n } = useTranslation("learn");
   const color = bandColor(control.colorToken);
   const options = control.choices ?? [];
   const cols = columns ?? control.columns;
@@ -295,6 +295,7 @@ export function ChoiceGrid({
     <div
       role="radiogroup"
       aria-label={control.label}
+      lang={CONTENT_LANG}
       className={`${options.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}${oneRow ? " short:grid-cols-4" : ""}${className ? ` ${className}` : ""}`}
       style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
       onKeyDown={(e) => {
@@ -313,6 +314,8 @@ export function ChoiceGrid({
             type="button"
             role="radio"
             aria-checked={checked}
+            // Words from the lesson are English; numbers and the app's own words are the learner's.
+            lang={control.optionLabels ? undefined : i18n.resolvedLanguage}
             aria-label={code ? spokenLines(text(opt)) : undefined}
             tabIndex={checked || (value === undefined && i === 0) ? 0 : -1}
             disabled={disabled}

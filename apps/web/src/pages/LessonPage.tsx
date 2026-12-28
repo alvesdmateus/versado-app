@@ -201,7 +201,7 @@ const PROMPT_CELL = "col-start-1 row-start-1 text-balance";
  * the board down. Four lines is the most a scene holds for the others (96px, not rem): with enlarged
  * text an opening would otherwise start with a screen of nothing.
  */
-function ScenePrompt({ text, scene, lesson, swaps = [], miss }: { text: string; scene: string | number; lesson: string[]; swaps?: string[]; miss: boolean }) {
+function ScenePrompt({ text, scene, lesson, swaps = [], miss, ours }: { text: string; scene: string | number; lesson: string[]; swaps?: string[]; miss: boolean; /** The app's own words, in the learner's language. */ ours?: boolean }) {
   const shown = useRef<HTMLHeadingElement>(null);
   const before = useRef(scene);
   // From one scene to the next only the words fade in; the board and its controls stay where they are.
@@ -222,7 +222,7 @@ function ScenePrompt({ text, scene, lesson, swaps = [], miss }: { text: string; 
         {hold(lesson)}
       </div>
       {hold(swaps)}
-      <h2 ref={shown} lang={CONTENT_LANG} className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
+      <h2 ref={shown} lang={ours ? undefined : CONTENT_LANG} className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
         {keepEquations(text)}
       </h2>
     </div>
@@ -680,6 +680,7 @@ export function LessonPlayer({
       >
         <ScenePrompt
           text={prompt}
+          ours={!guided && !!told?.correct}
           scene={`practice ${practice}`}
           lesson={texts}
           swaps={guided ? [] : [item.prompt, t("practice.correct"), ...allDiagnoses(s3.adaptiveFeedback)]}
