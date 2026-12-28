@@ -11,6 +11,7 @@ import { enteredLesson, leftLesson } from "@/lib/last-lesson";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { pathBelow, placeBelow } from "@/lib/entry-below";
 import { ApiError } from "@/lib/api-client";
+import type { Build } from "@/lib/circuit";
 import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
@@ -374,6 +375,11 @@ export function LessonPlayer({
   const [values, setValues] = useState<Values>(() =>
     def && practice !== null ? practiceStart(def, spec, practiceItems[practice]!) : (def?.initialValues(spec, resumeStage, target) ?? {})
   );
+  /**
+   * What the learner has built on the board, by task ("lesson", or a practice item's index), for the tasks
+   * answered that way. The board owns it; here it outlives the stage, so a look back at Explore loses nothing.
+   */
+  const [builds, setBuilds] = useState<Record<string, Build>>({});
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [touched, setTouched] = useState(false);
   const [changed, setChanged] = useState<{ name: string; tick: number } | null>(null);
@@ -424,6 +430,13 @@ export function LessonPlayer({
   }, [done]);
 
   const item = practice !== null ? practiceItems[practice] : undefined;
+  const goal = item ? item.target : target;
+  const task = String(practice ?? "lesson");
+  const buildGate = def?.build?.asked(spec, goal) ? def.build : undefined;
+  const bare = useMemo(() => buildGate?.start(spec, goal), [buildGate, spec, goal]);
+  const built = buildGate && (builds[task] ?? bare);
+  /** Nothing on the board yet but what the task put there: there is no answer to power. */
+  const unbuilt = !!built && JSON.stringify(built) === JSON.stringify(bare);
   // Ori is still through the opening and until an answer is in; the public sample has no account to ask.
   const exploring = !item && stage === 2;
   const ori = !sample && (
@@ -538,10 +551,20 @@ export function LessonPlayer({
 
   const onClear = (name: string) => onControl(name, undefined);
 
+  const onBuild = (next: Build) => {
+    cue("place");
+    run.cancel();
+    setBuilds((prev) => ({ ...prev, [task]: next }));
+    setTouched(true);
+    setVerdict(null);
+  };
+  /** The learner's build, for the board: theirs to change until it runs or has passed. */
+  const buildAnswer = built && { value: built, onChange: (item || stage === 3) && !run.running && !told?.correct ? onBuild : undefined };
+  const commitLabel = buildGate ? t(told ? "lesson.powerAgain" : "lesson.power") : t(told ? "lesson.checkAgain" : "lesson.check");
+
   const check = () => {
     if (!def) return;
-    const goal = item ? item.target : target;
-    const result = def.evaluate(values, goal, spec.stage3Prediction.tolerance, spec);
+    const result = buildGate && built ? buildGate.evaluate(built, goal, spec) : def.evaluate(values, goal, spec.stage3Prediction.tolerance, spec);
     setVerdict(result);
     // The run cue answers the commit; everything that says how it went waits for the board's reveal to end.
     const reveal = reducedMotion ? 0 : (def.revealMs?.(goal, spec) ?? 0);
@@ -699,6 +722,7 @@ export function LessonPlayer({
             anchorT={1}
             changed={changed}
             guide={guided ? guide.t : null}
+            build={guided ? undefined : buildAnswer}
             input={practiceActive ? { controls: practiceControls, onChange: onControl, onClear, locked: fixed, given: item.presetControls } : undefined}
           />
           </div>
@@ -730,8 +754,8 @@ export function LessonPlayer({
               {finishing ? <Spinner /> : !last ? t("practice.next") : finishError ? t("lesson.retryFinish") : t("lesson.finish")}
             </PrimaryButton>
           ) : (
-            <PrimaryButton disabled={(told !== null && !touched) || unanswered(practiceControls, values)} onClick={tap(check)} {...checking}>
-              {told ? t("lesson.checkAgain") : t("lesson.check")}
+            <PrimaryButton disabled={(told !== null && !touched) || unbuilt || unanswered(practiceControls, values)} onClick={tap(check)} {...checking}>
+              {commitLabel}
             </PrimaryButton>
           )}
         </ActionFooter>
@@ -777,9 +801,9 @@ export function LessonPlayer({
           ? told?.correct
             ? { label: t("lesson.continue"), onClick: () => goTo(4) }
             : {
-                label: told ? t("lesson.checkAgain") : t("lesson.check"),
+                label: commitLabel,
                 onClick: check,
-                disabled: (told !== null && !touched) || unanswered(controls, values),
+                disabled: (told !== null && !touched) || unbuilt || unanswered(controls, values),
               }
           : practiceItems.length > 0 && !practised
             ? { label: t("practice.start"), onClick: () => startPractice(0) }
@@ -810,6 +834,7 @@ export function LessonPlayer({
           verdict={stage === 3 ? verdict : null}
           anchorT={opening.t}
           changed={changed}
+          build={buildAnswer}
           input={controlsActive ? { controls, onChange: onControl, onClear, onExplore: () => setTouched(true), locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
         />
         </div>

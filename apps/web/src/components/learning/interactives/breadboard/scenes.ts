@@ -73,6 +73,18 @@ export interface Ctx {
   target: Values;
 }
 
+/** A bench the learner wires themselves. At most two kinds of thing to place, the wire included. */
+export interface FreeBench {
+  layout: BoardLayout;
+  /** What the task puts on the board; it cannot be moved. */
+  build: Build;
+  tray: readonly PlaceableKind[];
+  wires: boolean;
+  /** Props of the parts in the tray. */
+  defaults?: Partial<Record<PlaceableKind, Record<string, number>>>;
+  meters?: string[];
+}
+
 /** One frame of a demonstration (Stage 1, or a guided build): the scene and how far each wire is in. */
 export interface Moment {
   scene: Scene;
@@ -124,6 +136,8 @@ export interface ModeDef {
   board?(code: number, ctx: Ctx): Scene | undefined;
   /** Outcome gates: the build before (closed) and after the change the learner predicts. */
   outcome?(ctx: Ctx, after: boolean): Scene;
+  /** Tasks with `build: 2`: the board the learner starts wiring from. */
+  free?(ctx: Ctx): FreeBench;
 }
 
 // ── Parts ───────────────────────────────────────────────────────────────
@@ -152,6 +166,11 @@ function layoutOf(fixed: Record<string, number>, columns: number): BoardLayout {
 
 function scene(ctx: Ctx, columns: number, parts: Part[], expect: Expect, extra: Partial<Scene> = {}): Scene {
   return { layout: layoutOf(ctx.fixed, columns), build: { parts: [cell(ctx), ...parts.map((p) => (p.kind === "led" ? { ...p, props: { color: ctx.fixed.color ?? 0 } } : p))] }, loose: [], glow: [], expect, ...extra };
+}
+
+/** A working scene with the parts the learner has to place taken out. */
+function preset(s: Scene, missing: readonly string[], bench: Pick<FreeBench, "tray" | "wires" | "defaults">): FreeBench {
+  return { layout: s.layout, build: { parts: s.build.parts.filter((p) => !missing.includes(p.id)) }, meters: s.meters, ...bench };
 }
 
 // ── Mode 0 · loop / mode 1 · polarity ───────────────────────────────────
@@ -190,6 +209,8 @@ const loopMode: ModeDef = {
   bench: (v, ctx) => loopScene(ctx, { out: v.outWire !== 0, back: v.backWire === 1 }),
   working: (ctx) => loopScene(ctx, {}),
   board: (code, ctx) => ([0, 1, 2, 3].includes(code) ? loopScene(ctx, { code }) : undefined),
+  // The battery and the LED are there; both wires are the learner's.
+  free: (ctx) => preset(loopScene(ctx, {}), ["w+", "w-"], { tray: [], wires: true }),
 };
 
 /** The LED sits the wrong way round (dots wait at its shut door), turns round in place and lights. */
@@ -394,6 +415,8 @@ const protectMode: ModeDef = {
   bench: (v, ctx) => protectScene(ctx, v.resistor === 1 ? 0 : v.resistor || 10),
   working: (ctx) => protectScene(ctx, ctx.target.side === 1 ? 2 : 0),
   board: (code, ctx) => (code === 0 ? protectMode.working(ctx) : [8, 9, 10].includes(code) ? protectScene(ctx, code) : undefined),
+  // The loop has one gap left. A wire closes it and burns the LED; a resistor closes it and saves it.
+  free: (ctx) => preset(protectScene(ctx, 0), ["r1"], { tray: ["resistor"], wires: true, defaults: { resistor: { ohms: ctx.fixed.ohms ?? PROTECT_OHMS } } }),
 };
 
 // ── Mode 5 · dim / mode 6 · calc ────────────────────────────────────────
@@ -601,12 +624,13 @@ export function gateCodes(mode: number | undefined, target: Values): number[] {
 }
 
 /** What kind of Stage-3 item a target is, for a mode. */
-export type GateKind = "board" | "outcome" | "value" | "strip" | "build" | "none";
+export type GateKind = "board" | "outcome" | "value" | "strip" | "build" | "free" | "none";
 
 export function gateKind(mode: number | undefined, target: Values): GateKind {
   const def = modeDef(mode);
   if (!def) return "none";
   if (target.build === 1) return "build";
+  if (target.build === 2 && def.free) return "free";
   if (mode === 2 && target.column !== undefined) return "strip";
   if (def.gate === "outcome" && def.answerKey && target[def.answerKey] !== undefined) return "outcome";
   if (def.gate === "value" && target.ohms !== undefined) return "value";
