@@ -150,6 +150,16 @@ describe("viewport", () => {
     expect(zoomed.ty).toBeCloseTo(b.vh - b.wh * 2);
   });
 
+  it("keeps room above the board for a part that rises over it", () => {
+    const tall = { ...b, top: 30 };
+    // Pulled down as far as it goes, the board's top edge stops just under that room; without it, at the edge.
+    expect(clampView({ z: 2, tx: 0, ty: 500 }, tall).ty).toBe(60);
+    expect(clampView({ z: 2, tx: 0, ty: 500 }, b).ty).toBe(0);
+    const whole = fitView(tall);
+    expect(whole.z).toBeCloseTo(316 / 460);
+    expect(whole.ty).toBeCloseTo(30 * whole.z);
+  });
+
   it("zooms about a focal point, keeping the world point under it", () => {
     const v = clampView({ z: 1.2, tx: -40, ty: -60 }, b);
     const focal = { x: 180, y: 150 };

@@ -112,9 +112,12 @@ export const Plate = memo(function Plate({ geo }: { geo: Geometry }) {
   );
 });
 
-/** Row letters and column numbers printed in the plate's margin, as on a real breadboard. */
-export const GridNames = memo(function GridNames({ geo }: { geo: Geometry }) {
-  const a = geo.at("a1")!;
+/**
+ * Row letters and column numbers printed in the plate's margin, as on a real breadboard. `inGap` prints the
+ * numbers in the centre gap instead, where no part of a wired board covers them.
+ */
+export const GridNames = memo(function GridNames({ geo, inGap = false }: { geo: Geometry; inGap?: boolean }) {
+  const numbersY = inGap ? (geo.at("e1")!.y + geo.at("f1")!.y) / 2 : geo.at("a1")!.y - 0.69 * P;
   const right = geo.plate.x + geo.plate.w - 0.36 * P;
   const name = (key: string, x: number, y: number) => (
     <text key={key} x={x} y={y + 3.5} fontSize={10} fontWeight={600} textAnchor="middle" fill={MUTE}>
@@ -124,7 +127,7 @@ export const GridNames = memo(function GridNames({ geo }: { geo: Geometry }) {
   return (
     <g aria-hidden pointerEvents="none" data-grid-names>
       {MAIN_ROWS.map((r) => name(r, right, geo.at(`${r}1`)!.y))}
-      {Array.from({ length: geo.layout.columns }, (_, i) => name(`${i + 1}`, geo.at(`a${i + 1}`)!.x, a.y - 0.69 * P))}
+      {Array.from({ length: geo.layout.columns }, (_, i) => name(`${i + 1}`, geo.at(`a${i + 1}`)!.x, numbersY))}
     </g>
   );
 });
@@ -498,6 +501,7 @@ export function Parts({
   interactive = false,
   tags = false,
   legTags,
+  reach = 0.5 * P,
 }: {
   build: Build;
   geo: Geometry;
@@ -509,6 +513,8 @@ export function Parts({
   /** Print part values (resistor ohms) beside the parts. */
   tags?: boolean;
   legTags?: LegTags;
+  /** Half a finger, in board units at the current zoom: how far off a part a touch may land. */
+  reach?: number;
 }) {
   const ordered = [...build.parts.filter((p) => p.kind !== "wire"), ...build.parts.filter((p) => p.kind === "wire")];
   return (
@@ -526,7 +532,7 @@ export function Parts({
             data-locked={isLocked || undefined}
             opacity={hidden.includes(part.id) ? 0.22 : 1}
           >
-            {interactive && !isLocked && part.kind !== "wire" && <GrabArea pts={pts} kind={part.kind} />}
+            {interactive && !isLocked && part.kind !== "wire" && <GrabArea pts={pts} kind={part.kind} width={Math.max(1.3 * P, 2 * reach)} />}
             <PartGlyph part={part} pts={pts} result={sim?.parts[part.id]} reduced={reduced} tag={tags} legTags={legTags} />
             {interactive && !isLocked && part.kind === "wire" && (
               <>
@@ -543,12 +549,12 @@ export function Parts({
 }
 
 /** A finger-sized invisible hull over a part's legs and body, so thin legs are easy to grab. */
-function GrabArea({ pts, kind }: { pts: Pt[]; kind: Part["kind"] }) {
+function GrabArea({ pts, kind, width }: { pts: Pt[]; kind: Part["kind"]; width: number }) {
   const a = pts[0]!;
   const b = pts[pts.length - 1]!;
   const lifted = kind === "led" || kind === "switch" || kind === "button" || kind === "potentiometer";
   const body = lifted ? domeFrom(a, b, kind === "potentiometer" ? 1.2 * P : 0.9 * P) : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  return <path d={`M${a.x} ${a.y} L${body.x} ${body.y} L${b.x} ${b.y}`} fill="none" stroke="transparent" strokeWidth={1.3 * P} strokeLinecap="round" strokeLinejoin="round" />;
+  return <path d={`M${a.x} ${a.y} L${body.x} ${body.y} L${b.x} ${b.y}`} fill="none" stroke="transparent" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
 // ── Power ───────────────────────────────────────────────────────────────
@@ -616,6 +622,19 @@ export function Faults({ marks, reduced }: { marks: FaultMark[]; reduced: boolea
                 <line x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} stroke={RED} strokeWidth={3} strokeDasharray="5 4" strokeLinecap="round" />
                 <circle cx={m.a.x} cy={m.a.y} r={0.48 * P} fill="none" stroke={RED} strokeWidth={2.5} />
                 <circle cx={m.b.x} cy={m.b.y} r={0.48 * P} fill="none" stroke={RED} strokeWidth={2.5} />
+              </g>
+            );
+          case "apart":
+            return (
+              <g key={i} data-fault={m.kind}>
+                {m.strips.map((r, j) => (
+                  <rect key={j} x={r.x} y={r.y} width={r.w} height={r.h} rx={0.42 * P} fill={bandFill("red", 14)} stroke={RED} strokeWidth={2} />
+                ))}
+                <g className={reduced ? undefined : "bb-gap"}>
+                  <line x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} stroke={RED} strokeWidth={3} strokeDasharray="5 4" strokeLinecap="round" />
+                  <circle cx={m.a.x} cy={m.a.y} r={0.48 * P} fill="none" stroke={RED} strokeWidth={2.5} />
+                  <circle cx={m.b.x} cy={m.b.y} r={0.48 * P} fill="none" stroke={RED} strokeWidth={2.5} />
+                </g>
               </g>
             );
           case "idle":

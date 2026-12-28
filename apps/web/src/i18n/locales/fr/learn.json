@@ -97,6 +97,8 @@
     "tryControls": "Bougez d'abord un réglage",
     "check": "Vérifier ma prédiction",
     "checkAgain": "Vérifier à nouveau",
+    "power": "Allumer",
+    "powerAgain": "Rallumer",
     "finish": "Terminer le module",
     "retryFinish": "Réessayer",
     "finishError": "Impossible d'enregistrer ce module. Votre réponse reste sur cet écran ; réessayez.",
@@ -273,7 +275,8 @@
     "power": "Alimentation",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
-    "help": "Les flèches déplacent d’un trou à l’autre. Entrée prend ou pose un composant. R le tourne, Suppr le retire, Échap annule.",
+    "remove": "Retirer",
+    "help": "Les flèches déplacent d’un trou à l’autre ; à gauche de la première colonne se trouvent les bornes de la pile. Entrée prend ou pose un composant, ou commence et termine un fil. R tourne un composant, Suppr le retire, Échap annule.",
     "part": {
       "led": "LED",
       "resistor": "Résistance",
@@ -296,6 +299,16 @@
       "wirePlaced": "Fil de {{from}} à {{to}}",
       "lit": "LED allumée",
       "dark": "LED éteinte"
+    },
+    "fault": {
+      "short": "Court-circuit : + et − de la pile sont reliés sans rien entre les deux.",
+      "burnt": "La LED en {{from}} et {{to}} a grillé : trop de courant.",
+      "reversed": "La LED en {{from}} et {{to}} est à l’envers par rapport à ses fils.",
+      "row": "Pas reliés : {{from}} et {{to}} sont sur la même rangée, mais dans des colonnes différentes.",
+      "gap": "Pas reliés : la rainure centrale sépare {{from}} et {{to}}.",
+      "open": "La boucle est ouverte entre {{from}} et {{to}}.",
+      "openLoop": "La boucle est ouverte.",
+      "bypass": "Le courant contourne la LED en {{from}} et {{to}} au lieu de la traverser."
     },
     "describe": {
       "board": "Plaque {{letter}} : {{parts}}",

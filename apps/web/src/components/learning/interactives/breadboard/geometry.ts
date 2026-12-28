@@ -154,6 +154,8 @@ export interface Geometry {
   /** Centre-gap channel between rows e and f. */
   channel: { x: number; y: number; w: number; h: number };
   holes: HoleId[];
+  /** The battery terminals, "bat.+" and "bat.-". */
+  pins: HoleId[];
   /** World position of a board hole or an off-board pin; null when it does not exist. */
   at(id: HoleId): Pt | null;
   /** Nearest hole (board or off-board pin) within `radius` world units of a point. */
@@ -230,6 +232,7 @@ export function geometry(layout: BoardLayout, build: Build = { parts: [] }): Geo
     plate,
     channel,
     holes: allHoles(layout),
+    pins: [...pins.keys()],
     at,
     holeAt,
     stripRect,
@@ -339,13 +342,15 @@ export interface ViewBounds {
   /** World size. */
   ww: number;
   wh: number;
+  /** Room above the world's top edge, for a part that rises over the board. */
+  top?: number;
   /** Most zoomed-in scale. */
   maxZ: number;
 }
 
 /** Scale at which the whole world fits the viewport: the most zoomed-out view. */
 export function fitScale(b: ViewBounds): number {
-  return Math.min(b.vw / b.ww, b.vh / b.wh);
+  return Math.min(b.vw / b.ww, b.vh / (b.wh + (b.top ?? 0)));
 }
 
 /**
@@ -356,12 +361,12 @@ export function fitScale(b: ViewBounds): number {
 export function clampView(v: View, b: ViewBounds): View {
   const minZ = fitScale(b);
   const z = Math.min(Math.max(v.z, minZ), Math.max(minZ, b.maxZ));
-  const axis = (t: number, view: number, world: number) => {
-    const size = world * z;
-    if (size <= view) return (view - size) / 2;
-    return Math.min(0, Math.max(view - size, t));
+  const axis = (t: number, view: number, world: number, before = 0) => {
+    const size = (world + before) * z;
+    if (size <= view) return (view - size) / 2 + before * z;
+    return Math.min(before * z, Math.max(view - world * z, t));
   };
-  return { z, tx: axis(v.tx, b.vw, b.ww), ty: axis(v.ty, b.vh, b.wh) };
+  return { z, tx: axis(v.tx, b.vw, b.ww), ty: axis(v.ty, b.vh, b.wh, b.top) };
 }
 
 /** Zoom by `factor` keeping the world point under `focal` (viewport coordinates) in place. */
@@ -447,6 +452,52 @@ export function stepHole(id: HoleId, key: string, layout: BoardLayout): HoleId {
   else if (key === "Home") c = 1;
   else if (key === "End") c = layout.columns;
   return `${rows[r]}${c}`;
+}
+
+/** The same with the battery in reach: left of column 1 are its terminals, one above the other. */
+export function stepCursor(id: HoleId, key: string, geo: Geometry, build: Build): HoleId {
+  const pins = suppliesOf(build)
+    .flatMap((s) => [
+      { id: `${s.id}.+`, y: s.plus.y },
+      { id: `${s.id}.-`, y: s.minus.y },
+    ])
+    .sort((a, b) => a.y - b.y);
+  const nearest = <T extends { y: number }>(items: readonly T[], y: number) => items.reduce((a, b) => (Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a));
+  const here = parseHole(id);
+  if (here?.area !== "pin") {
+    if (key !== "ArrowLeft" || here?.column !== 1 || pins.length === 0) return stepHole(id, key, geo.layout);
+    return nearest(pins, geo.at(id)!.y).id;
+  }
+  const i = pins.findIndex((p) => p.id === id);
+  if (i < 0) return id;
+  if (key === "ArrowUp") return pins[Math.max(0, i - 1)]!.id;
+  if (key === "ArrowDown") return pins[Math.min(pins.length - 1, i + 1)]!.id;
+  if (key !== "ArrowRight") return id;
+  return nearest(rowOrder(geo.layout).map((row) => ({ id: `${row}1`, y: geo.at(`${row}1`)!.y })), pins[i]!.y).id;
+}
+
+/**
+ * The hole a finger means: the nearest one within `radius`, or, when something sits in it, the nearest
+ * free hole of the same strip (the board joins them, so it is the same place). Terminals are always free.
+ */
+export function freeHole(pt: Pt, geo: Geometry, taken: ReadonlySet<HoleId>, radius: number): HoleId | null {
+  const hole = nearestHole(pt, geo, radius);
+  if (!hole || !taken.has(hole)) return hole;
+  const free = geo.holes.filter((h) => stripKey(h) === stripKey(hole) && !taken.has(h)).map((id) => ({ id, d: apart(geo.at(id)!, pt) }));
+  free.sort((a, b) => a.d - b.d);
+  return free[0] && free[0].d <= radius ? free[0].id : null;
+}
+
+const apart = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** The hole or terminal nearest a point. Unlike `holeAt` it also answers from the gaps between the rows. */
+export function nearestHole(pt: Pt, geo: Geometry, radius: number): HoleId | null {
+  let best: { id: HoleId; d: number } | null = null;
+  for (const id of [...geo.pins, ...geo.holes]) {
+    const d = apart(geo.at(id)!, pt);
+    if (d <= radius && (!best || d < best.d)) best = { id, d };
+  }
+  return best?.id ?? null;
 }
 
 /** Where a tapped tray part lands: the free fit nearest a world point (the viewport's centre). */
