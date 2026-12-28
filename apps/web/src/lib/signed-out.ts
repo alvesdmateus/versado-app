@@ -1,3 +1,6 @@
+import { dropHandedLesson } from "@/lib/handed-lesson";
+import { dropKeptTrack } from "@/lib/kept-track";
+
 /**
  * Local side of signing out. The session itself is an HttpOnly cookie only the API can
  * delete, so a logout sent without a connection leaves it behind; the mark below stops the
@@ -46,8 +49,10 @@ export function setSignedIn(signedIn: boolean): void {
   }
 }
 
-/** Drop API answers kept on this device, so the next person to sign in never sees them. */
+/** Drop API answers kept on this device or in this page, so the next person to sign in never sees them. */
 export function clearCachedUserData(): void {
+  dropKeptTrack();
+  dropHandedLesson();
   try {
     localStorage.removeItem("versado:dashboard-stats");
     if ("caches" in globalThis) void caches.delete("api-cache").catch(() => {}); // see sw.ts
