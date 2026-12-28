@@ -26,6 +26,7 @@ const HomePage = lazyPage(() => import("./pages/HomePage").then((m) => m.HomePag
 const DecksPage = lazyPage(() => import("./pages/DecksPage").then((m) => m.DecksPage));
 const CommunityPage = lazyPage(() => import("./pages/CommunityPage").then((m) => m.CommunityPage));
 const ProfilePage = lazyPage(() => import("./pages/ProfilePage").then((m) => m.ProfilePage));
+const UnderstandingPage = lazyPage(() => import("./pages/UnderstandingPage").then((m) => m.UnderstandingPage));
 const StudySessionPage = lazyPage(() => import("./pages/StudySessionPage").then((m) => m.StudySessionPage), { fullScreen: true });
 const DeckDetailPage = lazyPage(() => import("./pages/DeckDetailPage").then((m) => m.DeckDetailPage));
 const CommunityDetailPage = lazyPage(() => import("./pages/CommunityDetailPage").then((m) => m.CommunityDetailPage));
@@ -103,6 +104,7 @@ const screens: RouteObject[] = [
       { path: "market", element: <Navigate to="/community" replace /> },
       { path: "market/:deckId", element: <LegacyMarketDeck /> },
       open("profile", ProfilePage),
+      open("profile/understanding", UnderstandingPage),
       open("billing", BillingPage),
       open("fluent", FluentPage),
       open("history", StudyHistoryPage),
