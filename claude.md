@@ -50,7 +50,7 @@ Principles for the refactor:
 - **Schemas (`packages/validation/src/learning.ts`):** `moduleSpecSchema` enforces the bible as hard limits
   (≤2 controls, ≤25-word budget, ≤12-word prompts, anchoring ≤10s). Content that breaks it cannot be seeded.
 - **Content:** authored in `apps/api/src/content/*.ts` (English first): `mathematics.ts` exports the
-  Mathematics course, Algebra chapter and its 11 lessons; `vectors.ts` the Vectors & matrices chapter
+  Mathematics course, Algebra chapter and its 15 lessons; `vectors.ts` the Vectors & matrices chapter
   (point → vector → vector sum → matrix stretch → matrix columns; opens after the first lesson). Sources nest `{ track, chapters: [{ chapter, modules }] }`;
   the loader validates parents and returns chapters plus flat ordered modules. Validated by `content.test.ts`,
   upserted track → chapters → modules with `bun run db:seed-learning` (also in `start:prod`). Tables:
@@ -84,7 +84,7 @@ Principles for the refactor:
   shadows | tangent wall | identity squares), `circle-wave` (amplitude rail + spin speed), `growth-race`, `exponent-ribbon`,
   `compound-growth` (e as a ceiling), `doubling-machine` (log as step count), `log-ruler`, `calculus-slope` (secant →
   tangent | derivative trail | extrema), `calculus-area` (Riemann strips | accumulation rate).
-  Electronics (`electronics.ts`; chapter 1 and the all of chapter 2 are published, the rest is draft): one board,
+  Electronics (`electronics.ts`; chapters 1 and 2 are published, the rest is draft): one board,
   `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
 - **Quantity colours:** first quantity (x, a) blue, second (y, b) emerald, independent third (z, c) violet, their product (ab) ink:
@@ -113,6 +113,7 @@ Principles for the refactor:
   tap to place, tap to take back (`onClear`). Used by `name-box` write practice; the answer always runs on the board.
 - **Building blocks first:** `stage2Exploration.fixed` holds parameters constant so one idea is explored alone
   (e.g. slope with c = 0, then intercept with m = 1) before modules combine them.
+  When a lesson has two controls, `stage2Exploration.first` names the one to try alone before both are offered.
 - **Practice (optional `spec.practice`):** faded worked examples after formalization —
   guided → assisted (`presetControls` locked at their solved value) → autonomous; the schema forbids
   adding help back. `adaptiveFeedback.onSignError` names direction mistakes the interactive detects.
@@ -121,7 +122,7 @@ Principles for the refactor:
   `review-boards.test.tsx` runs each through `solve`, `evaluate`, its named misses and its marks; `short-phone.spec.ts` checks the fit.
   After a third miss and its worked correction the learner may take the next question: never stored or sent, the miss stands.
   Sessions keep apart chapters, then board families (`FAMILIES` in `core/learning/review-queue.ts`), then boards: add a new board there.
-- **Adding a module:** write its spec in content (YAML template fields) → add or reuse an interactive →
+- **Adding a module:** fill in the brief in `docs/author-guide.md` (which form, which misses, colours, checks) → write its spec in content (YAML template fields) → add or reuse an interactive →
   run `bun test` in `apps/api/src/content` → seed. Pass the bible's pre-production checklist.
 - **Visual world:** "Geoboard & Bands" — see `apps/web/PRODUCT.md`, `apps/web/DESIGN.md` and the
   direction contract in `apps/web/.impeccable/surfaces/`. Tokens: `--color-gb-*`, `--color-band-*`, `.gb-*`
