@@ -39,6 +39,7 @@ for (const language of ["en", "de"]) {
     const check = async (path: string) => {
       await page.goto(path, { waitUntil: "networkidle" });
       await expect(page.getByRole("heading").or(page.getByRole("button")).filter({ visible: true }).first()).toBeVisible();
+      expect(new URL(page.url()).pathname, "sent to another page").toBe(path);
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
         for (const width of WIDTHS) {
