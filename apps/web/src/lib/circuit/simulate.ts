@@ -686,7 +686,7 @@ function findBridges(nodeCount: number, edges: { u: number; v: number }[]): Uint
  * Shortest strip-to-strip route from one hole to another over the given links, as the holes the
  * current passes: start, each link's two ends, end. Falls back to [from, to].
  */
-function holePath(from: HoleId, to: HoleId, links: [HoleId, HoleId][]): HoleId[] {
+export function holePath(from: HoleId, to: HoleId, links: [HoleId, HoleId][]): HoleId[] {
   const start = stripKey(from);
   const goal = stripKey(to);
   if (start === goal) return [from, to];
