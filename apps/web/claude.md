@@ -14,7 +14,7 @@ src/
   pages/            # One file per route
   layouts/          # AppLayout (tab bar, banners)
   contexts/         # Auth, theme, track, toast, sync
-  hooks/            # useAuth, useLeave, useTapGuard, useOnReconnect, ...
+  hooks/            # useAuth, useOpenLesson, useLeave, useTapGuard, useOnReconnect, ...
   lib/              # API clients (*-api.ts) and pure helpers
   i18n/locales/     # en, pt, es, fr, de: one JSON file per namespace
   components/
@@ -28,6 +28,8 @@ src/
 
 - `@/*` maps to `src/*`. Shared parts come from `@versado/ui`, types and rules from `@versado/core`.
 - Text goes through `react-i18next`, in all five languages at once; `i18n/languages.test.ts` checks that no key is missing.
+- Courses and lessons are written in English: put `lang={CONTENT_LANG}` on their titles, prompts and words. The page itself follows
+  the app's language, so a screen reader changes voice where it should.
 - API data goes through `lib/*-api.ts` (`apiClient` refreshes the session and retries). Never call `fetch` from a page.
 - A page has four states: loading, failed (with a retry, and `useOnReconnect`), empty, ready. Use the ready-made blocks:
   `LoadingBlock` and `ErrorBlock` for Learn, `LoadingRows` and `LoadFailed` for flashcards.
@@ -48,4 +50,5 @@ bun test           # co-located *.test.ts(x), in happy-dom
 On a busy computer one `bun test` run over every file can miss its time limits and carry a failure into the next file.
 Run the files you changed on their own: `bun test src/pages/LessonPage.test.tsx`.
 
-Browser tests are in `e2e/tests` at the root. Those that import `stub-api.ts` need only this app, not the API or the database.
+Browser tests are in `e2e/tests` at the root. `every-screen` (learning) and `account-screens` (everything around it) check size, contrast
+and fit; add a new page to one of them. Those that import `stub-api.ts` need only this app, not the API or the database.
