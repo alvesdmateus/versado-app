@@ -24,10 +24,10 @@ Measured in the running app with the real API at 320, 360, 768 and 1440 px, ligh
 
 | Screen | Difference | Why it is left |
 |---|---|---|
-| Fluent, Profile's Fluent card | A blue gradient surface with Ori wearing a crown; the guide keeps surfaces quiet | You approved this look with the Fluent checkout |
+| Fluent, Profile's Fluent card | A blue gradient surface with Ori wearing a crown; the guide keeps surfaces quiet | It is already live since the Fluent checkout (#186) |
 | Learn, flashcards | Due counts are blue; the guide says ink | Already an open question |
 | Profile | "Theme Color" and "Card Theme" offer colours the guide does not have; the first one changes nothing | Already an open question |
-| Sign-in, Profile, errors | English titles use capitals on every word ("Welcome Back"); the guide writes "Make a prediction" | Wording is yours. About 40 texts, English only |
+| Sign-in, Profile, errors | English titles use capitals on every word ("Welcome Back"); the guide writes "Make a prediction" | Wording is yours. About 240 texts, English only |
 | "Page not found" | "Oops! This page has wandered off." is chattier than the guide's voice | Wording is yours |
 | `/onboarding/flashcards` | 24 px margins and 11 px text | No link leads there any more |
 
