@@ -85,7 +85,8 @@ Principles for the refactor:
   `compound-growth` (e as a ceiling), `doubling-machine` (log as step count), `log-ruler`, `calculus-slope` (secant →
   tangent | derivative trail | extrema), `calculus-area` (Riemann strips | accumulation rate).
   Electronics (`electronics.ts`; chapters 1 and 2 are published, the rest is draft): one board,
-  `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round).
+  `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round;
+  `build: 2` makes the learner's own wiring the prediction, committed with Power: `InteractiveDefinition.build`, opt-in, unused so far).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
 - **Quantity colours:** first quantity (x, a) blue, second (y, b) emerald, independent third (z, c) violet, their product (ab) ink:
   `QUANTITY` in `components/learning/bands.ts`. `colorMapping` accepts `ink`; controls never do. Only `binomial-square` follows it so far;
