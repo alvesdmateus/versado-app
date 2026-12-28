@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
+import { CONTENT_LANG } from "@/lib/content-language";
 import { learningApi, type WireModule } from "@/lib/learning-api";
 import { keepProgress, type UnsavedProgress } from "@/lib/unsaved-answers";
 import { dropHandedLesson, handedLesson } from "@/lib/handed-lesson";
@@ -162,7 +163,7 @@ function Shell({
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               {/* Short phones: the board needs the room, so the title shrinks to a caption over the rail */}
               {title && (
-                <span aria-hidden className="hidden truncate text-xs font-semibold text-gb-mute short:block">
+                <span aria-hidden lang={CONTENT_LANG} className="hidden truncate text-xs font-semibold text-gb-mute short:block">
                   {title}
                 </span>
               )}
@@ -183,7 +184,7 @@ function Shell({
             </button>
           )}
         </header>
-        {title && <h1 className="mt-2 text-display text-balance short:sr-only">{title}</h1>}
+        {title && <h1 lang={CONTENT_LANG} className="mt-2 text-display text-balance short:sr-only">{title}</h1>}
         {children}
       </div>
     </main>
@@ -221,7 +222,7 @@ function ScenePrompt({ text, scene, lesson, swaps = [], miss }: { text: string; 
         {hold(lesson)}
       </div>
       {hold(swaps)}
-      <h2 ref={shown} className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
+      <h2 ref={shown} lang={CONTENT_LANG} className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
         {keepEquations(text)}
       </h2>
     </div>

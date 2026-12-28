@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
+import { CONTENT_LANG } from "@/lib/content-language";
 import { learningApi, type DueReview } from "@/lib/learning-api";
 import { formatDueDate } from "@/lib/due-date";
 import { withRetry } from "@/lib/retry";
@@ -115,7 +116,7 @@ export function ReviewPage() {
         <h1 className="text-lg font-extrabold tracking-tight">{t("review.title")}</h1>
         {reviews && current && (
           <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gb-mute">
-            <span className="truncate">{current.module.title}</span>
+            <span lang={CONTENT_LANG} className="truncate">{current.module.title}</span>
             <span className="shrink-0 tabular-nums">
               {index + 1} / {reviews.length}
             </span>
@@ -391,6 +392,7 @@ function ReviewCheck({
         <h2
           ref={promptRef}
           tabIndex={-1}
+          lang={CONTENT_LANG}
           className={`outline-none ${PROMPT_CELL} ${missed ? "text-hint" : "text-prompt"}`}
           aria-live="polite"
         >

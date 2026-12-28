@@ -55,6 +55,9 @@ for (const language of ["de", "fr", "pt", "es"]) {
     const board = page.locator("[data-board]").getByRole("img").or(page.locator("[data-board]").getByRole("group")).first();
 
     await expect(prompt(page)).toHaveText(SQUARE.spec.stage1Anchoring.caption);
+    // Each text is read in its own language: the app's in the learner's, the lesson's in English.
+    await expect(page.locator("html")).toHaveAttribute("lang", language);
+    await expect(prompt(page)).toHaveAttribute("lang", "en");
     await expect(page.locator("svg.ori")).toHaveCount(0);
     await fits("watching");
     while (!(await page.getByRole("slider").count())) await press(page);

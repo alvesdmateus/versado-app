@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus } from "lucide-react";
+import { CONTENT_LANG } from "@/lib/content-language";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import type { ColorMappingEntry } from "./formula-types";
 import { bandColor, fmt, isQuantity } from "./bands";
@@ -373,7 +374,7 @@ export function Formula({ expression, mapping }: { expression: string; mapping: 
       </p>
       {/* No detached legend on screen (spatial contiguity): the board labels each shape with its symbol. */}
       <figcaption className="sr-only">
-        {t("lesson.formulaLegend")}: {mapping.map((m) => `${m.symbol} — ${m.matchesVisual}`).join("; ")}
+        {t("lesson.formulaLegend")}: <span lang={CONTENT_LANG}>{mapping.map((m) => `${m.symbol} — ${m.matchesVisual}`).join("; ")}</span>
       </figcaption>
     </figure>
   );

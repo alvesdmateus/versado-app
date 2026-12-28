@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
+import { CONTENT_LANG } from "@/lib/content-language";
 import { lessonJustLeft } from "@/lib/last-lesson";
 import { chapterPath, trackPath } from "@/lib/learn-routes";
 import { useOpenLesson } from "@/hooks/useOpenLesson";
@@ -41,13 +42,13 @@ export function ChapterPage() {
         // With room for both, the chapter's name stays in view beside its path.
         <div className="grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-28 pt-4 @min-[44rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section className="@min-[44rem]:sticky @min-[44rem]:top-4 @min-[44rem]:self-start">
-            <BackLink to={trackPath(state.track.id)}>{state.track.title}</BackLink>
-            <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{chapter.title}</h1>
+            <BackLink to={trackPath(state.track.id)}><span lang={CONTENT_LANG}>{state.track.title}</span></BackLink>
+            <h1 lang={CONTENT_LANG} className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{chapter.title}</h1>
             <MetaLine
               parts={[t("track.chapter", { n: index + 1 }), t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })]}
               dueUnknown={state.dueUnknown}
             />
-            {chapter.subtitle && <p className="mt-2 text-sm text-gb-mute">{chapter.subtitle}</p>}
+            {chapter.subtitle && <p lang={CONTENT_LANG} className="mt-2 text-sm text-gb-mute">{chapter.subtitle}</p>}
           </section>
           <section>
             <div className="overflow-hidden rounded-[6px] border border-gb-seam">
@@ -67,7 +68,7 @@ export function ChapterPage() {
               >
                 <span className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gb-mute">{t("chapter.next")}</span>
-                  <span className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">
+                  <span lang={CONTENT_LANG} className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">
                     {nextChapter.title}
                   </span>
                 </span>

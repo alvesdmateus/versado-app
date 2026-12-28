@@ -38,6 +38,11 @@ const languageFiles: BackendModule = {
   },
 };
 
+// The page says which language it is in: a screen reader picks its voice by it, and the browser where to split words.
+i18n.on("languageChanged", () => {
+  if (i18n.resolvedLanguage) document.documentElement.lang = i18n.resolvedLanguage;
+});
+
 i18n
   .use(languageFiles)
   .use(LanguageDetector)

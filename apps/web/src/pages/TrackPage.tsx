@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
+import { CONTENT_LANG } from "@/lib/content-language";
 import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { chapterOpeners } from "@/lib/unlocks";
@@ -30,7 +31,7 @@ export function TrackPage() {
         <>
           <section className="px-5 pb-6 pt-4">
             <BackLink to="/">{t("hub.allTracks")}</BackLink>
-            <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{state.track.title}</h1>
+            <h1 lang={CONTENT_LANG} className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{state.track.title}</h1>
             <MetaLine
               parts={[t(`domain.${state.track.domain}`), t("home.progress", { done: state.track.completedCount, total: state.track.moduleCount })]}
               dueUnknown={state.dueUnknown}
@@ -69,14 +70,14 @@ function ChapterContinue({ chapter, nextId, due }: { chapter: WireChapter; nextI
   return (
     <div className="@container flex-1 rounded-[6px] border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <h3 className="text-lg font-extrabold leading-tight">
-        {chapter.title}
+        <span lang={CONTENT_LANG}>{chapter.title}</span>
         <span className="sr-only"> {t("track.current")}</span>
       </h3>
       {next && (
         <div className="mt-2 flex items-center gap-3">
           {hasThumbnail(next.id) && <LessonThumbnail moduleId={next.id} className="size-16 hidden shrink-0 @min-[13rem]:block" />}
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{next.title}</p>
+            <p lang={CONTENT_LANG} className="text-sm font-semibold">{next.title}</p>
             <p className="text-sm text-gb-mute">{lessonTime(next, t)}</p>
           </div>
         </div>
@@ -120,10 +121,10 @@ function ChapterRow({
     return (
       <div className="flex flex-1 flex-col gap-1 rounded-[6px] border border-gb-seam px-4 py-4">
         <h3 className="text-base font-extrabold leading-tight text-gb-mute">
-          {chapter.title}
+          <span lang={CONTENT_LANG}>{chapter.title}</span>
           <span className="sr-only"> ({t("path.locked")})</span>
         </h3>
-        {chapter.subtitle && <p className="text-sm text-gb-mute">{chapter.subtitle}</p>}
+        {chapter.subtitle && <p lang={CONTENT_LANG} className="text-sm text-gb-mute">{chapter.subtitle}</p>}
         <LockReason openers={chapterOpeners(chapter, course)} chapters={chapters} chapterId={chapter.id} nextId={nextId} />
       </div>
     );
@@ -134,8 +135,8 @@ function ChapterRow({
       className="group flex flex-1 items-center gap-4 rounded-[6px] border border-gb-seam bg-gb-panel px-4 py-4 transition-colors duration-150 hover:border-gb-mute"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1 self-start">
-        <h3 className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">{chapter.title}</h3>
-        {chapter.subtitle && <span className="text-sm text-gb-mute">{chapter.subtitle}</span>}
+        <h3 lang={CONTENT_LANG} className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">{chapter.title}</h3>
+        {chapter.subtitle && <span lang={CONTENT_LANG} className="text-sm text-gb-mute">{chapter.subtitle}</span>}
         <ProgressCaption
           label={done ? t("path.done") : t("home.progress", { done: chapter.completedCount, total: chapter.moduleCount })}
           due={due}

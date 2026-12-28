@@ -24,7 +24,7 @@ Everything marked "automatic" runs with the browser tests, so a later change tha
 | Ori | Pass | Hidden in Profile, nothing else changes. Automatic |
 | Dragging | Pass | The whole lesson by keyboard. Automatic |
 | Colour | Pass | Misses are dashed and numbered, choices are marked, states are words. Automatic for the words; colours compared by eye |
-| Sight | Partly checked | The board says its sides and areas, a miss says how far off it was, and the new prompt is announced. Automatic for the text. **No real screen reader was used** |
+| Sight | Partly checked | The board says its sides and areas, a miss says how far off it was, the new prompt is announced, and each text says which language it is in (fixed by this check: the page always said English). Automatic for the text. **No real screen reader was used** |
 
 ## Sizes
 
