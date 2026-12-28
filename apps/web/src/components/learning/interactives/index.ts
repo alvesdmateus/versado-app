@@ -31,6 +31,7 @@ import { calculusArea } from "./CalculusArea";
 import { nameBox } from "./NameBox";
 import { valueKinds } from "./ValueKinds";
 import { breadboard } from "./breadboard";
+import { solidBoard } from "./solid";
 import { withAllSpeech } from "./spoken";
 
 /** Client components keyed by `module.interactive` (the content's interactive slug). */
@@ -67,6 +68,7 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = withAllSpeech
   "name-box": nameBox,
   "value-kinds": valueKinds,
   breadboard,
+  "solid-board": solidBoard,
 });
 
 export function getInteractive(key: string): InteractiveDefinition | null {

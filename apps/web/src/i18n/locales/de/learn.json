@@ -563,6 +563,24 @@
     "next": "Lies den Satz und mach weiter.",
     "review": "Checks erscheinen hier, wenn es Zeit zum Erinnern ist."
   },
+  "solid": {
+    "view": "Ansicht",
+    "top": "Oben",
+    "angled": "Schräg",
+    "reset": "Zurücksetzen",
+    "turn": "Quader drehen",
+    "turnLeft": "Nach links drehen",
+    "turnRight": "Nach rechts drehen",
+    "box": "Quader aus gleichen Würfeln: {{w}} breit, {{d}} tief, {{h}} hoch.",
+    "fromTop": "Von oben gesehen: {{w}} mal {{d}} Quadrate. Die Höhe ist verdeckt.",
+    "fromCorner_one": "Von einer Ecke gesehen: {{count}} Schicht aus {{w}} mal {{d}} Würfeln.",
+    "fromCorner_other": "Von einer Ecke gesehen: {{count}} Schichten, jede aus {{w}} mal {{d}} Würfeln.",
+    "inAll": "Insgesamt {{n}} Würfel.",
+    "layersLeft_one": "{{count}} Schicht fehlt.",
+    "layersLeft_other": "{{count}} Schichten fehlen.",
+    "yourTotal": "deine Summe: {{n}}",
+    "failed": "Die drehbare Ansicht wurde nicht geladen."
+  },
   "tokens": {
     "tray": "Teile für die Lücken",
     "placed": "{{piece}}, eingesetzt: {{slot}}"

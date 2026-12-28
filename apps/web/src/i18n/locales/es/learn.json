@@ -563,6 +563,24 @@
     "next": "Lee la frase y sigue.",
     "review": "Los repasos vuelven aquí cuando toca recordar."
   },
+  "solid": {
+    "view": "Vista",
+    "top": "Arriba",
+    "angled": "Inclinada",
+    "reset": "Restablecer",
+    "turn": "Girar la caja",
+    "turnLeft": "Girar a la izquierda",
+    "turnRight": "Girar a la derecha",
+    "box": "Caja de cubos iguales: {{w}} de ancho, {{d}} de fondo, {{h}} de alto.",
+    "fromTop": "Vista desde arriba: {{w}} por {{d}} cuadrados. La altura no se ve.",
+    "fromCorner_one": "Vista desde una esquina: {{count}} capa de {{w}} por {{d}} cubos.",
+    "fromCorner_other": "Vista desde una esquina: {{count}} capas, cada una de {{w}} por {{d}} cubos.",
+    "inAll": "{{n}} cubos en total.",
+    "layersLeft_one": "Falta {{count}} capa.",
+    "layersLeft_other": "Faltan {{count}} capas.",
+    "yourTotal": "tu total: {{n}}",
+    "failed": "La vista que se puede girar no se cargó."
+  },
   "tokens": {
     "tray": "Piezas para los huecos",
     "placed": "{{piece}}, colocada en {{slot}}"
