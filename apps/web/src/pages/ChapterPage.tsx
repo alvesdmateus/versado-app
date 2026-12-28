@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useState } from "react";
+import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { lessonJustLeft } from "@/lib/last-lesson";
-import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
+import { chapterPath, trackPath } from "@/lib/learn-routes";
+import { useOpenLesson } from "@/hooks/useOpenLesson";
 import { useTrackData } from "@/hooks/useTrackData";
 import { BackLink, ErrorBlock, LearnPage, LoadingBlock, MetaLine, MissingBlock } from "@/components/learning/page-kit";
 import { PegPath } from "@/components/learning/PegPath";
@@ -11,12 +12,10 @@ import { PegPath } from "@/components/learning/PegPath";
 /** One chapter of a course, drawn as a band across a peg board. */
 export function ChapterPage() {
   const { trackId, chapterId } = useParams();
-  const navigate = useNavigate();
   const { t } = useTranslation("learn");
   const { state, retry } = useTrackData(trackId);
-  const [cameFrom, setCameFrom] = useState<string | null>(null);
-  // Asked after the first render: the lesson being closed says so only then, still before the path has loaded.
-  useEffect(() => setCameFrom(lessonJustLeft()), []);
+  const [cameFrom] = useState(lessonJustLeft);
+  const openLesson = useOpenLesson(state.kind === "ready" ? state.readAt : 0);
 
   const index = state.kind === "ready" ? state.chapters.findIndex((c) => c.id === chapterId) : -1;
   const chapter = state.kind === "ready" ? state.chapters[index] : undefined;
@@ -58,10 +57,7 @@ export function ChapterPage() {
                 course={state.modules}
                 chapters={state.chapters}
                 returnTo={cameFrom}
-                onContinue={(id) => {
-                  const m = chapter.modules.find((x) => x.id === id);
-                  if (m) navigate(lessonPath(m));
-                }}
+                onOpen={openLesson}
               />
             </div>
             {nextChapter && chapter.completedCount >= chapter.moduleCount && (

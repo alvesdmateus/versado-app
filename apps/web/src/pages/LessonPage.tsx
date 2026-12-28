@@ -1,11 +1,12 @@
-import { Fragment, forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, forwardRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import { learningApi, type WireModule } from "@/lib/learning-api";
 import { keepProgress, type UnsavedProgress } from "@/lib/unsaved-answers";
-import { leftLesson } from "@/lib/last-lesson";
+import { handedLesson } from "@/lib/handed-lesson";
+import { enteredLesson, leftLesson } from "@/lib/last-lesson";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
 import { pathBelow, placeBelow } from "@/lib/entry-below";
 import { ApiError } from "@/lib/api-client";
@@ -18,7 +19,7 @@ import { useTapGuard } from "@/hooks/useTapGuard";
 import { useToast } from "@/contexts/ToastContext";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, type Demo } from "@/components/learning/controls";
-import { usePrefersReducedMotion } from "@/lib/motion";
+import { motionReduced, usePrefersReducedMotion } from "@/lib/motion";
 import { withValue } from "@/components/learning/tokens";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
@@ -43,10 +44,13 @@ export function LessonPage() {
   const { state: entry } = useLocation();
   const { t } = useTranslation(["learn", "errors", "common"]);
   const { showToast } = useToast();
-  const [load, setLoad] = useState<LoadState>({ kind: "loading" });
+  /** The lesson as its chapter handed it over; without it, or on another lesson, the server is asked. */
+  const [handed] = useState(() => handedLesson(moduleId));
+  const [load, setLoad] = useState<LoadState>(handed ? { kind: "ready", module: handed } : { kind: "loading" });
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
+    if (handed?.id === moduleId) return;
     let alive = true;
     setLoad({ kind: "loading" });
     learningApi
@@ -72,7 +76,10 @@ export function LessonPage() {
   }, [moduleId, tries]);
   useOnReconnect(() => setTries((n) => n + 1), load.kind === "error" && load.reason === "network");
 
-  useEffect(() => () => leftLesson(moduleId), [moduleId]);
+  useEffect(() => {
+    enteredLesson(moduleId);
+    return () => leftLesson(moduleId);
+  }, [moduleId]);
 
   // Before the lesson is known, its address may still name the chapter.
   const close = () => leave(trackId && chapterId ? chapterPath(trackId, chapterId) : "/");
@@ -182,6 +189,7 @@ function Shell({
   );
 }
 
+const PROMPT_FADE_MS = 160;
 const PROMPT_CELL = "col-start-1 row-start-1 text-balance";
 
 /**
@@ -191,7 +199,15 @@ const PROMPT_CELL = "col-start-1 row-start-1 text-balance";
  * the board down. Four lines is the most a scene holds for the others (96px, not rem): with enlarged
  * text an opening would otherwise start with a screen of nothing.
  */
-function ScenePrompt({ text, lesson, swaps = [], miss }: { text: string; lesson: string[]; swaps?: string[]; miss: boolean }) {
+function ScenePrompt({ text, scene, lesson, swaps = [], miss }: { text: string; scene: string | number; lesson: string[]; swaps?: string[]; miss: boolean }) {
+  const shown = useRef<HTMLHeadingElement>(null);
+  const before = useRef(scene);
+  // From one scene to the next only the words fade in; the board and its controls stay where they are.
+  useLayoutEffect(() => {
+    if (before.current === scene) return;
+    before.current = scene;
+    if (!motionReduced()) shown.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: PROMPT_FADE_MS, easing: "ease-out" });
+  }, [scene]);
   const hold = (texts: string[]) =>
     [...new Set(texts)].map((r) => (
       <p key={r} aria-hidden className={`invisible ${PROMPT_CELL} text-prompt`}>
@@ -204,7 +220,7 @@ function ScenePrompt({ text, lesson, swaps = [], miss }: { text: string; lesson:
         {hold(lesson)}
       </div>
       {hold(swaps)}
-      <h2 className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
+      <h2 ref={shown} className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
         {keepEquations(text)}
       </h2>
     </div>
@@ -662,6 +678,7 @@ export function LessonPlayer({
       >
         <ScenePrompt
           text={prompt}
+          scene={`practice ${practice}`}
           lesson={texts}
           swaps={guided ? [] : [item.prompt, t("practice.correct"), ...allDiagnoses(s3.adaptiveFeedback)]}
           miss={missed}
@@ -774,6 +791,7 @@ export function LessonPlayer({
       <ParticleLayer />
       <ScenePrompt
         text={prompt}
+        scene={stage}
         lesson={texts}
         swaps={stage === 3 ? [s3.challengePrompt, s3.adaptiveFeedback.onSuccess, ...allDiagnoses(s3.adaptiveFeedback)] : []}
         miss={stage === 3 && missed}

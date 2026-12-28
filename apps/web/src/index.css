@@ -748,6 +748,45 @@ body {
 .gb-depart {
   animation: gb-depart 300ms cubic-bezier(0.55, 0, 1, 0.45) both;
 }
+/* A lesson opens out of its tile: the picture in the chapter and the board are one thing that changes place and
+   size, and Back reverses it. The page around it changes at once. When only one of the two is on screen
+   nothing moves, so no picture is left hanging. */
+.gb-lesson-board,
+.gb-scene [data-board] {
+  view-transition-name: lesson-board;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-group(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(lesson-board) {
+  background: var(--color-gb-ground);
+  overflow: clip;
+  border-radius: 6px;
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(lesson-board):only-child {
+  display: none;
+}
+::view-transition-new(lesson-board):only-child {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+html[data-motion="still"]::view-transition-group(*),
+html[data-motion="still"]::view-transition-old(*),
+html[data-motion="still"]::view-transition-new(*) {
+  animation: none !important;
+}
+
 /* Without movement every change is there at once. */
 .gb-snap, .gb-arrow-halo, .gb-piece { @variant motion-reduce { transition: none; } }
 .gb-pulse, .gb-pulse *, .gb-march { @variant motion-reduce { animation: none !important; } }

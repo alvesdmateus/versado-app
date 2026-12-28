@@ -5,7 +5,11 @@ import { loadChunk } from "@/lib/load-chunk";
 import { reportError } from "@/lib/telemetry";
 import { LoadingScreen } from "./LoadingScreen";
 
-export type LazyPage = ComponentType & { preload: () => Promise<void> };
+export type LazyPage = ComponentType & {
+  preload: () => Promise<void>;
+  /** Its code is here: opened now, it shows at once. */
+  ready: () => boolean;
+};
 
 /** Quiet: nothing for the first moment, so a page that is already on the device opens without a flash. */
 function PageLoading() {
@@ -90,5 +94,5 @@ export function lazyPage(load: () => Promise<ComponentType>, { fullScreen = fals
     return fullScreen ? <LoadingScreen /> : <PageLoading />;
   }
 
-  return Object.assign(LazyPage, { preload: () => preload() });
+  return Object.assign(LazyPage, { preload: () => preload(), ready: () => page !== null });
 }
