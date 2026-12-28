@@ -164,7 +164,7 @@ export function RegisterPage() {
 
         {/* flow-root keeps the label's taller touch area from moving its neighbours. */}
         <div className="flow-root">
-          <label className="-my-3 flex cursor-pointer items-start gap-2.5 py-3">
+          <label className="-my-3.5 flex cursor-pointer items-start gap-2.5 py-3.5">
             <input
               type="checkbox"
               checked={acceptedTerms}

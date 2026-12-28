@@ -15,7 +15,7 @@ export function ProfileHeader() {
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
-      <h1 className="text-base font-semibold text-neutral-900">{t("header.title")}</h1>
+      <h1 className="text-lg font-extrabold tracking-tight">{t("header.title")}</h1>
       {/* As wide as the back button, so the title stays in the middle. */}
       <span aria-hidden className="-mr-3 w-11" />
     </header>
