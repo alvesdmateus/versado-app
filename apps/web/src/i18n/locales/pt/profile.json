@@ -80,6 +80,8 @@
     "title": "Horários de Lembrete",
     "noReminders": "Nenhum lembrete definido",
     "addReminder": "Adicionar Lembrete",
+    "time": "Lembrete {{n}}",
+    "remove": "Remover o lembrete das {{time}}",
     "saving": "Salvando...",
     "save": "Salvar",
     "updated": "Lembretes atualizados!"
