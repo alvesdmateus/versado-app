@@ -748,7 +748,7 @@ body {
 .gb-depart {
   animation: gb-depart 300ms cubic-bezier(0.55, 0, 1, 0.45) both;
 }
-/* A lesson opens out of its tile: the picture in the chapter and the board are one thing that changes place and
+/* A lesson opens out of its tile: the picture on the page it was opened from and the board are one thing that changes place and
    size, and Back reverses it. The page around it changes at once. When only one of the two is on screen
    nothing moves, so no picture is left hanging. */
 .gb-lesson-board,
