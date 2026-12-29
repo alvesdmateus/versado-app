@@ -50,7 +50,10 @@
   },
   "discover": {
     "heading": "Descubrir",
-    "subtitle": "Encuentra nuevos mazos, creadores y temas"
+    "subtitle": "Mazos populares y novedades de las personas y los temas que sigues",
+    "allShared": "Todos los mazos compartidos",
+    "deckCount_one": "{{count}} mazo",
+    "deckCount_other": "{{count}} mazos"
   },
   "history": {
     "heading": "Historial de estudio",

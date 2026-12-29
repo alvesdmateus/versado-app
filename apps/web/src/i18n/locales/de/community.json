@@ -1,5 +1,7 @@
 {
   "heading": "Community",
+  "intro": "Alle Kartensets, die andere geteilt haben.",
+  "topic": "Thema",
   "searchPlaceholder": "Suche nach Kartensets, Erstellern oder Themen...",
   "categories": {
     "all": "Alle",
@@ -31,6 +33,8 @@
   "cards": "{{count}} Karten",
   "byCreator": "von {{name}}",
   "sampleCards": "Beispielkarten",
+  "moreSamples_one": "{{count}} weitere Karte zeigen",
+  "moreSamples_other": "{{count}} weitere Karten zeigen",
   "reviews": "Bewertungen ({{count}})",
   "yourDeck": "Dein Kartenset",
   "alreadyInLibrary": "Bereits in der Bibliothek",
@@ -40,6 +44,7 @@
   "alreadyInLibraryToast": "Bereits in deiner Bibliothek",
   "reviewDeleted": "Bewertung gelöscht",
   "noReviews": "Noch keine Bewertungen",
+  "reviewAfterAdding": "Füge dieses Kartenset deiner Bibliothek hinzu, um es zu bewerten.",
   "deleteReviewTitle": "Bewertung löschen",
   "deleteReviewMessage": "Möchtest du deine Bewertung wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
   "deleteReviewLabel": "Bewertung löschen",

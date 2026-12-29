@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 test("opening a deck and getting it are two buttons, and neither holds the other", async () => {
   const onClick = mock(() => {});
-  const onAdd = mock(async () => {});
+  const onAdd = mock(async () => true);
   render(
     <CommunityListingCard title="Cells" creator="Jo" thumbnailUrl={null} rating={4} reviewCount="2" downloads="9 downloads" onClick={onClick} onAdd={onAdd} />
   );

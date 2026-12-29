@@ -19,7 +19,7 @@ export function SuggestedCreatorCard({
   onReport,
   onBlock,
 }: SuggestedCreatorCardProps) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "home"]);
   const initial = creator.displayName.charAt(0).toUpperCase();
 
   return (
@@ -76,7 +76,7 @@ export function SuggestedCreatorCard({
       {/* Deck count */}
       <div className="mt-1 flex items-center gap-1 text-xs text-neutral-500">
         <Layers className="h-3 w-3" />
-        <span>{creator.marketplaceDeckCount} decks</span>
+        <span>{t("home:discover.deckCount", { count: creator.marketplaceDeckCount })}</span>
       </div>
 
       {/* Matching tags */}

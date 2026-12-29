@@ -1,5 +1,7 @@
 {
   "heading": "Communauté",
+  "intro": "Tous les decks partagés par d’autres personnes.",
+  "topic": "Thème",
   "searchPlaceholder": "Recherchez des paquets, créateurs ou sujets...",
   "categories": {
     "all": "Tous",
@@ -31,6 +33,8 @@
   "cards": "{{count}} cartes",
   "byCreator": "par {{name}}",
   "sampleCards": "Cartes d'exemple",
+  "moreSamples_one": "Afficher {{count}} carte de plus",
+  "moreSamples_other": "Afficher {{count}} cartes de plus",
   "reviews": "Avis ({{count}})",
   "yourDeck": "Votre paquet",
   "alreadyInLibrary": "Déjà dans la bibliothèque",
@@ -40,6 +44,7 @@
   "alreadyInLibraryToast": "Déjà dans votre bibliothèque",
   "reviewDeleted": "Avis supprimé",
   "noReviews": "Aucun avis pour le moment",
+  "reviewAfterAdding": "Ajoutez ce deck à votre bibliothèque pour donner votre avis.",
   "deleteReviewTitle": "Supprimer l'avis",
   "deleteReviewMessage": "Êtes-vous sûr de vouloir supprimer votre avis ? Cette action ne peut pas être annulée.",
   "deleteReviewLabel": "Supprimer l'avis",

@@ -9,9 +9,9 @@ export interface SettingRowProps {
   onClick?: () => void;
   danger?: boolean;
   disabled?: boolean;
-  /** Shown under the row when its last change was not saved. */
   /** A control too wide for the row's right side: it sits under the label. */
   children?: React.ReactNode;
+  /** Shown under the row when its last change was not saved. */
   failure?: { message: string; retryLabel: string; onRetry: () => void };
 }
 

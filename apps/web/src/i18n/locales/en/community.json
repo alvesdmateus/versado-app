@@ -1,5 +1,7 @@
 {
   "heading": "Community",
+  "intro": "Every deck other learners have shared.",
+  "topic": "Topic",
   "searchPlaceholder": "Search for decks, creators, or topics...",
   "categories": {
     "all": "All",
@@ -31,6 +33,8 @@
   "cards": "{{count}} cards",
   "byCreator": "by {{name}}",
   "sampleCards": "Sample Cards",
+  "moreSamples_one": "Show {{count}} more card",
+  "moreSamples_other": "Show {{count}} more cards",
   "reviews": "Reviews ({{count}})",
   "yourDeck": "Your Deck",
   "alreadyInLibrary": "Already in Library",
@@ -40,6 +44,7 @@
   "alreadyInLibraryToast": "Already in your library",
   "reviewDeleted": "Review deleted",
   "noReviews": "No reviews yet",
+  "reviewAfterAdding": "Add this deck to your library to review it.",
   "deleteReviewTitle": "Delete Review",
   "deleteReviewMessage": "Are you sure you want to delete your review? This action cannot be undone.",
   "deleteReviewLabel": "Delete review",

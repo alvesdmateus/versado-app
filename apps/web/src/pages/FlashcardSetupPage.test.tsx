@@ -77,7 +77,7 @@ afterAll(() => {
   HTMLElement.prototype.scrollTo = realScrollTo;
 });
 
-async function openGoalStep() {
+async function openSetup() {
   const auth = {
     user: { id: "u1", email: "ana@example.test", displayName: "Ana", tier: "free" } as PublicProfile,
     isAuthenticated: true,
@@ -97,6 +97,10 @@ async function openGoalStep() {
     </AuthContext.Provider>
   );
   await wait(20);
+}
+
+async function openGoalStep() {
+  await openSetup();
   forward("Next Step");
   forward();
   forward();
@@ -117,6 +121,35 @@ function expectGoal(goal: number) {
     preset: [10, 25, 50, 100].includes(goal) ? [goal] : [],
   });
 }
+
+describe("photo in the flashcard setup", () => {
+  test("is picked with a real button, and says when the picture cannot be opened", async () => {
+    const RealImage = globalThis.Image;
+    const pictures: { onerror?: () => void; onload?: () => void; src: string }[] = [];
+    globalThis.Image = function () {
+      pictures.push({ src: "" });
+      return pictures[pictures.length - 1];
+    } as unknown as typeof Image;
+    try {
+      await openSetup();
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      let opened = 0;
+      input.click = () => void opened++;
+      fireEvent.click(screen.getByRole("button", { name: /Add Photo/ }));
+      expect(opened).toBe(1);
+
+      const pick = () => fireEvent.change(input, { target: { files: [new File(["x"], "photo.heic")] } });
+      pick();
+      expect(screen.queryByRole("alert")).toBeNull();
+      act(() => pictures[0]!.onerror!());
+      expect(screen.getByRole("alert").textContent).toContain("can't be opened");
+      pick(); // trying another one: the old message goes
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      globalThis.Image = RealImage;
+    }
+  });
+});
 
 describe("daily goal in the flashcard setup", () => {
   test("starts on 25 for a new account, once the wheel has settled", async () => {

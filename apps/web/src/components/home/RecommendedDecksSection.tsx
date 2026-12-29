@@ -9,12 +9,7 @@ interface RecommendedDecksSectionProps {
   decks: PopularDeck[];
   hasFollowedTags: boolean;
   onDeckClick: (deckId: string) => void;
-  onAddDeck?: (deckId: string) => Promise<void>;
-}
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(n);
+  onAddDeck?: (deckId: string) => Promise<boolean>;
 }
 
 export function RecommendedDecksSection({
@@ -23,7 +18,7 @@ export function RecommendedDecksSection({
   onDeckClick,
   onAddDeck,
 }: RecommendedDecksSectionProps) {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation(["home", "community"]);
 
   return (
     <section className="mt-6">
@@ -49,8 +44,7 @@ export function RecommendedDecksSection({
               creator={deck.creator.displayName}
               thumbnailUrl={deck.coverImageUrl}
               rating={deck.rating}
-              reviewCount={formatCount(deck.purchaseCount)}
-              downloads={`${formatCount(deck.purchaseCount)} downloads`}
+              downloads={t("community:downloads", { count: deck.purchaseCount })}
               onClick={() => onDeckClick(deck.id)}
               onAdd={onAddDeck ? () => onAddDeck(deck.id) : undefined}
             />

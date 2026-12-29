@@ -1,190 +1,196 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { marketplaceApi, type MarketplaceListing } from "@/lib/marketplace-api";
-import { useToast } from "@/contexts/ToastContext";
-import { CommunityHeader } from "@/components/marketplace/CommunityHeader";
-import { MarketplaceSearchBar } from "@/components/marketplace/MarketplaceSearchBar";
+import { Button, Chip } from "@versado/ui";
+import { FilterGroup, ListTools, SortField } from "@/components/flashcards/ListTools";
+import { PageBody, PageHeader } from "@/components/flashcards/PageHeader";
+import { LoadFailed, LoadingRows } from "@/components/flashcards/page-states";
 import { CommunityListingCard } from "@/components/marketplace/CommunityListingCard";
-import { DeckFilterTabs } from "@/components/decks/DeckFilterTabs";
-import { SortSelect } from "@/components/shared/SortSelect";
 import { useErrorNotification } from "@/contexts/ErrorNotificationContext";
+import { useAddSharedDeck } from "@/hooks/useAddSharedDeck";
+import { marketplaceApi, type MarketplaceListing } from "@/lib/marketplace-api";
 
-const CATEGORY_KEYS = ["all", "languages", "science", "history"] as const;
+const CATEGORIES = ["all", "languages", "science", "history"] as const;
+const SORTS = [
+  { value: "popular", label: "popular" },
+  { value: "newest", label: "newest" },
+  { value: "rating", label: "highestRated" },
+] as const;
+const RATINGS = [
+  { value: 0, label: "any" },
+  { value: 2, label: "2plus" },
+  { value: 3, label: "3plus" },
+  { value: 4, label: "4plus" },
+] as const;
 
-const GRADIENTS = [
-  "from-violet-300 to-violet-400",
-  "from-emerald-300 to-emerald-400",
-  "from-slate-300 to-slate-400",
-  "from-amber-300 to-amber-400",
-  "from-teal-300 to-teal-400",
-  "from-rose-300 to-rose-400",
-  "from-blue-300 to-blue-400",
-];
-
-function getGradient(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return GRADIENTS[Math.abs(hash) % GRADIENTS.length]!;
-}
+const PAGE_SIZE = 20;
+/** A word is typed in one go; ask the server once it pauses. */
+const TYPING_MS = 300;
 
 function formatCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
   return String(n);
 }
 
-const PAGE_SIZE = 20;
-
+/** Every shared deck, to search and narrow down. Discover is the short, personal way in. */
 export function CommunityPage() {
   const navigate = useNavigate();
-  const { t } = useTranslation(["community", "common"]);
+  const { t } = useTranslation(["community", "flashcards", "common"]);
   const { showErrorNotification } = useErrorNotification();
-  const { showToast } = useToast();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<(typeof CATEGORY_KEYS)[number]>("all");
-  const [sortBy, setSortBy] = useState("popular");
+  const addDeck = useAddSharedDeck();
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("all");
+  const [sort, setSort] = useState<(typeof SORTS)[number]["value"]>("popular");
   const [minRating, setMinRating] = useState(0);
-  const [listings, setListings] = useState<MarketplaceListing[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const offsetRef = useRef(0);
-
-  const handleAddDeck = useCallback(async (deckId: string) => {
-    await marketplaceApi.addToLibrary(deckId);
-    showToast(t("community:addedToLibrary"));
-  }, [showToast, t]);
-
-  const fetchListings = useCallback(async (append = false) => {
-    if (append) {
-      setIsLoadingMore(true);
-    } else {
-      setIsLoading(true);
-      offsetRef.current = 0;
-    }
-    try {
-      const result = await marketplaceApi.browse({
-        search: searchQuery.trim() || undefined,
-        tag: activeCategory !== "all" ? activeCategory : undefined,
-        sortBy,
-        limit: PAGE_SIZE,
-        offset: offsetRef.current,
-        minRating: minRating || undefined,
-      });
-      if (append) {
-        setListings((prev) => [...prev, ...result.listings]);
-      } else {
-        setListings(result.listings);
-      }
-      setHasMore(result.listings.length >= PAGE_SIZE);
-      offsetRef.current += result.listings.length;
-    } catch (err) {
-      showErrorNotification(err);
-    } finally {
-      setIsLoading(false);
-      setIsLoadingMore(false);
-    }
-  }, [searchQuery, activeCategory, sortBy, minRating]);
+  const [found, setFound] = useState<{ listings: MarketplaceListing[]; total: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  /** The newest request: an older one that answers later must not replace its list. */
+  const latest = useRef(0);
 
   useEffect(() => {
-    fetchListings();
-  }, [fetchListings]);
+    const timer = setTimeout(() => setQuery(search.trim()), TYPING_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const filterLabels = CATEGORY_KEYS.map((k) => t(`community:categories.${k}`));
+  const browse = useCallback(
+    (offset: number) =>
+      marketplaceApi.browse({
+        search: query || undefined,
+        tag: category === "all" ? undefined : category,
+        sortBy: sort,
+        limit: PAGE_SIZE,
+        offset,
+        minRating: minRating || undefined,
+      }),
+    [query, category, sort, minRating]
+  );
+
+  const load = useCallback(async () => {
+    const request = ++latest.current;
+    setFound(null);
+    setFailed(false);
+    setLoadingMore(false);
+    try {
+      const result = await browse(0);
+      if (request === latest.current) setFound(result);
+    } catch {
+      if (request === latest.current) setFailed(true);
+    }
+  }, [browse]);
+
+  useEffect(() => {
+    void load();
+    return () => void latest.current++;
+  }, [load]);
+
+  async function loadMore() {
+    if (!found) return;
+    const request = latest.current;
+    setLoadingMore(true);
+    try {
+      const next = await browse(found.listings.length);
+      if (request !== latest.current) return;
+      // A deck added or removed meanwhile shifts the pages, so one can come twice.
+      const known = new Set(found.listings.map((deck) => deck.id));
+      const fresh = next.listings.filter((deck) => !known.has(deck.id));
+      const listings = [...found.listings, ...fresh];
+      setFound({ listings, total: fresh.length ? next.total : listings.length });
+    } catch (err) {
+      if (request === latest.current) showErrorNotification(err);
+    } finally {
+      if (request === latest.current) setLoadingMore(false);
+    }
+  }
+
+  const filterOn = category !== "all" || minRating > 0;
 
   return (
-    <div className="mx-auto max-w-xl pb-4">
-      <CommunityHeader />
-      <MarketplaceSearchBar value={searchQuery} onChange={setSearchQuery} />
-      <DeckFilterTabs
-        tabs={filterLabels}
-        activeTab={t(`community:categories.${activeCategory}`)}
-        onTabChange={(label) => {
-          const idx = filterLabels.indexOf(label);
-          if (idx >= 0) setActiveCategory(CATEGORY_KEYS[idx]!);
-        }}
-      />
-      {/* Rating filter */}
-      <div role="group" aria-label={t("community:rating.label")} className="mt-2 flex flex-wrap items-center gap-2 px-5">
-        <span className="text-xs text-neutral-500">{t("community:rating.label")}</span>
-        {[
-          { label: t("community:rating.any"), value: 0 },
-          { label: t("community:rating.2plus"), value: 2 },
-          { label: t("community:rating.3plus"), value: 3 },
-          { label: t("community:rating.4plus"), value: 4 },
-        ].map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            aria-pressed={minRating === opt.value}
-            onClick={() => setMinRating(opt.value)}
-            className={`min-h-11 min-w-11 rounded-full px-3 text-xs font-medium transition-colors ${
-              minRating === opt.value
-                ? "bg-primary-500 text-white"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-2 flex justify-end px-5">
-        <SortSelect
-          value={sortBy}
-          onChange={setSortBy}
-          options={[
-            { value: "popular", label: t("community:sort.popular") },
-            { value: "newest", label: t("community:sort.newest") },
-            { value: "rating", label: t("community:sort.highestRated") },
-          ]}
-        />
-      </div>
-
-      {isLoading ? (
-        <div className="mt-4 flex flex-col gap-3 px-5">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-neutral-200" />
-          ))}
+    <div className="gb-surface">
+      <PageHeader title={t("community:heading")} backTo="/discover" />
+      <PageBody>
+        <p className="mt-4 text-base text-gb-mute">{t("community:intro")}</p>
+        <div className="mt-4">
+          <ListTools
+            searchLabel={t("community:searchPlaceholder")}
+            search={search}
+            onSearch={setSearch}
+            filterOn={filterOn}
+            options={
+              <>
+                <SortField
+                  value={sort}
+                  onChange={setSort}
+                  options={SORTS.map(({ value, label }) => ({ value, label: t(`community:sort.${label}`) }))}
+                />
+                <FilterGroup label={t("community:topic")}>
+                  {CATEGORIES.map((value) => (
+                    <Chip key={value} selected={category === value} onClick={() => setCategory(value)}>
+                      {t(`community:categories.${value}`)}
+                    </Chip>
+                  ))}
+                </FilterGroup>
+                <FilterGroup label={t("community:rating.label")}>
+                  {RATINGS.map(({ value, label }) => (
+                    <Chip key={value} selected={minRating === value} onClick={() => setMinRating(value)}>
+                      {t(`community:rating.${label}`)}
+                    </Chip>
+                  ))}
+                </FilterGroup>
+              </>
+            }
+          />
         </div>
-      ) : (
-        <div className="mt-4 flex flex-col gap-3 px-5">
-          {listings.map((listing) => (
-            <CommunityListingCard
-              key={listing.id}
-              title={listing.name}
-              creator={listing.creator.displayName}
-              thumbnailUrl={listing.coverImageUrl}
-              gradient={getGradient(listing.name)}
-              rating={listing.rating}
-              reviewCount={formatCount(listing.reviewCount)}
-              downloads={t("community:downloads", { count: listing.purchaseCount })}
-              onClick={() => navigate(`/community/${listing.id}`)}
-              onAdd={() => handleAddDeck(listing.id)}
-            />
-          ))}
-          {hasMore && listings.length > 0 && (
-            <button
-              onClick={() => fetchListings(true)}
-              disabled={isLoadingMore}
-              className="mt-2 w-full rounded-xl bg-neutral-100 py-3 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-200 disabled:opacity-50"
-            >
-              {isLoadingMore ? t("common:loading") : t("community:loadMore")}
-            </button>
-          )}
-        </div>
-      )}
 
-      {!isLoading && listings.length === 0 && (
-        <div className="mt-12 flex flex-col items-center text-center px-5">
-          <p className="text-sm text-neutral-500">{t("community:noDecksFound")}</p>
-          <p className="mt-1 text-xs text-neutral-400">
-            {t("community:tryDifferentSearch")}
-          </p>
-        </div>
-      )}
+        <p role="status" className="mt-4 text-sm font-semibold text-gb-mute empty:hidden">
+          {found && found.total > 0 && t("flashcards:list.decksFound", { count: found.total })}
+        </p>
+
+        {!found && (failed ? <LoadFailed onRetry={() => void load()} /> : <LoadingRows />)}
+
+        {found && found.listings.length > 0 && (
+          <div className="mt-3 flex flex-col gap-3">
+            {found.listings.map((deck) => (
+              <CommunityListingCard
+                key={deck.id}
+                title={deck.name}
+                creator={deck.creator.displayName}
+                thumbnailUrl={deck.coverImageUrl}
+                rating={deck.rating}
+                reviewCount={formatCount(deck.reviewCount)}
+                downloads={t("community:downloads", { count: deck.purchaseCount })}
+                onClick={() => navigate(`/community/${deck.id}`)}
+                onAdd={() => addDeck(deck.id)}
+              />
+            ))}
+            {found.listings.length < found.total && (
+              <Button variant="secondary" fullWidth onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore ? t("common:loading") : t("community:loadMore")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {found?.listings.length === 0 && (
+          <div role="status" className="flex flex-col items-start gap-3 py-8">
+            <p className="text-base text-gb-mute">{t("community:noDecksFound")}</p>
+            {(filterOn || query !== "") && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSearch("");
+                  setQuery("");
+                  setCategory("all");
+                  setMinRating(0);
+                }}
+              >
+                {t("flashcards:list.showAll")}
+              </Button>
+            )}
+          </div>
+        )}
+      </PageBody>
     </div>
   );
 }

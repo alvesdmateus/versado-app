@@ -48,6 +48,7 @@
     "subheading": "Let's set up your learning profile to get started.",
     "addPhoto": "Add Photo",
     "changePhoto": "Change Photo",
+    "photoError": "This picture can't be opened. Try a JPG or PNG.",
     "optional": "Optional",
     "nextStep": "Next Step",
     "skip": "Skip for now"

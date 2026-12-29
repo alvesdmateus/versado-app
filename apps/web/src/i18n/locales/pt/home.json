@@ -50,7 +50,10 @@
   },
   "discover": {
     "heading": "Descobrir",
-    "subtitle": "Encontre novos decks, criadores e tópicos"
+    "subtitle": "Baralhos populares e novidades das pessoas e dos temas que você segue",
+    "allShared": "Todos os baralhos compartilhados",
+    "deckCount_one": "{{count}} baralho",
+    "deckCount_other": "{{count}} baralhos"
   },
   "history": {
     "heading": "Histórico de Estudo",

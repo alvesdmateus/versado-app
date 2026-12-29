@@ -15,6 +15,8 @@ export function FollowButton({
   const { t } = useTranslation("common");
   return (
     <button
+      type="button"
+      aria-pressed={isFollowing}
       onClick={(e) => {
         e.stopPropagation();
         onToggle();

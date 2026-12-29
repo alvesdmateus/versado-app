@@ -1,32 +1,17 @@
-import { useState } from "react";
-import { Layers, Plus, Check, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FeedItem } from "@/lib/social-api";
+import { GetDeckButton } from "@/components/marketplace/GetDeckButton";
 
 interface FeedItemCardProps {
   item: FeedItem;
   onDeckClick: (deckId: string) => void;
-  onAdd?: () => Promise<void>;
+  /** Answers whether the deck is in the library now. */
+  onAdd?: () => Promise<boolean>;
 }
 
 export function FeedItemCard({ item, onDeckClick, onAdd }: FeedItemCardProps) {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation(["home", "community"]);
   const initial = item.creator.displayName.charAt(0).toUpperCase();
-  const [isAdding, setIsAdding] = useState(false);
-  const [isAdded, setIsAdded] = useState(false);
-
-  async function handleAdd(e: React.MouseEvent) {
-    e.stopPropagation();
-    if (!onAdd || isAdding || isAdded) return;
-    setIsAdding(true);
-    try {
-      await onAdd();
-      setIsAdded(true);
-    } finally {
-      setIsAdding(false);
-    }
-  }
-
   function timeAgo(date: string): string {
     const seconds = Math.floor(
       (Date.now() - new Date(date).getTime()) / 1000
@@ -43,16 +28,16 @@ export function FeedItemCard({ item, onDeckClick, onAdd }: FeedItemCardProps) {
   }
 
   return (
-    <button
-      onClick={() => onDeckClick(item.deck.id)}
-      className="flex gap-3 rounded-xl bg-neutral-0 p-4 text-left shadow-card transition-all hover:shadow-card-hover active:scale-[0.99]"
+    // As on CommunityListingCard, the deck's button covers the card and Get is a button of its own.
+    <article
+      className="relative flex gap-3 rounded-xl bg-neutral-0 p-4 text-left shadow-card transition-all hover:shadow-card-hover active:scale-[0.99]"
     >
       {/* Avatar */}
       <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-600">
         {item.creator.avatarUrl ? (
           <img
             src={item.creator.avatarUrl}
-            alt={item.creator.displayName}
+            alt=""
             className="h-full w-full rounded-full object-cover"
           />
         ) : (
@@ -65,7 +50,13 @@ export function FeedItemCard({ item, onDeckClick, onAdd }: FeedItemCardProps) {
         <p className="text-sm text-neutral-900">
           <span className="font-semibold">{item.creator.displayName}</span>
           {t("feed.published")}
-          <span className="font-semibold">{item.deck.name}</span>
+          <button
+            type="button"
+            onClick={() => onDeckClick(item.deck.id)}
+            className="text-left font-semibold wrap-anywhere after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-band-blue"
+          >
+            {item.deck.name}
+          </button>
         </p>
         <p className="mt-0.5 text-xs text-neutral-400">
           {timeAgo(item.deck.updatedAt)}
@@ -80,22 +71,12 @@ export function FeedItemCard({ item, onDeckClick, onAdd }: FeedItemCardProps) {
 
         {/* Mini deck preview */}
         <div className="mt-2 flex items-center gap-2 rounded-lg bg-neutral-50 p-2">
-          <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md bg-neutral-200">
-            {item.deck.coverImageUrl ? (
-              <img
-                src={item.deck.coverImageUrl}
-                alt={item.deck.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-100 to-primary-200">
-                <Layers className="h-4 w-4 text-primary-400" />
-              </div>
-            )}
-          </div>
+          {item.deck.coverImageUrl && (
+            <img src={item.deck.coverImageUrl} alt="" className="h-10 w-10 flex-shrink-0 rounded-md bg-neutral-200 object-cover" />
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-neutral-700">
-              {item.deck.cardCount} cards
+              {t("community:cards", { count: item.deck.cardCount })}
             </p>
             {item.deck.tags.length > 0 && (
               <div className="mt-0.5 flex gap-1 overflow-hidden">
@@ -110,33 +91,9 @@ export function FeedItemCard({ item, onDeckClick, onAdd }: FeedItemCardProps) {
               </div>
             )}
           </div>
-          {onAdd && (
-            <span
-              role="button"
-              onClick={handleAdd}
-              className={`flex-shrink-0 flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-                isAdded
-                  ? "bg-success-100 text-success-700"
-                  : "bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700"
-              }`}
-            >
-              {isAdding ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : isAdded ? (
-                <>
-                  <Check className="h-3 w-3" />
-                  {t("feed.added")}
-                </>
-              ) : (
-                <>
-                  <Plus className="h-3 w-3" />
-                  {t("feed.get")}
-                </>
-              )}
-            </span>
-          )}
+          {onAdd && <GetDeckButton title={item.deck.name} onAdd={onAdd} />}
         </div>
       </div>
-    </button>
+    </article>
   );
 }

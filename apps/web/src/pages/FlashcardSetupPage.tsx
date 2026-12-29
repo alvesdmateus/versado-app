@@ -109,6 +109,7 @@ export function FlashcardSetupPage() {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const goalScrollRef = useRef<HTMLDivElement>(null);
 
@@ -193,9 +194,15 @@ export function FlashcardSetupPage() {
 
   function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = ""; // Picking the same file again must count as a change.
     if (!file) return;
+    setPhotoFailed(false);
 
     const img = new Image();
+    img.onerror = () => {
+      URL.revokeObjectURL(img.src);
+      setPhotoFailed(true);
+    };
     img.onload = () => {
       const canvas = document.createElement("canvas");
       const size = 256;
@@ -278,24 +285,30 @@ export function FlashcardSetupPage() {
         className="hidden"
         onChange={handleAvatarSelect}
       />
-      <div
-        className="my-auto flex cursor-pointer flex-col items-center gap-3"
+      <button
+        type="button"
+        className="my-auto flex cursor-pointer flex-col items-center gap-3 rounded-lg"
         onClick={() => fileInputRef.current?.click()}
       >
-        <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-primary-300 bg-primary-50">
+        <span className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-primary-300 bg-primary-50">
           {avatarPreview ? (
-            <img src={avatarPreview} alt="Avatar" className="h-full w-full object-cover" />
+            <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
           ) : (
-            <Camera className="h-12 w-12 text-primary-400" />
+            <Camera className="h-12 w-12 text-primary-400" aria-hidden />
           )}
-        </div>
+        </span>
         <span className="text-sm font-semibold text-primary-500">
           {avatarPreview ? t("welcome.changePhoto") : t("welcome.addPhoto")}
         </span>
         <span className="text-xs text-neutral-400">
           {t("welcome.optional")}
         </span>
-      </div>
+      </button>
+      {photoFailed && (
+        <p role="alert" className="mb-4 text-sm font-medium text-neutral-900">
+          {t("welcome.photoError")}
+        </p>
+      )}
 
       <div className="w-full pb-6 flex flex-col items-center gap-3">
         <Button fullWidth onClick={next}>

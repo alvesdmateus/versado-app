@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { createBrowserRouter, matchRoutes, Outlet, type RouteObject } from "react-router";
+import { createBrowserRouter, matchRoutes, Navigate, Outlet, type RouteObject } from "react-router";
 import { AuthLayout } from "./layouts/AuthLayout";
 import { AppLayout } from "./layouts/AppLayout";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -13,6 +13,7 @@ import { lazyPage, type LazyPage } from "./components/shared/lazy-page";
 import { LessonPage } from "./components/learning/lesson-file";
 import { SAMPLE_LESSON_PATH } from "./lib/public-pages";
 import { wasSignedIn } from "./lib/signed-out";
+import { LegacyMarketDeck } from "./components/marketplace/LegacyMarketDeck";
 
 // The first load carries sign-in and the Learn hub (imported above). Every other page is downloaded when it is
 // opened, and the lesson player as soon as a page that leads to lessons has loaded (`lesson-file.ts`).
@@ -98,6 +99,9 @@ const screens: RouteObject[] = [
       open("discover", DiscoverPage),
       open("community", CommunityPage),
       open("community/:deckId", CommunityDetailPage),
+      // The shared decks lived at /market before; old links still arrive.
+      { path: "market", element: <Navigate to="/community" replace /> },
+      { path: "market/:deckId", element: <LegacyMarketDeck /> },
       open("profile", ProfilePage),
       open("billing", BillingPage),
       open("fluent", FluentPage),

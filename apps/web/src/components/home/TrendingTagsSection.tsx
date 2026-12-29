@@ -26,6 +26,8 @@ export function TrendingTagsSection({
           return (
             <button
               key={tag.tag}
+              type="button"
+              aria-pressed={isFollowed}
               onClick={() => onToggleTag(tag.tag)}
               className={`flex-shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-all ${
                 isFollowed
