@@ -40,6 +40,8 @@ const START = /^(Start|Continue)$/;
 const CHAPTER = chapterPath(AREA.trackId, AREA.chapterId);
 
 const real = { fetch: globalThis.fetch, matchMedia: window.matchMedia, scrollTo: window.scrollTo, rects: SVGElement.prototype.getClientRects };
+/** Deleting it would leave every later test file without a scroll position. */
+const scrollY = Object.getOwnPropertyDescriptor(window, "scrollY")!;
 let service: LearningService;
 let repos: ReturnType<typeof createMemoryLearningRepositories>;
 /** Times the server was asked for one lesson. */
@@ -131,7 +133,7 @@ afterEach(() => {
   closeTab();
   restoreClock();
   Reflect.deleteProperty(document, "startViewTransition");
-  Reflect.deleteProperty(window, "scrollY");
+  Object.defineProperty(window, "scrollY", scrollY);
 });
 afterAll(() => {
   setAccessToken(null);

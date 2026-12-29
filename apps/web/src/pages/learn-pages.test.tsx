@@ -198,6 +198,7 @@ describe("Course and chapter", () => {
       await screen.findAllByText(arrives);
       expect(screen.queryByRole("alert")).toBeNull();
       cleanup();
+      clearCachedUserData(); // A lesson left moments ago, in another test file too, would bring the last page back.
     }
   });
 
