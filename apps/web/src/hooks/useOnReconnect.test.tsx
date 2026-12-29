@@ -18,6 +18,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  window.dispatchEvent(new Event("offline")); // A return noted on the moved clock would look new to the next test file.
   Date.now = now;
 });
 
