@@ -1,0 +1,54 @@
+{
+  "profile": {
+    "section": "Lernen",
+    "row": "Verständnis nach Fach"
+  },
+  "back": "Profil",
+  "title": "Dein Verständnis",
+  "basis": "Bewertet nach den Checks, die Tage nach einer Lektion wiederkommen, denn sie zeigen, was geblieben ist.",
+  "error": "Deine Ergebnisse konnten nicht geladen werden",
+  "empty": {
+    "title": "Noch nichts zu bewerten",
+    "body": "Schließe eine Lektion ab. Am nächsten Tag kommt ein kurzer Check, und damit beginnt deine erste Bewertung.",
+    "action": "Zum Lernen"
+  },
+  "weak": {
+    "title": "Einen zweiten Blick wert",
+    "more_one": "{{count}} weitere in den Kapiteln.",
+    "more_other": "{{count}} weitere in den Kapiteln.",
+    "none": "Im Moment keine wackeligen Lektionen."
+  },
+  "action": {
+    "review": "Jetzt wiederholen",
+    "replay": "Lektion noch einmal machen"
+  },
+  "level": {
+    "weak": "Wackelig",
+    "growing": "Festigt sich",
+    "solid": "Sitzt",
+    "none": "Noch zu früh"
+  },
+  "lesson": {
+    "started": "Lektion noch nicht abgeschlossen",
+    "firstCheck": "Erster Check {{when}}",
+    "firstCheckWaiting": "Erster Check wartet",
+    "missed": "1 Check, {{when}} falsch",
+    "right_one": "{{count}} Check, {{when}} richtig",
+    "right_other": "{{count}} Checks in Folge richtig, der letzte {{when}}"
+  },
+  "group": {
+    "checks_one": "{{count}} Check",
+    "checks_other": "{{count}} Checks",
+    "lessons": "{{done}} von {{total}} Lektionen geprüft",
+    "last": "letzter Check {{when}}",
+    "needed_one": "es fehlen Checks zu {{count}} Lektion",
+    "needed_other": "es fehlen Checks zu {{count}} Lektionen",
+    "weak_one": "{{count}} wackelige Lektion",
+    "weak_other": "{{count}} wackelige Lektionen"
+  },
+  "notStarted": "Noch nicht begonnen:",
+  "chaptersLeft_one": "{{count}} Kapitel noch nicht begonnen",
+  "chaptersLeft_other": "{{count}} Kapitel noch nicht begonnen",
+  "lessonsLeft_one": "{{count}} Lektion noch nicht geöffnet",
+  "lessonsLeft_other": "{{count}} Lektionen noch nicht geöffnet"
+}

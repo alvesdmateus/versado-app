@@ -1,11 +1,16 @@
 import {
   createModuleProgress,
   type ChapterWithModules,
+  type GroupMastery,
   type LearningModule,
+  type LessonMastery,
   type ModuleProgress,
   type ModuleStage,
   type ModuleWithStatus,
   type TrackSummary,
+  type UnderstoodChapter,
+  type UnderstoodLesson,
+  type UnderstoodSubject,
 } from "@versado/core";
 import { ApiError, apiClient, getAccessToken } from "./api-client";
 import { dropKeptTrack } from "./kept-track";
@@ -22,6 +27,12 @@ export type WireProgress = Wire<ModuleProgress>;
 export type WireModule = Omit<ModuleWithStatus, "progress"> & { progress: WireProgress | null };
 
 export type WireChapter = Omit<ChapterWithModules, "modules"> & { modules: WireModule[] };
+
+export type WireLessonMastery = Wire<LessonMastery>;
+export type WireGroupMastery = Wire<GroupMastery>;
+export type SubjectLesson = Omit<UnderstoodLesson, "mastery"> & { mastery: WireLessonMastery };
+export type SubjectChapter = Omit<UnderstoodChapter, "mastery" | "lessons"> & { mastery: WireGroupMastery; lessons: SubjectLesson[] };
+export type Subject = Omit<UnderstoodSubject, "mastery" | "chapters"> & { mastery: WireGroupMastery; chapters: SubjectChapter[] };
 
 export interface DueReview {
   module: LearningModule;
@@ -236,6 +247,11 @@ export const learningApi = {
     const waiting = userId ? readUnsaved(userId).reviews : {};
     const answered = (r: DueReview) => waiting[r.module.id]?.correct !== undefined && waiting[r.module.id]!.dueAt === r.progress.nextReviewAt;
     return { reviews: reviews.filter((r) => !answered(r)), nextReviewAt: nextReviewAt ?? null };
+  },
+
+  /** How well the learner understands each subject, by chapter and lesson. */
+  getUnderstanding() {
+    return load<{ subjects: Subject[] }>("/api/learn/understanding").then((r) => r.subjects);
   },
 
   listDueReviews() {

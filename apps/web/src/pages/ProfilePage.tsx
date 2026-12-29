@@ -10,6 +10,7 @@ import {
   ArrowUpDown,
   Bell,
   Bird,
+  Brain,
   Vibrate,
   Volume2,
   Lock,
@@ -189,6 +190,15 @@ export function ProfilePage() {
 
       {user?.tier === "free" && <UpgradeBanner className="mx-5 mt-4" />}
       {user?.tier === "fluent" && <SubscriptionSection />}
+
+      {/* Learning */}
+      <SettingsSection label={t("understanding:profile.section")}>
+        <SettingRow
+          icon={<Brain className="h-5 w-5" />}
+          label={t("understanding:profile.row")}
+          onClick={() => navigate("/profile/understanding")}
+        />
+      </SettingsSection>
 
       {/* Appearance */}
       <SettingsSection label={t("sections.appearance")}>

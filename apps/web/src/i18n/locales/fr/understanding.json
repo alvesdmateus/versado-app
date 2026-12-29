@@ -1,0 +1,54 @@
+{
+  "profile": {
+    "section": "Apprentissage",
+    "row": "Compréhension par matière"
+  },
+  "back": "Profil",
+  "title": "Votre compréhension",
+  "basis": "Mesurée par les révisions qui reviennent quelques jours après une leçon, car elles montrent ce qui est resté.",
+  "error": "Impossible de charger vos résultats",
+  "empty": {
+    "title": "Rien à mesurer pour l'instant",
+    "body": "Terminez une leçon. Le lendemain, une courte révision revient : votre première mesure commence là.",
+    "action": "Aller à Apprendre"
+  },
+  "weak": {
+    "title": "À revoir",
+    "more_one": "{{count}} autre dans les chapitres.",
+    "more_other": "{{count}} autres dans les chapitres.",
+    "none": "Aucune leçon fragile pour l'instant."
+  },
+  "action": {
+    "review": "Réviser maintenant",
+    "replay": "Refaire la leçon"
+  },
+  "level": {
+    "weak": "Fragile",
+    "growing": "Se consolide",
+    "solid": "Solide",
+    "none": "Trop tôt pour le dire"
+  },
+  "lesson": {
+    "started": "Leçon non terminée",
+    "firstCheck": "Première révision {{when}}",
+    "firstCheckWaiting": "La première révision vous attend",
+    "missed": "1 révision, ratée {{when}}",
+    "right_one": "{{count}} révision, réussie {{when}}",
+    "right_other": "{{count}} révisions réussies de suite, la dernière {{when}}"
+  },
+  "group": {
+    "checks_one": "{{count}} révision",
+    "checks_other": "{{count}} révisions",
+    "lessons": "{{done}} leçons révisées sur {{total}}",
+    "last": "dernière révision {{when}}",
+    "needed_one": "il manque des révisions sur {{count}} leçon",
+    "needed_other": "il manque des révisions sur {{count}} leçons",
+    "weak_one": "{{count}} leçon fragile",
+    "weak_other": "{{count}} leçons fragiles"
+  },
+  "notStarted": "Pas encore commencé :",
+  "chaptersLeft_one": "{{count}} chapitre pas encore commencé",
+  "chaptersLeft_other": "{{count}} chapitres pas encore commencés",
+  "lessonsLeft_one": "{{count}} leçon pas encore ouverte",
+  "lessonsLeft_other": "{{count}} leçons pas encore ouvertes"
+}

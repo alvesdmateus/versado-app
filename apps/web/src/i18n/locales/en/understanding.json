@@ -1,0 +1,54 @@
+{
+  "profile": {
+    "section": "Learning",
+    "row": "Understanding by subject"
+  },
+  "back": "Profile",
+  "title": "Your understanding",
+  "basis": "Scored from the checks that come back days after a lesson, because those show what stayed.",
+  "error": "We couldn't load your results",
+  "empty": {
+    "title": "Nothing to score yet",
+    "body": "Finish a lesson. The next day a quick check comes back, and your first score starts there.",
+    "action": "Go to Learn"
+  },
+  "weak": {
+    "title": "Worth another look",
+    "more_one": "{{count}} more in the chapters.",
+    "more_other": "{{count}} more in the chapters.",
+    "none": "No shaky lessons right now."
+  },
+  "action": {
+    "review": "Review now",
+    "replay": "Replay the lesson"
+  },
+  "level": {
+    "weak": "Shaky",
+    "growing": "Settling",
+    "solid": "Solid",
+    "none": "Too early to tell"
+  },
+  "lesson": {
+    "started": "Lesson not finished yet",
+    "firstCheck": "First check {{when}}",
+    "firstCheckWaiting": "First check is waiting",
+    "missed": "1 check, missed {{when}}",
+    "right_one": "{{count}} check, right {{when}}",
+    "right_other": "{{count}} checks right in a row, the last {{when}}"
+  },
+  "group": {
+    "checks_one": "{{count}} check",
+    "checks_other": "{{count}} checks",
+    "lessons": "{{done}} of {{total}} lessons checked",
+    "last": "last check {{when}}",
+    "needed_one": "needs checks on {{count}} more lesson",
+    "needed_other": "needs checks on {{count}} more lessons",
+    "weak_one": "{{count}} shaky lesson",
+    "weak_other": "{{count}} shaky lessons"
+  },
+  "notStarted": "Not started yet:",
+  "chaptersLeft_one": "{{count}} chapter not started yet",
+  "chaptersLeft_other": "{{count}} chapters not started yet",
+  "lessonsLeft_one": "{{count}} lesson not opened yet",
+  "lessonsLeft_other": "{{count}} lessons not opened yet"
+}
