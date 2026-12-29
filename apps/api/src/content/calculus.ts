@@ -43,7 +43,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Practice places the surfer first, then asks for direction; assisted presets and
  * locks surfer_x. Autonomous shows the direction once the pin has moved off its
  * start (not on the right spot, which would give it away) and keeps the pin movable.
- * A direction miss with the pin in place draws the chosen heading (red) against the true one.
+ * A direction miss with the pin in place draws the chosen heading (dashed) against the true one.
  * Interleaved shelf demonstration uses f(x)=x^3 at x=0: zero slope, no sign change.
  * Misconception kinds, named after what the hill does at the learner's pin: height (it
  * crosses the floor there), valley / hilltop (level, but the other turn), climbing /

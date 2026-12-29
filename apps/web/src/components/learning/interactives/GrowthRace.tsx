@@ -1,4 +1,4 @@
-import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, SEAM, signed } from "../bands";
 import { Arrow, Lattice, lerp, span, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -101,8 +101,7 @@ function Board(props: BoardProps) {
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const slate = bandColor("slate");
-  const red = bandColor("red");
-  const color = missed ? red : slate;
+  const color = missed ? MISS : slate;
   const pulse = changed?.name === "step_count_x" || changed?.name === "growth_base_b" ? changed.tick : 0;
   const compared = stage >= 3 && !hidden && !guided;
   const trackStep = hidden ? values.answer : step;
@@ -125,7 +124,7 @@ function Board(props: BoardProps) {
         {[{ x: bx, top: bTop, exact: exactBlue, token: "blue" as const, previous: bPrevious },
           { x: ax, top: aTop, exact: exactAmber, token: "amber" as const, previous: aPrevious }].map((tower) => (
           <g key={tower.token} data-tower={tower.token}>
-            <rect className={!anchoring && !guided && pulse ? "gb-pulse" : undefined} style={{ ["--sw" as string]: "2px" }} x={tower.x - width / 2} y={tower.top} width={width} height={Math.max(0, FLOOR - tower.top)} rx={3} fill={bandFill(tower.token)} stroke={bandColor(tower.token)} strokeWidth={2} />
+            <rect className={!anchoring && !guided && pulse ? "gb-pulse" : undefined} x={tower.x - width / 2} y={tower.top} width={width} height={Math.max(0, FLOOR - tower.top)} rx={3} fill={bandFill(tower.token)} stroke={bandColor(tower.token)} strokeWidth={2} />
             {!hidden && <rect x={tower.x - width / 2} y={tower.top} width={width} height={Math.max(0, y(tower.previous) - tower.top)} rx={2} fill={bandFill(tower.token, 42)} />}
             {!hidden && <line x1={tower.x - width / 2} x2={tower.x + width / 2} y1={y(tower.previous)} y2={y(tower.previous)} stroke={bandColor(tower.token)} strokeWidth={1.5} strokeDasharray="3 3" />}
             {tower.exact > ceiling && <path d={`M ${tower.x - width / 2 - 3} ${TOP + 5} l ${width + 6} -8`} stroke={bandColor(tower.token)} strokeWidth={3} />}
@@ -148,8 +147,8 @@ function Board(props: BoardProps) {
           <Tag x={cx} y={old || Math.abs(aTop - bTop) < 36 ? Math.max(TOP + 8, Math.min(aTop, bTop) - 26) : Math.max(TOP + 18, (aTop + bTop) / 2 + 4)} color={color} size={11}>{`Δ ${signed(exactAmber - exactBlue)}`}</Tag>
         </g>}
         {!old && baseMiss && <g data-race="base-discrepancy">
-          <rect x={ax - width / 2} y={y(heights(raceOf(target), step).amber)} width={width} height={FLOOR - y(heights(raceOf(target), step).amber)} rx={3} fill="none" stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={ax} y={FLOOR + 20} color={red} size={12}>{`Δ b ${signed(race.base - target.growth_base_b!)}`}</Tag>
+          <rect x={ax - width / 2} y={y(heights(raceOf(target), step).amber)} width={width} height={FLOOR - y(heights(raceOf(target), step).amber)} rx={3} fill="none" stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={ax} y={FLOOR + 20} color={MISS} size={12}>{`Δ b ${signed(race.base - target.growth_base_b!)}`}</Tag>
         </g>}
         {showTags && old && <Tag x={cx} y={FLOOR + 21} color={blue} size={12}>{fmt(previous)}</Tag>}
         {formal && !old && <>
@@ -178,8 +177,8 @@ function Board(props: BoardProps) {
         {showTags && <Tag x={trackX(trackStep)} y={TRACK - 17} color={blue}>{formal ? `x = ${fmt(trackStep)}` : fmt(trackStep)}</Tag>}
       </g>}
       {missed && values.answer !== undefined && values.answer !== truth && <g data-race="step-discrepancy">
-        <line x1={trackX(values.answer)} x2={trackX(truth)} y1={TRACK - 1} y2={TRACK - 1} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-        <Tag x={(trackX(values.answer) + trackX(truth)) / 2} y={TRACK + 40} color={red} size={12}>{`Δ ${signed(values.answer - truth)}`}</Tag>
+        <line x1={trackX(values.answer)} x2={trackX(truth)} y1={TRACK - 1} y2={TRACK - 1} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+        <Tag x={(trackX(values.answer) + trackX(truth)) / 2} y={TRACK + 40} color={MISS} size={12}>{`Δ ${signed(values.answer - truth)}`}</Tag>
       </g>}
       {!anchoring && !guided && <Rails input={input} values={values} bind={{ step_count_x: { axis: "x", at: stepX, cross: H + RAIL_CROSS, reach: TRACK } }} />}
       {board.can("step_count_x") && <PlaneHandle x={stepX(step)} y={TRACK} color={blue} cursor="ew-resize" onDrag={(point) => board.set("step_count_x", (point.x - STEP_MIN) / (STEP_MAX - STEP_MIN) * 6)} />}

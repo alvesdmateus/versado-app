@@ -196,7 +196,7 @@ export const algebraModules: LearningModuleInput[] = [
         target: { p: 2, q: 3 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "Dashed places have no tile to fill them; red tiles found no place.",
+          onCommonMisconception: "Dashed places have no tile to fill them; loose tiles found no place.",
           onSuccess: "Extras 2 and 3: they add to 5 strips and multiply to 6 tiles.",
           byKind: {
             swapped: "The other way round: extras add up to the strips and multiply to the tiles.",
@@ -1386,7 +1386,7 @@ export const algebraModules: LearningModuleInput[] = [
         target: { a: 7, b: 3 },
         tolerance: 0,
         adaptiveFeedback: {
-          onCommonMisconception: "The red areas show where your rectangle and the rebuilt one differ.",
+          onCommonMisconception: "The dashed areas show where your rectangle and the rebuilt one differ.",
           onSuccess: "Same tiles, new shape: 7 + 3 long, 7 − 3 tall.",
           byKind: {
             unglued: "The strip lands beside the rest, so the long side grows past the big square.",

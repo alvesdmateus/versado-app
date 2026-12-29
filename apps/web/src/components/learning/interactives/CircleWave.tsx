@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
+import { bandColor, clamp, fmt, MISS, missFill, SEAM, signed } from "../bands";
 import { Arrow, Lattice, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -98,7 +98,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const rose = bandColor("rose");
-  const red = bandColor("red");
   const clip = useId().replace(/:/g, "");
   const pulse = changed?.name === "amplitude" || changed?.name === "frequency" ? changed.tick : 0;
   const period = TAU / f;
@@ -139,14 +138,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {showGhost && <path data-wave="ghost" d={ghost} fill="none" stroke={rose} strokeOpacity={0.65} strokeDasharray="3 3" strokeWidth={3} clipPath={`url(#${clip})`} />}
       {!hidden && <g clipPath={`url(#${clip})`}>
-        {missed && <path data-wave="area-gap" d={gap} fill={bandFill("red", 14)} stroke="none" />}
+        {missed && <path data-wave="area-gap" d={gap} fill={missFill(14)} stroke="none" />}
         <path data-wave="trace" d={anchoring ? path(a, f, time) : trace} fill="none" stroke={rose} strokeWidth={3.5} strokeLinecap="round" />
         {/* A pen cursor and its already-drawn trail explain motion even in a static frame. */}
         {!anchoring && !guided && <path d={path(a, f, time)} fill="none" stroke={rose} strokeWidth={5} strokeOpacity={0.35} />}
       </g>}
 
       <g data-wave="wheel" key={`wheel-${pulse}`}>
-        <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={CX} cy={CY} r={radius} fill="none" stroke={blue} strokeOpacity={0.45} strokeWidth={2} style={{ ["--sw" as string]: "2px" }} />
+        <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={CX} cy={CY} r={radius} fill="none" stroke={blue} strokeOpacity={0.45} strokeWidth={2} />
         <circle cx={CX} cy={CY} r={3} fill={blue} />
         <line x1={CX} y1={CY} x2={hidden ? CX : bead.x} y2={hidden ? y(a) : bead.y} stroke={blue} strokeWidth={4} strokeLinecap="round" />
         {!hidden && <>
@@ -171,16 +170,16 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {showTags && <Tag k={TAG_K} x={(crestX + Math.min(RIGHT, x(nextCrest))) / 2} y={spacingY - 8} color={amber} size={12}>{formal ? `2π/ω = ${fmt(period)}` : fmt(period)}</Tag>}
       </g>}
 
-      {missed && <g data-wave="diagnosis" stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march">
+      {missed && <g data-wave="diagnosis" stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march">
         {Math.abs(deltaA) > 1e-9 && <>
-          <rect x={LEFT + 8} y={Math.min(y(amplitude), y(solution.amplitude!))} width={24} height={UNIT * Math.abs(deltaA)} fill={bandFill("red", 18)} />
-          <Tag k={TAG_K} x={LEFT + 40} y={(y(amplitude) + y(solution.amplitude!)) / 2 + 4} color={red} anchor="start" size={12}>{`Δ ${signed(deltaA)}`}</Tag>
+          <rect x={LEFT + 8} y={Math.min(y(amplitude), y(solution.amplitude!))} width={24} height={UNIT * Math.abs(deltaA)} fill={missFill(18)} />
+          <Tag k={TAG_K} x={LEFT + 40} y={(y(amplitude) + y(solution.amplitude!)) / 2 + 4} color={MISS} anchor="start" size={12}>{`Δ ${signed(deltaA)}`}</Tag>
         </>}
         {Math.abs(deltaTime) > 1e-9 && <>
           <line x1={x(comparisonTime)} y1={mode === 1 ? y(-amplitude) : y(amplitude)} x2={x(comparisonTime)} y2={266} />
           <line x1={x(ghostTime)} y1={mode === 1 ? y(-solution.amplitude!) : y(solution.amplitude!)} x2={x(ghostTime)} y2={266} />
-          <rect x={Math.min(x(comparisonTime), x(ghostTime))} y={256} width={Math.abs(x(comparisonTime) - x(ghostTime))} height={20} fill={bandFill("red", 18)} />
-          <Tag k={TAG_K} x={clamp((x(comparisonTime) + x(ghostTime)) / 2, LEFT + 40, RIGHT - 40)} y={294} color={red} size={12}>{`Δt ${signed(deltaTime)}`}</Tag>
+          <rect x={Math.min(x(comparisonTime), x(ghostTime))} y={256} width={Math.abs(x(comparisonTime) - x(ghostTime))} height={20} fill={missFill(18)} />
+          <Tag k={TAG_K} x={clamp((x(comparisonTime) + x(ghostTime)) / 2, LEFT + 40, RIGHT - 40)} y={294} color={MISS} size={12}>{`Δt ${signed(deltaTime)}`}</Tag>
         </>}
       </g>}
 

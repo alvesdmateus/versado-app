@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, fmt, INK, SEAM } from "../bands";
+import { bandColor, bandFill, fmt, INK, MISS, SEAM } from "../bands";
 import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale, type Spot } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -89,7 +89,7 @@ const address = (p: Point) => `(${fmt(p.x)}, ${fmt(p.y)})`;
 
 /**
  * Where the addresses on one floor sit: the dot's start, its landing once revealed, and the marker. Each
- * steps clear of the flag, the trail, the red gap and the others, and the axis numbers step clear of it.
+ * steps clear of the flag, the trail, the gap and the others, and the axis numbers step clear of it.
  * While the answer is hidden the places depend only on what is drawn, so they give nothing away.
  */
 export function addressPlaces(s: PlaneScale, c: OrderCase, order: number, { revealed, marker, missed }: { revealed: boolean; marker?: Point; missed?: boolean }) {
@@ -125,7 +125,6 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const rose = bandColor("rose");
-  const red = bandColor("red");
   const slate = bandColor("slate");
   const m = matrixAt(c, order, hidden ? 0 : t);
   const source = { x: c.px, y: c.py };
@@ -197,7 +196,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
           <g>
             {/* The gap itself is the evidence; both of its ends already carry their addresses. A length
                 tag at its midpoint landed between three coordinate labels. */}
-            <line data-diagnostic-gap x1={s.x(marker.x)} y1={s.y(marker.y)} x2={s.x(final.x)} y2={s.y(final.y)} stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+            <line data-diagnostic-gap x1={s.x(marker.x)} y1={s.y(marker.y)} x2={s.x(final.x)} y2={s.y(final.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
           </g>
         )}
       </g>
@@ -251,8 +250,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {stage === 2 && board.can("order") && <rect x={0} y={order * (FLOOR_H + FLOOR_GAP)} width={W} height={FLOOR_H} fill="transparent" role="button" tabIndex={0} aria-label={`${spec.stage2Exploration.controls[0]?.label} ${spec.stage2Exploration.controls[0]?.stateLabels?.[order] ?? order}`} aria-pressed={c.order === order} className="gb-handle" onClick={() => board.set("order", order)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); board.set("order", order); } }} />}
       </g>)}
       {marking && <g data-marker>
-        <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? bandColor("red") : INK} strokeWidth={2.5} />
-        {mark && <Tag x={mark.x} y={mark.y} color={missed ? bandColor("red") : bandColor("rose")} anchor={mark.anchor} size={TAG}>{mark.text}</Tag>}
+        <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? MISS : INK} strokeWidth={2.5} />
+        {mark && <Tag x={mark.x} y={mark.y} color={missed ? MISS : bandColor("rose")} anchor={mark.anchor} size={TAG}>{mark.text}</Tag>}
       </g>}
       <Rails input={stage === 1 ? undefined : input} values={values} bind={{
         x: { axis: "x", at: s.x, cross: (c.order === 0 ? FLOOR_H : H) + RAIL_DROP, reach: s.y(marker.y) },

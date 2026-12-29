@@ -4,17 +4,19 @@ import { learningModuleSchema, type LearningModuleInput } from "@versado/validat
 import { electronicsModules, programmingModules, trigonometryModules } from "./lessons";
 import i18n from "../../src/i18n";
 import "../../src/index.css";
+import { bandColor, INK, MUTE, QUANTITY } from "../../src/components/learning/bands";
 import { getInteractive, type Values } from "../../src/components/learning/interactives";
+import { Formula } from "../../src/components/learning/controls";
 import { SAMPLE_LESSON } from "../../src/lib/sample-lesson";
 
 /**
  * The shipped pictures of the public pages, drawn by the real boards. `capture.ts` photographs `#shot`.
  * Served by the dev server only; never part of a build.
  */
-function Board({ module, stage, values, target = {} }: { module: LearningModuleInput; stage: 2 | 3; values: Values; target?: Values }) {
+function Board({ module, stage, values, target = {}, missedBy }: { module: LearningModuleInput; stage: 2 | 3 | 4; values: Values; target?: Values; missedBy?: number }) {
   const { interactive, spec } = learningModuleSchema.parse(module);
   const { Board: Picture } = getInteractive(interactive)!;
-  return <Picture spec={spec} stage={stage} values={values} target={target} verdict={null} anchorT={1} changed={null} />;
+  return <Picture spec={spec} stage={stage} values={values} target={target} verdict={missedBy === undefined ? null : { correct: false, delta: missedBy }} anchorT={1} changed={null} />;
 }
 
 const find = (modules: LearningModuleInput[], id: string) => modules.find((m) => m.id === id)!;
@@ -38,7 +40,23 @@ function Preview({ title, line, children }: { title: string; line: string; child
   );
 }
 
+const lesson = learningModuleSchema.parse(SAMPLE_LESSON).spec;
+const target = { a: 3, b: 2 };
+
 const shots: Record<string, () => React.ReactNode> = {
+  /** Not shipped: the colour roles of a quantity side by side, to check by eye in both themes and in greyscale. */
+  roles: () => (
+    <div id="shot" className="gb-surface grid w-[1200px] grid-cols-3 gap-6 p-6">
+      <Board module={SAMPLE_LESSON} stage={2} values={{ a: 6, b: 3 }} />
+      <Board module={SAMPLE_LESSON} stage={3} values={{ ...target, total: 13 }} target={target} missedBy={-12} />
+      <Board module={SAMPLE_LESSON} stage={3} values={{ a: 6, b: 2, total: 40 }} target={{ a: 6, b: 2 }} missedBy={-24} />
+      <div className="flex flex-col gap-4">
+        <Board module={SAMPLE_LESSON} stage={4} values={target} target={target} />
+        <Formula expression={lesson.stage4Formalization.formalExpression} mapping={lesson.stage4Formalization.colorMapping} />
+      </div>
+      <Axes />
+    </div>
+  ),
   home: () => (
     <Preview title="The formula comes last." line="Move it. Predict it. Then read the formula.">
       <div className="w-[590px]">
@@ -57,6 +75,30 @@ const shots: Record<string, () => React.ReactNode> = {
   programming: () => <Course width={800} across={-42} down={-46}><Board module={find(programmingModules, "py-update-01")} stage={2} values={{ add: 2, step: 4 }} /></Course>,
   electronics: () => <Course width={880} down={14}><Board module={find(electronicsModules, "el-led-direction-01")} stage={2} values={{ flip: 0 }} /></Course>,
 };
+
+/** Three independent quantities, each named where its axis ends; the dashes drop a point to the floor. */
+function Axes() {
+  const ends = [
+    { name: "x", band: QUANTITY.first, x: 300, y: 250 },
+    { name: "y", band: QUANTITY.second, x: 70, y: 275 },
+    { name: "z", band: QUANTITY.third, x: 150, y: 40 },
+  ];
+  return (
+    <svg viewBox="0 0 340 340" className="w-full" fill="none" strokeWidth={5} strokeLinecap="round">
+      <path d="M150 210L177 290" stroke={MUTE} strokeWidth={2} strokeDasharray="5 5" />
+      <path d="M177 290V160" stroke={MUTE} strokeWidth={2} strokeDasharray="5 5" />
+      {ends.map((e) => (
+        <g key={e.name}>
+          <path d={`M150 210L${e.x} ${e.y}`} stroke={bandColor(e.band)} />
+          <text x={e.x < 150 ? e.x - 22 : e.x + 12} y={e.y + 4} fontSize={22} fontWeight={700} fontFamily="var(--font-mono)" fill={bandColor(e.band)}>
+            {e.name}
+          </text>
+        </g>
+      ))}
+      <circle cx={177} cy={160} r={6} fill={INK} />
+    </svg>
+  );
+}
 
 /** `across` and `down` centre the figure: a board keeps empty room for its other stages. */
 function Course({ width, across = 0, down, children }: { width: number; across?: number; down: number; children: React.ReactNode }) {

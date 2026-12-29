@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { bandColor, INK, MUTE, PANEL } from "../bands";
+import { bandColor, INK, MISS, MUTE, PANEL } from "../bands";
 import { lerp, span, Svg, Tag } from "./board-kit";
 import { MONO, useReveal } from "./code-kit";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -67,7 +67,7 @@ function code(a: number, b: number, at: boolean, bt: boolean) {
 
 /** A value: a round number token or a flat text tile with its quotes. */
 function Piece({ x, y, value, text, opacity = 1, ghost = false, scale = 1 }: { x: number; y: number; value: string; text: boolean; opacity?: number; ghost?: boolean; scale?: number }) {
-  const band = ghost ? "red" : text ? "violet" : "amber";
+  const band = ghost ? "ink" : text ? "violet" : "amber";
   const color = bandColor(band);
   const fill = ghost ? "none" : `color-mix(in srgb, ${color} 22%, ${PANEL})`;
   const dash = ghost ? "5 4" : undefined;
@@ -97,7 +97,8 @@ function Outcome({ r, a, b, y, ghost = false, x = MID }: { r: Result; a: number;
       </g>
     );
   }
-  const color = bandColor("red");
+  // Python's own error is red; the learner's wrong guess of one is a miss.
+  const color = ghost ? MISS : bandColor("red");
   return (
     <g>
       <polyline points={`${x - 4},${y - 22} ${x + 5},${y - 9} ${x - 5},${y + 3} ${x + 4},${y + 16}`} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={ghost ? "4 3" : undefined} />
@@ -183,12 +184,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, changed }
       )}
 
       {wrong && !write && values.result !== undefined && (
-        <Tag {...NOTE} anchor="start" size={13} color={bandColor("red")}>
+        <Tag {...NOTE} anchor="start" size={13} color={MISS}>
           {tr("youPicked", { value: resultLabel(values.result as Result, a, b) })}
         </Tag>
       )}
       {write && target.goal !== undefined && (
-        <Tag {...NOTE} anchor="start" size={13} color={wrong ? bandColor("red") : MUTE}>
+        <Tag {...NOTE} anchor="start" size={13} color={wrong ? MISS : MUTE}>
           {target.goal === ERROR ? tr("goalError") : tr("goal", { value: resultLabel(target.goal as Result, a, b) })}
         </Tag>
       )}

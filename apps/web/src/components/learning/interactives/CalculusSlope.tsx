@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, GROUND, SEAM, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, GROUND, MISS, SEAM, signed } from "../bands";
 import { ChoiceGrid, ControlStack } from "../controls";
 import { Arrow, labelBox, DirectionArrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
@@ -20,7 +20,6 @@ const amber = bandColor("amber");
 const rose = bandColor("rose");
 const emerald = bandColor("emerald");
 const slate = bandColor("slate");
-const red = bandColor("red");
 
 export function slopeMode(spec?: ModuleSpec): number {
   return spec?.stage2Exploration.fixed?.mode ?? 1;
@@ -295,9 +294,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
           <circle key={`probe-${pulse}`} className="gb-pulse" cx={top.x(probe)} cy={top.y(f(probe))} r={6} fill={mode === 3 ? amber : blue} />
         </>}
         {wrong && mode === 1 && values.answer !== undefined && <g data-slope="miss">
-          <line {...lineEnds(top, values.answer, anchor * anchor - values.answer * anchor)!} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          <DirectionArrow s={top} m={values.answer} c={anchor * anchor - values.answer * anchor} color={red} />
-          <path d={`M ${top.x(anchor + 0.8)} ${top.y(anchor * anchor + 0.8 * values.answer)} L ${top.x(anchor + 0.8)} ${top.y(anchor * anchor + 0.8 * 2 * anchor)}`} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          <line {...lineEnds(top, values.answer, anchor * anchor - values.answer * anchor)!} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          <DirectionArrow s={top} m={values.answer} c={anchor * anchor - values.answer * anchor} color={MISS} />
+          <path d={`M ${top.x(anchor + 0.8)} ${top.y(anchor * anchor + 0.8 * values.answer)} L ${top.x(anchor + 0.8)} ${top.y(anchor * anchor + 0.8 * 2 * anchor)}`} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
         </g>}
       </g>
       {tags && mode === 1 && <>
@@ -307,7 +306,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
           : <Tag x={Math.min(W - 12, chord.x2 + 8)} y={(chord.y1 + chord.y2) / 2 - 8} anchor={gap > 2 ? "end" : "start"} color={rose} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>}
         <Tag x={(chord.x1 + chord.x2) / 2 + normal.x * 14} y={(chord.y1 + chord.y2) / 2 + normal.y * 14 + 4} anchor={normal.x < 0 ? "end" : "start"} color={slate}>{fmt(finiteSlope)}</Tag>
         {!hidden && <Tag x={top.x(anchor + 1)} y={top.y(anchor * anchor + 2 * anchor) - 12} color={emerald}>{formal ? "f′(x)" : fmt(2 * anchor)}</Tag>}
-        {wrong && <Tag x={top.x(anchor + 0.8) + 10} y={top.y(anchor * anchor + 0.8 * 2 * anchor) + 18} color={red} anchor="start">{`Δ ${signed(verdict.delta)}`}</Tag>}
+        {wrong && <Tag x={top.x(anchor + 0.8) + 10} y={top.y(anchor * anchor + 0.8 * 2 * anchor) + 18} color={MISS} anchor="start">{`Δ ${signed(verdict.delta)}`}</Tag>}
       </>}
       {mode === 2 && <g data-slope="lens">
         <line x1={top.x(probe)} y1={top.y(f(probe))} x2={lensX + (lensX > W / 2 ? -48 : 48)} y2={lensY + 32} stroke={slate} strokeWidth={1.5} strokeDasharray="3 3" />
@@ -346,17 +345,17 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
             <circle data-slope="slope-dot" cx={low.x(topPoint)} cy={low.y(df(topPoint))} r={6} fill={emerald} />
           </> : null}
           {wrong && mode === 2 && candidate !== undefined && <g data-slope="miss">
-            <path d={curve(low, (x) => slopeGraph(candidate, x))} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-            <line x1={low.x(-1)} x2={low.x(-1)} y1={low.y(slopeGraph(candidate, -1))} y2={low.y(df(-1))} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+            <path d={curve(low, (x) => slopeGraph(candidate, x))} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+            <line x1={low.x(-1)} x2={low.x(-1)} y1={low.y(slopeGraph(candidate, -1))} y2={low.y(df(-1))} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           </g>}
           {wrong && mode === 3 && pinOff && <g data-slope="miss">
-            <line x1={low.x(probe)} x2={low.x(solution.surfer_x!)} y1={low.y(0)} y2={low.y(0)} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-            <circle cx={low.x(solution.surfer_x!)} cy={low.y(0)} r={11} fill="none" stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+            <line x1={low.x(probe)} x2={low.x(solution.surfer_x!)} y1={low.y(0)} y2={low.y(0)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+            <circle cx={low.x(solution.surfer_x!)} cy={low.y(0)} r={11} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           </g>}
         </g>
         {tags && (mode === 3 || !hidden) && <Tag x={low.x(topPoint) + 10} y={low.y(df(topPoint)) + (df(topPoint) < -0.5 ? 18 : -12)} anchor="start" color={emerald}>{formal ? mode === 2 ? straight ? "3" : "2x" : "f′(x)" : fmt(df(topPoint))}</Tag>}
-        {tags && wrong && mode === 2 && candidate !== undefined && <Tag x={low.x(-1) + 10} y={low.y((slopeGraph(candidate, -1) + df(-1)) / 2)} anchor="start" color={red}>{`Δ ${signed(slopeGraph(candidate, -1) - df(-1))}`}</Tag>}
-        {missTag && <Tag x={missTag.x} y={missTag.y} color={red}>{missTag.text}</Tag>}
+        {tags && wrong && mode === 2 && candidate !== undefined && <Tag x={low.x(-1) + 10} y={low.y((slopeGraph(candidate, -1) + df(-1)) / 2)} anchor="start" color={MISS}>{`Δ ${signed(slopeGraph(candidate, -1) - df(-1))}`}</Tag>}
+        {missTag && <Tag x={missTag.x} y={missTag.y} color={MISS}>{missTag.text}</Tag>}
         {!anchoring && <PlaneTicks s={low} yStep={2} avoid={[{ x: topPoint, y: df(topPoint) }]} clear={missTag ? [labelBox(missTag.text, missTag, 13)] : []} />}
       </g>}
       {mode !== 1 && showTop && <line x1={top.x(probe)} x2={top.x(probe)} y1={PANEL_H - 24} y2={lower + 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.4} />}
@@ -387,7 +386,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       {(board.can("probe_x") || board.can("surfer_x")) && <PlaneHandle x={top.x(probe)} y={hidden && mode === 3 ? top.y(0) : top.y(f(probe))} color={mode === 3 ? amber : blue} cursor="ew-resize" onDrag={(pt) => board.set(mode === 3 ? "surfer_x" : "probe_x", top.fromX(pt.x))} />}
       {stage === 3 && !hidden && mode === 3 && target.answer !== undefined && <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe + 0.45)} y2={top.y(f(probe + 0.45))} color={emerald} width={3} />}
       {wrong && mode === 3 && !pinOff && values.answer !== undefined && <g data-slope="miss">
-        <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe) + 34} y2={top.y(f(probe)) - 22 * values.answer} color={red} width={3} className="gb-march" dashed />
+        <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe) + 34} y2={top.y(f(probe)) - 22 * values.answer} color={MISS} width={3} className="gb-march" dashed />
       </g>}
     </Svg>
     {/* Stays through a miss, so the learner can pick again while the evidence is on the board. */}

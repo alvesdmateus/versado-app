@@ -1,5 +1,5 @@
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, GROUND, SEAM } from "../bands";
+import { bandColor, bandFill, clamp, fmt, GROUND, MISS, SEAM } from "../bands";
 import { lerp, span, Svg, Tag, usePlane, useSettle } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -72,7 +72,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const slate = bandColor("slate");
-  const red = bandColor("red");
   const board = useBoardInput(anchoring || guided ? undefined : input, values);
   const tags = !anchoring && (!guided || guide >= 1);
   const shelf = !anchoring && stage >= 3 && !hidden && (!guided || guide >= 1);
@@ -123,7 +122,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             strokeWidth={n > 64 ? 0.6 : 1.3} strokeOpacity={n > 64 ? 0.45 : 0.8} />;
         })}
         <line key={pulse} className={!anchoring && !guided ? "gb-pulse" : undefined} x1={BAR_X} x2={BAR_X + BAR_W}
-          y1={y(drawnTop)} y2={y(drawnTop)} stroke={blue} strokeWidth={5} strokeLinecap="round" style={{ ["--sw" as string]: "5px" }} />
+          y1={y(drawnTop)} y2={y(drawnTop)} stroke={blue} strokeWidth={5} strokeLinecap="round" />
         {tags && <Tag x={BAR_X + BAR_W / 2} y={topTagY} color={blue}>{decimal(exactTop)}</Tag>}
       </g>}
 
@@ -145,10 +144,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {wrong && <g data-compound-miss="">
         <line x1={BAR_X + BAR_W + 12} x2={BAR_X + BAR_W + 12} y1={y(drawnTop)} y2={markerY}
-          stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-        <line x1={BAR_X} x2={BAR_X + BAR_W} y1={markerY} y2={markerY} stroke={red} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-        <Tag x={BAR_X + BAR_W + 22} y={clamp(Math.max(y(drawnTop), markerY) + 28, 45, H - 20)} color={red} anchor="start">{`Δ ${deltaText(heightDelta)}`}</Tag>
-        {countDelta !== 0 && <Tag x={BAR_X + BAR_W / 2} y={y(start) - 28} color={red}>{`Δn = ${countDelta > 0 ? "+" : "−"}${Math.abs(countDelta)}`}</Tag>}
+          stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+        <line x1={BAR_X} x2={BAR_X + BAR_W} y1={markerY} y2={markerY} stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+        <Tag x={BAR_X + BAR_W + 22} y={clamp(Math.max(y(drawnTop), markerY) + 28, 45, H - 20)} color={MISS} anchor="start">{`Δ ${deltaText(heightDelta)}`}</Tag>
+        {countDelta !== 0 && <Tag x={BAR_X + BAR_W / 2} y={y(start) - 28} color={MISS}>{`Δn = ${countDelta > 0 ? "+" : "−"}${Math.abs(countDelta)}`}</Tag>}
       </g>}
 
       {/* A local magnification makes a near miss visible on the shape; it sits in the free corner under both labels. */}
@@ -161,7 +160,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <rect x={240} y={192} width={86} height={114} rx={6} fill={GROUND} stroke={SEAM} />
           <line x1={250} x2={282} y1={zoomY(exactTop)} y2={zoomY(exactTop)} stroke={blue} strokeWidth={4} />
           <line x1={250} x2={282} y1={zoomY(marker)} y2={zoomY(marker)} stroke={amber} strokeWidth={3} />
-          <line x1={282} x2={282} y1={zoomY(marker)} y2={zoomY(exactTop)} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          <line x1={282} x2={282} y1={zoomY(marker)} y2={zoomY(exactTop)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           <Tag x={286} y={zoomY(exactTop) + 4} color={blue} size={10} anchor="start">{decimal(exactTop)}</Tag>
           <Tag x={286} y={zoomY(marker) + 4} color={amber} size={10} anchor="start">{decimal(marker)}</Tag>
         </g>;

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, GROUND, INK, MUTE, SEAM, signed } from "../bands";
+import { bandColor, bandFill, GROUND, INK, MISS, MUTE, SEAM, signed } from "../bands";
 import { Lattice, lerp, span, Svg, Tag } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -80,7 +80,7 @@ function middle(boxes: Box[]) {
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, right: x1 };
 }
 
-type TileToken = "blue" | "amber" | "emerald" | "red";
+type TileToken = "blue" | "amber" | "emerald" | "ink";
 
 function Tile({ box, token, className, inset = 1 }: { box: Box; token: TileToken; className?: string; inset?: number }) {
   const r = { x: box.x + inset, y: box.y + inset, width: box.w - 2 * inset, height: box.h - 2 * inset };
@@ -104,7 +104,7 @@ function Hole({ box, miss = false }: { box: Box; miss?: boolean }) {
       height={box.h - 4}
       rx={2}
       fill="none"
-      stroke={miss ? bandColor("red") : MUTE}
+      stroke={miss ? MISS : MUTE}
       strokeOpacity={miss ? 1 : 0.55}
       strokeWidth={miss ? 2 : 1}
       strokeDasharray={miss ? "6 4" : "3 3"}
@@ -164,7 +164,7 @@ function Anchoring({ t, label }: { t: number; label: string }) {
 
 function Edge({ token, ...line }: { x1: number; y1: number; x2: number; y2: number; token: "blue" | "rose" | "violet" }) {
   return (
-    <line className="gb-pulse" {...line} stroke={bandColor(token)} strokeWidth={5} strokeLinecap="round" style={{ ["--sw" as string]: "5px" }} />
+    <line className="gb-pulse" {...line} stroke={bandColor(token)} strokeWidth={5} strokeLinecap="round" />
   );
 }
 
@@ -203,7 +203,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const emerald = bandColor("emerald");
   const rose = bandColor("rose");
   const violet = bandColor("violet");
-  const red = bandColor("red");
   const pulse = (name: string) => (changed?.name === name ? `${name}-${changed.tick}` : name);
   const formal = stage === 4;
 
@@ -261,14 +260,14 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         const home = gate && i >= laid.strips;
         const spare = missed && i >= fit.strips.placed;
         return (
-          <Tile key={`s${i}`} box={home ? stripPile(i) : stripSlot(i, p)} token={spare ? "red" : "amber"} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
+          <Tile key={`s${i}`} box={home ? stripPile(i) : stripSlot(i, p)} token={spare ? "ink" : "amber"} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
         );
       })}
       {range(tiles).map((i) => {
         const home = gate && i >= laid.tiles;
         const spare = missed && i >= fit.tiles.placed;
         return (
-          <Tile key={`t${i}`} box={home ? tilePile(i) : tileSlot(i, p)} token={spare ? "red" : "emerald"} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
+          <Tile key={`t${i}`} box={home ? tilePile(i) : tileSlot(i, p)} token={spare ? "ink" : "emerald"} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
         );
       })}
 
@@ -286,7 +285,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         const row = group.filter((b) => b.y === outer);
         const c = middle([row[Math.floor((row.length - 1) / 2)]!]);
         return (
-          <Tag key={i} x={c.x} y={c.y + 5} color={red}>
+          <Tag key={i} x={c.x} y={c.y + 5} color={MISS}>
             {signed(-group.length)}
           </Tag>
         );
@@ -295,7 +294,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         if (group.length === 0) return null;
         const c = middle(group);
         return (
-          <Tag key={i} x={c.right + 6} y={PILE_Y + PILE_H / 2 + 5} color={red} anchor="start">
+          <Tag key={i} x={c.right + 6} y={PILE_Y + PILE_H / 2 + 5} color={MISS} anchor="start">
             {signed(group.length)}
           </Tag>
         );

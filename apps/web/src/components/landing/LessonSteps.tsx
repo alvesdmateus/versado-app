@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { bandColor } from "@/components/learning/bands";
+import { bandColor, QUANTITY } from "@/components/learning/bands";
 import { getInteractive } from "@/components/learning/interactives";
 import type { BoardProps } from "@/components/learning/interactives/types";
 import { SAMPLE_LESSON } from "@/lib/sample-lesson";
@@ -39,7 +39,7 @@ function BlankFormula() {
       <text x={100} y={80} textAnchor="middle" fontSize={30} fontWeight={800} fill="var(--color-gb-ink)">
         (a + b)² =
       </text>
-      {(["blue", "amber", "emerald"] as const).map((band, i) => (
+      {([QUANTITY.first, QUANTITY.product, QUANTITY.second] as const).map((band, i) => (
         <g key={band}>
           <rect
             x={14 + i * 64}

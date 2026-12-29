@@ -77,7 +77,7 @@ export const squareOfASum: LearningModuleInput = {
       caption: "Each symbol is one piece you just measured.",
       colorMapping: [
         { symbol: "a²", matchesVisual: "Large square", colorToken: "blue" },
-        { symbol: "2ab", matchesVisual: "Two side strips", colorToken: "amber" },
+        { symbol: "2ab", matchesVisual: "Two side strips", colorToken: "ink" },
         { symbol: "b²", matchesVisual: "Small corner square", colorToken: "emerald" },
       ],
     },

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { bandColor, bandFill, INK, MUTE, PANEL, SEAM, type BandToken } from "../bands";
+import { bandColor, bandFill, INK, MISS, MUTE, PANEL, SEAM, type BandToken } from "../bands";
 import { usePrefersReducedMotion } from "../controls";
 import { isBlank, spans, type Span, type Stmt } from "./program";
 import { holdsTouch, svgPoint } from "./rail";
 
 /**
  * Shared parts of the programming boards: the code panel (Python lines in JetBrains Mono, each
- * token coloured like the board element it drives, with the red line pointer), value tokens that fly
+ * token coloured like the board element it drives, with the ink line pointer), value tokens that fly
  * into named boxes, the output tray, and scrubbable literals (drag a number in the code to change it).
  */
 
@@ -53,7 +53,7 @@ export function CodePanel({
   litColor?: (line: number) => BandToken | undefined;
   /** Line pointer step (0..prog.length), or null for no pointer. */
   pointer: number | null;
-  /** Line index where the learner's model and the program part ways (red dashed outline). */
+  /** Line index where the learner's model and the program part ways (dashed outline). */
   diverge?: number | null;
   scrub?: Scrubber;
   /** Lines not run yet are drawn quieter (the pointer has not reached them). */
@@ -71,7 +71,7 @@ export function CodePanel({
           width={width + 12}
           height={lineH - 4}
           rx={4}
-          fill={bandFill("red", 9)}
+          fill={bandFill("ink", 18)}
         />
       )}
       {diverge !== null && diverge !== undefined && (
@@ -82,7 +82,7 @@ export function CodePanel({
           height={lineH - 2}
           rx={4}
           fill="none"
-          stroke={bandColor("red")}
+          stroke={MISS}
           strokeWidth={2}
           strokeDasharray="6 4"
           className="gb-march"
@@ -126,7 +126,7 @@ export function CodePanel({
         );
       })}
       {pointer !== null && (
-        <circle className="gb-snap" cx={x - 14} cy={pointerY(layout, pointer)} r={5} fill={bandColor("red")} />
+        <circle className="gb-snap" cx={x - 14} cy={pointerY(layout, pointer)} r={5} fill={INK} />
       )}
     </g>
   );
@@ -226,16 +226,16 @@ export function Token({
   y: number;
   value: ReactNode;
   band?: BandToken;
-  /** Where it flies in from (board coordinates); it then settles with the band's spring. */
+  /** Where it flies in from (board coordinates); it then settles into place. */
   from?: { x: number; y: number };
   /** Overwritten: drops out through the box's floor and fades. */
   departing?: boolean;
-  /** The learner's wrong model: dashed red outline, no fill. */
+  /** The learner's wrong model: dashed outline, no fill. */
   ghost?: boolean;
 }) {
   const w = 38;
   const h = 28;
-  const color = ghost ? bandColor("red") : bandColor(band);
+  const color = ghost ? MISS : bandColor(band);
   const style = from ? { ["--dx" as string]: from.x - x, ["--dy" as string]: from.y - y } : undefined;
   return (
     <g className={departing ? "gb-depart" : from ? "gb-arrive" : undefined} style={style}>
@@ -292,7 +292,6 @@ export function NameBox({
         stroke={color}
         strokeWidth={3}
         strokeLinecap="round"
-        style={{ ["--sw" as string]: "3px" }}
       />
       {name && (
       <g>
@@ -349,7 +348,7 @@ export function useReveal(active: boolean, ms: number, key: unknown): number {
     const start = performance.now();
     let raf = 0;
     const loop = (now: number) => {
-      const next = Math.min(1, (now - start) / ms);
+      const next = Math.min(1, Math.max(0, (now - start) / ms));
       setT(next);
       if (next < 1) raf = requestAnimationFrame(loop);
     };

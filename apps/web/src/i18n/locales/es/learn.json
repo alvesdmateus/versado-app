@@ -73,7 +73,9 @@
     "continue": "Continuar",
     "minutes": "Unos {{minutes}} min",
     "stageOf": "Etapa {{stage}} de 4 · unos {{minutes}} min",
-    "done": "Hecho",
+    "done": "Completado",
+    "current": "Actual",
+    "upcoming": "Más adelante",
     "checkDue": "Repaso pendiente",
     "locked": "bloqueado",
     "reviewNow": "Repasar ahora",
@@ -527,6 +529,7 @@
   "pictures": {
     "rectangle": "Rectángulo de {{a}} de ancho y {{b}} de alto",
     "splitSquare": "Cuadrado de lado {{a}} más {{b}}, cortado en cuatro piezas",
+    "missingPiece": "faltan {{n}}",
     "squareStrip": "Cuadrado de lado x con una tira de {{b}} de ancho",
     "levelLine": "Una recta que sube encuentra una recta plana a la altura {{c}}",
     "linesHidden": "Dos rectas empiezan en el borde izquierdo; ¿cuántas veces se cruzarán?",

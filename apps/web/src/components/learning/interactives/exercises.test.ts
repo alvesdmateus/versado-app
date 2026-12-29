@@ -41,15 +41,21 @@ describe("feedback that fits the exercise on screen", () => {
 
   it("radians: only the half turn speaks of the opposite edge", () => {
     for (const [where, answer] of [["lesson", { theta: 2.7 }], [2, { theta: 1.3 }], [2, { theta: 3 }], ["review", { theta: 2.7 }]] as const) {
-      expect(feedback("math-trig-radians-01", where, answer)).toBe("The red gap runs from your ribbon's end to where it should stop.");
+      expect(feedback("math-trig-radians-01", where, answer)).toBe("The dashed gap runs from your ribbon's end to where it should stop.");
     }
     expect(feedback("math-trig-radians-01", "lesson", { theta: 3 })).toContain("opposite edge");
   });
 
   it("singular: a tile is called narrow only while it looks narrow", () => {
     for (const angle of [40, 60, 75]) expect(feedback("math-singular-01", "lesson", { angle })).toContain("narrow tile");
-    for (const angle of [0, 80, 140, 180]) expect(feedback("math-singular-01", "lesson", { angle })).toStartWith("The red tile still has area.");
+    for (const angle of [0, 80, 140, 180]) expect(feedback("math-singular-01", "lesson", { angle })).toStartWith("The dashed tile still has area.");
     expect(feedback("math-singular-01", "lesson", { angle: 135 })).toContain("cross at a corner");
+  });
+
+  it("never points at something red: a miss is drawn in dashed ink", () => {
+    for (const { id, spec } of lessons.filter((l) => l.id.startsWith("math-"))) {
+      expect({ id, red: JSON.stringify(spec).match(/[^"]*\bred\b[^"]*/gi) }).toEqual({ id, red: null });
+    }
   });
 
   it("names a gap by the colour the boards draw it in", () => {

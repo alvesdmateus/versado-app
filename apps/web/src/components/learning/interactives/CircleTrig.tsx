@@ -1,5 +1,5 @@
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, SEAM, signed } from "../bands";
 import { Arrow, lerp, span, Svg, Tag, useSettle } from "./board-kit";
 import { DragArea, PlaneHandle, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -133,7 +133,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const amber = bandColor("amber");
   const green = bandColor("emerald");
   const slate = bandColor("slate");
-  const red = bandColor("red");
   const cx = mode === 2 ? 132 : mode === 3 ? 146 : 160;
   const cy = mode === 2 ? 200 : mode === 3 ? 155 : 180;
   const r = mode === 2 ? 70 : mode === 3 ? 82 : 104;
@@ -151,7 +150,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const wallX = cx + r * (fixed.wallX ?? 1);
   const wallY = cy - r * clamp(strike ?? 0, -reach, reach);
   const pulse = changed?.tick ?? 0;
-  const discrepancy = { stroke: red, strokeWidth: 2.5, strokeDasharray: "6 4", className: "gb-march" };
+  const discrepancy = { stroke: MISS, strokeWidth: 2.5, strokeDasharray: "6 4", className: "gb-march" };
   const tagY = cy + 24;
   /** The up gap's tag beside its goal. A goal on the floor shares that spot with both shadows' lengths, so it steps aside. */
   const gapTagY = Math.abs(Math.sin(goalTheta)) > 0.2 ? -10 : actualY < -0.2 ? -26 : x < -0.2 && actualY > 0 ? 24 : -10;
@@ -203,7 +202,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {missed && <g data-circle="discrepancy">
           <polyline points={arc(cx, cy, r + 8, theta, target.theta ?? theta)} fill="none" {...discrepancy} />
           {target.answer !== undefined && <polyline points={arc(cx, cy, r + 8, 0, clamp(choice ?? 0, 0, TAU))} fill="none" {...discrepancy} />}
-          <Tag x={cx} y={cy + r + 35} color={red}>{`Δ ${signed(verdict.delta)}`}</Tag>
+          <Tag x={cx} y={cy + r + 35} color={MISS}>{`Δ ${signed(verdict.delta)}`}</Tag>
         </g>}
       </g>}
 
@@ -225,15 +224,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {target.answer === undefined ? <g>
           {Math.abs(x - Math.cos(goalTheta)) > 0.005 && <g>
             <line x1={px} y1={cy + 7} x2={cx + r * Math.cos(goalTheta)} y2={cy + 7} {...discrepancy} />
-            <Tag x={cx + r * Math.cos(goalTheta)} y={cy + 76} color={red}>{`Δx ${signed(x - Math.cos(goalTheta))}`}</Tag>
+            <Tag x={cx + r * Math.cos(goalTheta)} y={cy + 76} color={MISS}>{`Δx ${signed(x - Math.cos(goalTheta))}`}</Tag>
           </g>}
           {Math.abs(Math.sin(theta) - Math.sin(goalTheta)) > 0.005 && <g>
             <line x1={cx + 7} y1={cy - r * Math.sin(theta)} x2={cx + 7} y2={cy - r * Math.sin(goalTheta)} {...discrepancy} />
-            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) + gapTagY} color={red} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
+            <Tag x={cx + 14} y={cy - r * Math.sin(goalTheta) + gapTagY} color={MISS} anchor="start">{`Δy ${signed(Math.sin(theta) - Math.sin(goalTheta))}`}</Tag>
           </g>}
         </g> : <g>
           <line x1={cx + r * target.answer} y1={cy + 66} x2={cx + r * (choice ?? 0)} y2={cy + 66} {...discrepancy} />
-          <Tag x={cx + r * (choice ?? 0) / 2} y={cy + 86} color={red}>{`Δx ${signed(verdict.delta)}`}</Tag>
+          <Tag x={cx + r * (choice ?? 0) / 2} y={cy + 86} color={MISS}>{`Δx ${signed(verdict.delta)}`}</Tag>
         </g>}
       </g>}
 
@@ -259,7 +258,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {/* An upright beam never meets the wall, so there is no height to compare: the ∥ and ∄ marks are the evidence. */}
         {missed && (target.answer !== undefined || strike !== null) && <g data-circle="discrepancy">
           <line x1={wallX + 6} x2={wallX + 6} y1={target.answer !== undefined ? cy - r * clamp(choice ?? 0, -reach, reach) : wallY} y2={cy - r * (wallStrike(goalTheta) ?? 0)} {...discrepancy} />
-          <Tag x={wallX + 15} y={cy + 105} color={red} anchor="start">{`Δ ${signed(target.answer !== undefined ? verdict.delta : (strike ?? 0) - (wallStrike(goalTheta) ?? 0))}`}</Tag>
+          <Tag x={wallX + 15} y={cy + 105} color={MISS} anchor="start">{`Δ ${signed(target.answer !== undefined ? verdict.delta : (strike ?? 0) - (wallStrike(goalTheta) ?? 0))}`}</Tag>
         </g>}
       </g>}
 
@@ -285,8 +284,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {missed && <g data-circle="discrepancy">
           <rect x={gaugeX + gaugeW * Math.min(xArea + yArea, 1)} y={gaugeY} width={Math.max(2, gaugeW * Math.abs(1 - xArea - yArea))} height={gaugeH} fill="none" {...discrepancy} />
           <line x1={px} x2={px} y1={py} y2={cy - r * (areaQuestion ? Math.sin(goalTheta) : target.answer ?? 0.8)} {...discrepancy} />
-          <Tag x={gaugeX + gaugeW / 2} y={gaugeY - 12} color={red}>{`ΔA ${signed(xArea + yArea - 1)}`}</Tag>
-          <Tag x={px + 12} y={cy - r * (target.answer ?? 0.8) - 10} color={red} anchor="start">{`${areaQuestion ? "Δy²" : "Δy"} ${signed(verdict.delta)}`}</Tag>
+          <Tag x={gaugeX + gaugeW / 2} y={gaugeY - 12} color={MISS}>{`ΔA ${signed(xArea + yArea - 1)}`}</Tag>
+          <Tag x={px + 12} y={cy - r * (target.answer ?? 0.8) - 10} color={MISS} anchor="start">{`${areaQuestion ? "Δy²" : "Δy"} ${signed(verdict.delta)}`}</Tag>
         </g>}
       </g>}
 

@@ -73,7 +73,9 @@
     "continue": "Continue",
     "minutes": "About {{minutes}} min",
     "stageOf": "Stage {{stage}} of 4 · about {{minutes}} min",
-    "done": "Done",
+    "done": "Complete",
+    "current": "Current",
+    "upcoming": "Upcoming",
     "checkDue": "Check due",
     "locked": "locked",
     "reviewNow": "Review now",
@@ -527,6 +529,7 @@
   "pictures": {
     "rectangle": "Rectangle {{a}} wide and {{b}} tall",
     "splitSquare": "Square of side {{a}} plus {{b}}, cut into four pieces",
+    "missingPiece": "{{n}} missing",
     "squareStrip": "Square of side x with a strip {{b}} wide",
     "levelLine": "A rising line meets a flat line at height {{c}}",
     "linesHidden": "Two lines start on the left edge; how many times will they cross?",

@@ -124,6 +124,7 @@ export function AxisRail({
 
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
     if (!interactive) return;
+    delete e.currentTarget.dataset.touched;
     // On a rail with hundreds of steps, a held key travels ten at a time; a tap still moves one.
     const fine = (control.max - control.min) / control.step > 200;
     const v = railKey(e.key, value, control.min, control.max, e.repeat && fine ? control.step * 10 : control.step);
@@ -161,10 +162,13 @@ export function AxisRail({
       aria-valuetext={name(value)}
       aria-disabled={!interactive || undefined}
       onKeyDown={onKeyDown}
+      onBlur={(e) => delete e.currentTarget.dataset.touched}
       onPointerDown={(e) => {
         if (!interactive) return;
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
+        // This focus came from a finger, so the grip settles on release; the keyboard takes over at the next key.
+        e.currentTarget.dataset.touched = "";
         e.currentTarget.focus({ preventScroll: true });
         setDragging(true);
         update(e);

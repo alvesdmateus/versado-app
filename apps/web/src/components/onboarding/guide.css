@@ -92,7 +92,7 @@
   border-color: transparent;
 }
 .ori-numbers button.ori-missed[aria-pressed="true"] {
-  color: var(--color-band-red);
+  color: var(--color-gb-ink);
   background: var(--color-gb-panel);
   border: 2px dashed currentColor;
 }

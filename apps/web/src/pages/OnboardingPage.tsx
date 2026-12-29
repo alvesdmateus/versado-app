@@ -167,11 +167,11 @@ export function OnboardingPage() {
           aria-valuenow={index + 1}
           aria-valuemax={STAGES.length}
         >
-          <div className="flex flex-1 gap-1">
+          <div className="flex h-2 flex-1 items-center gap-1">
             {STAGES.map((s, i) => (
               <span
                 key={s}
-                className={cn("h-1 flex-1 rounded-full", i < index ? "bg-gb-ink" : i === index ? "bg-band-red" : "bg-gb-seam")}
+                className={cn("flex-1 rounded-full", i === index ? "h-2" : "h-1", i <= index ? "bg-gb-ink" : "bg-gb-seam")}
               />
             ))}
           </div>
@@ -184,7 +184,7 @@ export function OnboardingPage() {
             <h1 ref={heading} tabIndex={-1} className="text-balance font-extrabold">
               {t(`guide.${stage}.title`)}
             </h1>
-            <p className={cn("ori-hint", missed ? "text-band-red" : "text-gb-mute")} role="status">
+            <p className={cn("ori-hint", missed ? "text-gb-ink" : "text-gb-mute")} role="status">
               {stage === "explore" && atTarget && <Check className="mr-1 inline" size={18} aria-hidden />}
               {hint}
             </p>

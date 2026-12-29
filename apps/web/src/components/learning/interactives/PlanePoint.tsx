@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, fmt, INK } from "../bands";
+import { bandColor, fmt, INK, MISS } from "../bands";
 import { labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -60,7 +60,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const blue = bandColor("blue");
   const amber = bandColor("amber");
-  const red = bandColor("red");
   const board = useBoardInput(input, values);
   // Hooks run on every render, before the anchoring branch returns early.
   const [x, y] = useSettle([values.x ?? 0, values.y ?? 0], stage !== 1 && guide == null) as [number, number];
@@ -131,11 +130,11 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     >
       <PlaneGrid s={s} />
 
-      {/* The true walk after a miss: dashed red, so the learner compares two routes, not two dots */}
+      {/* The true walk after a miss: dashed, so the learner compares two routes, not two dots */}
       {missed && (
         <g>
-          <Walk s={s} x={tx} y={ty} across={red} up={red} dashed />
-          <circle cx={s.x(tx)} cy={s.y(ty)} r={11} fill="none" stroke={red} strokeWidth={2.5} />
+          <Walk s={s} x={tx} y={ty} across={MISS} up={MISS} dashed />
+          <circle cx={s.x(tx)} cy={s.y(ty)} r={11} fill="none" stroke={MISS} strokeWidth={2.5} />
         </g>
       )}
 

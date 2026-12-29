@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, fmt, INK, MUTE, SEAM } from "../bands";
+import { bandColor, bandFill, fmt, INK, MISS, MUTE, SEAM } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, strokeBoxes, Svg, Tag, tickRow, type Box, type Spot, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -159,7 +159,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const rose = bandColor("rose");
-  const red = bandColor("red");
   const slate = bandColor("slate");
   const board = useBoardInput(input, values);
   const mode = modeOf(spec);
@@ -283,12 +282,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             {/* The flag before any stretch, as the reference for how far each arrow pulled it */}
             {formal && <polygon points={flagPoints(s, IDENTITY)} fill="none" stroke={MUTE} strokeWidth={1.5} opacity={0.7} />}
             <polygon points={flagPoints(s, m)} fill={bandFill("rose", goal && !verdict?.correct ? 25 : 45)} stroke={rose} strokeWidth={2} strokeLinejoin="round" />
-            {/* The outline to fit, over the flag so both stay readable where they overlap: rose while predicting, red where it still misses */}
+            {/* The outline to fit, over the flag so both stay readable where they overlap: rose while predicting, ink where it still misses */}
             {stage === 3 && (
               <polygon
                 points={flagPoints(s, matrixOf(target, {}))}
                 fill="none"
-                stroke={missed ? red : rose}
+                stroke={missed ? MISS : rose}
                 strokeWidth={2.5}
                 strokeDasharray="6 5"
                 className={missed ? "gb-march" : undefined}
@@ -320,11 +319,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {columnsPredict && (
         <g>
           {missed && (
-            <line x1={s.x(values.mx ?? 0)} y1={s.y(values.my ?? 0)} x2={s.x(image.x)} y2={s.y(image.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
+            <line x1={s.x(values.mx ?? 0)} y1={s.y(values.my ?? 0)} x2={s.x(image.x)} y2={s.y(image.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
           )}
-          <circle cx={s.x(mx)} cy={s.y(my)} r={11} fill="none" stroke={missed ? red : INK} strokeWidth={2.5} />
-          <line x1={s.x(mx) - 6} x2={s.x(mx) + 6} y1={s.y(my)} y2={s.y(my)} stroke={missed ? red : INK} strokeWidth={2} />
-          <line x1={s.x(mx)} x2={s.x(mx)} y1={s.y(my) - 6} y2={s.y(my) + 6} stroke={missed ? red : INK} strokeWidth={2} />
+          <circle cx={s.x(mx)} cy={s.y(my)} r={11} fill="none" stroke={missed ? MISS : INK} strokeWidth={2.5} />
+          <line x1={s.x(mx) - 6} x2={s.x(mx) + 6} y1={s.y(my)} y2={s.y(my)} stroke={missed ? MISS : INK} strokeWidth={2} />
+          <line x1={s.x(mx)} x2={s.x(mx)} y1={s.y(my) - 6} y2={s.y(my) + 6} stroke={missed ? MISS : INK} strokeWidth={2} />
         </g>
       )}
 

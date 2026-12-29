@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, fmt, signed } from "../bands";
+import { bandColor, bandFill, fmt, MISS, missFill, signed } from "../bands";
 import { DirectionArrow, lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, lerp, span, usePlane, type PlaneScale } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -104,7 +104,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const amber = bandColor("amber");
   const rose = bandColor("rose");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
   const slate = bandColor("slate");
 
   const { m, b, m2, b2 } = lines(stage, spec, values, target, anchorT);
@@ -140,10 +139,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           key={`same-${pulse}`}
           className="gb-pulse"
           {...movingLine}
-          stroke={wrong ? bandFill("red", 45) : bandFill("emerald", 45)}
+          stroke={wrong ? missFill(45) : bandFill("emerald", 45)}
           strokeWidth={14}
           strokeLinecap="round"
-          style={{ ["--sw" as string]: "14px" }}
         />
       )}
 
@@ -191,7 +189,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
               strokeWidth={4}
               strokeLinecap="round"
               strokeDasharray={kind === ENDLESS ? "10 8" : undefined}
-              style={{ ["--sw" as string]: "4px" }}
             />
           )}
         </g>
@@ -214,9 +211,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             if (gx > drawnTo || Math.max(y1, y2) > s.yMax || Math.min(y1, y2) < s.yMin) return null;
             return (
               <g key={gx}>
-                <line x1={s.x(gx)} x2={s.x(gx)} y1={s.y(y1)} y2={s.y(y2)} stroke={wrong ? red : rose} strokeWidth={3} strokeDasharray={wrong ? "6 4" : "4 4"} className={wrong ? "gb-march" : undefined} />
+                <line x1={s.x(gx)} x2={s.x(gx)} y1={s.y(y1)} y2={s.y(y2)} stroke={wrong ? MISS : rose} strokeWidth={3} strokeDasharray={wrong ? "6 4" : "4 4"} className={wrong ? "gb-march" : undefined} />
                 {!anchoring && (
-                  <Tag x={s.x(gx) + 8} y={s.y((y1 + y2) / 2) + 4} color={wrong ? red : rose} anchor="start" size={12}>
+                  <Tag x={s.x(gx) + 8} y={s.y((y1 + y2) / 2) + 4} color={wrong ? MISS : rose} anchor="start" size={12}>
                     {fmt(Math.abs(gap))}
                   </Tag>
                 )}
@@ -234,7 +231,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* One crossing: a peg where they meet, with the count beside it */}
       {!hidden && kind === 1 && onBoard && xc <= drawnTo && (
         <g>
-          {wrong && <circle cx={s.x(xc)} cy={s.y(yc)} r={15} fill="none" stroke={red} strokeWidth={3} />}
+          {wrong && <circle cx={s.x(xc)} cy={s.y(yc)} r={15} fill="none" stroke={MISS} strokeWidth={3} />}
           <circle className="gb-snap" cx={s.x(xc)} cy={s.y(yc)} r={8} fill={emerald} />
           {!anchoring && (
             <Tag x={s.x(xc) + 14} y={s.y(yc) + 6} color={emerald} anchor="start" size={18}>
@@ -258,7 +255,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {/* Endless: every point is shared */}
       {!hidden && drawn && !anchoring && kind === ENDLESS && (
-        <Tag x={s.x(2.5) + 16} y={s.y(m * 2.5 + b) + 8} color={wrong ? red : emerald} anchor="start" size={20}>
+        <Tag x={s.x(2.5) + 16} y={s.y(m * 2.5 + b) + 8} color={wrong ? MISS : emerald} anchor="start" size={20}>
           ∞
         </Tag>
       )}
@@ -301,7 +298,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {/* The committed answer, next to the board's own count */}
       {wrong && (
-        <Tag x={W / 2} y={H - 6} color={red} size={14}>
+        <Tag x={W / 2} y={H - 6} color={MISS} size={14}>
           {`you picked ${countText(values.count)}`}
         </Tag>
       )}

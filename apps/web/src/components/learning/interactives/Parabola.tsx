@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, signed, INK, MUTE } from "../bands";
+import { bandColor, fmt, INK, MISS, MUTE, signed } from "../bands";
 import {
   labelPlacer,
   markBox,
@@ -167,7 +167,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const amber = bandColor("amber");
   const violet = bandColor("violet");
   const emerald = bandColor("emerald");
-  const red = bandColor("red");
   const rose = bandColor("rose");
 
   // Parameters not under the learner's hand come from the module (fixed) or from the target's own curve.
@@ -241,7 +240,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     else if (spread > 0)
       for (const side of [-1, 1])
         put(signed(side * Math.round(spread * 100) / 100), bandColor("slate"), [{ x: s.x(rh + (side * spread) / 2), y: s.y(0) - 9, anchor: "middle" }, { x: s.x(rh + (side * spread) / 2), y: s.y(0) - 24, anchor: "middle" }]);
-    if (missed) for (const q of rings) if (Math.abs(q.y - g(q.x)) > 1e-9) put(signed(q.y - g(q.x)), red, spotsBeside(s.x(q.x), s.y(inView(g(q.x))), s.x(q.x), s.y(q.y), 13, q.y < g(q.x), 10));
+    if (missed) for (const q of rings) if (Math.abs(q.y - g(q.x)) > 1e-9) put(signed(q.y - g(q.x)), MISS, spotsBeside(s.x(q.x), s.y(inView(g(q.x))), s.x(q.x), s.y(q.y), 13, q.y < g(q.x), 10));
     if (read) {
       if (mode === "hk") {
         put(`x − h = ${fmt(read.x - rh)}`, bandColor("slate"), spotsBeside(s.x(rh), s.y(rk), s.x(read.x), s.y(rk), 13, read.x > rh === ra < 0));
@@ -287,7 +286,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             stroke={emerald}
             strokeWidth={2}
             strokeDasharray="4 4"
-            style={{ ["--sw" as string]: "2px" }}
           />
         </g>
       )}
@@ -341,7 +339,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           );
         })()}
 
-      {/* Sign error: the opening (a) or lean (b) the answer needed, as a dashed red arrow */}
+      {/* Sign error: the opening (a) or lean (b) the answer needed, as a dashed arrow */}
       {verdict?.kind === "sign" && (() => {
         const goal = solveFor(mode, target, fixed);
         // a: the step bar one unit out must point the other way; b: the lean at the crossing must flip.
@@ -355,8 +353,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         const tip = (a: number) => `${x2 - 11 * Math.cos(a)},${y2 - 11 * Math.sin(a)}`;
         return (
           <g>
-            <line x1={s.x(ox)} y1={s.y(oy)} x2={x2} y2={y2} stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-            <polygon points={`${x2},${y2} ${tip(ang - 0.45)} ${tip(ang + 0.45)}`} fill={red} />
+            <line x1={s.x(ox)} y1={s.y(oy)} x2={x2} y2={y2} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+            <polygon points={`${x2},${y2} ${tip(ang - 0.45)} ${tip(ang + 0.45)}`} fill={MISS} />
           </g>
         );
       })()}
@@ -370,8 +368,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             <g key={i}>
               {missed && Math.abs(q.y - on) > 1e-9 && (
                 <>
-                  <line x1={s.x(q.x)} y1={s.y(shown)} x2={s.x(q.x)} y2={s.y(q.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
-                  {cut && <line x1={s.x(q.x) - 7} x2={s.x(q.x) + 7} y1={s.y(shown)} y2={s.y(shown)} stroke={red} strokeWidth={2.5} />}
+                  <line x1={s.x(q.x)} y1={s.y(shown)} x2={s.x(q.x)} y2={s.y(q.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
+                  {cut && <line x1={s.x(q.x) - 7} x2={s.x(q.x) + 7} y1={s.y(shown)} y2={s.y(shown)} stroke={MISS} strokeWidth={2.5} />}
                 </>
               )}
               <circle cx={s.x(q.x)} cy={s.y(q.y)} r={11} fill="none" stroke={rose} strokeWidth={2} />

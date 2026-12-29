@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, signed, INK, MUTE } from "../bands";
+import { bandColor, fmt, INK, MISS, MUTE, signed } from "../bands";
 import {
   clearOfXTicks,
   DirectionArrow,
@@ -55,7 +55,7 @@ function anchorLine(mode: Mode, t: number, fixed: Values) {
   return { m: 1, c: 0 };
 }
 
-/** A short dashed red band from the start point in the direction the answer needed. */
+/** A short dashed band from the start point in the direction the answer needed. */
 function SignHint({ s, c, rising, color }: { s: PlaneScale; c: number; rising: boolean; color: string }) {
   const dx = 1.2;
   const dy = rising ? 1.2 : -1.2;
@@ -81,7 +81,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const blue = bandColor("blue");
   const amber = bandColor("amber");
   const violet = bandColor("violet");
-  const red = bandColor("red");
   const rose = bandColor("rose");
   const slate = bandColor("slate");
 
@@ -91,7 +90,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     stage === 1
       ? anchorLine(mode, anchorT, fixed)
       : { m: values.m ?? fixed.m ?? 0, c: values.c ?? fixed.c ?? 0 };
-  // The band snaps into place with the world's spring; anchoring and guided demos drive their own motion.
+  // The band moves into place; anchoring and guided demos drive their own motion.
   const [m, c] = useSettle([raw.m, raw.c], stage !== 1 && guide == null) as [number, number];
 
   const pts =
@@ -114,7 +113,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const startKey = changed?.name === "c" ? changed.tick : 0;
   // While a guided demonstration morphs the line, intermediate values are noise: show labels once it settles.
   const morphing = guide != null && guide < 1;
-  // Labels read the exact values; only the geometry springs. Keep the step label off the x-axis ticks.
+  // Labels read the exact values; only the geometry moves. Keep the step label off the x-axis ticks.
   let stepTagY = (s.y(c) + s.y(c + m)) / 2 + 5;
   if (Math.abs(stepTagY - 5 - s.y(0)) < 12) stepTagY += m >= 0 ? -16 : 16;
   stepTagY = clearOfXTicks(s, stepTagY, m < 0);
@@ -257,9 +256,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>
       )}
 
-      {/* Sign error: the direction the line should have taken, as a dashed red band from its start */}
+      {/* Sign error: the direction the line should have taken, as a dashed band from its start */}
       {verdict?.kind === "sign" && (
-        <SignHint s={s} c={c} rising={verdict.needed === "up"} color={red} />
+        <SignHint s={s} c={c} rising={verdict.needed === "up"} color={MISS} />
       )}
 
       {/* Target points and, after a miss, the dashed gaps to the learner's line (kept on the board) */}
@@ -273,11 +272,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             <g key={i}>
               {gapSpot && (
                 <>
-                  <line x1={s.x(p.x)} y1={lineY} x2={s.x(p.x)} y2={s.y(p.y)} stroke={red} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
+                  <line x1={s.x(p.x)} y1={lineY} x2={s.x(p.x)} y2={s.y(p.y)} stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" className="gb-march" />
                   {cut && (
-                    <line x1={s.x(p.x) - 7} x2={s.x(p.x) + 7} y1={lineY} y2={lineY} stroke={red} strokeWidth={2.5} />
+                    <line x1={s.x(p.x) - 7} x2={s.x(p.x) + 7} y1={lineY} y2={lineY} stroke={MISS} strokeWidth={2.5} />
                   )}
-                  <Tag {...gapSpot} color={red}>
+                  <Tag {...gapSpot} color={MISS}>
                     {signed(p.y - at(p.x))}
                   </Tag>
                 </>

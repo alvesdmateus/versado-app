@@ -199,7 +199,7 @@ function ScenePrompt({ text, lesson, swaps = [], miss }: { text: string; lesson:
         {hold(lesson)}
       </div>
       {hold(swaps)}
-      <h2 className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite" style={miss ? { color: bandColor("red") } : undefined}>
+      <h2 className={`${PROMPT_CELL} ${miss ? "text-hint" : "text-prompt"}`} aria-live="polite">
         {keepEquations(text)}
       </h2>
     </div>
@@ -585,7 +585,7 @@ export function LessonPlayer({
         <ParticleLayer />
         <div data-alone className="flex flex-1 flex-col justify-center gap-6">
           <svg ref={doneRef} viewBox="0 0 120 40" className="h-10 w-32" aria-hidden>
-            <polyline points="8,32 44,8 80,32 112,8" fill="none" stroke={bandColor("red")} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points="8,32 44,8 80,32 112,8" fill="none" stroke="var(--color-gb-ink)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
             {[8, 44, 80, 112].map((x, i) => (
               <circle key={x} cx={x} cy={i % 2 ? 8 : 32} r={5} fill="var(--color-gb-ink)" />
             ))}

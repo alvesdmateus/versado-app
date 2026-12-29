@@ -118,7 +118,7 @@ export const trigModules: LearningModuleInput[] = [
         target: { theta: Math.PI },
         tolerance: 0.02,
         adaptiveFeedback: {
-          onCommonMisconception: "The red gap runs from your ribbon's end to where it should stop.",
+          onCommonMisconception: "The dashed gap runs from your ribbon's end to where it should stop.",
           onSuccess: "The halfway ribbon measures pi radius lengths.",
           byKind: {
             shortArc: "Three stick lengths leave a small gap before the opposite edge.",
@@ -310,7 +310,7 @@ export const trigModules: LearningModuleInput[] = [
         target: { theta: Math.PI / 4 },
         tolerance: 0.02,
         adaptiveFeedback: {
-          onCommonMisconception: "The red gap runs from your wall spot to the target tick.",
+          onCommonMisconception: "The dashed gap runs from your wall spot to the target tick.",
           onSuccess: "The wall triangle rises one unit for one unit across.",
           onSignError: "Your beam strikes below the floor; the target sits above it.",
           byKind: {

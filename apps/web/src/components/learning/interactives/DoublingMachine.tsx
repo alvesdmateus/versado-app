@@ -1,5 +1,5 @@
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, SEAM, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, MISS, SEAM, signed } from "../bands";
 import { Arrow, Lattice, span, sceneLabel, Svg, Tag, useSettle } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -85,7 +85,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const fromY = (y: number) => (FLOOR - y) * maxHeight / 208;
   const blue = bandColor("blue");
   const amber = bandColor("amber");
-  const red = bandColor("red");
   const rawHeight = anchoring
     ? c.start * c.base ** (maxSteps * span(anchorT, 0.08, 0.94))
     // An accepted height closes the last half-step itself and settles on the reached one.
@@ -132,7 +131,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           fill={bandFill("amber", 30)} stroke={amber} strokeWidth={2} />
         <line className={anchoring || guided ? undefined : "gb-pulse"}
           x1={BAR - 23} x2={BAR + 23} y1={atY(height)} y2={atY(height)}
-          stroke={amber} strokeWidth={4} strokeLinecap="round" style={{ ["--sw" as string]: "4px" }} />
+          stroke={amber} strokeWidth={4} strokeLinecap="round" />
         {showTags && <Tag x={BAR} y={atY(rawHeight) - 13} color={amber}>
           {formal ? `y = ${fmt(rawHeight)}` : fmt(rawHeight)}
         </Tag>}
@@ -159,19 +158,19 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {missed && Number.isFinite(picked) && <g data-machine="gap">
         {c.countChoice ? <>
           <line x1={atX(c.steps)} x2={atX(picked!)} y1={TRACK - 3} y2={TRACK - 3}
-            stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
-          <circle cx={atX(picked!)} cy={TRACK} r={10} fill="none" stroke={red}
+            stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+          <circle cx={atX(picked!)} cy={TRACK} r={10} fill="none" stroke={MISS}
             strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={(atX(c.steps) + atX(picked!)) / 2} y={TRACK - 43} color={red}>{`Δ ${signed(verdict.delta)}`}</Tag>
-          <Tag x={atX(picked!)} y={TRACK + 16} color={red} size={11}>{fmt(picked!)}</Tag>
+          <Tag x={(atX(c.steps) + atX(picked!)) / 2} y={TRACK - 43} color={MISS}>{`Δ ${signed(verdict.delta)}`}</Tag>
+          <Tag x={atX(picked!)} y={TRACK + 16} color={MISS} size={11}>{fmt(picked!)}</Tag>
           {picked! > maxSteps && <line x1={atX(maxSteps) - 5} x2={atX(maxSteps) + 5}
-            y1={TRACK - 7} y2={TRACK + 7} stroke={red} strokeWidth={2} />}
+            y1={TRACK - 7} y2={TRACK + 7} stroke={MISS} strokeWidth={2} />}
         </> : <>
           <line x1={BAR - 25} x2={BAR + 25} y1={atY(c.height)} y2={atY(c.height)}
-            stroke={red} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
+            stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           <path d={`M ${BAR - 42} ${atY(picked!)} h -8 V ${atY(c.height)} h 8`}
-            fill="none" stroke={red} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
-          <Tag x={BAR - 57} y={(atY(picked!) + atY(c.height)) / 2 + 4} anchor="end" color={red}>
+            fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={BAR - 57} y={(atY(picked!) + atY(c.height)) / 2 + 4} anchor="end" color={MISS}>
             {`Δ ${signed(verdict.delta)}`}
           </Tag>
         </>}
