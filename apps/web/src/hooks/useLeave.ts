@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { pathBelow } from "@/lib/entry-below";
+import { pathBack } from "@/lib/entry-below";
 
 /**
  * Leave a full-screen activity (a lesson, a flashcard session) for `to` without keeping it in the
@@ -17,7 +17,7 @@ export function useLeave() {
     (to: string) => {
       if (left.current) return;
       left.current = true;
-      if (pathBelow(state) === to) navigate(-1);
+      if (pathBack(state) === to) navigate(-1);
       else navigate(to, { replace: true });
     },
     [navigate, state]

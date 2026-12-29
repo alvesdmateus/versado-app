@@ -1,14 +1,14 @@
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@versado/ui";
 import type { LearningDomain, TrackSummary } from "@versado/core";
 import { CONTENT_LANG } from "@/lib/content-language";
-import { learningApi, type WireChapter, type WireModule } from "@/lib/learning-api";
-import { profileApi } from "@/lib/profile-api";
 import { useFirstRun } from "@/lib/first-run";
 import { useAuth } from "@/hooks/useAuth";
+import { rememberTrack, useHubData, type HubData, type HubTrack } from "@/hooks/useHubData";
+import type { Ready } from "@/hooks/useLearnRead";
+import { useContinueLesson } from "@/hooks/useOpenLesson";
 import { bandColor } from "@/components/learning/bands";
 import { LessonThumbnail } from "@/components/learning/LessonThumbnail";
 import { usePreloadLesson } from "@/components/learning/lesson-file";
@@ -16,59 +16,28 @@ import { ErrorBlock, LearnPage, LoadingBlock } from "@/components/learning/page-
 import { lessonTime, listOf, minutesToday, startLabel, TodayMeter } from "@/components/learning/session";
 import { hasThumbnail } from "@/components/learning/thumbnails";
 import { PegDivider, PrimaryButton, ProgressCaption, ProgressRail, TrackGlyph } from "@/components/learning/ui";
-import { lessonPath, trackPath } from "@/lib/learn-routes";
+import { trackPath } from "@/lib/learn-routes";
 
 /** Domains in the order the product introduces them; the ones without a track are named once, at the end. */
 const DOMAINS: LearningDomain[] = ["mathematics", "software", "science", "engineering"];
 
-type Detail = { modules: WireModule[]; chapters: WireChapter[] };
-/** `due` is null, and a track is missing from `details`, when that part could not be loaded. */
-type Loaded = { tracks: TrackSummary[]; details: Map<string, Detail>; activeId: string | null; due: number | null };
-type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: Loaded };
-
 /** Learn tab: the next lesson and its one action, the checks due, then the other tracks by domain. */
 export function LearnHubPage() {
   const { t } = useTranslation("learn");
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const [reload, setReload] = useState(0);
-
-  useEffect(() => {
-    let alive = true;
-    setState({ kind: "loading" });
-    (async () => {
-      const [tracks, prefs, due] = await Promise.all([
-        learningApi.listTracks(),
-        profileApi.getPreferences().catch(() => null),
-        learningApi.listDueReviews().catch(() => null),
-      ]);
-      const loaded = await Promise.all(tracks.map((tr) => learningApi.getTrack(tr.id).catch(() => null)));
-      const details = new Map<string, Detail>();
-      loaded.forEach((d, i) => d && details.set(tracks[i]!.id, d));
-      const activeId = tracks.find((tr) => tr.id === prefs?.activeLearningTrackId)?.id ?? null;
-      if (alive) setState({ kind: "ready", data: { tracks, details, activeId, due: due?.length ?? null } });
-    })().catch(() => alive && setState({ kind: "error" }));
-    return () => {
-      alive = false;
-    };
-  }, [reload]);
+  const { state, retry } = useHubData();
 
   return (
     <LearnPage ori={state.kind === "ready" ? t("ori.hub") : ""}>
       {state.kind === "loading" && <LoadingBlock />}
-      {state.kind === "error" && <ErrorBlock title={t("hub.error.title")} onRetry={() => setReload((r) => r + 1)} />}
-      {state.kind === "ready" && <HubContent data={state.data} />}
+      {state.kind === "error" && <ErrorBlock title={t("hub.error.title")} onRetry={retry} />}
+      {state.kind === "ready" && <HubContent data={state} />}
     </LearnPage>
   );
 }
 
-/** Opening a track makes it the one "Continue" returns to. */
-const rememberTrack = (trackId: string) => {
-  profileApi.updatePreferences({ activeLearningTrackId: trackId }).catch(() => {});
-};
-
-function HubContent({ data }: { data: Loaded }) {
+function HubContent({ data }: { data: Ready<HubData> }) {
   const { t, i18n } = useTranslation("learn");
-  const { tracks, details, activeId, due } = data;
+  const { tracks, details, activeId, due, readAt } = data;
   const { user } = useAuth();
   const firstRun = useFirstRun(user?.id);
   usePreloadLesson();
@@ -97,7 +66,7 @@ function HubContent({ data }: { data: Loaded }) {
         {/* Minutes add up over every course, so one that did not load leaves the total unknown */}
         <TodayMeter minutes={details.size === tracks.length ? minutesToday([...details.values()].flatMap((d) => d.modules)) : null} />
 
-        {current && <ContinuePanel track={current} detail={details.get(current.id)} due={reviewNext ? due : 0} />}
+        {current && <ContinuePanel track={current} detail={details.get(current.id)} due={reviewNext ? due : 0} readAt={readAt} />}
         {due === null ? (
           <p className="mt-4 text-sm text-gb-mute first-letter:uppercase">{t("home.dueUnknown")}</p>
         ) : (
@@ -139,16 +108,17 @@ function HubContent({ data }: { data: Loaded }) {
 }
 
 /** The next lesson, where it sits, and the page's one action. `due` is set when that action is a review. */
-function ContinuePanel({ track, detail, due }: { track: TrackSummary; detail: Detail | undefined; due: number }) {
+function ContinuePanel({ track, detail, due, readAt }: { track: TrackSummary; detail: HubTrack | undefined; due: number; readAt: number }) {
   const { t } = useTranslation("learn");
   const navigate = useNavigate();
   const next = detail?.modules.find((m) => m.id === track.nextModuleId);
   const chapter = detail?.chapters.find((c) => c.id === next?.chapterId);
+  const { panel, moving, open } = useContinueLesson<HTMLElement>(next, readAt);
   return (
-    <section aria-labelledby="hub-next" className="@container mt-6 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
+    <section ref={panel} aria-labelledby="hub-next" className="@container mt-6 rounded-panel border border-gb-ink bg-gb-panel px-4 pb-1 pt-4">
       <div className="flex items-start gap-3">
         {next && hasThumbnail(next.id) ? (
-          <LessonThumbnail moduleId={next.id} className="size-16 hidden shrink-0 @min-[13rem]:block" />
+          <LessonThumbnail moduleId={next.id} className={cn("size-16 hidden shrink-0 @min-[13rem]:block", moving && "gb-lesson-board")} />
         ) : (
           <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
         )}
@@ -172,7 +142,8 @@ function ContinuePanel({ track, detail, due }: { track: TrackSummary; detail: De
           className="mt-4"
           onClick={() => {
             rememberTrack(track.id);
-            navigate(next ? lessonPath(next) : trackPath(track.id));
+            if (next) open();
+            else navigate(trackPath(track.id));
           }}
         >
           {next ? startLabel(next, t) : t("hub.openTrack")}
