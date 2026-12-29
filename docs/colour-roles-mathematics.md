@@ -1,0 +1,98 @@
+# Colour roles for the Mathematics lessons (VI 8.1, for approval)
+
+**Status: a proposal. No lesson has been changed.** VI 8.1 asks for this list to be approved before any content is edited.
+It covers the 42 published lessons. "Now" is the colour each quantity has in the lesson's own colour mapping and controls.
+
+## The rule
+
+| Role | Colour |
+|---|---|
+| Across, x, or the first quantity | blue |
+| Up, y, or the second quantity | emerald |
+| An independent third: a start height, a turn, the marked point | violet |
+| A product, a result, a curve or line that follows from the others | ink |
+| Something fixed that the learner does not change | grey (the board's muted ink) |
+
+Amber and rose go. Solid ink is a result. **Dashed ink already means "what an answer missed"**, so nothing below uses it for anything else.
+
+## Questions for you
+
+1. **Slope in Calculus.** Should steepness be violet in the whole chapter? Today it is emerald, which the rule gives to height. Recommended: violet.
+2. **Two moves (Moves add up).** Blue and emerald could mean *first and second move* or *across and up*. Recommended: first and second, with both legs of a move in its own colour, as now.
+3. **Undo (Undoing a move).** Emerald already means "undo". Recommended: keep it. The board shows only two things, the stretch (blue) and its undo (second, emerald).
+4. **Adding vs. multiplying.** Its texts call the towers "blue" and "amber" in the question, the hints and the reviews. Recommended: rename them to "the adding tower" and "the doubling tower", so the text never depends on a colour.
+
+## Algebra
+
+| Lesson | Now | Proposed |
+|---|---|---|
+| Multiplying is area | a blue, b amber, area emerald | a blue, **b emerald, area ink** |
+| The square of a sum | a² blue, 2ab ink, b² emerald | done tonight (VI 1.2) |
+| Cutting a square out | a² blue, b² rose, rectangle emerald | a² blue, **b² emerald, rectangle ink** |
+| Factoring is un-multiplying | x² blue, 5x amber, 6 emerald, +2 rose, +3 violet | x² blue, **+2 emerald**, +3 violet, **5x and 6 ink** |
+| Completing the square | x² blue, 6x amber, 9 emerald, whole grey | x² blue, **6x ink**, 9 emerald, **whole ink**; the strip control b becomes emerald |
+| Steepness and direction | m amber, x grey, y blue | **m emerald, x blue, line ink** |
+| Where the line starts | c violet, x grey, y blue | c violet, **x blue, line ink** |
+| Putting m and c together | m amber, c violet, x grey, y blue | **m emerald**, c violet, **x blue, line ink** |
+| Inequalities are regions | y violet, line blue, region emerald | **y emerald, across blue, line and region ink** |
+| Opening and direction | a amber, x grey, y blue | **a emerald, x blue, curve ink** |
+| Moving the curve | h emerald, k violet, x grey, y blue | **h blue** (across), **k emerald** (up), **curve ink** |
+| The general form | b amber, c violet, x grey, y blue | **b emerald**, c violet, **x blue, curve ink** |
+| Where the curve meets the floor | h emerald, k violet, a amber, crossings grey | **h blue, k emerald, a grey** (fixed), **crossings ink** |
+| Equations are crossings | climbing line blue, flat line amber, crossing emerald | climbing line blue, **flat line emerald, crossing ink** |
+| When lines never meet | fixed line blue, moving line amber, gap rose | fixed line blue, **moving line emerald, gap ink** |
+
+## Vectors and matrices
+
+| Lesson | Now | Proposed |
+|---|---|---|
+| A point is an address | x blue, y amber | x blue, **y emerald** |
+| A vector is a move | Δx blue, Δy amber, v violet, flag rose, start grey | Δx blue, **Δy emerald, v ink, flag ink** |
+| Moves add up | u blue, v amber | u blue, **v emerald**, shortcut ink (question 2) |
+| A matrix reshapes the plane | across arrow blue, up arrow amber | across blue, **up emerald** |
+| Points are recipes | arrows blue and amber, x and y rose | arrows blue and **emerald**, **the marked point violet** |
+| Turning the plane | arrows blue and amber, dot rose | arrows blue and **emerald**, **dot violet** |
+| Order matters | stretch blue, turn amber, dot rose | stretch blue, **turn emerald, dot violet** |
+| Stretching space | a blue, d amber, area violet when turned over | a blue, **d emerald, area ink**, with a pattern and its minus sign when turned over |
+| Collapsing into a line | pair blue and amber, shared landing rose | pair blue and **emerald, the two marked dots violet, landing ink** |
+| Undoing a move | stretch blue, undo emerald | no change (question 3) |
+| Systems are intersections | input blue, its image amber, target rose | input blue, **image ink, target violet** |
+| The axes that stay on track | grid blue, probe amber, λ emerald | **grid grey, probe blue**, λ emerald |
+
+## Trigonometry
+
+| Lesson | Now | Proposed |
+|---|---|---|
+| Measuring turns | turn and ribbon amber, r blue | **turn and ribbon violet**, r blue |
+| Shadows on the axes | cos blue, sin rose, θ amber | cos blue, **sin emerald, θ violet** |
+| The slope of a spin | cos blue, sin rose, tan emerald, θ amber | cos blue, **sin emerald, tan ink, θ violet** |
+| Unrolling the circle | A blue, ω amber, trace rose | A blue, **ω violet, trace emerald** |
+| Triangles inside circles | cos² blue, sin² rose, 1 grey | cos² blue, **sin² emerald, 1 ink** |
+
+## Growth
+
+| Lesson | Now | Proposed |
+|---|---|---|
+| Adding vs. multiplying | step blue, multiplier amber, start grey | step blue, **multiplier emerald**, start grey (question 4) |
+| Folding and shrinking | bead and folds rose, half step amber | **bead blue, ribbon ink**; the half step keeps a label, not a colour |
+| The speed limit of growth | n blue, e amber | n blue, **e ink**, as a solid ceiling line |
+| Asking "How many steps?" | steps blue, target and machine amber | steps blue, **target emerald, machine grey** |
+| Log scales | first length blue, second amber, whole emerald | first blue, **second emerald, whole ink** |
+
+## Calculus
+
+| Lesson | Now | Proposed |
+|---|---|---|
+| Average vs. instant speed | gap amber, rise rose, steepness emerald | **gap blue, rise emerald, steepness violet** (question 1) |
+| Zooming in | curve and probe blue, slope emerald | **probe blue, curve ink, slope violet** |
+| Peaks, valleys, and flat spots | surfer amber, level glow emerald, peak and valley amber | **surfer blue, level glow violet, peak and valley ink** |
+| Adding up thin slices | count and strips blue, width and wall amber | **width and wall blue, strip height emerald, area ink**; the slice count is grey |
+| Two sides of the same coin | area blue, height and edge amber, slope emerald | **edge blue, height emerald, area ink, slope violet** |
+
+## What the change would touch
+
+- The boards name their colours in code as well as in the content, so each lesson changes in both. Every Mathematics board file has 3 to 22 such places.
+- Texts that name a colour: "Adding vs. multiplying" throughout, two feedback texts in "Measuring turns" and one in "Shadows on the axes". They change together with their boards, in the same commit. Notes for authors that name colours change too.
+- Lesson ids and answers stay the same, so progress and due reviews are not affected.
+- One pull request per chapter. Suggested order: Vectors (mostly amber to emerald), Trigonometry, Algebra, Calculus, Growth.
+- Main risk: with more ink on a board, two results can look alike, as 5x and 6 would in Factoring. Check each board in both themes and in greyscale before its chapter ships.

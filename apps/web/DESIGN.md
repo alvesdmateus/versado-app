@@ -203,7 +203,7 @@ components:
 
 Every idea is a coloured elastic band stretched between pegs on a lattice: pulled, snapped, compared. The whole app sits on a frosted-acrylic ground, cool near-white in light mode and dark graphite in dark mode, with a faint peg-dot lattice wherever space behaves like a plane. Everything that is not the board is graphite ink on that ground, separated by 1px hairline seams. Colour is reserved for the bands, for the symbols mapped to them, while the place you are at is a solid ink peg.
 
-Density is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs with a short spring overshoot, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.
+Density is low and deliberate: one prompt, one board, at most two controls, one action. The board is the content; chrome stays quiet and monochrome so that a band's colour always means something. Motion is physical rather than decorative: shapes settle onto pegs and stop exactly there, a released grip gives a small spring, and a wrong prediction draws the missing piece as a dashed, marching band with the difference written on the shape.
 
 This world deliberately refuses the category default of white cards on blue, a brand-blue progress path, streak flames, and mascots, with one scoped exception: Ori, the learner's guide (see **Ori**). One world covers every tab: Learn, Review, Flashcards and Profile share the same controls, panels, type and states. The older flashcard screens were built on blue Tailwind scales; those scales still exist by name but now resolve to the tokens below (see **Compatibility Layer**), and the page layouts themselves are redesigned one story at a time.
 
@@ -460,6 +460,8 @@ The track drawn as one band hooked peg to peg down the lattice. Done segments ar
 - **Chapter cards (track page):** the chapter rows are cards too: panel fill, seam border darkening to mute on hover, title, subtitle, progress caption with a Due Pill, a 4px rail, and a chevron. Locked chapters have no fill or rail, and say what opens them.
 
 ### Boards (interactives)
+Whether an idea needs a still drawing, a board to move, a sequence or a solid is decided in `docs/author-guide.md`.
+
 SVG boards built from shared parts: a viewBox crop that fits the figure (with a scale factor k so tags keep their on-screen size, and always in the proportions of the lesson's other stages, rail gutters included, so the board keeps one size), a peg lattice or a coordinate plane (pegs on integers, seam axes, knocked-out tick labels drawn last), and knockout tags. Moving parts carry the snap transition; a changed band pulses its stroke 3px wider for 320ms. Lines (whose endpoints CSS cannot animate) settle through the same curve in JS (`useSettle`); value tags always print the exact value, only geometry springs.
 
 - **Stage 1 is silent:** during anchoring the board hides every text element (`.gb-anchoring`): no numbers, ticks or notation, only motion and shape.
