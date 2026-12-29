@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Layers, CreditCard, Sparkles } from "lucide-react";
 import { Button } from "@versado/ui";
+import { useDialogFocus } from "./use-dialog-focus";
 
 interface DeckOnboardOverlayProps {
   onComplete: () => void;
@@ -32,13 +33,18 @@ export function DeckOnboardOverlay({ onComplete }: DeckOnboardOverlayProps) {
     onComplete();
   }
 
+  const overlay = useRef<HTMLDivElement>(null);
+  useDialogFocus(true, overlay, handleSkip);
+
   return (
     // Above the tab bar, which otherwise covers the buttons on a short phone
     <div
+      ref={overlay}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={t("onboard.createDeck")}
-      className="fixed inset-0 z-60 flex flex-col overflow-y-auto bg-neutral-50"
+      className="fixed inset-0 z-60 flex flex-col overflow-y-auto bg-neutral-50 outline-none"
     >
       <div className="flex flex-1 flex-col items-center justify-center px-8">
         {step === 0 && (
@@ -134,7 +140,7 @@ export function DeckOnboardOverlay({ onComplete }: DeckOnboardOverlayProps) {
         {step < totalSteps - 1 && (
           <button
             onClick={handleSkip}
-            className="mt-3 w-full py-2 text-sm text-neutral-400 transition-colors hover:text-neutral-600"
+            className="mt-2 min-h-11 w-full text-sm text-neutral-400 transition-colors hover:text-neutral-600"
           >
             {t("onboard.skip")}
           </button>

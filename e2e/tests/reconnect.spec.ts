@@ -37,3 +37,28 @@ for (const [name, path, failed, arrived] of [
     await expect(said).toHaveCount(0);
   });
 }
+
+test("the course opens by itself when its request fails just after the connection returned", async ({ page, context }) => {
+  await stub(page);
+  let fail = () => {};
+  let back = false;
+  const failed = new Promise<void>((go) => (fail = () => ((back = true), go())));
+  let asked = 0;
+  await page.route(/\/api\/learn\/tracks/, async (route) => {
+    asked++;
+    if (!back) {
+      await failed;
+      return route.abort("internetdisconnected");
+    }
+    return route.fulfill({
+      json: route.request().url().endsWith("/tracks") ? { tracks: await service.listTracks("u") } : await service.getTrack("u", course.track.id),
+      headers: { "access-control-allow-origin": route.request().headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type,authorization" },
+    });
+  });
+  await page.goto(`/tracks/${course.track.id}`);
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await context.setOffline(true);
+  await context.setOffline(false);
+  fail();
+  await expect(page.getByRole("heading", { level: 1, name: course.track.title })).toBeVisible();
+});

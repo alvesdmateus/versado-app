@@ -25,9 +25,9 @@ export function SuggestedCreatorsSection({
   return (
     <section className="mt-6">
       <SectionHeader title={t("suggestedCreators")} />
-      <div className="scrollbar-hide mt-3 flex gap-3 overflow-x-auto px-5 pb-2 snap-x snap-mandatory">
+      <div className="scrollbar-hide mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
         {creators.map((creator) => (
-          <div key={creator.id} className="flex-shrink-0 snap-start">
+          <div key={creator.id} className="flex-shrink-0">
             <SuggestedCreatorCard
               creator={creator}
               isFollowing={followedUserIds.has(creator.id)}

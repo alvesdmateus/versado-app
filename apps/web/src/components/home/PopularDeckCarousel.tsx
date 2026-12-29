@@ -23,9 +23,9 @@ export function PopularDeckCarousel({
   return (
     <section className="mt-6">
       <SectionHeader title={t("popularDecks")} action={{ label: t("viewAll"), onClick: onViewAll }} />
-      <div className="scrollbar-hide mt-3 flex gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 snap-x snap-mandatory">
+      <div className="scrollbar-hide mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
         {decks.map((deck) => (
-          <div key={deck.id} className="flex-shrink-0 snap-start">
+          <div key={deck.id} className="flex-shrink-0">
             <PopularDeckCard
               deck={deck}
               onClick={() => onDeckClick(deck.id)}

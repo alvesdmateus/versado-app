@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TrackSummary } from "@versado/core";
+import { useOnReconnect } from "@/hooks/useOnReconnect";
 import { lessonJustLeft } from "@/lib/last-lesson";
 import { keepTrack, keptTrack } from "@/lib/kept-track";
 import { learningApi, onProgressSaved, type WireChapter, type WireModule } from "@/lib/learning-api";
@@ -35,6 +36,9 @@ function recall(trackId: string | undefined): TrackDataState {
 export function useTrackData(trackId: string | undefined) {
   const [state, setState] = useState<TrackDataState>(() => recall(trackId));
   const [reload, setReload] = useState(0);
+  /** The course on screen is an old copy: its refresh failed. */
+  const [behind, setBehind] = useState(false);
+  const refresh = useRef(() => {});
 
   useEffect(() => {
     let asked = 0;
@@ -46,6 +50,7 @@ export function useTrackData(trackId: string | undefined) {
         if (id < shown) return; // A newer read is on screen, or the screen is gone.
         shown = id;
         if (next.kind === "ready") keepTrack(next);
+        setBehind(false);
         setState(next);
       } catch {
         if (id > shown) failed();
@@ -53,7 +58,8 @@ export function useTrackData(trackId: string | undefined) {
     };
     const before = recall(trackId);
     setState(before);
-    void load(() => before.kind === "loading" && setState({ kind: "error" }));
+    refresh.current = () => void load(() => (before.kind === "loading" ? setState({ kind: "error" }) : setBehind(true)));
+    refresh.current();
     // A lesson left while its last save was under way: show it finished once the server has it.
     const stop = onProgressSaved(() => void load(() => {}));
     return () => {
@@ -61,6 +67,8 @@ export function useTrackData(trackId: string | undefined) {
       stop();
     };
   }, [trackId, reload]);
+
+  useOnReconnect(() => refresh.current(), behind);
 
   return { state, retry: () => setReload((r) => r + 1) };
 }

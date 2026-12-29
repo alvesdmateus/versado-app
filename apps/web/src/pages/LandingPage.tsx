@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Logo, buttonClass } from "@versado/ui";
+import { Signature, buttonClass } from "@versado/ui";
 import { HeroBoard } from "@/components/landing/HeroBoard";
 import { LessonSteps } from "@/components/landing/LessonSteps";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -22,11 +22,8 @@ export function LandingPage() {
   return (
     <div className="gb-surface min-h-dvh" lang={i18n.language}>
       <header className="border-b border-gb-seam pt-[env(safe-area-inset-top)]">
-        <div className="gb-landing flex h-14 items-center justify-between">
-          <span className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight">
-            <Logo size="xs" />
-            Versado
-          </span>
+        <div className="gb-landing flex h-16 items-center justify-between">
+          <Signature />
           <Link to="/auth/login" className={buttonClass({ variant: "secondary", size: "md" })}>
             {t("signIn")}
           </Link>

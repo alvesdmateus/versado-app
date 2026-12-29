@@ -80,6 +80,8 @@
     "title": "Reminder Times",
     "noReminders": "No reminders set",
     "addReminder": "Add Reminder",
+    "time": "Reminder {{n}}",
+    "remove": "Remove the {{time}} reminder",
     "saving": "Saving...",
     "save": "Save",
     "updated": "Reminders updated!"

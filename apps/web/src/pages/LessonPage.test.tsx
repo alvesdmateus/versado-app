@@ -16,6 +16,7 @@ import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { setAccessToken, setUnauthorizedHandler } from "@/lib/api-client";
+import { clearCachedUserData } from "@/lib/signed-out";
 import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
 import { LessonPage as LessonFile } from "@/components/learning/lesson-file";
 import { device, plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
@@ -214,6 +215,7 @@ describe("prompt", () => {
 beforeEach(async () => {
   usePressClock();
   localStorage.clear();
+  window.dispatchEvent(new Event("offline")); // Forgets that the last test got its connection back.
   await i18n.changeLanguage("en");
   fault = () => undefined;
   posts = [];
@@ -861,7 +863,10 @@ describe("LessonPage: Back", () => {
 
   describe("a lesson opened from its chapter", () => {
     const START = /^(Start|Continue)$/;
-    beforeEach(() => LessonFile.preload());
+    beforeEach(async () => {
+      clearCachedUserData(); // Every test is another learner.
+      await LessonFile.preload();
+    });
     /** Counts the times the server is asked for one lesson. */
     const lessonReads = () => {
       let reads = 0;
@@ -905,6 +910,42 @@ describe("LessonPage: Back", () => {
       await press(START);
       await inLesson();
       expect(reads()).toBe(1);
+    });
+
+    it("goes into the history once when it is tapped twice before it shows", async () => {
+      setup([AT_GATE]);
+      open(AREA, { from: CHAPTER, chapter: true });
+      const start = await screen.findByRole("button", { name: START });
+      await act(async () => {
+        start.click();
+        for (let i = 0; i < 50 && window.location.pathname === CHAPTER; i++) await Promise.resolve();
+        expect(window.location.pathname).toBe(lessonPath(AREA));
+        expect(start.isConnected).toBe(true); // The chapter is still on screen.
+        start.click();
+      });
+      await inLesson();
+      expect(window.history.state.idx).toBe(1);
+      fireEvent.click(button("Close lesson"));
+      await waitFor(() => expect(window.location.pathname).toBe(CHAPTER));
+    });
+
+    it("catches up when the connection returns, if Back found none", async () => {
+      setup([{ moduleId: AREA.id, stage: 2 }]);
+      open(AREA, { from: CHAPTER, chapter: true });
+      await press(START);
+      const read = service.getTrack.bind(service);
+      let refused = 0;
+      service.getTrack = async () => (refused++, Promise.reject(new LearningError("not_found", "no connection")));
+      fireEvent.click(button("Close lesson"));
+      await waitFor(() => expect(window.location.pathname).toBe(CHAPTER));
+      await waitFor(() => expect(refused).toBeGreaterThan(0));
+      await act(async () => {});
+      expect(screen.getByText(AREA.title)).toBeTruthy(); // As it was, rather than an error.
+      // Meanwhile it was finished on another device.
+      await repos.progress.save({ ...(await stored()), stage: 4, completedAt: new Date() });
+      service.getTrack = read;
+      window.dispatchEvent(new Event("online"));
+      expect(await screen.findByText(/1 of \d+/)).toBeTruthy();
     });
 
     it("leaves a chapter that waits for the server once the lesson is finished", async () => {
@@ -1024,6 +1065,7 @@ describe("LessonPage: double taps", () => {
     for (let i = 0; i < 3; i++) fireEvent.keyDown(rail(y), { key: "ArrowDown" });
     doubleTap("Check my prediction");
     expect(heading()).toBe(i18n.t("learn:practice.correct"));
+    expect(screen.getByRole("heading", { level: 2 }).lang).toBe(""); // The app's own words, not the lesson's English.
     doubleTap(i18n.t("learn:practice.next"));
     expect(heading()).toBe(items[2]!.prompt);
   });

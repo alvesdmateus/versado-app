@@ -80,6 +80,8 @@
     "title": "Horarios de recordatorio",
     "noReminders": "No hay recordatorios configurados",
     "addReminder": "Agregar recordatorio",
+    "time": "Recordatorio {{n}}",
+    "remove": "Quitar el recordatorio de las {{time}}",
     "saving": "Guardando...",
     "save": "Guardar",
     "updated": "¡Recordatorios actualizados!"

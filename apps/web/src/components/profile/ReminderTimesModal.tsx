@@ -65,13 +65,16 @@ export function ReminderTimesModal({
           <div key={i} className="flex items-center gap-2">
             <input
               type="time"
+              aria-label={t("reminderTimesModal.time", { n: i + 1 })}
               value={time}
               onChange={(e) => updateTime(i, e.target.value)}
               className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
             />
             <button
+              type="button"
               onClick={() => removeTime(i)}
-              className="rounded-lg p-2 text-neutral-400 transition-colors hover:text-error-500"
+              aria-label={t("reminderTimesModal.remove", { time })}
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:text-error-500"
             >
               <X className="h-4 w-4" />
             </button>
@@ -79,8 +82,9 @@ export function ReminderTimesModal({
         ))}
         {times.length < 5 && (
           <button
+            type="button"
             onClick={addTime}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-300 py-2 text-sm text-neutral-500 transition-colors hover:border-primary-400 hover:text-primary-500"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-300 py-2 text-sm text-neutral-600 transition-colors hover:border-primary-400 hover:text-primary-500"
           >
             <Plus className="h-4 w-4" />
             {t("reminderTimesModal.addReminder")}

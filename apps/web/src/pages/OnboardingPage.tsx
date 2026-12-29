@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Globe, Volume2, VolumeX } from "lucide-react";
-import { cn, IconButton, Logo } from "@versado/ui";
+import { cn, IconButton, Logo, Signature } from "@versado/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { SUPPORTED_LANGUAGES } from "@/i18n/supported-languages";
 import { profileApi } from "@/lib/profile-api";
@@ -119,16 +119,15 @@ export function OnboardingPage() {
   return (
     <main className="gb-surface" lang={i18n.resolvedLanguage}>
       <div className="ori-shell">
-        <header className="flex min-h-16 items-center gap-2">
+        <header className="@container flex min-h-16 flex-wrap items-center gap-2">
           {index > 0 && (
             <IconButton className="-ml-2" aria-label={t("guide.back")} onClick={() => go(STAGES[index - 1]!)}>
               <ArrowLeft className="h-5 w-5" aria-hidden />
             </IconButton>
           )}
-          <span className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight">
-            <Logo size="xs" />
-            Versado
-          </span>
+          {/* Beside a Back button the narrowest phones have no room for the name. */}
+          <Signature className={cn(index > 0 && "@max-[18.5rem]:hidden")} />
+          {index > 0 && <Logo size="nav" className="@min-[18.5rem]:hidden" />}
           <div className="flex-1" />
           {!replay && (
             <label className="ori-language relative flex h-11 items-center gap-1.5 rounded-control px-1 text-sm font-bold uppercase">

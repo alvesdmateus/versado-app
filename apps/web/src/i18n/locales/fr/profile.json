@@ -80,6 +80,8 @@
     "title": "Heures de rappel",
     "noReminders": "Aucun rappel défini",
     "addReminder": "Ajouter un rappel",
+    "time": "Rappel {{n}}",
+    "remove": "Supprimer le rappel de {{time}}",
     "saving": "Enregistrement...",
     "save": "Enregistrer",
     "updated": "Rappels mis à jour !"

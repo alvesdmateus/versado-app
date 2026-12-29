@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { LessonPage } from "@/components/learning/lesson-file";
 import { handLesson } from "@/lib/handed-lesson";
 import { chapterPath, lessonPath } from "@/lib/learn-routes";
@@ -16,8 +16,11 @@ const FRESH_MS = 5 * 60_000;
  */
 export function useOpenLesson(readAt: number) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   return useCallback(
     (module: WireModule) => {
+      // The address changes before the page does: a second tap in between would put the lesson in the history twice.
+      if (window.location.pathname !== pathname) return;
       const ready = Math.abs(Date.now() - readAt) < FRESH_MS && LessonPage.ready();
       if (ready) handLesson(learningApi.opened(module));
       navigate(lessonPath(module), {
@@ -25,6 +28,6 @@ export function useOpenLesson(readAt: number) {
         viewTransition: ready && !motionReduced() && "startViewTransition" in document,
       });
     },
-    [navigate, readAt]
+    [navigate, pathname, readAt]
   );
 }

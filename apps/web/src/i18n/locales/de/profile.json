@@ -80,6 +80,8 @@
     "title": "Erinnerungszeiten",
     "noReminders": "Keine Erinnerungen gesetzt",
     "addReminder": "Erinnerung hinzufügen",
+    "time": "Erinnerung {{n}}",
+    "remove": "Erinnerung um {{time}} entfernen",
     "saving": "Wird gespeichert...",
     "save": "Speichern",
     "updated": "Erinnerungen aktualisiert!"
