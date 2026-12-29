@@ -22,8 +22,8 @@ test("the switch in Profile stops movement at once and stays on after a reload",
   await expect(still).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).toHaveAttribute("data-motion", "still");
 
-  // Before any of the app has loaded: the page's own first script reads it.
-  await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
+  // Before any of the app has loaded, built or from the dev server: the page's own first script reads it.
+  await page.route(/\/assets\/.*\.js$|\/src\/main\.tsx/, (route) => route.abort());
   await page.reload({ waitUntil: "commit" });
   await expect(page.locator("#splash")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "still");
@@ -49,12 +49,17 @@ for (const chosen of [false, true]) {
       return;
     }
     await expect(step).toBeVisible();
-    for (let i = 0; i < 3 && (await step.count()); i++) {
-      await step.click();
-      await page.waitForTimeout(500); // The guard against a second tap on a button that changed
-    }
-    await page.getByRole("button", { name: "Continue" }).click();
+    // The guard against a second tap may ignore one, so step until the last frame, not a fixed number of times.
+    await expect(async () => {
+      if (await step.count()) await step.click({ timeout: 1000 });
+      await expect(step).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
     const slider = page.getByRole("slider").first();
+    const next = page.getByRole("button", { name: "Continue" });
+    await expect(async () => {
+      if (!(await slider.count())) await next.click({ timeout: 1000 });
+      await expect(slider).toBeVisible({ timeout: 700 });
+    }).toPass({ timeout: 15_000 });
     await slider.focus();
     await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(moving)).toEqual([]);
