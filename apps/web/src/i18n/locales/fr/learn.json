@@ -576,6 +576,24 @@
     "next": "Lisez la phrase, puis continuez.",
     "review": "Les révisions reviennent ici au bon moment."
   },
+  "solid": {
+    "view": "Vue",
+    "top": "Dessus",
+    "angled": "En biais",
+    "reset": "Réinitialiser",
+    "turn": "Tourner la boîte",
+    "turnLeft": "Tourner à gauche",
+    "turnRight": "Tourner à droite",
+    "box": "Boîte de cubes égaux : {{w}} de large, {{d}} de profondeur, {{h}} de haut.",
+    "fromTop": "Vue de dessus : {{w}} sur {{d}} carrés. La hauteur est cachée.",
+    "fromCorner_one": "Vue depuis un coin : {{count}} couche de {{w}} sur {{d}} cubes.",
+    "fromCorner_other": "Vue depuis un coin : {{count}} couches, chacune de {{w}} sur {{d}} cubes.",
+    "inAll": "{{n}} cubes en tout.",
+    "layersLeft_one": "{{count}} couche a été oubliée.",
+    "layersLeft_other": "{{count}} couches ont été oubliées.",
+    "yourTotal": "votre total : {{n}}",
+    "failed": "La vue que l'on peut tourner ne s'est pas chargée."
+  },
   "tokens": {
     "tray": "Pièces pour les cases vides",
     "placed": "{{piece}}, placée : {{slot}}"

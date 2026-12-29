@@ -576,6 +576,24 @@
     "next": "Leia a frase e siga em frente.",
     "review": "As revisões voltam aqui na hora de lembrar."
   },
+  "solid": {
+    "view": "Vista",
+    "top": "De cima",
+    "angled": "Inclinada",
+    "reset": "Redefinir",
+    "turn": "Girar a caixa",
+    "turnLeft": "Girar para a esquerda",
+    "turnRight": "Girar para a direita",
+    "box": "Caixa de cubos iguais: {{w}} de largura, {{d}} de profundidade, {{h}} de altura.",
+    "fromTop": "Vista de cima: {{w}} por {{d}} quadrados. A altura fica escondida.",
+    "fromCorner_one": "Vista de um canto: {{count}} camada de {{w}} por {{d}} cubos.",
+    "fromCorner_other": "Vista de um canto: {{count}} camadas, cada uma de {{w}} por {{d}} cubos.",
+    "inAll": "{{n}} cubos no total.",
+    "layersLeft_one": "Faltou {{count}} camada.",
+    "layersLeft_other": "Faltaram {{count}} camadas.",
+    "yourTotal": "seu total: {{n}}",
+    "failed": "A vista que se pode girar não carregou."
+  },
   "tokens": {
     "tray": "Peças para as lacunas",
     "placed": "{{piece}}, colocada em {{slot}}"

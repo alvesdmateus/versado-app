@@ -576,6 +576,24 @@
     "next": "Read the sentence, then go on.",
     "review": "Checks come back here when it is time to remember."
   },
+  "solid": {
+    "view": "View",
+    "top": "Top",
+    "angled": "Angled",
+    "reset": "Reset",
+    "turn": "Turn the box",
+    "turnLeft": "Turn left",
+    "turnRight": "Turn right",
+    "box": "Box of equal cubes: {{w}} wide, {{d}} deep, {{h}} high.",
+    "fromTop": "Seen from above: {{w}} by {{d}} squares. The height is hidden.",
+    "fromCorner_one": "Seen from a corner: {{count}} layer of {{w}} by {{d}} cubes.",
+    "fromCorner_other": "Seen from a corner: {{count}} layers, each {{w}} by {{d}} cubes.",
+    "inAll": "{{n}} cubes in all.",
+    "layersLeft_one": "{{count}} layer was left out.",
+    "layersLeft_other": "{{count}} layers were left out.",
+    "yourTotal": "your total: {{n}}",
+    "failed": "The view you can turn did not load."
+  },
   "tokens": {
     "tray": "Pieces for the blanks",
     "placed": "{{piece}}, placed in {{slot}}"
