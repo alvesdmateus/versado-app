@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card } from "@versado/ui";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { useOnReconnect } from "@/hooks/useOnReconnect";
 
 /** Rows to come, in the place and size of the real ones. */
 export function LoadingRows({ panel = false, rows = 4 }: { panel?: boolean; rows?: number }) {
@@ -24,8 +25,10 @@ export function LoadingRows({ panel = false, rows = 4 }: { panel?: boolean; rows
   );
 }
 
+/** It tries again when asked, and by itself when the connection returns. */
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation("flashcards");
+  useOnReconnect(onRetry);
   return (
     <div role="alert" className="pt-6">
       <h2 className="text-xl font-extrabold">{t("error.title")}</h2>

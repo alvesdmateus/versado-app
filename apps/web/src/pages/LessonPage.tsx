@@ -13,6 +13,7 @@ import { withRetry } from "@/lib/retry";
 import { practiceDone, savePracticeDone } from "@/lib/practice-position";
 import { useAuth } from "@/hooks/useAuth";
 import { useLeave } from "@/hooks/useLeave";
+import { useOnReconnect } from "@/hooks/useOnReconnect";
 import { useTapGuard } from "@/hooks/useTapGuard";
 import { useToast } from "@/contexts/ToastContext";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
@@ -39,7 +40,7 @@ export function LessonPage() {
   const navigate = useNavigate();
   const leave = useLeave();
   const { state: entry } = useLocation();
-  const { t } = useTranslation(["learn", "errors"]);
+  const { t } = useTranslation(["learn", "errors", "common"]);
   const { showToast } = useToast();
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
   const [tries, setTries] = useState(0);
@@ -68,6 +69,7 @@ export function LessonPage() {
       alive = false;
     };
   }, [moduleId, tries]);
+  useOnReconnect(() => setTries((n) => n + 1), load.kind === "error" && load.reason === "network");
 
   useEffect(() => () => leftLesson(moduleId), [moduleId]);
 
@@ -77,7 +79,8 @@ export function LessonPage() {
   if (load.kind === "loading") {
     return (
       <Shell onClose={close}>
-        <div className="flex flex-1 items-center justify-center">
+        <div role="status" className="flex flex-1 items-center justify-center">
+          <span className="sr-only">{t("common:loading")}</span>
           <Spinner />
         </div>
       </Shell>

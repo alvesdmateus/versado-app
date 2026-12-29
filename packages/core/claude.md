@@ -1,4 +1,4 @@
-# @flashcard/core
+# @versado/core
 
 Domain layer containing business logic, entities, and data contracts.
 
@@ -9,6 +9,8 @@ src/
   entities/      # Domain models and factory functions
   repositories/  # Data access interfaces (contracts)
   services/      # Business logic orchestration
+  learning/      # Skill tracks: types, progress rules, LearningService, in-memory repositories
+  tracks.ts      # Legacy flashcard tracks
 ```
 
 ## Principles
@@ -21,14 +23,16 @@ src/
 
 ```typescript
 // Full package
-import { Flashcard, FlashcardService } from "@flashcard/core";
+import { Flashcard, FlashcardService } from "@versado/core";
 
 // Subpath (more specific)
-import { Flashcard } from "@flashcard/core/entities";
-import { FlashcardRepository } from "@flashcard/core/repositories";
+import { Flashcard } from "@versado/core/entities";
+import { FlashcardRepository } from "@versado/core/repositories";
 ```
 
 ## Adding New Domains
+
+`learning/` keeps its types, ports and service together; a new domain of that size can do the same. Otherwise:
 
 1. Create entity in `entities/`
 2. Create repository interface in `repositories/`

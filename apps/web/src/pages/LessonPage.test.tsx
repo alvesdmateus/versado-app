@@ -740,6 +740,18 @@ describe("LessonPage: loading over a bad connection", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
+  it("opens by itself when the connection returns, and never restarts a lesson that is open", async () => {
+    setup();
+    loads = [() => Promise.reject(new TypeError("Failed to fetch"))];
+    open();
+    await screen.findByRole("button", { name: "Try again" });
+    act(() => void window.dispatchEvent(new Event("online")));
+    await caption();
+    const board = document.querySelector("svg");
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(document.querySelector("svg")).toBe(board);
+  });
+
   it("ignores a reply that arrives after the learner tried again", async () => {
     setup();
     const late: ((r: Response) => void)[] = [];

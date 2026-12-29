@@ -526,6 +526,21 @@ describe("ReviewPage", () => {
     expect(hidden).toContain("Up 3 over 2 steps: m is 1.5.");
   });
 
+  it("says the checks could not load, and loads them by itself when the connection returns", async () => {
+    setup([SLOPE]);
+    loads = [async () => json(500, {}), async () => json(500, {}), async () => json(500, {}), async () => json(500, {})];
+    open();
+    expect((await screen.findByText("We couldn't load your checks.")).closest('[role="alert"]')!.textContent).toContain("Check your connection and try again.");
+    loads = [];
+    window.dispatchEvent(new Event("online"));
+    await screen.findByText("Tilt the line through the ringed point.", { selector: "h2" });
+    expect(screen.queryByText("We couldn't load your checks.")).toBeNull();
+    // Open and working: the connection coming back again must not take the check away.
+    move("Increase", "m", 1);
+    window.dispatchEvent(new Event("online"));
+    screen.getByText("Tilt the line through the ringed point.", { selector: "h2" });
+  });
+
   it("invites a learner with nothing finished to finish a module", async () => {
     setup([]);
     open();

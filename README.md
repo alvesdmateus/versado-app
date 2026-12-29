@@ -4,9 +4,9 @@
 
 # Versado
 
-**Study smarter with spaced repetition**
+**The formula comes last**
 
-A full-stack flashcard PWA featuring the SM-2 algorithm, offline support, a deck marketplace, and AI-powered card generation.
+Move the idea, predict what it does, and only then read the formula. Short interactive lessons in maths, programming and electronics, plus flashcards with spaced repetition.
 
 <br />
 
@@ -18,7 +18,7 @@ A full-stack flashcard PWA featuring the SM-2 algorithm, offline support, a deck
 <br />
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React_19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![React](https://img.shields.io/badge/React_18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Hono](https://img.shields.io/badge/Hono-E36002?logo=hono&logoColor=white)](https://hono.dev/)
 [![Bun](https://img.shields.io/badge/Bun-000000?logo=bun&logoColor=white)](https://bun.sh/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -32,19 +32,21 @@ A full-stack flashcard PWA featuring the SM-2 algorithm, offline support, a deck
 
 ## What is Versado?
 
-Versado is a **flashcard study app** that helps you learn and retain anything using scientifically-backed spaced repetition. Create your own decks, discover community decks in the marketplace, or let AI generate cards for you — then study on any device, even offline.
+Versado teaches a subject through **short lessons you handle**. Every lesson has the same four steps: a shape moves, you change one or two things, you answer before the board does, and the symbols arrive last. The next day the idea comes back as a quick check. The design rules are in [`intuitive_interactive_learning.md`](intuitive_interactive_learning.md).
 
 ## Features
 
-**Study & Learning**
-- **Spaced Repetition (SM-2)** — Cards are automatically scheduled based on how well you know them, optimizing long-term memory retention
-- **Study Sessions** — Track your learning streaks, accuracy, and review history with detailed statistics on your dashboard
-- **AI Card Generation** — Describe a topic and let AI create flashcards for you instantly
-- **Push Notifications** — Get reminded when cards are due so you never break your streak
+**Lessons**
+- **Courses** — Mathematics, Programming (Python) and Electronics, each a path of chapters and lessons
+- **Prediction before the answer** — A miss is drawn on the board: the piece you left out, not just "wrong"
+- **Practice that fades** — Watched, then helped, then alone
+- **Spaced review** — Finished lessons come back as prediction checks, scheduled with SM-2 and mixed between topics
 
-**Social & Discovery**
-- **Deck Marketplace** — Browse, rate, and purchase community-created decks across categories
-- **Deck Publishing** — Share your own decks with the community and earn from purchases
+**Flashcards**
+- **Study sessions** — Your own decks on the same SM-2 schedule, with history and statistics
+- **AI card generation** — Describe a topic and get cards to edit
+- **Shared decks** — Find decks from other learners and copy them into yours
+- **Push notifications** — A reminder when cards are due
 
 **App Experience**
 - **Progressive Web App** — Install on your phone, tablet, or desktop — works like a native app
@@ -56,7 +58,7 @@ Versado is a **flashcard study app** that helps you learn and retain anything us
 
 | Layer | Technology |
 |-------|-----------|
-| **Frontend** | React 19, React Router v7, Tailwind CSS v4, Vite |
+| **Frontend** | React 18, React Router v7, Tailwind CSS v4, Vite |
 | **Backend** | Hono, Drizzle ORM, Bun runtime |
 | **Database** | PostgreSQL with JSONB |
 | **Auth** | JWT with refresh token rotation, Google OAuth, bcrypt |

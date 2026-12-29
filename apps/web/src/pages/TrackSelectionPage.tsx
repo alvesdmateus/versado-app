@@ -10,6 +10,7 @@ import { lessonPath, trackPath } from "@/lib/learn-routes";
 import { beginFirstRun, endFirstRun } from "@/lib/first-run";
 import { withRetry } from "@/lib/retry";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnReconnect } from "@/hooks/useOnReconnect";
 import { useTrack } from "@/hooks/useTrack";
 import { bandColor } from "@/components/learning/bands";
 import { PrimaryButton, Spinner, TrackGlyph } from "@/components/learning/ui";
@@ -52,6 +53,7 @@ export function TrackSelectionPage() {
       alive = false;
     };
   }, [reload]);
+  useOnReconnect(() => setReload((n) => n + 1), loadFailed);
 
   const choose = async (next: Choice) => {
     if (saving) return;
