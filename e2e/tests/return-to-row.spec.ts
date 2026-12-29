@@ -35,7 +35,7 @@ test("a closed lesson returns to its own row, with focus", async ({ page }) => {
     await row.click();
     await page.getByRole("listitem").filter({ has: row }).getByRole("button", { name: "Replay" }).click();
     await page.waitForURL("**/lessons/**");
-    await expect(page.locator("svg[viewBox] text").first()).toBeVisible();
+    await expect(page.locator("[data-board] svg").first()).toBeVisible();
     if (leave === "back") await page.goBack();
     else await page.getByRole("button", { name: "Close lesson" }).click();
     await expect(row).toBeFocused();

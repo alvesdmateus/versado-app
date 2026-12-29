@@ -8,6 +8,7 @@ import {
   type TrackSummary,
 } from "@versado/core";
 import { ApiError, apiClient, getAccessToken } from "./api-client";
+import { dropKeptTrack } from "./kept-track";
 import { isTransient, withRetry } from "./retry";
 import { trackEvent } from "./telemetry";
 import { forgetProgress, forgetReview, readUnsaved, type UnsavedProgress } from "./unsaved-answers";
@@ -189,14 +190,18 @@ export const learningApi = {
     // one, from the start, and the learner would not see why.
     const userId = accountOf(getAccessToken());
     const first = userId && readUnsaved(userId).lessons[moduleId]?.completed ? async () => {} : sendUnsavedFirst;
-    return load<{ module: WireModule }>(`/api/learn/modules/${encodeURIComponent(moduleId)}`, first).then(({ module }) => {
-      // Progress is first saved on leaving stage 1, so none yet means a fresh start.
-      if (!module.progress) trackEvent({ name: "lesson_started", moduleId });
-      return withUnsaved(module);
-    });
+    return load<{ module: WireModule }>(`/api/learn/modules/${encodeURIComponent(moduleId)}`, first).then(({ module }) => learningApi.opened(module));
+  },
+
+  /** A lesson about to be shown, as the learner left it on this device. */
+  opened(module: WireModule): WireModule {
+    // Progress is first saved on leaving stage 1, so none yet means a fresh start.
+    if (!module.progress) trackEvent({ name: "lesson_started", moduleId: module.id });
+    return withUnsaved(module);
   },
 
   updateProgress(moduleId: string, input: UnsavedProgress, headers?: Record<string, string>) {
+    if (input.completed) dropKeptTrack();
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/progress`,
       { method: "POST", body: JSON.stringify(input), headers, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }
@@ -238,6 +243,7 @@ export const learningApi = {
   },
 
   submitReview(moduleId: string, input: { correct: boolean; attempts: number }, headers?: Record<string, string>) {
+    dropKeptTrack();
     return apiClient<{ progress: WireProgress }>(
       `/api/learn/modules/${encodeURIComponent(moduleId)}/review`,
       { method: "POST", body: JSON.stringify(input), headers, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }

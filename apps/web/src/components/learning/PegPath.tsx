@@ -1,11 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { nextModule } from "@versado/core";
 import { cn } from "@versado/ui";
 import type { WireChapter, WireModule } from "@/lib/learning-api";
-import { lessonPath } from "@/lib/learn-routes";
 import { lessonOpeners } from "@/lib/unlocks";
 import { bandColor, GROUND, INK, PEG } from "./bands";
 import { LessonThumbnail } from "./LessonThumbnail";
@@ -32,14 +32,14 @@ type Segment = "done" | "current" | "ahead" | null;
 export function PegPath({
   modules,
   dueIds,
-  onContinue,
+  onOpen,
   course,
   chapters,
   returnTo = null,
 }: {
   modules: WireModule[];
   dueIds: Set<string>;
-  onContinue: (moduleId: string) => void;
+  onOpen: (module: WireModule) => void;
   /** Every module of the course in order, and its chapters, to say what opens a locked lesson. */
   course: WireModule[];
   chapters: WireChapter[];
@@ -59,6 +59,8 @@ export function PegPath({
   const currentId = nextModule(modules)?.id ?? null;
   const currentIndex = modules.findIndex((m) => m.id === currentId);
   const [openId, setOpenId] = useState<string | null>(currentId);
+  // The one tile that grows into its lesson's board, or that the board shrinks back into.
+  const [moving, setMoving] = useState(returnTo);
   // A chapter nobody has drawn yet shows no tiles, rather than a column of blanks.
   const pictures = modules.some((m) => hasThumbnail(m.id));
 
@@ -82,11 +84,15 @@ export function PegPath({
             due={dueIds.has(m.id)}
             open={openId === m.id}
             onToggle={() => setOpenId((id) => (id === m.id ? null : m.id))}
-            onContinue={() => onContinue(m.id)}
+            onOpen={() => {
+              flushSync(() => setMoving(m.id));
+              onOpen(m);
+            }}
             course={course}
             chapters={chapters}
             currentId={currentId}
             picture={pictures}
+            moving={moving === m.id}
           />
         </li>
       ))}
@@ -139,23 +145,26 @@ function LessonCard({
   due,
   open,
   onToggle,
-  onContinue,
+  onOpen,
   course,
   chapters,
   currentId,
   picture,
+  moving,
 }: {
   module: WireModule;
   current: boolean;
   due: boolean;
   open: boolean;
   onToggle: () => void;
-  onContinue: () => void;
+  onOpen: () => void;
   course: WireModule[];
   chapters: WireChapter[];
   currentId: string | null;
   /** Show the lesson's still board before its title. */
   picture: boolean;
+  /** Its picture is the lesson's board on the way in or out. */
+  moving: boolean;
 }) {
   const { t, i18n } = useTranslation("learn");
   const navigate = useNavigate();
@@ -192,7 +201,7 @@ function LessonCard({
         // squeezes the title into three lines (with much enlarged text the chevron moves below them); the chevron stays on the first title line (level with the peg).
         className={cn("flex w-full items-start text-left @max-[9rem]:flex-wrap", picture ? "gap-2 py-2 pl-2 pr-4" : "gap-3 px-4 py-4")}
       >
-        {picture && <LessonThumbnail moduleId={m.id} className="size-12 hidden shrink-0 @min-[13rem]:block min-[400px]:size-16" />}
+        {picture && <LessonThumbnail moduleId={m.id} className={cn("size-12 hidden shrink-0 @min-[13rem]:block min-[400px]:size-16", moving && "gb-lesson-board")} />}
         <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 @max-[9rem]:basis-full", picture && "pt-2")}>
           <span
             className={cn(
@@ -241,11 +250,11 @@ function LessonCard({
             ) : due ? (
               <PrimaryButton onClick={() => navigate("/review")}>{t("path.reviewNow")}</PrimaryButton>
             ) : completed ? (
-              <SecondaryButton className="w-full" onClick={() => navigate(lessonPath(m))}>
+              <SecondaryButton className="w-full" onClick={onOpen}>
                 {t("path.replay")}
               </SecondaryButton>
             ) : (
-              <PrimaryButton onClick={onContinue}>{startLabel(m, t)}</PrimaryButton>
+              <PrimaryButton onClick={onOpen}>{startLabel(m, t)}</PrimaryButton>
             )}
           </div>
         </div>

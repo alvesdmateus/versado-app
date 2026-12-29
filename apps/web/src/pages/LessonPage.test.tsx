@@ -17,6 +17,7 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { setAccessToken, setUnauthorizedHandler } from "@/lib/api-client";
 import { chapterPath, lessonPath, trackPath } from "@/lib/learn-routes";
+import { LessonPage as LessonFile } from "@/components/learning/lesson-file";
 import { device, plugIn, sfxFile, sounds, unplug, vibrations } from "@/components/learning/feedback/feedback-probe";
 import { senderOf, tokenOf } from "@/__tests__/access-token";
 import { closeTab, openTab, reloadTab } from "@/__tests__/browser-history";
@@ -856,6 +857,73 @@ describe("LessonPage: Back", () => {
       await at("/");
       cleanup();
     }
+  });
+
+  describe("a lesson opened from its chapter", () => {
+    const START = /^(Start|Continue)$/;
+    beforeEach(() => LessonFile.preload());
+    /** Counts the times the server is asked for one lesson. */
+    const lessonReads = () => {
+      let reads = 0;
+      const answer = async () => {
+        reads++;
+        return json(200, { module: await service.getModule("u", AREA.id) });
+      };
+      loads.push(...Array.from({ length: 5 }, () => answer));
+      return () => reads;
+    };
+
+    it("is there at once, at the stage it was left, and Back shows the chapter at once", async () => {
+      setup([AT_GATE]);
+      const reads = lessonReads();
+      open(AREA, { from: CHAPTER, chapter: true });
+      await press(START);
+      expect(screen.getByText(AREA.spec.stage3Prediction.challengePrompt, { selector: "h2" })).toBeTruthy();
+      expect(reads()).toBe(0);
+      climb(1);
+      fireEvent.click(button("Check my prediction")); // a miss
+      await waitFor(async () => expect((await stored()).predictionAttempts).toBe(1));
+      fireEvent.click(button("Close lesson"));
+      await waitFor(() => expect(window.location.pathname).toBe(CHAPTER));
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.getByText(AREA.title)).toBeTruthy();
+      // Opened again before the chapter has heard from the server: the miss just made must not be forgotten.
+      fireEvent.click(button(START));
+      await inLesson();
+      climb(1);
+      fireEvent.click(button("Check my prediction"));
+      await waitFor(async () => expect((await stored()).predictionAttempts).toBe(2));
+    });
+
+    it("is asked for again when the chapter has been on screen for long", async () => {
+      setup([AT_GATE]);
+      const reads = lessonReads();
+      open(AREA, { from: CHAPTER, chapter: true });
+      await screen.findByRole("button", { name: START });
+      const later = Date.now;
+      Date.now = () => later() + 6 * 60_000;
+      await press(START);
+      await inLesson();
+      expect(reads()).toBe(1);
+    });
+
+    it("leaves a chapter that waits for the server once the lesson is finished", async () => {
+      setup([{ ...AT_GATE, stage: 4, predictionAttempts: 1, predictionCorrect: 1 }]);
+      open(AREA, { from: CHAPTER, chapter: true });
+      await press(START);
+      await press("Finish module");
+      await screen.findByText("Module complete");
+      let answer = () => {};
+      const read = service.getTrack.bind(service);
+      service.getTrack = (...of) => new Promise<void>((go) => (answer = go)).then(() => read(...of));
+      await press("Back to track");
+      await waitFor(() => expect(window.location.pathname).toBe(CHAPTER));
+      // Not the lesson just finished as the one to do next.
+      expect(screen.getByRole("status")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: START })).toBeNull();
+      answer();
+      expect(await screen.findByText(/1 of \d+/)).toBeTruthy();
+    });
   });
 
   it("during a lesson goes to the chapter, also from a direct link, and keeps the stage", async () => {
