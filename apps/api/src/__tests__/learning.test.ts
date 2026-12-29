@@ -155,6 +155,35 @@ describe("learning routes", () => {
     expect(after.nextReviewAt).toBe(progress.nextReviewAt);
   });
 
+  it("tells how well each subject, chapter and lesson is understood, without the lessons' content", async () => {
+    expect((await testRequest("/api/learn/understanding")).status).toBe(401);
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000);
+    setLearningRepositories(
+      createMemoryLearningRepositories({
+        tracks: [math!.track],
+        chapters: math!.chapters,
+        modules: math!.modules,
+        progress: [
+          { userId: USER_ID, moduleId: firstModule, stage: 4, predictionAttempts: 1, predictionCorrect: 1, completedAt: day(-9),
+            easeFactor: 1.7, interval: 1, repetitions: 0, nextReviewAt: day(1), lastReviewedAt: day(-1) },
+          { userId: "00000000-0000-4000-8000-000000000002", moduleId: secondModule, stage: 4, predictionAttempts: 1, predictionCorrect: 1,
+            completedAt: day(-9), easeFactor: 2.5, interval: 6, repetitions: 2, nextReviewAt: day(1), lastReviewedAt: day(-1) },
+        ],
+      })
+    );
+    const res = await authRequest("/api/learn/understanding", token);
+    expect(res.status).toBe(200);
+    const { subjects } = await res.json();
+    expect(subjects).toHaveLength(1);
+    const published = math!.modules.filter((m) => m.status === "published").length;
+    expect(subjects[0]).toMatchObject({ id: math!.track.id, mastery: { score: null, level: null, checks: 1, checkedLessons: 1, weakLessons: 1, lessonCount: published } });
+    const [first, second] = subjects[0].chapters[0].lessons;
+    expect(first).toMatchObject({ id: firstModule, chapterId: "math-algebra", mastery: { evidence: "checked", level: "weak", missed: true, checks: 1, due: false } });
+    expect(new Date(first.mastery.lastCheckAt).getTime()).toBeLessThan(Date.now());
+    expect(second).toMatchObject({ id: secondModule, mastery: { evidence: "unopened", score: null } });
+    expect(first).not.toHaveProperty("spec");
+  });
+
   it("rejects reviews of modules that were never completed", async () => {
     const res = await post(`/api/learn/modules/${firstModule}/review`, { correct: true });
     expect(res.status).toBe(400);

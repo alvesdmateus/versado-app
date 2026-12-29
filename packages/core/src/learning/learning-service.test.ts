@@ -309,3 +309,24 @@ describe("LearningService", () => {
     expect(await service.getReviewQueue("u")).toEqual({ reviews: [], nextReviewAt: null });
   });
 });
+
+describe("understanding", () => {
+  it("reads every published subject from the stored rows, and only from this learner's", async () => {
+    const at = (day: string) => new Date(`2026-12-${day}T12:00:00Z`);
+    const repos = createMemoryLearningRepositories({
+      tracks: [track, { ...track, id: "draft-track", status: "draft" }],
+      chapters: [chapter],
+      modules: [mod("a", 0), mod("b", 1), mod("hidden", 2, "draft")],
+    });
+    const service = new LearningService(repos);
+    await service.updateProgress("u", "a", { stage: 4, predictionAttempt: { correct: true }, completed: true }, at("01"));
+    await service.submitReview("u", "a", { correct: false, attempts: 3 }, at("02"));
+    await service.updateProgress("u", "b", { stage: 2 }, at("02"));
+
+    const [subject, ...rest] = await service.getUnderstanding("u", at("02"));
+    expect(rest).toHaveLength(0);
+    expect(subject).toMatchObject({ id: "math", mastery: { level: null, checks: 1, lessonCount: 2, checkedLessons: 1, weakLessons: 1 } });
+    expect(subject!.chapters[0]!.lessons.map((l) => [l.id, l.mastery.evidence, l.mastery.level])).toEqual([["a", "checked", "weak"], ["b", "started", null]]);
+    expect((await service.getUnderstanding("other", at("02")))[0]!.mastery).toMatchObject({ checks: 0, checkedLessons: 0 });
+  });
+});

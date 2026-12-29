@@ -1,0 +1,54 @@
+{
+  "profile": {
+    "section": "Aprendizaje",
+    "row": "Comprensión por materia"
+  },
+  "back": "Perfil",
+  "title": "Tu comprensión",
+  "basis": "Se mide con los repasos que vuelven días después de una lección, porque muestran lo que se quedó.",
+  "error": "No pudimos cargar tus resultados",
+  "empty": {
+    "title": "Aún no hay nada que medir",
+    "body": "Termina una lección. Al día siguiente vuelve un repaso rápido y ahí empieza tu primera medida.",
+    "action": "Ir a Aprender"
+  },
+  "weak": {
+    "title": "Merecen otra mirada",
+    "more_one": "{{count}} más en los capítulos.",
+    "more_other": "{{count}} más en los capítulos.",
+    "none": "Ninguna lección frágil por ahora."
+  },
+  "action": {
+    "review": "Repasar ahora",
+    "replay": "Repetir la lección"
+  },
+  "level": {
+    "weak": "Frágil",
+    "growing": "Asentándose",
+    "solid": "Firme",
+    "none": "Aún es pronto"
+  },
+  "lesson": {
+    "started": "Lección sin terminar",
+    "firstCheck": "Primer repaso {{when}}",
+    "firstCheckWaiting": "El primer repaso te espera",
+    "missed": "1 repaso, fallado {{when}}",
+    "right_one": "{{count}} repaso, acertado {{when}}",
+    "right_other": "{{count}} repasos acertados seguidos, el último {{when}}"
+  },
+  "group": {
+    "checks_one": "{{count}} repaso",
+    "checks_other": "{{count}} repasos",
+    "lessons": "{{done}} de {{total}} lecciones repasadas",
+    "last": "último repaso {{when}}",
+    "needed_one": "faltan repasos de {{count}} lección",
+    "needed_other": "faltan repasos de {{count}} lecciones",
+    "weak_one": "{{count}} lección frágil",
+    "weak_other": "{{count}} lecciones frágiles"
+  },
+  "notStarted": "Sin empezar:",
+  "chaptersLeft_one": "{{count}} capítulo sin empezar",
+  "chaptersLeft_other": "{{count}} capítulos sin empezar",
+  "lessonsLeft_one": "{{count}} lección sin abrir",
+  "lessonsLeft_other": "{{count}} lecciones sin abrir"
+}

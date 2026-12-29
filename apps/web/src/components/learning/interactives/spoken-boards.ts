@@ -748,6 +748,10 @@ const breadboard: Spoken = {
     const mode = fixed(c, "mode");
     const kind = gateKind(mode, target);
     const say = (key: string, vars?: Record<string, string | number>) => c.say(`breadboard.${key}`, vars);
+    if (kind === "free") {
+      const { build, layout } = modeDef(mode)!.free!({ fixed: c.spec.stage2Exploration.fixed ?? {}, target });
+      return join(say("rows"), layout.rails && say("rails"), target.turned === 1 && say("turned"), say("parts", { parts: describeBuild(build, c.word) }));
+    }
     if (mode === 2) {
       if (kind !== "strip") return say("rows");
       const { build } = modeDef(mode)!.bench({}, { fixed: c.spec.stage2Exploration.fixed ?? {}, target });
@@ -789,6 +793,8 @@ const breadboard: Spoken = {
     const mode = fixed(c, "mode");
     const kind = gateKind(mode, target);
     const say = (key: string, vars?: Record<string, string | number>) => c.say(`breadboard.${key}`, vars);
+    // The bench names the fault in the learner's own wiring, with its holes.
+    if (kind === "free") return "";
     // Where the resistor went wrong, on a picked board or in the learner's own build.
     const place = mode === 4 && say(verdict?.kind === "parallel" ? "besideLed" : verdict?.kind === "bypass" ? "sameColumn" : "noResistor");
     if (place && kind === "build") return place;

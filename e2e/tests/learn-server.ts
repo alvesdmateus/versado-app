@@ -13,6 +13,8 @@ export async function serve(page: Page) {
   const repos = createMemoryLearningRepositories({ tracks: [course.track], chapters: course.chapters, modules: course.modules, progress: [] });
   const service = new LearningService(repos);
   const server = {
+    /** Whose progress the pages show; any other name has none yet. */
+    learner: "u",
     /** Days since the lesson was finished. */
     day: 0,
     /** Answers the next saves with an error. */
@@ -41,11 +43,12 @@ export async function serve(page: Page) {
       }
     }
     const answer = () => {
-      if (request.method() === "POST" && action === "progress") return service.updateProgress("u", id!, request.postDataJSON(), now()).then((progress) => ({ progress }));
-      if (request.method() === "POST" && action === "review") return service.submitReview("u", id!, request.postDataJSON(), now()).then((progress) => ({ progress }));
-      if (kind === "reviews") return service.getReviewQueue("u", now());
-      if (kind === "modules") return service.getModule("u", id!).then((module) => ({ module }));
-      return id ? service.getTrack("u", id, now()) : service.listTracks("u", now()).then((tracks) => ({ tracks }));
+      if (request.method() === "POST" && action === "progress") return service.updateProgress(server.learner, id!, request.postDataJSON(), now()).then((progress) => ({ progress }));
+      if (request.method() === "POST" && action === "review") return service.submitReview(server.learner, id!, request.postDataJSON(), now()).then((progress) => ({ progress }));
+      if (kind === "understanding") return service.getUnderstanding(server.learner, now()).then((subjects) => ({ subjects }));
+      if (kind === "reviews") return service.getReviewQueue(server.learner, now());
+      if (kind === "modules") return service.getModule(server.learner, id!).then((module) => ({ module }));
+      return id ? service.getTrack(server.learner, id, now()) : service.listTracks(server.learner, now()).then((tracks) => ({ tracks }));
     };
     try {
       return await route.fulfill({ headers, json: await answer() });

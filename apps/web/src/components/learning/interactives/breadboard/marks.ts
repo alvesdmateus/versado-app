@@ -3,8 +3,8 @@
  * on the parts themselves. Pure: from a `SimResult`, the build and the geometry to positions.
  * Unit-tested with hand-made `SimResult` fixtures in `marks.test.ts`.
  */
-import { LED_RATED_AMPS, stripKey, type Build, type HoleId, type Part, type PartResult, type SimResult } from "@/lib/circuit";
-import { FOOTPRINTS, isPlaceable, P, wirePath, type Geometry, type Pt } from "./geometry";
+import { LED_RATED_AMPS, stripKey, type Build, type BuildFault, type HoleId, type Part, type PartResult, type SimResult } from "@/lib/circuit";
+import { FOOTPRINTS, isPlaceable, P, wirePath, type Geometry, type Pt, type Rect } from "./geometry";
 
 export type FaultMark =
   /** An open loop: the break between two holes, pulsing. */
@@ -17,6 +17,8 @@ export type FaultMark =
   | { type: "reversed"; partId: string; legs: { pin: string; at: Pt }[] }
   /** An LED over its burn current: a smoke puff over the body. */
   | { type: "burnt"; partId: string; at: Pt }
+  /** Two ends that missed each other: the strips they sit in, and the way between them that is not joined. */
+  | { type: "apart"; kind: "row" | "gap"; a: Pt; b: Pt; strips: [Rect, Rect] }
   /** An input pin tied to nothing: a ring on the pin. */
   | { type: "floating"; partId: string; at: Pt };
 
@@ -35,7 +37,8 @@ export function bodyPoint(part: Part, geo: Geometry): Pt | null {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-function partBox(part: Part, geo: Geometry) {
+/** A box around a placed part's legs, with room to spare. */
+export function partBox(part: Part, geo: Geometry): Rect | null {
   const pts = pinPoints(part, geo);
   if (pts.length === 0) return null;
   const xs = pts.map((p) => p.x);
@@ -99,6 +102,39 @@ export function faultMarks(sim: SimResult, build: Build, geo: Geometry): FaultMa
     if (at) marks.push({ type: "burnt", partId: id, at });
   }
   return marks;
+}
+
+/** The one mark that shows where a wired build goes wrong. */
+export function buildMarks(fault: BuildFault, build: Build, geo: Geometry): FaultMark[] {
+  const part = build.parts.find((p) => p.id === fault.partId);
+  const points = fault.holes.map((h) => geo.at(h)).filter((p): p is Pt => p !== null);
+  const outline = (): FaultMark[] => {
+    const around = part ? [part] : build.parts.filter((p) => p.kind === "led");
+    return around.flatMap((p) => {
+      const box = partBox(p, geo);
+      return box ? [{ type: "idle", partId: p.id, box }] : [];
+    });
+  };
+  const [a, b] = points;
+  switch (fault.kind) {
+    case "short":
+      return points.length >= 2 ? [{ type: "short", points }] : [];
+    case "burnt": {
+      const at = part && ledDome(part, geo);
+      return at ? [{ type: "burnt", partId: part.id, at }] : outline();
+    }
+    case "reversed":
+      return part ? [{ type: "reversed", partId: part.id, legs: Object.entries(part.pins).flatMap(([pin, h]) => (h && geo.at(h) ? [{ pin, at: geo.at(h)! }] : [])) }] : [];
+    case "row":
+    case "gap": {
+      const strips = fault.holes.map((h) => geo.stripRect(h));
+      return a && b && strips[0] && strips[1] ? [{ type: "apart", kind: fault.kind, a, b, strips: [strips[0], strips[1]] }] : outline();
+    }
+    case "open":
+      return a && b ? [{ type: "gap", a, b, holes: [fault.holes[0]!, fault.holes[1]!] }] : outline();
+    case "bypass":
+      return outline();
+  }
 }
 
 /** Centre of an LED's dome: lifted off its legs, towards the top of the screen (or left when vertical). */

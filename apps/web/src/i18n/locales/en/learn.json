@@ -97,6 +97,8 @@
     "tryControls": "Move a control first",
     "check": "Check my prediction",
     "checkAgain": "Check again",
+    "power": "Power",
+    "powerAgain": "Power again",
     "finish": "Finish module",
     "retryFinish": "Try again",
     "finishError": "We couldn't save this module. Your answer is kept on this screen; try again.",
@@ -273,7 +275,8 @@
     "power": "Power",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "help": "Arrow keys move between holes. Enter picks up or drops a part. R turns it, Delete removes it, Escape cancels.",
+    "remove": "Remove",
+    "help": "Arrow keys move between holes; left of the first column are the battery terminals. Enter picks up or drops a part, or starts and ends a wire. R turns a part, Delete removes it, Escape cancels.",
     "part": {
       "led": "LED",
       "resistor": "Resistor",
@@ -296,6 +299,16 @@
       "wirePlaced": "Wire from {{from}} to {{to}}",
       "lit": "LED lit",
       "dark": "LED dark"
+    },
+    "fault": {
+      "short": "Short circuit: + and − of the battery are joined with nothing in between.",
+      "burnt": "The LED in {{from}} and {{to}} burnt out: too much current.",
+      "reversed": "The LED in {{from}} and {{to}} sits the wrong way round for its wires.",
+      "row": "Not joined: {{from}} and {{to}} share a row, but sit in different columns.",
+      "gap": "Not joined: the centre gap lies between {{from}} and {{to}}.",
+      "open": "The loop is open between {{from}} and {{to}}.",
+      "openLoop": "The loop is open.",
+      "bypass": "The current goes round the LED in {{from}} and {{to}}, not through it."
     },
     "describe": {
       "board": "Board {{letter}}: {{parts}}",

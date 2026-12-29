@@ -1,0 +1,54 @@
+{
+  "profile": {
+    "section": "Aprendizado",
+    "row": "Compreensão por assunto"
+  },
+  "back": "Perfil",
+  "title": "Sua compreensão",
+  "basis": "Medida pelas revisões que voltam dias depois de uma lição, porque elas mostram o que ficou.",
+  "error": "Não conseguimos carregar seus resultados",
+  "empty": {
+    "title": "Nada para medir ainda",
+    "body": "Conclua uma lição. No dia seguinte volta uma revisão rápida, e sua primeira medida começa ali.",
+    "action": "Ir para Aprender"
+  },
+  "weak": {
+    "title": "Vale rever",
+    "more_one": "Mais {{count}} nos capítulos.",
+    "more_other": "Mais {{count}} nos capítulos.",
+    "none": "Nenhuma lição frágil agora."
+  },
+  "action": {
+    "review": "Revisar agora",
+    "replay": "Refazer a lição"
+  },
+  "level": {
+    "weak": "Frágil",
+    "growing": "Firmando",
+    "solid": "Firme",
+    "none": "Cedo para dizer"
+  },
+  "lesson": {
+    "started": "Lição não concluída",
+    "firstCheck": "Primeira revisão {{when}}",
+    "firstCheckWaiting": "A primeira revisão espera por você",
+    "missed": "1 revisão, errada {{when}}",
+    "right_one": "{{count}} revisão, certa {{when}}",
+    "right_other": "{{count}} revisões certas seguidas, a última {{when}}"
+  },
+  "group": {
+    "checks_one": "{{count}} revisão",
+    "checks_other": "{{count}} revisões",
+    "lessons": "{{done}} de {{total}} lições revisadas",
+    "last": "última revisão {{when}}",
+    "needed_one": "faltam revisões de {{count}} lição",
+    "needed_other": "faltam revisões de {{count}} lições",
+    "weak_one": "{{count}} lição frágil",
+    "weak_other": "{{count}} lições frágeis"
+  },
+  "notStarted": "Ainda não começou:",
+  "chaptersLeft_one": "{{count}} capítulo não começado",
+  "chaptersLeft_other": "{{count}} capítulos não começados",
+  "lessonsLeft_one": "{{count}} lição não aberta",
+  "lessonsLeft_other": "{{count}} lições não abertas"
+}

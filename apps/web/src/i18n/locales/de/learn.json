@@ -97,6 +97,8 @@
     "tryControls": "Bewege zuerst einen Regler",
     "check": "Vorhersage prüfen",
     "checkAgain": "Erneut prüfen",
+    "power": "Einschalten",
+    "powerAgain": "Erneut einschalten",
     "finish": "Modul abschließen",
     "retryFinish": "Erneut versuchen",
     "finishError": "Das Modul konnte nicht gespeichert werden. Deine Antwort bleibt auf diesem Bildschirm; versuche es erneut.",
@@ -273,7 +275,8 @@
     "power": "Strom",
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
-    "help": "Pfeiltasten wechseln das Loch. Enter nimmt ein Bauteil auf oder setzt es ab. R dreht, Entf entfernt, Esc bricht ab.",
+    "remove": "Entfernen",
+    "help": "Pfeiltasten wechseln das Loch; links der ersten Spalte liegen die Batteriepole. Enter nimmt ein Bauteil auf oder setzt es ab, oder beginnt und beendet ein Kabel. R dreht ein Bauteil, Entf entfernt es, Esc bricht ab.",
     "part": {
       "led": "LED",
       "resistor": "Widerstand",
@@ -296,6 +299,16 @@
       "wirePlaced": "Kabel von {{from}} nach {{to}}",
       "lit": "LED leuchtet",
       "dark": "LED dunkel"
+    },
+    "fault": {
+      "short": "Kurzschluss: + und − der Batterie sind direkt verbunden.",
+      "burnt": "Die LED in {{from}} und {{to}} ist durchgebrannt: zu viel Strom.",
+      "reversed": "Die LED in {{from}} und {{to}} sitzt für ihre Kabel verkehrt herum.",
+      "row": "Nicht verbunden: {{from}} und {{to}} liegen in derselben Reihe, aber in verschiedenen Spalten.",
+      "gap": "Nicht verbunden: Zwischen {{from}} und {{to}} liegt die Mittelrinne.",
+      "open": "Der Kreis ist zwischen {{from}} und {{to}} offen.",
+      "openLoop": "Der Kreis ist offen.",
+      "bypass": "Der Strom fließt an der LED in {{from}} und {{to}} vorbei, nicht hindurch."
     },
     "describe": {
       "board": "Brett {{letter}}: {{parts}}",

@@ -97,6 +97,8 @@
     "tryControls": "Mova um controle primeiro",
     "check": "Conferir minha previsão",
     "checkAgain": "Conferir de novo",
+    "power": "Ligar",
+    "powerAgain": "Ligar de novo",
     "finish": "Concluir módulo",
     "retryFinish": "Tentar de novo",
     "finishError": "Não conseguimos salvar este módulo. Sua resposta continua nesta tela; tente de novo.",
@@ -273,7 +275,8 @@
     "power": "Energia",
     "zoomIn": "Aproximar",
     "zoomOut": "Afastar",
-    "help": "As setas movem entre os furos. Enter pega ou solta uma peça. R gira, Delete remove, Escape cancela.",
+    "remove": "Remover",
+    "help": "As setas movem entre os furos; à esquerda da primeira coluna ficam os terminais da bateria. Enter pega ou solta uma peça, ou começa e termina um fio. R gira a peça, Delete remove, Escape cancela.",
     "part": {
       "led": "LED",
       "resistor": "Resistor",
@@ -296,6 +299,16 @@
       "wirePlaced": "Fio de {{from}} até {{to}}",
       "lit": "LED aceso",
       "dark": "LED apagado"
+    },
+    "fault": {
+      "short": "Curto-circuito: + e − da bateria estão ligados sem nada no meio.",
+      "burnt": "O LED em {{from}} e {{to}} queimou: corrente demais.",
+      "reversed": "O LED em {{from}} e {{to}} está ao contrário para os fios.",
+      "row": "Sem ligação: {{from}} e {{to}} estão na mesma linha, mas em colunas diferentes.",
+      "gap": "Sem ligação: o vão central fica entre {{from}} e {{to}}.",
+      "open": "O circuito está aberto entre {{from}} e {{to}}.",
+      "openLoop": "O circuito está aberto.",
+      "bypass": "A corrente contorna o LED em {{from}} e {{to}} em vez de passar por ele."
     },
     "describe": {
       "board": "Placa {{letter}}: {{parts}}",
