@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { nextModule } from "@versado/core";
 import { cn } from "@versado/ui";
+import { CONTENT_LANG } from "@/lib/content-language";
 import type { WireChapter, WireModule } from "@/lib/learning-api";
 import { lessonOpeners } from "@/lib/unlocks";
 import { bandColor, GROUND, INK, PEG } from "./bands";
@@ -204,6 +205,7 @@ function LessonCard({
         {picture && <LessonThumbnail moduleId={m.id} className={cn("size-12 hidden shrink-0 @min-[13rem]:block min-[400px]:size-16", moving && "gb-lesson-board")} />}
         <span className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 @max-[9rem]:basis-full", picture && "pt-2")}>
           <span
+            lang={CONTENT_LANG}
             className={cn(
               "leading-6 wrap-anywhere @max-[9rem]:hyphens-auto",
               current ? "text-lg font-extrabold tracking-tight" : "text-base font-bold",

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@versado/ui";
 import type { LearningDomain, TrackSummary } from "@versado/core";
+import { CONTENT_LANG } from "@/lib/content-language";
 import { learningApi, type WireChapter, type WireModule } from "@/lib/learning-api";
 import { profileApi } from "@/lib/profile-api";
 import { useFirstRun } from "@/lib/first-run";
@@ -152,10 +153,10 @@ function ContinuePanel({ track, detail, due }: { track: TrackSummary; detail: De
           <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
         )}
         <div className="min-w-0 flex-1">
-          <h2 id="hub-next" className="text-lg font-extrabold leading-tight text-balance">
+          <h2 id="hub-next" lang={CONTENT_LANG} className="text-lg font-extrabold leading-tight text-balance">
             {next?.title ?? track.title}
           </h2>
-          {next && <p className="mt-1 text-sm text-gb-mute">{[track.title, chapter?.title].filter(Boolean).join(" · ")}</p>}
+          {next && <p lang={CONTENT_LANG} className="mt-1 text-sm text-gb-mute">{[track.title, chapter?.title].filter(Boolean).join(" · ")}</p>}
           <p className="mt-1 text-sm text-gb-mute">
             {next ? lessonTime(next, t) : t(track.nextModuleId ? "hub.nextUnknown" : "home.trackDone")}
           </p>
@@ -217,8 +218,8 @@ function TrackRow({ track }: { track: TrackSummary }) {
     <Link to={trackPath(track.id)} onClick={() => rememberTrack(track.id)} className="group flex items-center gap-4 py-4">
       <TrackGlyph color={bandColor(track.colorToken)} className="h-10 w-10" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">{track.title}</h3>
-        <span className="text-sm text-gb-mute">{track.subtitle}</span>
+        <h3 lang={CONTENT_LANG} className="text-base font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">{track.title}</h3>
+        <span lang={CONTENT_LANG} className="text-sm text-gb-mute">{track.subtitle}</span>
         <TrackProgress track={track} />
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-gb-mute transition-colors group-hover:text-gb-ink" aria-hidden />

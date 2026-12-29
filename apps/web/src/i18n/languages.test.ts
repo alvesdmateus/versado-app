@@ -22,6 +22,13 @@ test("a regional code uses its language", async () => {
   expect(t("actions.save")).toBe("Salvar");
 });
 
+test("the page says which language it is in, for screen readers", async () => {
+  for (const language of ["pt", "en"]) {
+    await i18n.changeLanguage(language);
+    expect(document.documentElement.lang).toBe(language);
+  }
+});
+
 test.each(SUPPORTED_LANGUAGE_CODES)("%s brings every namespace", async (language) => {
   await i18n.changeLanguage(language);
   for (const namespace of Object.keys(en)) {

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@versado/ui";
 import type { TrackSummary } from "@versado/core";
+import { CONTENT_LANG } from "@/lib/content-language";
 import { learningApi } from "@/lib/learning-api";
 import { profileApi } from "@/lib/profile-api";
 import { lessonPath, trackPath } from "@/lib/learn-routes";
@@ -136,10 +137,10 @@ export function TrackSelectionPage() {
                     >
                       <TrackGlyph color={bandColor(track.colorToken)} className="h-[48px] w-[48px]" />
                       <span className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-                        <span className="text-lg font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">
+                        <span lang={CONTENT_LANG} className="text-lg font-extrabold leading-tight group-hover:underline group-hover:underline-offset-4">
                           {track.title}
                         </span>
-                        <span className="text-sm text-gb-mute">{track.subtitle}</span>
+                        <span lang={CONTENT_LANG} className="text-sm text-gb-mute">{track.subtitle}</span>
                         <span className="text-xs font-semibold text-gb-mute">
                           {t("select.chapters", { count: track.chapterCount })} · {t("select.modules", { count: track.moduleCount })}
                         </span>
