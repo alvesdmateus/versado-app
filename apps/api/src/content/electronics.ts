@@ -19,8 +19,7 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  * Colours: supply +/HIGH rose, −/GND/LOW slate, wire/strip/switch blue, resistor amber,
  * LED emerald, current dots violet; fault marks use the board's fault red plus a shape.
  *
- * Gate kinds (all run on today's runner; `build: 1` items need the build-gate framework story,
- * and until then render as a pick-a-board gate with the next seed):
+ * Gate kinds:
  * - pick a board: predictionControls `answer` → ChoiceGrid with choiceLabels A–D; the board
  *   draws one mini board per option and shuffles them by target.seed. Option values are MISS
  *   CODES; `answer` = the code of the correct board (0 = the working build).
@@ -35,6 +34,9 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *   (never an option index); options are built from the mode's misses listed below.
  * - build: target { build: 1, ...outcome keys } — evaluate runs simulate on the learner's build:
  *   lit = number of lit LEDs, sounding = buzzer state, faults = number of faults (0 = none).
+ * - wire it yourself: target { build: 2, lit } (modes 0 and 4; no lesson uses it yet) — the learner
+ *   places the parts and Power commits them as the answer. Name what can go wrong in `byKind`:
+ *   short, burnt, reversed, row, gap, open, bypass. Never for a spaced check, which has no Power.
  * Other target keys are scene context (seed, side, volts, color, …) and never graded.
  *
  * Chapter 1 (coin cell: supply { volts: 3, ohms: 50 } — internal resistance, a contract

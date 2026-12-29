@@ -97,6 +97,8 @@
     "tryControls": "Mueve un control primero",
     "check": "Comprobar mi predicción",
     "checkAgain": "Comprobar de nuevo",
+    "power": "Encender",
+    "powerAgain": "Encender de nuevo",
     "finish": "Terminar módulo",
     "retryFinish": "Reintentar",
     "finishError": "No pudimos guardar este módulo. Tu respuesta sigue en esta pantalla; inténtalo de nuevo.",
@@ -273,7 +275,8 @@
     "power": "Corriente",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
-    "help": "Las flechas mueven entre los orificios. Enter toma o suelta una pieza. R la gira, Suprimir la quita, Escape cancela.",
+    "remove": "Quitar",
+    "help": "Las flechas mueven entre los orificios; a la izquierda de la primera columna están los bornes de la batería. Enter toma o suelta una pieza, o empieza y termina un cable. R gira una pieza, Suprimir la quita, Escape cancela.",
     "part": {
       "led": "LED",
       "resistor": "Resistencia",
@@ -296,6 +299,16 @@
       "wirePlaced": "Cable de {{from}} a {{to}}",
       "lit": "LED encendido",
       "dark": "LED apagado"
+    },
+    "fault": {
+      "short": "Cortocircuito: + y − de la batería están unidos sin nada en medio.",
+      "burnt": "El LED en {{from}} y {{to}} se quemó: demasiada corriente.",
+      "reversed": "El LED en {{from}} y {{to}} está al revés para sus cables.",
+      "row": "Sin unión: {{from}} y {{to}} comparten fila, pero están en columnas distintas.",
+      "gap": "Sin unión: la ranura central separa {{from}} y {{to}}.",
+      "open": "El circuito está abierto entre {{from}} y {{to}}.",
+      "openLoop": "El circuito está abierto.",
+      "bypass": "La corriente rodea el LED en {{from}} y {{to}} en vez de atravesarlo."
     },
     "describe": {
       "board": "Placa {{letter}}: {{parts}}",

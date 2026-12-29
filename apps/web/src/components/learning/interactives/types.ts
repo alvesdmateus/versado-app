@@ -1,8 +1,28 @@
 import type { ComponentType } from "react";
 import type { ColorToken, ModuleSpec, ModuleStage } from "@versado/core";
+import type { Build } from "@/lib/circuit";
 import type { Cue } from "../feedback/cues";
 
 export type Values = Record<string, number>;
+
+/**
+ * Tasks answered with something the learner builds on the board instead of with controls (a circuit). The
+ * board owns the build: it draws it, edits it and judges it. The page only keeps it, so it is still there
+ * after a look back at Explore, and commits it with its one primary button. Opt-in by target: `asked`.
+ */
+export interface BuildGate {
+  /** Whether this task is answered with a build. Everything else goes through `values`, as always. */
+  asked(spec: ModuleSpec, target: Values): boolean;
+  /** What the task puts on the board before the learner starts. */
+  start(spec: ModuleSpec, target: Values): Build;
+  evaluate(build: Build, target: Values, spec: ModuleSpec): Verdict;
+}
+
+export interface BuildAnswer {
+  value: Build;
+  /** Every finished change. Absent while the build takes none: it runs, it has passed, or it is only shown. */
+  onChange?: (build: Build) => void;
+}
 
 /** Diagnostic result of a committed prediction. Never just "right/wrong". */
 export interface Verdict {
@@ -194,6 +214,8 @@ export interface BoardProps {
   guide?: number | null;
   /** A spaced-review check: no other stage shares this board's place, so it may leave out room it has no use for. */
   alone?: boolean;
+  /** What the learner has built for this task, on every stage of it (see `BuildGate`); absent for all other tasks. */
+  build?: BuildAnswer;
   /**
    * Every control the learner may move right now (absent otherwise). The board draws rails for the
    * ones bound in `axes` and in-plane handles (vertices, lines, curves) for any of them; see `rail.tsx`.
@@ -258,6 +280,8 @@ export interface InteractiveDefinition {
   /** Values that represent the correct answer for a target (spec carries fixed parameters / mode). */
   solve(target: Values, spec?: ModuleSpec): Values;
   evaluate(values: Values, target: Values, tolerance: number, spec?: ModuleSpec): Verdict;
+  /** For boards with tasks the learner answers by building. */
+  build?: BuildGate;
   /** Short diagnostic delta drawn on the board, e.g. "+6 tiles". */
   formatDelta(verdict: Verdict): string;
   /**

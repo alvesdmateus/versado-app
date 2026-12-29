@@ -19,19 +19,23 @@
  *     through beside the goal;
  *   - strips practice (`column`/`row`): place the free end, powered after the check;
  *   - build (`build: 1`): the lesson's own controls set the build; the check simulates it and
- *     grades `lit` / `faults` (the free-build gate is a later story).
- * - Stage 4: the working build, two of them where the formula sets two side by side (pair), (or the outcome's after-state), powered.
+ *     grades `lit` / `faults`;
+ *   - wire it yourself (`build: 2`, modes with a `ModeDef.free` bench): the learner places the parts and
+ *     Power is their answer. No controls: the build is a `BuildGate` answer, judged by `judgeBuild`, and
+ *     its one fault (short, burnt, reversed, row, gap, open, bypass) is marked where it sits. The kinds
+ *     are `byKind` names. A spaced check has no Power button: its target keeps to the other gates.
+ * - Stage 4: the learner's own wiring when they built one that works, or else the working build, two of them where the formula sets two side by side (pair), (or the outcome's after-state), powered.
  */
 import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
+import { judgeBuild, simulate, type Build, type HoleId, type Part, type SimResult } from "@/lib/circuit";
 import { bandColor, GROUND, INK, SEAM } from "../../bands";
 import { BoardSpeechContext, Tag } from "../board-kit";
 import { ChoiceGrid } from "../../controls";
 import { OwnControls } from "../setup-note";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
-import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
+import type { BoardProps, BuildAnswer, BuildGate, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
 import { formatOhms, geometry, OX, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { BenchStyles, Clips, Faults, FlowDots, formatAmps, formatRange, GlowDefs, LiveStrips, Meters, Parts, Plate, StripGlow, Supplies, type LegTags } from "./layers";
@@ -55,6 +59,7 @@ import {
   stripStart,
   stripTarget,
   type Ctx,
+  type FreeBench,
   type ModeDef,
   type Moment,
   type Scene,
@@ -199,6 +204,21 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
   return [];
 }
 
+/** The bench of a task the learner wires themselves. */
+const freeBench = (spec: ModuleSpec, target: Values) => modeDef(modeOf(spec))!.free!({ fixed: fixedOf(spec), target });
+const partIds = (build: Build) => build.parts.map((p) => p.id);
+/** What Power makes of the learner's wiring. */
+const judgeFree = (build: Build, bench: FreeBench, target: Values) => judgeBuild(build, bench.layout, { lit: target.lit ?? 1, preset: partIds(bench.build) });
+
+const gate: BuildGate = {
+  asked: (spec, target) => gateKind(modeOf(spec), target) === "free",
+  start: (spec, target) => freeBench(spec, target).build,
+  evaluate(build, target, spec) {
+    const { lit, fault } = judgeFree(build, freeBench(spec, target), target);
+    return fault ? { correct: false, delta: lit - (target.lit ?? 1), kind: fault.kind } : { correct: true, delta: 0 };
+  },
+};
+
 /** LEDs lit and faults found when a build powers up (the build gate's outcome keys). */
 export function buildOutcome(s: Scene): { lit: number; faults: number; sim: SimResult } {
   const circuit = circuitOf(s);
@@ -210,7 +230,8 @@ function evaluate(values: Values, target: Values, _tolerance: number, spec?: Mod
   const mode = modeOf(spec);
   const def = modeDef(mode);
   const kind = gateKind(mode, target);
-  if (!def || !spec) return { correct: false, delta: 0 };
+  // Wired by the learner: `gate` judges it, no control holds it.
+  if (!def || !spec || kind === "free") return { correct: false, delta: 0 };
   if (kind === "board" || kind === "none") {
     const picked = values.answer;
     if (picked === undefined || !Number.isFinite(picked)) return { correct: false, delta: 0 };
@@ -275,7 +296,7 @@ function framed(def: ModeDef | undefined, alone: boolean): ModeDef | undefined {
   return { ...def, frame: { ...def.frame, height: def.frame.height - def.frame.gutter, gutter: 0 } };
 }
 
-function Board({ spec, stage, values, target, verdict, anchorT, input, guide, alone = false }: BoardProps) {
+function Board({ spec, stage, values, target, verdict, anchorT, input, build, guide, alone = false }: BoardProps) {
   const fixed = fixedOf(spec);
   const mode = modeOf(spec);
   const def = useMemo(() => framed(modeDef(mode), alone), [mode, alone]);
@@ -297,12 +318,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
   }
   if (stage === 4) {
     const s = kind === "outcome" && def.outcome ? def.outcome(ctx, true) : def.working(ctx);
+    // The rule is about the loop the learner has just wired, when they did so on this visit.
+    const own = kind === "free" && build && !judgeFree(build.value, def.free!(ctx), target).fault ? build.value : undefined;
     return (
       <Workbench
         layout={s.layout}
-        build={circuitOf(s)}
+        build={own ?? circuitOf(s)}
         powered
-        frame={def.frame}
+        frame={own && !inFocus(own, s.layout, def.frame) ? { height: def.frame!.height } : def.frame}
         legTags={mode === 1 ? legNames(spec) : undefined}
         frozen={def.frozen}
         meters={s.meters}
@@ -350,7 +373,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
     const s = def.outcome(ctx, verdict !== null || (guiding && guide! >= 0.5));
     return <Workbench layout={s.layout} build={s.build} loose={looseParts(s)} powered frozen={def.frozen} frame={def.frame} meters={s.meters} label={label} />;
   }
-  if (kind === "build" && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} frozen={def.frozen} label={label} />;
+  if (kind === "free" && !guiding) return <FreeBoard def={def} ctx={ctx} answer={build} judged={verdict !== null} label={label} />;
+  if ((kind === "build" || kind === "free") && guiding && def.demo) return <Film moment={def.demo(guide!, ctx)} frame={def.frame} frozen={def.frozen} label={label} />;
   if (kind === "build" && mode === 8 && target.legs !== undefined) {
     return (
       <Turning on={verdict !== null}>
@@ -362,6 +386,46 @@ function Board({ spec, stage, values, target, verdict, anchorT, input, guide, al
     return <Bench def={def} mode={mode!} ctx={ctx} values={values} input={input} powered={verdict !== null || guiding} faults={!guiding} label={label} />;
   }
   return <Workbench layout={{ columns: fixed.columns ?? 10, rails: false }} build={{ parts: [] }} powered={false} label={label} />;
+}
+
+/** Whether every end of the build shows in the camera's crop. */
+function inFocus(build: Build, layout: Scene["layout"], frame: Frame | undefined): boolean {
+  const focus = frame?.focus;
+  if (!focus) return true;
+  const geo = geometry(layout, build);
+  return build.parts.every((p) =>
+    Object.values(p.pins).every((h) => {
+      const at = h ? geo.at(h) : null;
+      return !at || (at.x >= focus.x && at.y >= focus.y && at.x <= focus.x + focus.w && at.y <= focus.y + focus.h);
+    }),
+  );
+}
+
+const nothing = () => {};
+
+/** The learner's own wiring: live until Power, then one mark where it goes wrong. */
+function FreeBoard({ def, ctx, answer, judged, label }: { def: ModeDef; ctx: Ctx; answer: BuildAnswer | undefined; judged: boolean; label: string }) {
+  const bench = useMemo(() => def.free!(ctx), [def, ctx.fixed, ctx.target]); // eslint-disable-line react-hooks/exhaustive-deps
+  const build = answer?.value ?? bench.build;
+  const fault = useMemo(() => (judged ? judgeFree(build, bench, ctx.target).fault : null), [judged, build, bench, ctx.target]);
+  return (
+    <Workbench
+      layout={bench.layout}
+      build={build}
+      onBuildChange={answer?.onChange ?? nothing}
+      still={!answer?.onChange}
+      tray={bench.tray}
+      wires={bench.wires}
+      defaults={bench.defaults}
+      locked={partIds(bench.build)}
+      powered={judged}
+      fault={fault}
+      meters={bench.meters}
+      frame={def.frame}
+      grid
+      label={label}
+    />
+  );
 }
 
 /**
@@ -849,6 +913,7 @@ export const breadboard: InteractiveDefinition = {
     return { answer: target.answer ?? 0 };
   },
   evaluate,
+  build: gate,
   // The miss is drawn on the board itself (gap marks, a reversed LED, dots skipping a part).
   formatDelta: () => "",
 };
