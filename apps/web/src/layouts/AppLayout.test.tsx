@@ -7,6 +7,7 @@ import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { TrackProvider } from "@/contexts/TrackContext";
+import { motionPreference, setMotionPreference } from "@/lib/motion";
 import { AppLayout } from "./AppLayout";
 
 const realFetch = globalThis.fetch;
@@ -64,6 +65,45 @@ async function open(at: number) {
 const tabs = () => within(screen.getByRole("navigation")).getAllByRole("button").map((b) => b.textContent);
 /** Whether the tabs come before the page for the keyboard. */
 const railFirst = () => !!(screen.getByRole("navigation").compareDocumentPosition(screen.getByRole("main")) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe("Reduce motion belongs to the account", () => {
+  afterEach(() => setMotionPreference("system"));
+  /** Answers the preferences with `saved` once `release` is called. */
+  function preferences(saved: object) {
+    const others = globalThis.fetch;
+    let release = () => {};
+    const ready = new Promise<void>((r) => (release = r));
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes("/profile/preferences")) return others(input, init);
+      await ready;
+      return new Response(JSON.stringify({ onboardingCompleted: true, ...saved }));
+    }) as typeof fetch;
+    return async () => act(async () => { release(); await new Promise((r) => setTimeout(r, 20)); });
+  }
+
+  it("does not follow the next account on this browser", async () => {
+    setMotionPreference("still"); // left by whoever used it before
+    const answer = preferences({});
+    await open(500);
+    await answer();
+    expect(motionPreference()).toBe("system");
+  });
+
+  it("comes with the account to a new browser", async () => {
+    const answer = preferences({ motion: "still" });
+    await open(500);
+    await answer();
+    expect(motionPreference()).toBe("still");
+  });
+
+  it("keeps a switch turned while the saved choice was still on its way", async () => {
+    const answer = preferences({ motion: "system" });
+    await open(500);
+    act(() => setMotionPreference("still"));
+    await answer();
+    expect(motionPreference()).toBe("still");
+  });
+});
 
 describe("App navigation", () => {
   it("moves to the side from 840 px with the same tabs, order and due count", async () => {

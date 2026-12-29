@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { bandColor, bandFill, INK, MISS, MUTE, PANEL, SEAM, type BandToken } from "../bands";
-import { usePrefersReducedMotion } from "../controls";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { isBlank, spans, type Span, type Stmt } from "./program";
 import { holdsTouch, svgPoint } from "./rail";
 

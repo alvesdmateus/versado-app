@@ -217,7 +217,7 @@ export function TextExtractModal({
             >
               {isExtracting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                   {t("textExtract.extracting")}
                 </>
               ) : (
@@ -309,7 +309,7 @@ export function TextExtractModal({
               >
                 {isSaving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                     {t("textExtract.saving")}
                   </>
                 ) : (

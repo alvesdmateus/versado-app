@@ -3,7 +3,7 @@
  * Power draws (current dots, LED glow, fault marks on the parts). No interaction lives here; the
  * workbench and the gate's mini boards both compose these.
  */
-import { memo, useEffect, useState } from "react";
+import { memo } from "react";
 import { LED_COLORS, MAIN_ROWS, parseHole, stripKey, type Build, type Part, type PartResult, type SimResult } from "@/lib/circuit";
 import { bandColor, bandFill, GROUND, INK, MUTE, PANEL, PEG, SEAM } from "../../bands";
 import { formatOhms, P, resistorBands, suppliesOf, wirePath, wireRole, type CodeName, type Geometry, type Pt } from "./geometry";
@@ -24,18 +24,10 @@ export const MINUS = INK;
 const SIGNAL = bandColor("blue");
 export const GLOW = bandColor("blue");
 
-export function useReducedMotion(): boolean {
-  const query = "(prefers-reduced-motion: reduce)";
-  const [reduced, setReduced] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const m = typeof window !== "undefined" ? window.matchMedia?.(query) : undefined;
-    if (!m) return;
-    const on = () => setReduced(m.matches);
-    m.addEventListener?.("change", on);
-    return () => m.removeEventListener?.("change", on);
-  }, []);
-  return reduced;
-}
+/** The still version of those styles, for elements under `on`. Flat rules: the oldest supported browsers cannot nest them. */
+const still = (on: string) =>
+  `${on}:is(.bb-flow, .bb-gap, .bb-buzz, .bb-smoke circle) { animation: none; }
+${on}:is(.bb-glow, .bb-lever, .bb-btn .bb-btn-face) { transition: none; }`;
 
 /** Workbench motion and focus styles, scoped by the `bb-` prefix. */
 export function BenchStyles() {
@@ -64,9 +56,9 @@ export function BenchStyles() {
 .bb-part { cursor: grab; }
 .bb-part[data-locked] { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
-  .bb-flow, .bb-gap, .bb-buzz, .bb-smoke circle { animation: none; }
-  .bb-glow, .bb-lever, .bb-btn .bb-btn-face { transition: none; }
+${still("")}
 }
+${still('[data-motion="still"] ')}
 `}</style>
   );
 }

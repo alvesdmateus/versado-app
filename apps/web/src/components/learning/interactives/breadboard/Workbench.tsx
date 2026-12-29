@@ -38,7 +38,8 @@ import {
   type ViewBounds,
   type Geometry,
 } from "./geometry";
-import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, PushBar, StripGlow, Supplies, useReducedMotion, formatAmps, formatRange, type CurrentGoal, type LegTags, type PushShare } from "./layers";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import { BenchStyles, Clips, Faults, GridNames, FlowDots, GLOW, GlowDefs, LiveStrips, Meters, PartGlyph, Parts, Plate, PushBar, StripGlow, Supplies, formatAmps, formatRange, type CurrentGoal, type LegTags, type PushShare } from "./layers";
 import { faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, type FaultMark } from "./marks";
 
 /** Outer size (viewBox units): never changes, so the board never resizes between stages. */
@@ -209,7 +210,7 @@ export function Workbench({
 }: WorkbenchProps) {
   const { t } = useTranslation("learn");
   const speech = useContext(BoardSpeechContext);
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const editable = !!onBuildChange;
   const outerH = editable ? BENCH_H : (frame?.height ?? BENCH_H);
   const vh = editable ? BENCH_H - TRAY_H : outerH;

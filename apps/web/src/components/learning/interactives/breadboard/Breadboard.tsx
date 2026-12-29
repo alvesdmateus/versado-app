@@ -33,7 +33,8 @@ import { OwnControls } from "../setup-note";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput, type RailBinding } from "../rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "../types";
 import { formatOhms, geometry, OX, P, suppliesOf, type Geometry, type Pt, type Rect } from "./geometry";
-import { BenchStyles, Clips, Faults, FlowDots, formatAmps, formatRange, GlowDefs, LiveStrips, Meters, Parts, Plate, StripGlow, Supplies, useReducedMotion, type LegTags } from "./layers";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import { BenchStyles, Clips, Faults, FlowDots, formatAmps, formatRange, GlowDefs, LiveStrips, Meters, Parts, Plate, StripGlow, Supplies, type LegTags } from "./layers";
 import { dialCentre, faultMarks, flows, litLeds, liveHoles, pinPoints, stalledFlows, turnAt } from "./marks";
 import { describeBuild } from "./describe";
 import {
@@ -625,7 +626,7 @@ const LOOP_CROP: Rect = { x: OX - 0.7 * P, y: 0.25 * P, w: 7.3 * P, h: 8.8 * P }
 
 /** The same loop before and after a swap, side by side: the first one runs, the second waits for the check. */
 function Compare({ scenes, after, told, frame, label }: { scenes: [Scene, Scene]; after: boolean; told: boolean; frame?: Frame; label: string }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const { t } = useTranslation("learn");
   const speech = useContext(BoardSpeechContext);
   const height = frame?.height ?? BENCH_H;
@@ -669,7 +670,7 @@ const TURN_MS = 4400;
  * motion the knobs rest at half; the current written on each board already says what a turn does.
  */
 function Turning({ on, children }: { on: boolean; children: (turn: number) => ReactNode }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const [turn, setTurn] = useState(0.5);
   useEffect(() => {
     if (!on || reduced) return setTurn(0.5);
@@ -689,7 +690,7 @@ function Turning({ on, children }: { on: boolean; children: (turn: number) => Re
 
 /** Two running loops under each other, each beside the formula's word for it. */
 function Pair({ scenes, names, frame, label }: { scenes: [Scene, Scene]; names: { text: string; color: string }[]; frame?: Frame; label: string }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const { t } = useTranslation("learn");
   const height = frame?.height ?? BENCH_H;
   // The rails and rows a–d of columns 1–11: the battery is the same for both and stays out of the picture.
@@ -755,7 +756,7 @@ export function Gate({
   onPick?: (i: number) => void;
   label: string;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const { t } = useTranslation("learn");
   const speech = useContext(BoardSpeechContext);
   const height = frame?.height ?? BENCH_H;

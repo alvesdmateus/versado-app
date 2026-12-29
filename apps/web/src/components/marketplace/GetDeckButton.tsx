@@ -30,7 +30,7 @@ export function GetDeckButton({ title, onAdd }: { title: string; onAdd: () => Pr
         isAdded ? "bg-success-100 text-success-700" : "bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700"
       }`}
     >
-      <Icon aria-hidden className={`h-3 w-3 ${isAdding ? "animate-spin" : ""}`} />
+      <Icon aria-hidden className={`h-3 w-3 ${isAdding ? "animate-spin motion-reduce:animate-none" : ""}`} />
       {!isAdding && t(isAdded ? "added" : "get")}
     </button>
   );

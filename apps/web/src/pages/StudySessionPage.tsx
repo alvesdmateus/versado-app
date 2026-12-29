@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { MASTERED_INTERVAL_DAYS, type ReviewRating } from "@versado/algorithms";
-import { usePrefersReducedMotion } from "@/components/learning/controls";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import type { DeckSchedule, DueCard } from "@/lib/study-api";
 import { isUnreachable, syncAwareApi } from "@/lib/sync-aware-api";
 import { profileApi } from "@/lib/profile-api";

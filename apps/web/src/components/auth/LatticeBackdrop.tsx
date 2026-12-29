@@ -18,6 +18,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { watchFrameRate } from "@/lib/frame-rate";
+import { motionReduced, onMotionChange } from "@/lib/motion";
 
 /**
  * Auth backdrop: the Geoboard peg lattice laid out as a floor in perspective.
@@ -373,8 +374,7 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
     let lastImpulse = { x: 1e9, z: 1e9, t: -10 };
     let nextImpulse = 0;
 
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let reduced = motionQuery.matches;
+    let reduced = motionReduced();
     let frozen = false;
 
     let time = 0;
@@ -495,17 +495,16 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
     };
 
     const onVisibility = () => (document.hidden ? stop() : start());
-    const onMotionChange = () => {
-      reduced = motionQuery.matches;
+    const stopListening = onMotionChange(() => {
+      reduced = motionReduced();
       if (reduced) {
         stop();
         settle();
       } else {
         start();
       }
-    };
+    });
     document.addEventListener("visibilitychange", onVisibility);
-    motionQuery.addEventListener("change", onMotionChange);
 
     // Reduced motion freezes on a frame where the bells stand tall.
     if (reduced) {
@@ -527,7 +526,7 @@ export default function LatticeBackdrop({ isDark }: { isDark: boolean }) {
       window.removeEventListener("pointerdown", onPointer);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
-      motionQuery.removeEventListener("change", onMotionChange);
+      stopListening();
       themeRef.current = () => {};
       dotGeometry.dispose();
       dotMaterial.dispose();

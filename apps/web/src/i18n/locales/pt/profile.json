@@ -19,6 +19,8 @@
     "system": "sistema",
     "light": "claro",
     "dark": "escuro",
+    "reduceMotion": "Reduzir movimento",
+    "reduceMotionDevice": "Ativado pelo seu aparelho",
     "themeColor": "Cor do Tema",
     "cardTheme": "Tema do Cartão",
     "dailyGoal": "Meta diária de flashcards",

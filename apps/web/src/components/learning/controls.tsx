@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus } from "lucide-react";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import type { ColorMappingEntry } from "./formula-types";
 import { bandColor, fmt, isQuantity } from "./bands";
 import type { ControlDef, InteractiveDefinition, Values } from "./interactives";
@@ -22,20 +23,6 @@ export function splitControls(def: InteractiveDefinition, controls: ControlDef[]
     bound: controls.filter((c) => axes[c.variableName]),
     free: controls.filter((c) => !axes[c.variableName]),
   };
-}
-
-export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(
-    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  );
-  useEffect(() => {
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!mq) return;
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
 }
 
 /** Still frames a demonstration is cut into when motion is reduced: a third of it per step, at most. */

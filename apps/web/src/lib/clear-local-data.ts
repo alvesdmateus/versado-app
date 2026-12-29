@@ -1,4 +1,5 @@
 import { IndexedDBAdapter } from "@versado/storage";
+import { setMotionPreference } from "./motion";
 import { setConsent } from "./telemetry";
 
 /**
@@ -38,6 +39,7 @@ async function removePushSubscription() {
 
 /** Every key the app writes about a person starts with "versado"; some hold the account's ID. */
 async function removeStoredFlags() {
+  setMotionPreference("system"); // Also holds on this page, not only in storage.
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith("versado")) localStorage.removeItem(key);
   }

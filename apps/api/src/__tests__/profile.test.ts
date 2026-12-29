@@ -106,5 +106,15 @@ describe("Profile Routes", () => {
       const body = await res.json();
       expect(body.favoriteDeckIds).toEqual([deckId]);
     });
+
+    test("keeps the choice to hold the app still, and refuses any other word", async () => {
+      const { token } = await createTestUser();
+      const patch = (motion: string) =>
+        authRequest("/api/profile/preferences", token, { method: "PATCH", body: JSON.stringify({ motion }) });
+
+      expect((await (await patch("still")).json()).motion).toBe("still");
+      expect((await patch("wild")).status).toBe(400);
+      expect((await (await authRequest("/api/profile/preferences", token)).json()).motion).toBe("still");
+    });
   });
 });

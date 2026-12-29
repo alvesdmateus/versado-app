@@ -19,6 +19,8 @@
     "system": "sistema",
     "light": "claro",
     "dark": "oscuro",
+    "reduceMotion": "Reducir movimiento",
+    "reduceMotionDevice": "Activado por tu dispositivo",
     "themeColor": "Color del tema",
     "cardTheme": "Tema de tarjetas",
     "dailyGoal": "Meta diaria de tarjetas",

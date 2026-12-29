@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { motionReduced } from "@/lib/motion";
 import type { BandToken } from "../bands";
 
 /**
@@ -65,13 +66,9 @@ export function advance(ps: Particle[], dt: number): Particle[] {
 type Emit = (x: number, y: number, opts: BurstOptions) => void;
 const listeners = new Set<Emit>();
 
-function reducedMotion() {
-  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
 /** Burst at a viewport point (client coordinates). */
 export function burst(x: number, y: number, opts: BurstOptions = {}) {
-  if (reducedMotion()) return;
+  if (motionReduced()) return;
   for (const l of listeners) l(x, y, opts);
 }
 

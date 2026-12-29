@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { setMotionPreference } from "@/lib/motion";
 import { useBoardRun } from "./use-board-run";
 
 const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
@@ -16,6 +17,17 @@ describe("useBoardRun", () => {
     await wait(120);
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(result.current.running).toBe(false);
+  });
+
+  test("switching movement off midway gives the result at once, and only once", async () => {
+    const onEnd = mock(() => {});
+    const { result } = renderHook(() => useBoardRun());
+    act(() => result.current.start(60, onEnd));
+    act(() => setMotionPreference("still"));
+    expect(result.current.running).toBe(false);
+    await wait(120);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    act(() => setMotionPreference("system"));
   });
 
   test("leaving the screen drops a result still waiting", async () => {

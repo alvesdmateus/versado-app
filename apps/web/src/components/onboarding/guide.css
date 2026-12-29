@@ -125,16 +125,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ori-arrive { animation: ori-arrive .56s cubic-bezier(.2,.75,.25,1) both; }
-  .ori-draw { stroke-dasharray: 480; animation: ori-draw .62s ease-out; }
-  .ori-board .ori-draw { stroke-dasharray: 100; animation: ori-arc .23s ease-out both; }
-  .ori-board[data-reveal] .ori-rider { transition: left .52s linear; }
-  .ori-board[data-reveal] .ori-jump { animation-iteration-count: 2; }
-  .ori-board[data-reveal] .ori-draw { animation-delay: var(--arc-delay); }
-  .ori-board[data-reveal] .ori-numbers [data-active="true"] { animation: ori-snap .24s .5s; }
-  .ori-rider { transition: left .24s cubic-bezier(.22,.8,.4,1); }
-  .ori-jump { animation: ori-jump .26s ease-out; }
-  .ori-formula, .ori-numbers button[aria-pressed="true"] { animation: ori-snap .26s cubic-bezier(.34,1.56,.64,1); }
+  :where(html:not([data-motion="still"])) {
+    .ori-arrive { animation: ori-arrive .56s cubic-bezier(.2,.75,.25,1) both; }
+    .ori-draw { stroke-dasharray: 480; animation: ori-draw .62s ease-out; }
+    .ori-board .ori-draw { stroke-dasharray: 100; animation: ori-arc .23s ease-out both; }
+    .ori-board[data-reveal] .ori-rider { transition: left .52s linear; }
+    .ori-board[data-reveal] .ori-jump { animation-iteration-count: 2; }
+    .ori-board[data-reveal] .ori-draw { animation-delay: var(--arc-delay); }
+    .ori-board[data-reveal] .ori-numbers [data-active="true"] { animation: ori-snap .24s .5s; }
+    .ori-rider { transition: left .24s cubic-bezier(.22,.8,.4,1); }
+    .ori-jump { animation: ori-jump .26s ease-out; }
+    .ori-formula, .ori-numbers button[aria-pressed="true"] { animation: ori-snap .26s cubic-bezier(.34,1.56,.64,1); }
+  }
 }
 @keyframes ori-arrive {
   0% { transform: translate(-15%, -22%) rotate(8deg); }
