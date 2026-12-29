@@ -318,7 +318,6 @@
     "line2Value": "Valeur ligne 2",
     "line3Value": "Valeur ligne 3",
     "amount": "Quantité",
-    "lineOrder": "Ordre des lignes",
     "leftValue": "Valeur de gauche",
     "rightValue": "Valeur de droite",
     "number": "Nombre",
@@ -330,8 +329,10 @@
       "anchor": "Des valeurs tombent dans des boîtes nommées",
       "kinds": "Les deux valeurs se rencontrent : le résultat est {{result}}",
       "kindsPredict": "Deux valeurs sur le point de se rencontrer ; le résultat est caché",
-      "kindsAnchor": "Les nombres fusionnent, les tuiles de texte s'assemblent, un nombre et une tuile rebondissent"
-    }
+      "kindsAnchor": "Les nombres fusionnent, les tuiles de texte s'assemblent, un nombre et une tuile rebondissent",
+      "error": "Python s'arrête sur une erreur à la ligne {{n}}"
+    },
+    "line": "Ligne {{n}}"
   },
   "spoken": {
     "at": "{{x}} à l'horizontale, {{y}} à la verticale",
@@ -455,6 +456,7 @@
     "stripsGap": "Tes bandes couvrent {{made}} : {{delta}} par rapport à l'aire demandée.",
     "wasTotal": "{{area}} est toute l'aire accumulée jusqu'ici, pas la vitesse à laquelle elle grandit.",
     "codeLine": "Ligne {{n}} : {{code}}.",
+    "codeGap": "case vide",
     "codeBlank": "La ligne {{n}} est vide.",
     "goalPrint": "Le programme doit afficher {{goal}}.",
     "goalSwap": "a commence à {{a}} et b à {{b}}. Le programme doit les échanger.",
@@ -559,5 +561,9 @@
     "miss": "Relisez la phrase.",
     "next": "Lisez la phrase, puis continuez.",
     "review": "Les révisions reviennent ici au bon moment."
+  },
+  "tokens": {
+    "tray": "Pièces pour les cases vides",
+    "placed": "{{piece}}, placée : {{slot}}"
   }
 }

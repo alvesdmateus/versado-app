@@ -16,9 +16,9 @@ import { orderLanding } from "./MatrixOrder";
 import { systemOf, transform } from "./MatrixSystem";
 import { apply as applyMatrix, modeOf as matrixModeOf } from "./MatrixTransform";
 import { turnCase } from "./MatrixTurn";
-import { modeOf as codeModeOf, options, program, SWAP } from "./NameBox";
+import { modeOf as codeModeOf, options, program, slotNames, SWAP } from "./NameBox";
 import { curve, rootsOf } from "./Parabola";
-import { isBlank, lineText, output, type Stmt } from "./program";
+import { isBlank, output, runTo, spans, type Stmt } from "./program";
 import type { ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 import { ERROR, resultLabel, resultOf } from "./ValueKinds";
 
@@ -660,10 +660,11 @@ const calculusArea: Spoken = {
   },
 };
 
-const programText = (c: SpokenContext, prog: Stmt[]) =>
+/** The program line by line; `gaps` are the lines whose number the learner has not filled in yet. */
+const programText = (c: SpokenContext, prog: Stmt[], gaps: number[] = []) =>
   join(
     ...prog.map((s, i) =>
-      isBlank(s) ? c.say("codeBlank", { n: i + 1 }) : c.say("codeLine", { n: i + 1, code: lineText(s).replace(/-/g, "−") })
+      isBlank(s) ? c.say("codeBlank", { n: i + 1 }) : c.say("codeLine", { n: i + 1, code: spans(s).map((p) => (p.kind === "lit" && gaps.includes(i) ? c.say("codeGap") : p.text)).join("").replace(/-/g, "−") })
     )
   );
 
@@ -674,16 +675,23 @@ const nameBox: Spoken = {
     if (mode === SWAP) return c.say("goalSwap", { a: c.num(c.target.a ?? 0), b: c.num(c.target.b ?? 0) });
     return c.say("goalPrint", { goal: c.num(c.target.goal ?? 0) });
   },
-  now: (c) => (c.target.write === 1 ? programText(c, program(codeModeOf(c.spec), { ...c.target, ...c.values })) : ""),
+  now: (c) => {
+    if (c.target.write !== 1) return "";
+    const mode = codeModeOf(c.spec);
+    const gaps = Object.entries(slotNames(mode, true)).filter(([, name]) => c.values[name] === undefined);
+    return programText(c, program(mode, { ...c.target, ...c.values }), gaps.map(([i]) => Number(i)));
+  },
   gap: (c) => {
     const mode = codeModeOf(c.spec);
     const label = (value: number | undefined) => options(mode, c.target).find((o) => o.value === value)?.label ?? "";
     if (c.target.write !== 1) {
       return c.say("printedGap", { picked: label(c.values.printed), printed: output(program(mode, c.target)).join(" ") });
     }
-    const printed = output(program(mode, { ...c.target, ...c.values })).join(" ");
+    const prog = program(mode, { ...c.target, ...c.values });
+    const { error } = runTo(prog, prog.length);
+    const printed = output(prog).join(" ");
     const goal = mode === SWAP ? `${c.target.b ?? 0} ${c.target.a ?? 0}` : String(c.target.goal ?? 0);
-    return c.say("writtenGap", { printed, goal });
+    return error === undefined ? c.say("writtenGap", { printed, goal }) : `${c.word("code.aria.error", { n: error + 1 })}.`;
   },
 };
 

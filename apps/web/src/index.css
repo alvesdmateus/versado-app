@@ -630,6 +630,51 @@ body {
   opacity: 0.45;
 }
 
+/* Pieces for blanks (tokens.tsx): lift on press, travel with the finger, leave a hole when placed */
+.gb-piece {
+  min-width: 48px;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--band);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--band) 22%, var(--color-gb-panel));
+  color: var(--color-gb-ink);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: pre;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--gb-settle);
+}
+.gb-piece[data-line] {
+  border-radius: 5px;
+  background: var(--color-gb-panel);
+}
+.gb-piece[data-placed] {
+  border-style: dashed;
+  border-color: var(--color-gb-edge);
+  background: transparent;
+  cursor: pointer;
+}
+.gb-piece[data-dragging] {
+  position: relative;
+  z-index: 30;
+  cursor: grabbing;
+  pointer-events: none;
+  transition: none;
+}
+.gb-piece:disabled {
+  cursor: default;
+}
+.gb-slot[data-hot] {
+  stroke: var(--color-band-blue);
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
 /* Band snap: a shape travels to its new place and stops exactly on it */
 .gb-snap {
   transition:
@@ -691,6 +736,7 @@ body {
   .gb-rail-thumb { transition: none !important; }
   .gb-handle-grip { transition: none !important; }
   .gb-arrow-halo { transition: none; }
+  .gb-piece { transition: none; }
 }
 
 /* Utility: hide scrollbar for horizontal scroll containers */

@@ -35,6 +35,40 @@ export interface Scrubber {
   color: (name: string) => BandToken;
 }
 
+/** A blank in the code, filled with a piece from the tray (`ControlDef.piece`). */
+export interface Slot {
+  name: string;
+  filled: boolean;
+  band: BandToken;
+  /** Takes the piece out again; absent when the blank cannot be changed now. */
+  clear?: () => void;
+}
+
+/** Width of a value's blank: a digit alone would be too small to aim for. */
+const SLOT_W = 34;
+
+function SlotShape({ slot, x, y, width, height, line }: { slot: Slot; x: number; y: number; width: number; height: number; line: boolean }) {
+  const color = bandColor(slot.band);
+  return (
+    <rect
+      className="gb-slot"
+      data-slot={slot.clear ? slot.name : undefined}
+      aria-hidden
+      x={x}
+      y={y - height / 2}
+      width={width}
+      height={height}
+      rx={line ? 4 : 7}
+      fill={slot.filled ? `color-mix(in srgb, ${color} ${line ? 8 : 22}%, ${PANEL})` : PANEL}
+      stroke={slot.filled ? color : MUTE}
+      strokeWidth={1.75}
+      strokeDasharray={slot.filled ? undefined : "4 4"}
+      style={{ cursor: slot.filled && slot.clear ? "pointer" : undefined }}
+      onClick={slot.filled ? slot.clear : undefined}
+    />
+  );
+}
+
 export function CodePanel({
   prog,
   layout,
@@ -43,6 +77,7 @@ export function CodePanel({
   pointer,
   diverge,
   scrub,
+  slotOf,
   dim = false,
 }: {
   prog: Stmt[];
@@ -56,6 +91,8 @@ export function CodePanel({
   /** Line index where the learner's model and the program part ways (dashed outline). */
   diverge?: number | null;
   scrub?: Scrubber;
+  /** The blank on a line, if it has one: its number, or the whole line when the line itself is a piece. */
+  slotOf?: (line: number) => { slot: Slot; whole: boolean } | undefined;
   /** Lines not run yet are drawn quieter (the pointer has not reached them). */
   dim?: boolean;
 }) {
@@ -91,14 +128,23 @@ export function CodePanel({
       {prog.map((s, i) => {
         const y = lineCenter(layout, i) + size * 0.36;
         const quiet = dim && pointer !== null && i >= pointer;
+        const gap = slotOf?.(i);
+        const whole = gap?.whole ? (
+          <SlotShape slot={gap.slot} line x={x - 5} y={lineCenter(layout, i)} width={Math.max(width, 9 * size * CHAR_W) + 10} height={lineH - 4} />
+        ) : null;
+        if (isBlank(s) && whole) return <g key={i}>{whole}</g>;
         if (isBlank(s))
           return (
             <rect key={i} x={x - 4} y={lineCenter(layout, i) - lineH / 2 + 4} width={Math.max(width, 9 * size * CHAR_W) + 8} height={lineH - 8} rx={4} fill="none" stroke={SEAM} strokeWidth={1.5} strokeDasharray="4 4" />
           );
         return (
           <g key={i} opacity={quiet ? 0.55 : 1}>
-            <text aria-hidden x={x} y={y} fontFamily={MONO} fontSize={size} fontWeight={500} fill={INK} xmlSpace="preserve">
-              {spans(s).map((p, j) => (
+            {whole}
+            {gap && !gap.whole && (
+              <SlotShape slot={gap.slot} line={false} x={colX(layout, litCol(s)) - 5} y={lineCenter(layout, i)} width={SLOT_W} height={lineH - 4} />
+            )}
+            <text pointerEvents="none" aria-hidden x={x} y={y} fontFamily={MONO} fontSize={size} fontWeight={500} fill={INK} xmlSpace="preserve">
+              {spans(s).filter((p) => p.kind !== "lit" || !gap || gap.whole || gap.slot.filled).map((p, j) => (
                 <tspan key={j} fill={spanColor(p, colorOf, litColor?.(i))} fontWeight={p.kind === "op" ? 500 : 700}>
                   {p.text}
                 </tspan>
@@ -131,6 +177,9 @@ export function CodePanel({
     </g>
   );
 }
+
+/** Where a line's number starts. */
+const litCol = (s: Stmt) => spans(s).find((p) => p.kind === "lit")?.col ?? 0;
 
 function spanColor(p: Span, colorOf: (name: string) => BandToken, lit: BandToken = "amber"): string {
   if (p.kind === "name") return bandColor(colorOf(p.text));

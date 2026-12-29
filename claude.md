@@ -107,6 +107,10 @@ Principles for the refactor:
   it (parallelogram). Never offer a carry at the prediction gate: it would draw the answer.
   A computed result the learner predicts is a **multiple choice** (`ControlDef.choices` → `ChoiceGrid`),
   not a slider; build wrong options from named misconceptions so feedback stays diagnostic.
+- **Pieces for blanks (`components/learning/tokens.tsx`):** an answer the learner assembles is a control with
+  `ControlDef.piece`: `"value"` fills a gap in a line, `"line"` puts lines of a program in order (at most two blanks, the
+  bible's limit; the other lines are given; only in prediction and practice). The controls share one tray of `choices`; the board marks blanks with `data-slot`; drag or
+  tap to place, tap to take back (`onClear`). Used by `name-box` write practice; the answer always runs on the board.
 - **Building blocks first:** `stage2Exploration.fixed` holds parameters constant so one idea is explored alone
   (e.g. slope with c = 0, then intercept with m = 1) before modules combine them.
 - **Practice (optional `spec.practice`):** faded worked examples after formalization —

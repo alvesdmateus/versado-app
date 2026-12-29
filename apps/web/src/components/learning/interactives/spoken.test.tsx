@@ -146,7 +146,8 @@ describe("spoken prediction tasks", () => {
         }
       });
 
-      const picked = def.predictionControls(spec, target).find((c) => c.choices && !c.choiceLabels && !c.optionLabels);
+      // A blank to fill is not a result to guess: the task states the goal the pieces must reach.
+      const picked = def.predictionControls(spec, target).find((c) => c.choices && !c.choiceLabels && !c.optionLabels && !c.piece);
       if (picked && !COINCIDENCES[module.id]?.includes(name)) {
         it(`${module.id}, ${name} keeps its answer unsaid`, () => {
           const t = i18n.getFixedT("en", "learn") as TFunction as (key: string) => string;

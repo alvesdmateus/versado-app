@@ -318,7 +318,6 @@
     "line2Value": "Wert in Zeile 2",
     "line3Value": "Wert in Zeile 3",
     "amount": "Betrag",
-    "lineOrder": "Zeilenfolge",
     "leftValue": "Linker Wert",
     "rightValue": "Rechter Wert",
     "number": "Zahl",
@@ -330,8 +329,10 @@
       "anchor": "Werte fallen in benannte Kästen",
       "kinds": "Die beiden Werte treffen sich: das Ergebnis ist {{result}}",
       "kindsPredict": "Zwei Werte kurz vor dem Treffen; das Ergebnis ist verdeckt",
-      "kindsAnchor": "Zahlen verschmelzen, Textplättchen fügen sich an, eine Zahl und ein Plättchen prallen ab"
-    }
+      "kindsAnchor": "Zahlen verschmelzen, Textplättchen fügen sich an, eine Zahl und ein Plättchen prallen ab",
+      "error": "Python bricht in Zeile {{n}} mit einem Fehler ab"
+    },
+    "line": "Zeile {{n}}"
   },
   "spoken": {
     "at": "{{x}} waagerecht, {{y}} senkrecht",
@@ -455,6 +456,7 @@
     "stripsGap": "Deine Streifen bedecken {{made}}: {{delta}} gegenüber der verlangten Fläche.",
     "wasTotal": "{{area}} ist die ganze bisher gesammelte Fläche, nicht wie schnell sie wächst.",
     "codeLine": "Zeile {{n}}: {{code}}.",
+    "codeGap": "Lücke",
     "codeBlank": "Zeile {{n}} ist leer.",
     "goalPrint": "Das Programm muss {{goal}} ausgeben.",
     "goalSwap": "a beginnt mit {{a}} und b mit {{b}}. Das Programm muss sie vertauschen.",
@@ -559,5 +561,9 @@
     "miss": "Lies den Satz noch einmal.",
     "next": "Lies den Satz und mach weiter.",
     "review": "Checks erscheinen hier, wenn es Zeit zum Erinnern ist."
+  },
+  "tokens": {
+    "tray": "Teile für die Lücken",
+    "placed": "{{piece}}, eingesetzt: {{slot}}"
   }
 }

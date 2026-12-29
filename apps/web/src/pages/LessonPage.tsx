@@ -17,6 +17,7 @@ import { useTapGuard } from "@/hooks/useTapGuard";
 import { useToast } from "@/contexts/ToastContext";
 import { getInteractive, type ControlDef, type InteractiveDefinition, type Values, type Verdict } from "@/components/learning/interactives";
 import { ControlStack, Formula, splitControls, unanswered, useDemo, usePrefersReducedMotion, type Demo } from "@/components/learning/controls";
+import { withValue } from "@/components/learning/tokens";
 import { useBoardFit } from "@/components/learning/board-fit";
 import { BoardPanel, PrimaryButton, SecondaryButton, Spinner, StageRail } from "@/components/learning/ui";
 import { bandColor } from "@/components/learning/bands";
@@ -491,15 +492,17 @@ export function LessonPlayer({
     resetInteraction();
   };
 
-  const onControl = (name: string, v: number) => {
-    const sound = def?.cue?.(name, v, values, spec, practice !== null ? 3 : stage);
+  const onControl = (name: string, v: number | undefined) => {
+    const sound = v === undefined ? "place" : def?.cue?.(name, v, values, spec, practice !== null ? 3 : stage);
     if (sound) cue(sound);
     run.cancel();
-    setValues((prev) => ({ ...prev, [name]: v }));
+    setValues((prev) => withValue(prev, name, v));
     setTouched(true);
     setVerdict(null);
     setChanged((c) => ({ name, tick: (c?.tick ?? 0) + 1 }));
   };
+
+  const onClear = (name: string) => onControl(name, undefined);
 
   const check = () => {
     if (!def) return;
@@ -660,7 +663,7 @@ export function LessonPlayer({
             anchorT={1}
             changed={changed}
             guide={guided ? guide.t : null}
-            input={practiceActive ? { controls: practiceControls, onChange: onControl, locked: fixed } : undefined}
+            input={practiceActive ? { controls: practiceControls, onChange: onControl, onClear, locked: fixed, given: item.presetControls } : undefined}
           />
           </div>
         </BoardPanel>
@@ -671,7 +674,9 @@ export function LessonPlayer({
               controls={practiceSplit.free}
               values={values}
               onChange={onControl}
-              locked={fixed}
+              onClear={onClear}
+              locked={item.presetControls}
+              disabled={run.running}
             />
           )}
         </div>
@@ -768,13 +773,13 @@ export function LessonPlayer({
           verdict={stage === 3 ? verdict : null}
           anchorT={opening.t}
           changed={changed}
-          input={controlsActive ? { controls, onChange: onControl, onExplore: () => setTouched(true), locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
+          input={controlsActive ? { controls, onChange: onControl, onClear, onExplore: () => setTouched(true), locked: run.running ? controls.map((c) => c.variableName) : undefined } : undefined}
         />
         </div>
       </BoardPanel>
 
       <div className={`mt-4 flex flex-col gap-4 short:mt-2 ${lockedPick}`} ref={controlsRef}>
-        {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} disabled={run.running} />}
+        {controlsActive && free.length > 0 && <ControlStack controls={free} values={values} onChange={onControl} onClear={onClear} disabled={run.running} />}
         {stage === 4 && (
           <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
         )}

@@ -4,10 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ModuleSpec, ModuleStage } from "@versado/core";
 import i18n from "@/i18n";
 import { lineText, output, print, ref, runTo, set, lit } from "./program";
-import { COPY, divergeLine, divergeWrite, modeOf, nameBox, options, program, SWAP, SWAP_ORDERS, UPDATE, WORDS } from "./NameBox";
+import { COPY, divergeLine, divergeWrite, modeOf, nameBox, options, program, SWAP, SWAP_LINES, trayValues, UPDATE, WORDS } from "./NameBox";
 import { diagnose, ERROR, JOIN, resultLabel, resultOf, SUM, valueKinds } from "./ValueKinds";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values } from "./types";
-import { ChoiceGrid, Formula } from "../controls";
+import { Formula } from "../controls";
 import { diagnosis } from "../diagnosis";
 
 // Runtime import keeps API source outside the web compiler's rootDir.
@@ -82,14 +82,19 @@ describe("name-box", () => {
   });
 
   it("offers exactly one line order that swaps", () => {
-    const swaps = SWAP_ORDERS.map((_, order) => output(program(SWAP, { write: 1, a: 3, b: 6, order }))).filter(
-      (out) => out[0] === 6 && out[1] === 3
-    );
-    expect(swaps).toHaveLength(1);
-    expect(output(program(SWAP, { write: 1, a: 3, b: 6, order: 0 }))).toEqual([6, 3]);
+    const { spec } = valuesModules.find((l) => l.id === "py-swap-01")!;
+    const target = { write: 1, a: 3, b: 6 };
+    const judged = [[0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1]].map(([line3, line4]) => {
+      const values = { line3: line3!, line4: line4! };
+      const outlined = divergeWrite(SWAP, program(SWAP, { ...target, ...values }), target, values);
+      return { ...nameBox.evaluate(values, target, 0, spec), outlined };
+    });
+    expect(judged.map((v) => v.correct)).toEqual([true, false, false, false, false, false]);
+    // Wrong orders lose a value nobody saved, or read the spare box while it is empty: the outline is on that line.
+    expect(judged.slice(1).map((v) => [v.kind, v.outlined])).toEqual([[undefined, 3], [undefined, 2], ["unset", 3], ["unset", 2], ["unset", 2]]);
   });
 
-  it("writes code one statement per line, in the formulas and in the line orders to pick from", () => {
+  it("writes code one statement per line, in the formulas and in the lines to put in order", () => {
     for (const { id, spec } of valuesModules) {
       const { formalExpression, colorMapping } = spec.stage4Formalization;
       // The dot is the maths lessons' multiplication sign, never a separator between lines of code.
@@ -100,12 +105,40 @@ describe("name-box", () => {
       expect(html).not.toMatch(/aria-label="[^"]*\n/);
     }
     const { spec } = valuesModules.find((l) => l.id === "py-swap-01")!;
-    const [control] = nameBox.predictionControls(spec, { write: 1, a: 3, b: 6 });
-    expect(control!.optionLabels).toContain("t = a\na = b\nb = t");
-    for (const label of control!.optionLabels!) expect(label).toMatch(/^\w = \w\n\w = \w\n\w = \w$/);
-    const html = renderToStaticMarkup(createElement(ChoiceGrid, { control: control!, value: undefined, onChange: () => {} }));
-    expect(html.match(/whitespace-pre /g)).toHaveLength(3);
-    expect(html).toContain('aria-label="t = a, a = b, b = t"');
+    const controls = nameBox.predictionControls(spec, { write: 1, a: 3, b: 6 });
+    expect(controls).toHaveLength(2);
+    for (const c of controls) expect([...c.optionLabels!].sort()).toEqual(["a = b", "b = t", "t = a"]);
+    expect(controls[0]!.optionLabels).not.toEqual(SWAP_LINES.map(lineText));
+  });
+
+  it("stops at a line that reads an empty box", () => {
+    const prog = [set("b", ref("t")), print("b")];
+    expect(runTo(prog, 2)).toEqual({ env: {}, out: null, lost: null, error: 0 });
+    expect(output(prog)).toEqual([]);
+  });
+
+  it("offers pieces that solve the goal, one of each, and never only the answer", () => {
+    for (const { id, spec } of valuesModules.filter((l) => l.interactive === "name-box" && modeOf(l.spec) !== SWAP)) {
+      for (const { target, locked, name } of tasksOf(spec).filter((x) => x.target.write === 1)) {
+        const tray = trayValues(modeOf(spec), target);
+        const answer = nameBox.solve(target, spec);
+        const open = Object.keys(answer).filter((k) => !locked.includes(k));
+        const spare = tray.filter((v) => !locked.some((k) => answer[k] === v)).length - open.length;
+        expect({ id, name, whole: tray.every((v) => Number.isInteger(v) && v >= 0), spare: spare >= 1 && spare <= 3 }).toEqual({ id, name, whole: true, spare: true });
+        // Each piece exists once, so the answer cannot need the same one twice.
+        expect(new Set(Object.values(answer)).size).toBe(Object.keys(answer).length);
+      }
+    }
+  });
+
+  it("draws a blank for each open piece and none for a value the task set", () => {
+    const { spec } = valuesModules.find((l) => l.id === "py-variable-01")!;
+    const target = { write: 1, first: 7, goal: 5 };
+    const controls = nameBox.predictionControls(spec, target);
+    const draw = (values: Values, given: string[]) =>
+      [...render(nameBox, spec, 3, { target, values, input: { controls, locked: given, given, onChange: () => {} } }).matchAll(/data-slot="(\w+)"/g)].map((m) => m[1]);
+    expect(draw({}, [])).toEqual(["first", "second"]);
+    expect(draw({ first: 7 }, ["first"])).toEqual(["second"]);
   });
 
   it("builds every wrong option from a named misconception, with unique values", () => {

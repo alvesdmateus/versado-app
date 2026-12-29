@@ -16,7 +16,8 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
  *            kinds swapped, backwards (no spare) | lost, unchanged (with spare)
  *   `step` is the line pointer: a vertical rail beside the code, 0 = before line 1.
  *   Practice targets carry `write: 1`: the learner builds the program for a printed `goal` (assign,
- *   update, copy) or picks the line order that swaps (swap), and the board runs it on check.
+ *   update, copy) by dropping values into its blanks, or puts the lines of a swap in order (swap), and
+ *   the board runs it on check. kind unset: a line reads the spare box before anything is in it.
  * - `value-kinds` — print(a + b) with a and b each a number or text (aText / bText toggles).
  *   Result 0 = numbers add, 1 = text joins, 2 = error (number with text). kinds numeric, joins,
  *   error, converts, text (a printed result picked wrong). Practice `write: 1` targets carry the wanted
@@ -244,7 +245,7 @@ export const valuesModules: LearningModuleInput[] = [
         items: [
           { prompt: "Watch: x goes 2, 6, 10.", fade: "guided", target: { write: 1, start: 2, goal: 10 } },
           {
-            prompt: "The start is set. Pick the amount so x ends at 9.",
+            prompt: "The start is set. Add the amount so x ends at 9.",
             fade: "assisted",
             target: { write: 1, start: 1, goal: 9 },
             presetControls: ["start"],
@@ -402,6 +403,7 @@ export const valuesModules: LearningModuleInput[] = [
             backwards: "a = b copies b's value into a: right to left.",
             lost: "The spare box parked a's value first, so nothing was lost.",
             unchanged: "Three lines ran, and each one moved a value.",
+            unset: "The outlined line reads t while it is still empty. Python stops there.",
           },
         },
       },
@@ -428,7 +430,7 @@ export const valuesModules: LearningModuleInput[] = [
       practice: {
         items: [
           { prompt: "Watch the spare box swap 4 and 9.", fade: "guided", target: { write: 1, a: 4, b: 9 } },
-          { prompt: "Pick the order of lines that swaps 3 and 6.", fade: "autonomous", target: { write: 1, a: 3, b: 6 } },
+          { prompt: "Fill the two blank lines to swap 3 and 6.", fade: "autonomous", target: { write: 1, a: 3, b: 6 } },
         ],
       },
     },

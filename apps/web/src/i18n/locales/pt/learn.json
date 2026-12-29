@@ -318,7 +318,6 @@
     "line2Value": "Valor da linha 2",
     "line3Value": "Valor da linha 3",
     "amount": "Quantia",
-    "lineOrder": "Ordem das linhas",
     "leftValue": "Valor da esquerda",
     "rightValue": "Valor da direita",
     "number": "Número",
@@ -330,8 +329,10 @@
       "anchor": "Valores caem em caixas com nome",
       "kinds": "Os dois valores se encontram: o resultado é {{result}}",
       "kindsPredict": "Dois valores prestes a se encontrar; o resultado está oculto",
-      "kindsAnchor": "Números se fundem, peças de texto se juntam, um número e uma peça se repelem"
-    }
+      "kindsAnchor": "Números se fundem, peças de texto se juntam, um número e uma peça se repelem",
+      "error": "O Python para com um erro na linha {{n}}"
+    },
+    "line": "Linha {{n}}"
   },
   "spoken": {
     "at": "{{x}} na horizontal, {{y}} na vertical",
@@ -455,6 +456,7 @@
     "stripsGap": "Suas faixas cobrem {{made}}: {{delta}} em relação à área pedida.",
     "wasTotal": "{{area}} é toda a área reunida até aqui, não a velocidade com que ela cresce.",
     "codeLine": "Linha {{n}}: {{code}}.",
+    "codeGap": "lacuna",
     "codeBlank": "A linha {{n}} está vazia.",
     "goalPrint": "O programa precisa imprimir {{goal}}.",
     "goalSwap": "a começa com {{a}} e b com {{b}}. O programa precisa trocar os dois.",
@@ -559,5 +561,9 @@
     "miss": "Leia a frase de novo.",
     "next": "Leia a frase e siga em frente.",
     "review": "As revisões voltam aqui na hora de lembrar."
+  },
+  "tokens": {
+    "tray": "Peças para as lacunas",
+    "placed": "{{piece}}, colocada em {{slot}}"
   }
 }
