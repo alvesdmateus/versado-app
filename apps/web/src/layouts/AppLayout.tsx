@@ -122,6 +122,7 @@ export function AppLayout() {
   const nav = (
     <nav
       aria-label={t("learn:nav.label")}
+      data-tab-bar={wide ? undefined : ""}
       className={cn(
         "gb-surface fixed z-50 border-gb-seam bg-gb-panel",
         wide

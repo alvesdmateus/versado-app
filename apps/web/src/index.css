@@ -210,6 +210,11 @@
 }
 
 /* Base styles */
+/* What the keyboard moves to stays above the fixed tab bar: without this the browser counts a control behind it as in sight. */
+html:has([data-tab-bar]) {
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
 body {
   font-family: var(--font-sans);
   background-color: var(--color-gb-ground);
@@ -499,7 +504,7 @@ body {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 32px;
+  height: 44px; /* the finger's room; the track in it stays 4px */
   background: transparent;
   --band: var(--color-gb-ink);
   --fill: 50%;

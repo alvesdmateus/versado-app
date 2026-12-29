@@ -9,7 +9,7 @@ import { SAMPLE_LESSON_PATH } from "@/lib/public-pages";
 
 const COURSES = ["mathematics", "programming", "electronics"] as const;
 
-const textLink = "inline-flex min-h-11 items-center font-semibold text-gb-ink underline-offset-4 hover:underline";
+const textLink = "inline-flex min-h-11 min-w-11 items-center font-semibold text-gb-ink underline-offset-4 hover:underline";
 
 /**
  * What a signed-out visitor sees at `/`. Its main element is a board they can use. Signing in stays one press

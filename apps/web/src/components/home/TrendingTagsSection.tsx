@@ -20,7 +20,7 @@ export function TrendingTagsSection({
   return (
     <section className="mt-6">
       <SectionHeader title={t("trendingTopics")} />
-      <div className="scrollbar-hide mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+      <div className="scrollbar-hide mt-1.5 flex gap-2 overflow-x-auto px-5 py-1.5">
         {tags.map((tag) => {
           const isFollowed = followedTags.has(tag.tag.toLowerCase());
           return (
@@ -29,7 +29,7 @@ export function TrendingTagsSection({
               type="button"
               aria-pressed={isFollowed}
               onClick={() => onToggleTag(tag.tag)}
-              className={`flex-shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-all ${
+              className={`relative before:absolute before:inset-x-0 before:-inset-y-1.5 min-w-11 flex-shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-all ${
                 isFollowed
                   ? "bg-primary-500 text-white"
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"

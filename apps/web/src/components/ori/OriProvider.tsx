@@ -103,7 +103,7 @@ export function OriProvider({ children }: { children: ReactNode }) {
 /**
  * A place for Ori on a screen: 44px in the header, clear of the board and every control. It keeps its room
  * while the preference and the drawing load and gives it up when he is hidden. What he says when asked is laid over the
- * header, so the header is `relative` and `--ori-from` / `--ori-to` leave its buttons free.
+ * header (its size is in px, as his is: enlarged text needs the room), so the header is `relative` and `--ori-from` / `--ori-to` leave its buttons free.
  */
 export function OriPerch({ className, ...about }: Omit<Perch, "slot"> & { className?: string }) {
   const ori = useOri();
@@ -124,5 +124,5 @@ export function OriPerch({ className, ...about }: Omit<Perch, "slot"> & { classN
   }, [slot, send, thinking, outcome, answer, pose]);
 
   if (!ori || ori.mode === "hidden") return null;
-  return <div ref={setSlot} className={cn(!pose && "h-11 w-11 shrink-0", className)} />;
+  return <div ref={setSlot} className={cn(!pose && "size-[44px] shrink-0", className)} />;
 }

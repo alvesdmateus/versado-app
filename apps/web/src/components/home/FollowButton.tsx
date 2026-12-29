@@ -22,7 +22,7 @@ export function FollowButton({
         onToggle();
       }}
       className={cn(
-        "rounded-full font-medium transition-all",
+        "relative before:absolute before:inset-x-0 before:-inset-y-2.5 rounded-full font-medium transition-all",
         size === "sm" ? "px-3 py-1 text-xs" : "px-4 py-1.5 text-sm",
         isFollowing
           ? "bg-primary-500 text-white hover:bg-error-500"

@@ -30,7 +30,7 @@ export function TrackPage() {
         <>
           <section className="px-5 pb-6 pt-4">
             <BackLink to="/">{t("hub.allTracks")}</BackLink>
-            <h1 className="text-display text-balance">{state.track.title}</h1>
+            <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{state.track.title}</h1>
             <MetaLine
               parts={[t(`domain.${state.track.domain}`), t("home.progress", { done: state.track.completedCount, total: state.track.moduleCount })]}
               dueUnknown={state.dueUnknown}

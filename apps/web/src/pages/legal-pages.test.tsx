@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import i18n from "@/i18n";
 import { AuthContext, type AuthContextValue } from "@/contexts/AuthContext";
 import { accountDeletionApi } from "@/lib/account-deletion-api";
@@ -9,6 +9,7 @@ import { SUPPORTED_LANGUAGE_CODES } from "@/i18n/supported-languages";
 import { DEVELOPER_NAME, PRIVACY_EMAIL } from "@/lib/legal";
 import { DeleteAccountPage } from "./DeleteAccountPage";
 import { PrivacyPolicyPage } from "./PrivacyPolicyPage";
+import { TermsOfServicePage } from "./TermsOfServicePage";
 
 let loggedOut = 0;
 const auth = { user: null, logout: async () => void loggedOut++ } as unknown as AuthContextValue;
@@ -19,6 +20,9 @@ function open(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/" element={<p>first page</p>} />
+          <Route path="/register" element={<Link to="/terms">to the terms</Link>} />
           <Route path="/delete-account" element={<DeleteAccountPage />} />
         </Routes>
       </MemoryRouter>
@@ -44,6 +48,21 @@ describe("PrivacyPolicyPage", () => {
     expect(text).not.toContain("privacy.");
     expect(container.querySelector("#retention")).toBeTruthy();
     expect(container.querySelector("#deletion a[href='/delete-account']")).toBeTruthy();
+  });
+});
+
+describe("Back on a legal page", () => {
+  test.each(["/privacy", "/terms"])("%s opened from a shared link leads into Versado", (path) => {
+    open(path);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("first page")).toBeTruthy();
+  });
+
+  test("the terms lead back to the form they were opened from", () => {
+    open("/register");
+    fireEvent.click(screen.getByRole("link", { name: "to the terms" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("link", { name: "to the terms" })).toBeTruthy();
   });
 });
 

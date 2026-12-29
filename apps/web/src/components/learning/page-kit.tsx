@@ -57,7 +57,7 @@ export function ErrorBlock({ title, onRetry }: { title: string; onRetry: () => v
   return (
     <section className="mx-auto flex max-w-xl flex-col gap-4 px-5 py-10">
       <div role="alert" className="flex flex-col gap-4">
-        <h1 className="text-display text-balance">{title}</h1>
+        <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{title}</h1>
         <p className="text-gb-mute">{t("home.error.body")}</p>
       </div>
       <PrimaryButton onClick={onRetry}>{t("home.error.retry")}</PrimaryButton>
@@ -68,7 +68,7 @@ export function ErrorBlock({ title, onRetry }: { title: string; onRetry: () => v
 export function MissingBlock({ title, body, back, backLabel }: { title: string; body: string; back: string; backLabel: string }) {
   return (
     <section className="mx-auto flex max-w-xl flex-col gap-3 px-5 py-10">
-      <h1 className="text-display text-balance">{title}</h1>
+      <h1 className="text-display text-balance wrap-break-word @max-[14rem]:hyphens-auto">{title}</h1>
       <p className="text-gb-mute">{body}</p>
       <BackLink to={back}>{backLabel}</BackLink>
     </section>

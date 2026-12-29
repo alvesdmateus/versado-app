@@ -197,14 +197,14 @@ export function ProfilePage() {
           label={t("settings.theme")}
           failure={failureFor("themePreference")}
           rightElement={
-            <div role="group" aria-label={t("settings.theme")} className="flex min-w-0 flex-wrap justify-end gap-0.5 rounded-lg bg-neutral-100 p-0.5">
+            <div role="group" aria-label={t("settings.theme")} className="flex min-w-0 flex-wrap justify-end gap-x-0.5 gap-y-5 rounded-lg bg-neutral-100 p-0.5">
               {(["system", "light", "dark"] as ThemePreference[]).map((pref) => (
                 <button
                   key={pref}
                   type="button"
                   aria-pressed={activeTheme === pref}
                   onClick={() => void saveSetting("themePreference", pref, activeTheme, { apply: setThemePreference })}
-                  className={`relative rounded-md px-3 py-1 text-xs font-medium capitalize transition-all before:absolute before:inset-x-0 before:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-primary-500 ${
+                  className={`relative min-w-11 rounded-md px-2 py-1 min-[360px]:px-3 text-xs font-medium capitalize transition-all before:absolute before:inset-x-0 before:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-primary-500 ${
                     activeTheme === pref
                       ? "bg-neutral-0 text-neutral-900 shadow-sm"
                       : "text-neutral-600 hover:text-neutral-900"
@@ -398,9 +398,9 @@ export function ProfilePage() {
       <div className="mt-8 mb-2 flex flex-col items-center px-5">
         <p className="text-xs text-neutral-600">Versado v{__APP_VERSION__}</p>
         <div className="flex gap-3">
-          <Link to="/terms" className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.terms")}</Link>
-          <Link to="/privacy" className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.privacy")}</Link>
-          <a href={`mailto:${PRIVACY_EMAIL}`} className="py-3.5 text-xs text-neutral-600 hover:text-neutral-900">{t("footer.support")}</a>
+          <Link to="/terms" className="min-w-11 py-3.5 text-center text-xs text-neutral-600 hover:text-neutral-900">{t("footer.terms")}</Link>
+          <Link to="/privacy" className="min-w-11 py-3.5 text-center text-xs text-neutral-600 hover:text-neutral-900">{t("footer.privacy")}</Link>
+          <a href={`mailto:${PRIVACY_EMAIL}`} className="min-w-11 py-3.5 text-center text-xs text-neutral-600 hover:text-neutral-900">{t("footer.support")}</a>
         </div>
       </div>
 

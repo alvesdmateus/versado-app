@@ -48,7 +48,7 @@ export function ActivityFeed({
             type="button"
             aria-pressed={filter === opt.value}
             onClick={() => onFilterChange(opt.value)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            className={`relative before:absolute before:inset-x-0 before:-inset-y-2.5 min-w-11 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               filter === opt.value
                 ? "bg-primary-500 text-white"
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
