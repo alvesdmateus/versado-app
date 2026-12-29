@@ -17,6 +17,7 @@ import { getLearningService } from "../repositories";
  *   POST /api/learn/modules/:moduleId/progress
  *   GET  /api/learn/reviews/due
  *   POST /api/learn/modules/:moduleId/review
+ *   GET  /api/learn/understanding
  */
 export const learningRoutes = new Hono();
 
@@ -67,6 +68,12 @@ learningRoutes.post("/modules/:moduleId/progress", async (c) => {
 learningRoutes.get("/reviews/due", async (c) => {
   const { reviews, nextReviewAt } = await getLearningService().getReviewQueue(c.get("user").id);
   return c.json({ reviews, nextReviewAt });
+});
+
+/** How well the learner understands each subject, chapter and lesson, and what every score rests on. */
+learningRoutes.get("/understanding", async (c) => {
+  const subjects = await getLearningService().getUnderstanding(c.get("user").id);
+  return c.json({ subjects });
 });
 
 learningRoutes.post("/modules/:moduleId/review", async (c) => {

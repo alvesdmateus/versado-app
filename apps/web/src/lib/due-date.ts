@@ -1,5 +1,11 @@
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
+/** "yesterday", "3 days ago", "tomorrow": the day something happened or will, by the learner's own calendar. */
+export function relativeDay(iso: string, locale: string, now = new Date()): string {
+  const days = Math.round((startOfDay(new Date(iso)) - startOfDay(now)) / 86_400_000);
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+}
+
 /**
  * When a check comes back, in the learner's own time and language: "tomorrow, 14:30" while the hour
  * matters, then just the day ("Tuesday, December 23"). Reads after a colon, so no grammar is needed.

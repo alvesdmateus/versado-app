@@ -57,7 +57,7 @@ Principles for the refactor:
   `learning_tracks`, `learning_chapters`, `learning_modules`, `module_progress` (`0011_skill_tracks`;
   `0012_course_chapters` moves existing modules/preferences without changing module ids or progress).
 - **API:** `/api/learn/tracks`, `/tracks/:id`, `/modules/:id`, `POST /modules/:id/progress`,
-  `GET /reviews/due`, `POST /modules/:id/review`.
+  `GET /reviews/due`, `POST /modules/:id/review`, `GET /understanding`.
 - **Web:** `/` Learn hub (the next lesson in a Continue panel, one row for due checks, then the other tracks grouped by domain under `PegDivider`s),
   `/tracks/:trackId` (course: chapters in order, one `PegDivider` each; the current chapter opens into Continue),
   `/tracks/:trackId/chapters/:chapterId` (the chapter's peg path), `/tracks/:trackId/chapters/:chapterId/lessons/:lessonId`
@@ -69,6 +69,9 @@ Principles for the refactor:
   the sitemap. Redraw preview images with `brand/previews/capture.ts`. Interactives live in
   `apps/web/src/components/learning/interactives/` and are keyed by `module.interactive`
   (`InteractiveDefinition`: Board, initialValues, predictionControls, solve, evaluate, formatDelta).
+- **Understanding (`/profile/understanding`, from Profile):** one rule, `core/learning/mastery.ts`, scores a lesson from its spaced checks
+  only (weak, growing, solid; none before the first check), and a chapter or subject from three checked lessons on. Every score carries its
+  number of checks and last date. Skill-track exams will feed the same rule once they exist; the flashcard exam never does.
 - **Interactives:** `area-product`, `binomial-square`, `complete-square` (x² + the whole strip b in the prediction;
   it splits and wraps on reveal; named misses "whole", "linear", "half"), `slope-intercept` (modes by exposed controls: m | c | m+c),
   `parabola` (a | h+k | b+c | k-only roots view), `line-intersection`, `line-pair` (fixed line + moving m2/b2; predict 0 / 1 / endless crossings from the stubs;
