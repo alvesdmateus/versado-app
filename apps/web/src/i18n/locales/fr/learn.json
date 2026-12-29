@@ -531,6 +531,7 @@
   "pictures": {
     "rectangle": "Rectangle de {{a}} de large et {{b}} de haut",
     "splitSquare": "Carré de côté {{a}} plus {{b}}, coupé en quatre pièces",
+    "splitAreas": "Aires {{first}}, {{strip}}, {{strip}} et {{last}}",
     "missingPiece": "il manque {{n}}",
     "squareStrip": "Carré de côté x avec une bande large de {{b}}",
     "levelLine": "Une droite montante rencontre une droite plate à la hauteur {{c}}",

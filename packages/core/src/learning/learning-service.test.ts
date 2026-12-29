@@ -249,6 +249,27 @@ describe("LearningService", () => {
     expect(stored.repetitions).toBe(1);
   });
 
+  it("asks again after one day, then six, and starts over at one day after a miss", async () => {
+    const at = (day: number, hour = 9) => new Date(Date.UTC(2026, 2, day, hour));
+    const queue = async (now: Date) => (await service.getReviewQueue("u", now)).reviews.map((r) => r.module.id);
+    const answer = (correct: boolean, attempts: number, now: Date) => service.submitReview("u", "a", { correct, attempts }, now);
+    await service.updateProgress("u", "a", { stage: 3, predictionAttempt: { correct: true } }, at(1));
+    await service.updateProgress("u", "a", { stage: 4, completed: true }, at(1));
+
+    // Each date is kept to the minute: nothing is due a minute early.
+    const minuteBefore = (d: Date) => new Date(d.getTime() - 60_000);
+    expect(await queue(minuteBefore(at(2)))).toEqual([]);
+    expect(await queue(at(2))).toEqual(["a"]);
+
+    expect((await answer(true, 1, at(2))).nextReviewAt).toEqual(at(3)); // first success: one day
+    expect((await answer(true, 1, at(3))).nextReviewAt).toEqual(at(9)); // second: six days
+    expect(await queue(minuteBefore(at(9)))).toEqual([]);
+    expect((await answer(false, 3, at(9))).nextReviewAt).toEqual(at(10)); // a miss: tomorrow
+    expect((await answer(true, 1, at(10))).nextReviewAt).toEqual(at(11)); // and the climb starts over
+    // Late by five days: the next date counts from the answer, not from the day it was due.
+    expect((await answer(true, 2, at(16))).nextReviewAt).toEqual(at(22));
+  });
+
   it("rejects a review that is not due yet", async () => {
     const start = new Date("2026-03-01T09:00:00Z");
     await service.updateProgress("u", "a", { stage: 3, predictionAttempt: { correct: true } }, start);

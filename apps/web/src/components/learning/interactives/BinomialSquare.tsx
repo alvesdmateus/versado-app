@@ -64,8 +64,24 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
     { id: "bb", x: OX + A + gap, y: OY + A + gap, w: B, h: B, token: QUANTITY.second, area: b * b, sym: "b²", pulse: tick("b") },
   ];
 
+  /** A number the narrowest strip still holds: at b = 1 the pieces must not lose their areas. */
+  const fits = (text: string, w: number, h: number) => {
+    const { x0, x1 } = labelBox(text, { x: 0, y: 0, anchor: "middle" }, 12 * k);
+    return x1 - x0 <= w - 4 * k && h >= 18 * k;
+  };
+  /** The pieces in the order they are drawn, added up. */
+  const sum = (parts: (string | number)[]) => `${parts.join(" + ")} = ${(a + b) ** 2}`;
+  const picture = tr("pictures.splitSquare", { a, b });
+  const shown = stage === 2 || stage === 4 || (stage === 3 && verdict?.correct);
+
   return (
-    <Svg anchoring={stage === 1} width={W} height={H} box={box} label={tr("pictures.splitSquare", { a, b })}>
+    <Svg
+      anchoring={stage === 1}
+      width={W}
+      height={H}
+      box={box}
+      label={shown ? `${picture}. ${tr("pictures.splitAreas", { first: a * a, strip: a * b, last: b * b })}` : picture}
+    >
       {fit ? (
         <Lattice cols={n + 2 * m} rows={n + 2 * m} unit={U} ox={OX - m * U} oy={OY - m * U} r={1.6 * k} />
       ) : (
@@ -90,7 +106,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
             />
             {strip ? (
               <MissingLabel x={p.x} y={p.y} w={p.w} h={p.h} k={k} text={tr("pictures.missingPiece", { n: p.area })} />
-            ) : Math.min(p.w, p.h) >= 26 && (
+            ) : (Math.min(p.w, p.h) >= 26 || (stage !== 4 && fits(String(p.area), p.w, p.h))) && (
               <Tag
                 x={p.x + p.w / 2}
                 y={p.y + p.h / 2 + 5 * k}
@@ -122,17 +138,18 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
       {stage === 3 && (!guided || guide >= 1) && (
         <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={missed ? INK : MUTE} size={14} k={k}>
           {guided
-            ? pieces.map((p) => p.area).join(" + ") + ` = ${(a + b) ** 2}`
+            ? sum(pieces.map((p) => p.area))
             : verdict === null
             ? `your total: ${values.total ?? "?"}`
             : verdict.correct
-              ? `${(a + b) ** 2}`
+              ? sum(pieces.map((p) => p.area))
               : `${values.total} → ${(a + b) ** 2}  (${signed(verdict.delta)})`}
         </Tag>
       )}
       {stage === 4 && (
         <Tag x={OX + (A + B) / 2} y={OY + A + B + 30 * k} color={INK} size={15} k={k}>
-          {`(${a} + ${b})² = ${(a + b) ** 2}`}
+          {/* Each strip is one ab; the formula under the board then counts them together as 2ab */}
+          {sum(pieces.map((p) => p.sym))}
         </Tag>
       )}
     </Svg>

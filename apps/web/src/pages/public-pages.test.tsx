@@ -139,6 +139,8 @@ describe("the sample lesson", () => {
   async function playThrough() {
     for (let i = 0; i < 5 && screen.queryByRole("button", { name: "Next step" }); i++) press("Next step");
     press("Continue");
+    press("Increase b"); // One side alone first, then both.
+    press("Continue");
     press("Increase a");
     press("Continue");
     fireEvent.click(screen.getByRole("radio", { name: "13" }));

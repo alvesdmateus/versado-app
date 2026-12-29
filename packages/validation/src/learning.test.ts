@@ -56,6 +56,14 @@ describe("moduleSpecSchema", () => {
     expect(r.success).toBe(false);
   });
 
+  it("lets a first step single out one of two controls, never an unknown or an only one", () => {
+    const withFirst = (variableName: string, controls = base.stage2Exploration.controls) =>
+      moduleSpecSchema.safeParse({ ...base, stage2Exploration: { ...base.stage2Exploration, controls, first: { prompt: "Tilt it.", variableName } } }).success;
+    expect(withFirst("m")).toBe(true);
+    expect(withFirst("x")).toBe(false);
+    expect(withFirst("m", base.stage2Exploration.controls.slice(0, 1))).toBe(false);
+  });
+
   it("requires a toggle to name its two states", () => {
     const toggle = { controlType: "toggle" as const, variableName: "order", label: "Order", min: 0, max: 1, initial: 0, colorToken: "slate" as const, visualSignaling: "flip" };
     const withControls = (c: object) => ({ ...base, stage2Exploration: { ...base.stage2Exploration, controls: [c] } });
