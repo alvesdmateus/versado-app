@@ -59,6 +59,7 @@ const shots: Record<string, () => React.ReactNode> = {
   ),
   /** Not shipped: every lesson of a chapter as it opens, while explored, after a miss and with its formula (VI 8.1). */
   vectors: () => <Chapter modules={vectorsModules} />,
+  trigonometry: () => <Chapter modules={trigonometryModules} />,
   home: () => (
     <Preview title="The formula comes last." line="Move it. Predict it. Then read the formula.">
       <div className="w-[590px]">

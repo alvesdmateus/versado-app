@@ -1,5 +1,5 @@
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, MISS, SEAM, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, INK, MISS, SEAM, signed } from "../bands";
 import { Arrow, lerp, span, Svg, Tag, useSettle } from "./board-kit";
 import { DragArea, PlaneHandle, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -48,7 +48,8 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
   const answer: ControlDef = {
     variableName: "answer", label: mode === 0 ? "s/r" : mode === 1 ? "x" : mode === 2 ? "tan θ" : area ? "y²" : "y",
     min: Math.min(...choices), max: Math.max(...choices), step: 0.01,
-    colorToken: mode === 0 ? "amber" : mode === 1 ? "blue" : mode === 2 ? "emerald" : "rose", choices,
+    // tan θ is ink on the board, which a control never is, so its choices are neutral.
+    colorToken: mode === 0 ? "violet" : mode === 1 ? "blue" : mode === 2 ? "slate" : "emerald", choices,
     // Four short numbers fit one row, so a locked turn slider above them still leaves the board on screen.
     ...(choices.length === 4 ? { columns: 4 } : {}),
   };
@@ -129,9 +130,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const [theta = driven] = useSettle([driven], stage === 3 && verdict !== null && !guided);
   const board = useBoardInput(anchoring || guided ? undefined : input, values);
   const blue = bandColor("blue");
-  const rose = bandColor("rose");
-  const amber = bandColor("amber");
-  const green = bandColor("emerald");
+  const emerald = bandColor("emerald");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   const cx = mode === 2 ? 132 : mode === 3 ? 146 : 160;
   const cy = mode === 2 ? 200 : mode === 3 ? 155 : 180;
@@ -174,8 +174,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <line x1={cx} y1={24} x2={cx} y2={mode === 3 ? 295 : H - 24} stroke={SEAM} strokeWidth={1.5} />
       <circle cx={cx} cy={cy} r={r} fill="none" stroke={slate} strokeWidth={2} />
       {/* Static earlier radius makes the motion legible even in the reduced-motion final frame. */}
-      {anchoring && mode !== 0 && <line x1={cx} y1={cy} x2={cx + r * Math.cos(-PI / 6)} y2={cy - r * Math.sin(-PI / 6)} stroke={amber} strokeWidth={2} strokeDasharray="3 3" opacity={0.45} />}
-      {!lengthQuestion && <line x1={cx} y1={cy} x2={cx + r * Math.cos(theta)} y2={cy - r * Math.sin(theta)} stroke={mode === 0 ? blue : amber} strokeWidth={4} strokeLinecap="round" />}
+      {anchoring && mode !== 0 && <line x1={cx} y1={cy} x2={cx + r * Math.cos(-PI / 6)} y2={cy - r * Math.sin(-PI / 6)} stroke={violet} strokeWidth={2} strokeDasharray="3 3" opacity={0.45} />}
+      {!lengthQuestion && <line x1={cx} y1={cy} x2={cx + r * Math.cos(theta)} y2={cy - r * Math.sin(theta)} stroke={mode === 0 ? blue : violet} strokeWidth={4} strokeLinecap="round" />}
       <circle cx={cx} cy={cy} r={4} fill={slate} />
 
       {mode === 0 && <g>
@@ -183,21 +183,21 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           const u = i / 32;
           const t = span(anchorT, 0.15, 0.85);
           return `${lerp(cx + r * u, cx + r * Math.cos(u), t)},${lerp(cy, cy - r * Math.sin(u), t)}`;
-        }).join(" ")} fill="none" stroke={amber} strokeWidth={6} strokeLinecap="round" /> : !hidden && <g data-circle="ribbon">
-          <polyline points={arc(cx, cy, r, 0, theta)} fill="none" stroke={amber} strokeWidth={6} strokeLinecap="round" />
-          {Array.from({ length: Math.floor(Math.max(0, theta)) }, (_, i) => i + 1).map((a) => <line key={a} x1={cx + (r - 5) * Math.cos(a)} y1={cy - (r - 5) * Math.sin(a)} x2={cx + (r + 5) * Math.cos(a)} y2={cy - (r + 5) * Math.sin(a)} stroke={amber} strokeWidth={2} />)}
-          {labels && <Tag x={cx + arcTagR * Math.cos(theta / 2)} y={cy - arcTagR * Math.sin(theta / 2) + (arcTagR < r ? 5 : 0)} color={amber}>{`${formal ? "s = " : ""}${fmt(radius * theta)}`}</Tag>}
+        }).join(" ")} fill="none" stroke={violet} strokeWidth={6} strokeLinecap="round" /> : !hidden && <g data-circle="ribbon">
+          <polyline points={arc(cx, cy, r, 0, theta)} fill="none" stroke={violet} strokeWidth={6} strokeLinecap="round" />
+          {Array.from({ length: Math.floor(Math.max(0, theta)) }, (_, i) => i + 1).map((a) => <line key={a} x1={cx + (r - 5) * Math.cos(a)} y1={cy - (r - 5) * Math.sin(a)} x2={cx + (r + 5) * Math.cos(a)} y2={cy - (r + 5) * Math.sin(a)} stroke={violet} strokeWidth={2} />)}
+          {labels && <Tag x={cx + arcTagR * Math.cos(theta / 2)} y={cy - arcTagR * Math.sin(theta / 2) + (arcTagR < r ? 5 : 0)} color={violet}>{`${formal ? "s = " : ""}${fmt(radius * theta)}`}</Tag>}
         </g>}
         {labels && <Tag x={cx + r * Math.cos(theta) / 2} y={cy - r * Math.sin(theta) / 2 - 10} color={blue}>{`${formal ? "r = " : ""}${fmt(radius)}`}</Tag>}
         {labels && !hidden && <g data-circle="endpoint-ticks">
-          <Tag x={cx - r - 20} y={cy + 5} color={amber}>π</Tag>
-          <Tag x={cx + r + 12} y={cy + 20} color={amber} size={12}>0</Tag>
-          <Tag x={cx + 25} y={cy + 30} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>
+          <Tag x={cx - r - 20} y={cy + 5} color={violet}>π</Tag>
+          <Tag x={cx + r + 12} y={cy + 20} color={violet} size={12}>0</Tag>
+          <Tag x={cx + 25} y={cy + 30} color={violet}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>
         </g>}
         {review && <g data-circle="review-distance">
           {/* 260 board units hold a rolled distance of 6 */}
-          <line x1={170 - (radius * goalTheta * 130) / 6} x2={170 + (radius * goalTheta * 130) / 6} y1={340} y2={340} stroke={amber} strokeWidth={5} strokeLinecap="round" />
-          {labels && <Tag x={170} y={329} color={amber}>{`s = ${fmt(radius * goalTheta)}`}</Tag>}
+          <line x1={170 - (radius * goalTheta * 130) / 6} x2={170 + (radius * goalTheta * 130) / 6} y1={340} y2={340} stroke={violet} strokeWidth={5} strokeLinecap="round" />
+          {labels && <Tag x={170} y={329} color={violet}>{`s = ${fmt(radius * goalTheta)}`}</Tag>}
         </g>}
         {missed && <g data-circle="discrepancy">
           <polyline points={arc(cx, cy, r + 8, theta, target.theta ?? theta)} fill="none" {...discrepancy} />
@@ -210,11 +210,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <line x1={px} x2={px} y1={cy} y2={py} stroke={slate} strokeWidth={1.5} strokeDasharray="3 3" />
         <line x1={cx} x2={px} y1={py} y2={py} stroke={slate} strokeWidth={1.5} strokeDasharray="3 3" />
         <Arrow x1={cx} y1={cy} x2={px} y2={cy} color={blue} width={5} head={10} />
-        <Arrow x1={cx} y1={cy} x2={cx} y2={py} color={rose} width={5} head={10} />
+        <Arrow x1={cx} y1={cy} x2={cx} y2={py} color={emerald} width={5} head={10} />
         {labels && <g data-circle="projection-lengths">
           {/* With the squares drawn on the legs (mode 3), lengths ride the dashed copies of the legs, outside the squares. */}
           <Tag x={cx + (px - cx) / 2} y={mode === 3 ? (py > cy ? cy - 10 : py - 8) : actualY < -0.2 ? cy - 10 : tagY} color={blue}>{formal && mode !== 3 ? `${symbol(mode === 2 ? 2 : 0, "cos θ")} = ${fmt(x)}` : fmt(x)}</Tag>
-          <Tag x={mode === 3 ? px + 8 : x < 0 ? cx + 12 : cx - 12} y={(cy + py) / 2 + 4} color={rose} anchor={mode === 3 || x < 0 ? "start" : "end"}>{formal && mode !== 3 ? `${symbol(1, "sin θ")} = ${fmt(y)}` : fmt(y)}</Tag>
+          <Tag x={mode === 3 ? px + 8 : x < 0 ? cx + 12 : cx - 12} y={(cy + py) / 2 + 4} color={emerald} anchor={mode === 3 || x < 0 ? "start" : "end"}>{formal && mode !== 3 ? `${symbol(1, "sin θ")} = ${fmt(y)}` : fmt(y)}</Tag>
         </g>}
       </g>}
 
@@ -240,15 +240,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <line x1={wallX} x2={wallX} y1={cy - r * reach} y2={cy + r * reach} stroke={slate} strokeWidth={3} />
         {!hidden && <g data-circle="wall-strike">
           {strike === null ? <g data-circle="parallel">
-            <line x1={cx} x2={cx} y1={cy - r * reach} y2={cy + r * reach} stroke={amber} strokeWidth={3} />
+            <line x1={cx} x2={cx} y1={cy - r * reach} y2={cy + r * reach} stroke={violet} strokeWidth={3} />
             {labels && <Tag x={(cx + wallX) / 2} y={cy - r * (reach - 0.3)} color={slate}>∥</Tag>}
-            {labels && <Tag x={wallX + 14} y={cy - r * (reach - 0.6)} color={green} anchor="start">∄</Tag>}
+            {labels && <Tag x={wallX + 14} y={cy - r * (reach - 0.6)} color={INK} anchor="start">∄</Tag>}
           </g> : <g>
-            <line data-circle={Math.cos(theta) < 0 ? "backward-extension" : "forward-extension"} x1={cx} y1={cy} x2={cx + r * (fixed.wallX ?? 1) * Math.min(1, reach / Math.abs(strike))} y2={wallY} stroke={amber} strokeWidth={2} strokeDasharray={Math.cos(theta) < 0 ? "3 3" : undefined} />
-            <Arrow x1={wallX} y1={cy} x2={wallX} y2={wallY} color={green} width={5} head={10} />
-            <circle cx={wallX} cy={wallY} r={5} fill={green} />
-            {Math.abs(strike) > reach && <g data-circle="offscreen"><Arrow x1={wallX} x2={wallX} y1={wallY + Math.sign(strike) * 18} y2={wallY} color={green} width={3} head={10} /></g>}
-            {labels && <Tag x={wallX + 12} y={clamp(wallY + 5, 38, H - 28)} color={green} anchor="start">{`${formal ? "tan θ = " : ""}${fmt(strike)}`}</Tag>}
+            <line data-circle={Math.cos(theta) < 0 ? "backward-extension" : "forward-extension"} x1={cx} y1={cy} x2={cx + r * (fixed.wallX ?? 1) * Math.min(1, reach / Math.abs(strike))} y2={wallY} stroke={violet} strokeWidth={2} strokeDasharray={Math.cos(theta) < 0 ? "3 3" : undefined} />
+            <Arrow x1={wallX} y1={cy} x2={wallX} y2={wallY} color={INK} width={5} head={10} />
+            <circle cx={wallX} cy={wallY} r={5} fill={INK} />
+            {Math.abs(strike) > reach && <g data-circle="offscreen"><Arrow x1={wallX} x2={wallX} y1={wallY + Math.sign(strike) * 18} y2={wallY} color={INK} width={3} head={10} /></g>}
+            {labels && <Tag x={wallX + 12} y={clamp(wallY + 5, 38, H - 28)} color={INK} anchor="start">{`${formal ? "tan θ = " : ""}${fmt(strike)}`}</Tag>}
           </g>}
         </g>}
         {stage >= 3 && !guided && target.answer === undefined && <g data-circle="wall-goal">
@@ -267,37 +267,42 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {labels && <Tag x={(cx + px) / 2} y={cy + r * Math.abs(x) / 2 + 5} color={blue}>{fmt(xArea)}</Tag>}
         {formal && <Tag x={(cx + px) / 2} y={cy + r * Math.abs(x) + 20} color={blue}>{symbol(0, "cos²θ")}</Tag>}
         {!hidden && <g data-circle="vertical-square">
-          <rect x={cx - r * Math.abs(y)} y={Math.min(cy, py)} width={r * Math.abs(y)} height={r * Math.abs(y)} fill={bandFill("rose", 25)} stroke={rose} strokeWidth={2} />
-          {labels && <Tag x={cx - r * Math.abs(y) / 2} y={(cy + py) / 2 + 20} color={rose}>{fmt(yArea)}</Tag>}
-          {formal && <Tag x={cx - r * Math.abs(y) - 10} y={(cy + py) / 2 + 8} color={rose} anchor="end">{symbol(1, "sin²θ")}</Tag>}
+          <rect x={cx - r * Math.abs(y)} y={Math.min(cy, py)} width={r * Math.abs(y)} height={r * Math.abs(y)} fill={bandFill("emerald", 25)} stroke={emerald} strokeWidth={2} />
+          {labels && <Tag x={cx - r * Math.abs(y) / 2} y={(cy + py) / 2 + 20} color={emerald}>{fmt(yArea)}</Tag>}
+          {formal && <Tag x={cx - r * Math.abs(y) - 10} y={(cy + py) / 2 + 8} color={emerald} anchor="end">{symbol(1, "sin²θ")}</Tag>}
         </g>}
         <g data-circle="area-gauge">
-          <rect x={gaugeX} y={gaugeY} width={gaugeW} height={gaugeH} fill="none" stroke={slate} strokeWidth={2} />
+          <rect x={gaugeX} y={gaugeY} width={gaugeW} height={gaugeH} fill="none" stroke={INK} strokeWidth={2} />
           <rect x={gaugeX} y={gaugeY} width={gaugeW * xArea} height={gaugeH} fill={bandFill("blue", 35)} />
-          {!hidden && <rect x={gaugeX + gaugeW * xArea} y={gaugeY} width={gaugeW * Math.min(yArea, 1.12 - xArea)} height={gaugeH} fill={bandFill("rose", 35)} />}
-          {labels && <Tag x={gaugeX + gaugeW - 10} y={gaugeY + 21} color={slate} anchor="end">1</Tag>}
+          {!hidden && <rect x={gaugeX + gaugeW * xArea} y={gaugeY} width={gaugeW * Math.min(yArea, 1.12 - xArea)} height={gaugeH} fill={bandFill("emerald", 35)} />}
+          {/* Where one piece ends and the other starts, for eyes that see both bands alike. */}
+          {!hidden && xArea > EPS && yArea > EPS && <line data-circle="area-seam" x1={gaugeX + gaugeW * xArea} x2={gaugeX + gaugeW * xArea} y1={gaugeY} y2={gaugeY + gaugeH} stroke={INK} strokeWidth={2} />}
+          {labels && <Tag x={gaugeX + gaugeW - 10} y={gaugeY + 21} color={INK} anchor="end">1</Tag>}
         </g>
         {lengthQuestion && hidden && <g data-circle="missing-leg">
           <line x1={cx} x2={px} y1={cy} y2={cy} stroke={blue} strokeWidth={5} />
-          {labels && <Tag x={cx - 14} y={cy - 35} color={rose}>?</Tag>}
+          {labels && <Tag x={cx - 14} y={cy - 35} color={emerald}>?</Tag>}
         </g>}
         {missed && <g data-circle="discrepancy">
-          <rect x={gaugeX + gaugeW * Math.min(xArea + yArea, 1)} y={gaugeY} width={Math.max(2, gaugeW * Math.abs(1 - xArea - yArea))} height={gaugeH} fill="none" {...discrepancy} />
+          {/* Space left over is dashed inside the box, clear of the box's own ink outline; an excess sticks out of it. */}
+          {xArea + yArea < 1
+            ? <rect x={gaugeX + gaugeW * (xArea + yArea) + 5} y={gaugeY + 5} width={Math.max(2, gaugeW * (1 - xArea - yArea) - 10)} height={gaugeH - 10} fill="none" {...discrepancy} />
+            : <rect x={gaugeX + gaugeW} y={gaugeY} width={Math.max(2, gaugeW * (xArea + yArea - 1))} height={gaugeH} fill="none" {...discrepancy} />}
           <line x1={px} x2={px} y1={py} y2={cy - r * (areaQuestion ? Math.sin(goalTheta) : target.answer ?? 0.8)} {...discrepancy} />
           <Tag x={gaugeX + gaugeW / 2} y={gaugeY - 12} color={MISS}>{`ΔA ${signed(xArea + yArea - 1)}`}</Tag>
           <Tag x={px + 12} y={cy - r * (target.answer ?? 0.8) - 10} color={MISS} anchor="start">{`${areaQuestion ? "Δy²" : "Δy"} ${signed(verdict.delta)}`}</Tag>
         </g>}
       </g>}
 
-      {!lengthQuestion && <circle data-circle="bead" cx={cx + r * Math.cos(theta)} cy={cy - r * Math.sin(theta)} r={6} fill={amber} />}
-      {lengthQuestion && !hidden && <circle data-circle="independent-leg" cx={px} cy={py} r={6} fill={rose} />}
-      {labels && mode > 0 && !lengthQuestion && !hidden && <Tag x={cx + 30} y={cy + (mode === 3 ? 120 : actualY < -0.2 ? -40 : 52)} color={amber}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>}
+      {!lengthQuestion && <circle data-circle="bead" cx={cx + r * Math.cos(theta)} cy={cy - r * Math.sin(theta)} r={6} fill={violet} />}
+      {lengthQuestion && !hidden && <circle data-circle="independent-leg" cx={px} cy={py} r={6} fill={emerald} />}
+      {labels && mode > 0 && !lengthQuestion && !hidden && <Tag x={cx + 30} y={cy + (mode === 3 ? 120 : actualY < -0.2 ? -40 : 52)} color={violet}>{`${formal ? "θ = " : ""}${fmt(theta)}`}</Tag>}
       {board.can("theta") && !lengthQuestion && <g data-circle="angular-input">
         <DragArea cursor="grab" onDrag={(pt) => {
           const a = Math.atan2(cy - pt.y, pt.x - cx);
           board.set("theta", mode === 2 ? a : a < 0 ? a + TAU : a);
         }}><circle cx={cx} cy={cy} r={r} fill="none" stroke="transparent" strokeWidth={30} /></DragArea>
-        <PlaneHandle x={cx + r * Math.cos(theta)} y={cy - r * Math.sin(theta)} color={amber} cursor="grab" onDrag={(pt) => {
+        <PlaneHandle x={cx + r * Math.cos(theta)} y={cy - r * Math.sin(theta)} color={violet} cursor="grab" onDrag={(pt) => {
           const a = Math.atan2(cy - pt.y, pt.x - cx);
           board.set("theta", mode === 2 ? a : a < 0 ? a + TAU : a);
         }} />
