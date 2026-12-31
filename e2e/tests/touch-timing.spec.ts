@@ -111,7 +111,7 @@ test("while a control is held, shapes follow with no delay", async ({ page }) =>
   await page.mouse.up();
 });
 
-const STEP = '.gb-pulse line[stroke*="amber"]';
+const STEP = '.gb-pulse line[stroke*="emerald"]';
 for (const motion of ["no-preference", "reduce"] as const) {
   test(`the changed band ${motion === "reduce" ? "stays still under reduced motion" : "thickens once by 3px and comes back"}`, async ({ page }) => {
     await open(page, slope, motion);
