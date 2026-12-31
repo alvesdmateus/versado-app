@@ -6,7 +6,7 @@ const spec = {
   stage2Exploration: {
     prompt: "",
     controls: [
-      { controlType: "slider", variableName: "b", label: "b", min: 2, max: 10, step: 2, initial: 4, colorToken: "amber", visualSignaling: "" },
+      { controlType: "slider", variableName: "b", label: "b", min: 2, max: 10, step: 2, initial: 4, colorToken: "emerald", visualSignaling: "" },
     ],
     fixed: {},
     spatialContiguityRules: [],

@@ -34,7 +34,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
   const h = b / 2;
   const XS = X * U;
   const HS = h * U;
-  const amber = bandColor("amber");
   const emerald = bandColor("emerald");
   const tick = changed?.name === "b" ? changed.tick : 0;
   // Prediction and formalization: crop to this b's figure (whole strip, wrapped square and the
@@ -110,8 +109,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
             y={r.y}
             width={r.w}
             height={r.h}
-            fill={bandFill("amber", 30)}
-            stroke={whole ? "none" : amber}
+            fill={bandFill("ink", 34)}
+            stroke={whole ? "none" : INK}
             strokeWidth={2 * k}
           />
         </g>
@@ -124,16 +123,16 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
           width={besideSecond.w}
           height={besideSecond.h}
           fill="none"
-          stroke={amber}
+          stroke={MUTE}
           strokeOpacity={0.55}
-          strokeWidth={2 * k}
-          strokeDasharray={`${5 * k} ${4 * k}`}
+          strokeWidth={k}
+          strokeDasharray={`${3 * k} ${3 * k}`}
         />
       )}
       {whole && (
         <g>
           <rect x={right.x} y={right.y} width={2 * HS} height={XS} fill={GROUND} />
-          <rect x={right.x} y={right.y} width={2 * HS} height={XS} fill={bandFill("amber", 30)} stroke={amber} strokeWidth={2 * k} />
+          <rect x={right.x} y={right.y} width={2 * HS} height={XS} fill={bandFill("ink", 34)} stroke={INK} strokeWidth={2 * k} />
         </g>
       )}
 
@@ -177,15 +176,15 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
         x
       </Tag>
       {whole ? (
-        <Tag x={OX + XS + HS} y={OY - 10 * k} color={amber} k={k}>
+        <Tag x={OX + XS + HS} y={OY - 10 * k} color={emerald} k={k}>
           {b}
         </Tag>
       ) : tWrap === 1 && (
         <>
-          <Tag x={OX + XS + HS / 2} y={OY - 10 * k} color={amber} k={k}>
+          <Tag x={OX + XS + HS / 2} y={OY - 10 * k} color={emerald} k={k}>
             {h}
           </Tag>
-          <Tag x={OX - 10 * k} y={OY + XS + HS / 2 + 5 * k} color={amber} anchor="end" k={k}>
+          <Tag x={OX - 10 * k} y={OY + XS + HS / 2 + 5 * k} color={emerald} anchor="end" k={k}>
             {h}
           </Tag>
         </>
@@ -211,10 +210,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide }: Boar
       )}
       {stage === 4 && HS >= 2 * U && (
         <>
-          <Tag x={OX + XS + HS / 2} y={OY + XS / 2 + 5 * k} color={amber} size={13} k={k}>
+          <Tag x={OX + XS + HS / 2} y={OY + XS / 2 + 5 * k} color={INK} size={13} k={k}>
             {`${h}x`}
           </Tag>
-          <Tag x={OX + XS / 2} y={OY + XS + HS / 2 + 5 * k} color={amber} size={13} k={k}>
+          <Tag x={OX + XS / 2} y={OY + XS + HS / 2 + 5 * k} color={INK} size={13} k={k}>
             {`${h}x`}
           </Tag>
         </>

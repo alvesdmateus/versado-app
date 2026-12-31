@@ -5,11 +5,11 @@
 
 | Chapter | State |
 |---|---|
-| Vectors and matrices, Trigonometry | Done |
-| Algebra, Calculus, Growth | To do, one pull request each, in this order |
+| Vectors and matrices, Trigonometry, Algebra | Done |
+| Calculus, Growth | To do, one pull request each, in this order |
 
 `interactives/colour-roles.test.ts` keeps a finished chapter free of amber and rose, and its formulas in the colours of the board.
-Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` or `?shot=trigonometry` on the dev server.
+Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` (or `trigonometry`, `algebra`) on the dev server.
 
 ## The rule
 
@@ -35,7 +35,7 @@ Amber and rose go. Solid ink is a result. **Dashed ink already means "what an an
 | Lesson | Now | Proposed |
 |---|---|---|
 | Multiplying is area | a blue, b amber, area emerald | a blue, **b emerald, area ink** |
-| The square of a sum | a² blue, 2ab ink, b² emerald | done tonight (VI 1.2) |
+| The square of a sum | a² blue, 2ab ink, b² emerald | done before this list (VI 1.2) |
 | Cutting a square out | a² blue, b² rose, rectangle emerald | a² blue, **b² emerald, rectangle ink** |
 | Factoring is un-multiplying | x² blue, 5x amber, 6 emerald, +2 rose, +3 violet | x² blue, **+2 emerald**, +3 violet, **5x and 6 ink** |
 | Completing the square | x² blue, 6x amber, 9 emerald, whole grey | x² blue, **6x ink**, 9 emerald, **whole ink**; the strip control b becomes emerald |
@@ -49,6 +49,18 @@ Amber and rose go. Solid ink is a result. **Dashed ink already means "what an an
 | Where the curve meets the floor | h emerald, k violet, a amber, crossings grey | **h blue, k emerald, a grey** (fixed), **crossings ink** |
 | Equations are crossings | climbing line blue, flat line amber, crossing emerald | climbing line blue, **flat line emerald, crossing ink** |
 | When lines never meet | fixed line blue, moving line amber, gap rose | fixed line blue, **moving line emerald, gap ink** |
+
+Settled while building, where the list said nothing:
+
+- **The ringed points to hit** are grey on the line and curve boards. They are given, and violet is already the start height c.
+- **Ink on ink:** a result and a miss are now both ink, so a miss is always open and dashed. Tiles too many are outlined as one empty shape, a tile that found no place is empty, and a side shaded by mistake has broken hatching and hollow pegs.
+- **The dashed line of an inequality** is the one dashed ink line that is not a miss. It is the notation the lesson teaches, and it stands still, where a miss marches.
+- **The heights read off a line or curve** (y = 5) are solid thin ink, no longer dashed.
+- **One step across** (the run, "1") is blue, like x. The guides that only drop a point to the floor are grey.
+- **Inequalities are regions:** the tested points stay violet, as marked points; their height y is emerald.
+- **Moving the curve:** the vertex dot is emerald like k and sits on the blue line of h. The x of the formula stays grey, so that h stands out next to it.
+- **When lines never meet:** both controls of the moving line, its steepness and its start, are emerald.
+- **Completing the square:** the widths 3 and 3 are emerald, because they are b halved. The strips themselves are ink.
 
 ## Vectors and matrices
 

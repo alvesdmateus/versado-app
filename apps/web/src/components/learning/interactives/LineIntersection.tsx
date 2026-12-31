@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { bandColor, fmt, MISS, missFill, MUTE, signed } from "../bands";
+import { bandColor, fmt, INK, MISS, missFill, MUTE, signed } from "../bands";
 import { lineEnds, PlaneGrid, PlaneTicks, Svg, Tag, usePlane } from "./board-kit";
 import { DragArea, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
@@ -24,7 +24,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, xMin: -1, xMax: 6, yMin: -3, yMax: 12 });
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
   const emerald = bandColor("emerald");
 
   const m = stage >= 3 ? (target.m ?? 1) : 2;
@@ -84,14 +83,14 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         x2={s.x(hidden ? STUB_X : drawnTo)}
         y1={s.y(c)}
         y2={s.y(c)}
-        stroke={amber}
+        stroke={emerald}
         strokeWidth={4}
         strokeLinecap="round"
       />
       {hidden && (
-        <line x1={s.x(STUB_X)} x2={s.x(STUB_X + HEADING)} y1={s.y(c)} y2={s.y(c)} stroke={amber} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
+        <line x1={s.x(STUB_X)} x2={s.x(STUB_X + HEADING)} y1={s.y(c)} y2={s.y(c)} stroke={emerald} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
       )}
-      <Tag x={s.x(s.xMin) + 4} y={s.y(c) - 8} color={amber} anchor="start">
+      <Tag x={s.x(s.xMin) + 4} y={s.y(c) - 8} color={emerald} anchor="start">
         {fmt(c)}
       </Tag>
       {stage === 4 && (
@@ -122,15 +121,15 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
 
       {!hidden && xc >= s.xMin && xc <= drawnTo && (
         <g>
-          <line x1={s.x(xc)} y1={s.y(c)} x2={s.x(xc)} y2={s.y(0)} stroke={emerald} strokeWidth={2} strokeDasharray="4 4" />
-          <circle className="gb-snap" cx={s.x(xc)} cy={s.y(c)} r={8} fill={emerald} />
-          <circle className="gb-snap" cx={s.x(xc)} cy={s.y(0)} r={4} fill={emerald} />
-          <Tag x={s.x(xc) + 12} y={s.y(c) - 10} color={emerald} anchor="start">
+          <line x1={s.x(xc)} y1={s.y(c)} x2={s.x(xc)} y2={s.y(0)} stroke={MUTE} strokeWidth={2} strokeDasharray="4 4" />
+          <circle className="gb-snap" cx={s.x(xc)} cy={s.y(c)} r={8} fill={INK} />
+          <circle className="gb-snap" cx={s.x(xc)} cy={s.y(0)} r={4} fill={INK} />
+          <Tag x={s.x(xc) + 12} y={s.y(c) - 10} color={INK} anchor="start">
             {`(${fmt(xc)}, ${fmt(c)})`}
           </Tag>
           {/* The answer x is a spot on the floor, straight under the crossing */}
           {stage === 4 && (
-            <Tag x={s.x(xc) + 9} y={s.y(0) - 10} color={emerald} anchor="start">
+            <Tag x={s.x(xc) + 9} y={s.y(0) - 10} color={INK} anchor="start">
               {`x = ${fmt(xc)}`}
             </Tag>
           )}

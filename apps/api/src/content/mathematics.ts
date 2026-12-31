@@ -54,7 +54,7 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Width", colorToken: "blue" },
-          { label: "Height", colorToken: "amber" },
+          { label: "Height", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -79,8 +79,8 @@ export const algebraModules: LearningModuleInput[] = [
             max: 8,
             step: 1,
             initial: 2,
-            colorToken: "amber",
-            visualSignaling: "New rows flash amber as they appear",
+            colorToken: "emerald",
+            visualSignaling: "New rows flash emerald as they appear",
           },
         ],
         spatialContiguityRules: [
@@ -105,8 +105,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Multiplying counts the tiles of a rectangle.",
         colorMapping: [
           { symbol: "a", matchesVisual: "Width (columns)", colorToken: "blue" },
-          { symbol: "b", matchesVisual: "Height (rows)", colorToken: "amber" },
-          { symbol: "area", matchesVisual: "Tiles inside", colorToken: "emerald" },
+          { symbol: "b", matchesVisual: "Height (rows)", colorToken: "emerald" },
+          { symbol: "area", matchesVisual: "Tiles inside", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -152,8 +152,8 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Big square", colorToken: "blue" },
-          { label: "Long strip", colorToken: "amber" },
-          { label: "Small tile", colorToken: "emerald" },
+          { label: "Long strip", colorToken: "ink" },
+          { label: "Small tile", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -167,7 +167,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 5,
             step: 1,
             initial: 2,
-            colorToken: "rose",
+            colorToken: "emerald",
             visualSignaling: "A column of strips and small tiles grows on the right edge",
           },
           {
@@ -210,9 +210,9 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Factoring reads off the sides of the rectangle the tiles make.",
         colorMapping: [
           { symbol: "x²", matchesVisual: "Big square", colorToken: "blue" },
-          { symbol: "5x", matchesVisual: "Five long strips", colorToken: "amber" },
-          { symbol: "6", matchesVisual: "Six small tiles", colorToken: "emerald" },
-          { symbol: "+ 2", matchesVisual: "Right side extra", colorToken: "rose" },
+          { symbol: "5x", matchesVisual: "Five long strips", colorToken: "ink" },
+          { symbol: "6", matchesVisual: "Six small tiles", colorToken: "ink" },
+          { symbol: "+ 2", matchesVisual: "Right side extra", colorToken: "emerald" },
           { symbol: "+ 3", matchesVisual: "Top side extra", colorToken: "violet" },
         ],
       },
@@ -265,8 +265,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "One pin, one lever: uphill, flat, downhill.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Climb per step", colorToken: "amber" },
-          { label: "The line", colorToken: "blue" },
+          { label: "Climb per step", colorToken: "emerald" },
+          { label: "The line", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -280,7 +280,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The step bar flips below the line when m turns negative",
           },
         ],
@@ -311,9 +311,9 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "y = m·x",
         caption: "The size of m is steepness; its sign is direction.",
         colorMapping: [
-          { symbol: "m", matchesVisual: "Climb per step (sign = direction)", colorToken: "amber" },
-          { symbol: "x", matchesVisual: "Steps to the right", colorToken: "slate" },
-          { symbol: "y", matchesVisual: "Height of the line", colorToken: "blue" },
+          { symbol: "m", matchesVisual: "Climb per step (sign = direction)", colorToken: "emerald" },
+          { symbol: "x", matchesVisual: "Steps to the right", colorToken: "blue" },
+          { symbol: "y", matchesVisual: "Height of the line", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -355,7 +355,7 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Start height", colorToken: "violet" },
-          { label: "The line", colorToken: "blue" },
+          { label: "The line", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -392,8 +392,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "c is the height where the line crosses the vertical axis.",
         colorMapping: [
           { symbol: "c", matchesVisual: "Start height (x = 0)", colorToken: "violet" },
-          { symbol: "x", matchesVisual: "Steps to the right", colorToken: "slate" },
-          { symbol: "y", matchesVisual: "Height of the line", colorToken: "blue" },
+          { symbol: "x", matchesVisual: "Steps to the right", colorToken: "blue" },
+          { symbol: "y", matchesVisual: "Height of the line", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -434,7 +434,7 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Same climb at every step makes a straight path.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Climb per step", colorToken: "amber" },
+          { label: "Climb per step", colorToken: "emerald" },
           { label: "Start height", colorToken: "violet" },
         ],
       },
@@ -449,7 +449,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The step bar redraws with each tilt and flips when m is negative",
           },
           {
@@ -485,10 +485,10 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "y = m·x + c",
         caption: "m is the climb per step; c is where the line starts.",
         colorMapping: [
-          { symbol: "m", matchesVisual: "Climb per step", colorToken: "amber" },
+          { symbol: "m", matchesVisual: "Climb per step", colorToken: "emerald" },
           { symbol: "c", matchesVisual: "Start height", colorToken: "violet" },
-          { symbol: "x", matchesVisual: "Steps to the right", colorToken: "slate" },
-          { symbol: "y", matchesVisual: "Height of the line", colorToken: "blue" },
+          { symbol: "x", matchesVisual: "Steps to the right", colorToken: "blue" },
+          { symbol: "y", matchesVisual: "Height of the line", colorToken: "ink" },
         ],
       },
       practice: {
@@ -543,12 +543,12 @@ export const algebraModules: LearningModuleInput[] = [
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 25 },
       stage1Anchoring: {
         visualMetaphor:
-          "A line is laid across a field of pegs; as it tilts, the pegs above it glow and the pegs below stay plain.",
+          "A line is laid across a field of pegs; as it tilts, the pegs above it turn solid and the pegs below stay plain.",
         caption: "A line splits the plane into two sides.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "The line", colorToken: "blue" },
-          { label: "Pegs above", colorToken: "emerald" },
+          { label: "The line", colorToken: "ink" },
+          { label: "Pegs above", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -562,7 +562,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: -2,
-            colorToken: "slate",
+            colorToken: "blue",
             visualSignaling: "A vertical gap from the point to the line follows the point",
           },
           {
@@ -573,15 +573,15 @@ export const algebraModules: LearningModuleInput[] = [
             max: 5,
             step: 1,
             initial: 3,
-            colorToken: "violet",
-            visualSignaling: "The gap arrow turns emerald and solid above the line, mute and dashed below; a ring marks level",
+            colorToken: "emerald",
+            visualSignaling: "The gap arrow turns dark and solid above the line, mute and dashed below; a ring marks level",
           },
         ],
         // Building block: a gentle rising line first; the prediction uses a steeper one.
         fixed: { m: 1, c: 1 },
         spatialContiguityRules: [
           "The point's height and the line's height at the same x sit at the two ends of the gap",
-          "Every peg tested keeps its result: filled above, hollow below, blue ring on the line",
+          "Every peg tested keeps its result: filled above, hollow below, ringed on the line",
         ],
       },
       stage3Prediction: {
@@ -605,9 +605,9 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "y < 2x − 1",
         caption: "An inequality is a whole region. Dashed: the line is left out.",
         colorMapping: [
-          { symbol: "y", matchesVisual: "The point's height", colorToken: "violet" },
-          { symbol: "2x − 1", matchesVisual: "The line's height at the same x", colorToken: "blue" },
-          { symbol: "<", matchesVisual: "The shaded side below the line", colorToken: "emerald" },
+          { symbol: "y", matchesVisual: "The point's height", colorToken: "emerald" },
+          { symbol: "2x − 1", matchesVisual: "The line's height at the same x", colorToken: "ink" },
+          { symbol: "<", matchesVisual: "The shaded side below the line", colorToken: "ink" },
         ],
       },
       practice: {
@@ -663,8 +663,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "A curve bends open, flattens, then turns upside down.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Bend", colorToken: "amber" },
-          { label: "The curve", colorToken: "blue" },
+          { label: "Bend", colorToken: "emerald" },
+          { label: "The curve", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -678,7 +678,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The step bar one unit from the vertex grows, shrinks and flips with a",
           },
         ],
@@ -706,9 +706,9 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "y = a·x²",
         caption: "The size of a is how narrow; its sign is up or down.",
         colorMapping: [
-          { symbol: "a", matchesVisual: "Bend (sign = opening)", colorToken: "amber" },
-          { symbol: "x", matchesVisual: "Steps from the vertex", colorToken: "slate" },
-          { symbol: "y", matchesVisual: "Height of the curve", colorToken: "blue" },
+          { symbol: "a", matchesVisual: "Bend (sign = opening)", colorToken: "emerald" },
+          { symbol: "x", matchesVisual: "Steps from the vertex", colorToken: "blue" },
+          { symbol: "y", matchesVisual: "Height of the curve", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -749,8 +749,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "The same curve glides around the board.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Sideways", colorToken: "emerald" },
-          { label: "Height", colorToken: "violet" },
+          { label: "Sideways", colorToken: "blue" },
+          { label: "Height", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -764,7 +764,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 0,
-            colorToken: "emerald",
+            colorToken: "blue",
             visualSignaling: "The dashed axis of symmetry slides with h",
           },
           {
@@ -775,7 +775,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 5,
             step: 0.5,
             initial: 0,
-            colorToken: "violet",
+            colorToken: "emerald",
             visualSignaling: "The vertex dot rises and falls with k",
           },
         ],
@@ -804,10 +804,10 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "y = (x − h)² + k",
         caption: "h moves the vertex sideways; k moves it up or down.",
         colorMapping: [
-          { symbol: "h", matchesVisual: "Vertex left–right (axis of symmetry)", colorToken: "emerald" },
-          { symbol: "k", matchesVisual: "Vertex height", colorToken: "violet" },
+          { symbol: "h", matchesVisual: "Vertex left–right (axis of symmetry)", colorToken: "blue" },
+          { symbol: "k", matchesVisual: "Vertex height", colorToken: "emerald" },
           { symbol: "x", matchesVisual: "Position along the floor", colorToken: "slate" },
-          { symbol: "y", matchesVisual: "Height of the curve", colorToken: "blue" },
+          { symbol: "y", matchesVisual: "Height of the curve", colorToken: "ink" },
         ],
       },
       practice: {
@@ -864,7 +864,7 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "One crossing stays put while the curve leans.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Lean", colorToken: "amber" },
+          { label: "Lean", colorToken: "emerald" },
           { label: "Crossing", colorToken: "violet" },
         ],
       },
@@ -879,7 +879,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: 0,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The short touching line at the crossing tilts with b",
           },
           {
@@ -916,10 +916,10 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "y = x² + b·x + c",
         caption: "c is where it crosses; b is how it leans there.",
         colorMapping: [
-          { symbol: "b", matchesVisual: "Lean at the crossing", colorToken: "amber" },
+          { symbol: "b", matchesVisual: "Lean at the crossing", colorToken: "emerald" },
           { symbol: "c", matchesVisual: "Crossing height", colorToken: "violet" },
-          { symbol: "x", matchesVisual: "Position along the floor", colorToken: "slate" },
-          { symbol: "y", matchesVisual: "Height of the curve", colorToken: "blue" },
+          { symbol: "x", matchesVisual: "Position along the floor", colorToken: "blue" },
+          { symbol: "y", matchesVisual: "Height of the curve", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -963,7 +963,7 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "Square", colorToken: "blue" },
-          { label: "Strip halves", colorToken: "amber" },
+          { label: "Strip halves", colorToken: "ink" },
           { label: "Missing corner", colorToken: "emerald" },
         ],
       },
@@ -978,7 +978,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 10,
             step: 2,
             initial: 4,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "Both strip halves and the empty corner resize together",
           },
         ],
@@ -1009,9 +1009,9 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Halve b and square it: that corner makes the shape a square.",
         colorMapping: [
           { symbol: "x²", matchesVisual: "Square", colorToken: "blue" },
-          { symbol: "6x", matchesVisual: "Two strip halves of 3x", colorToken: "amber" },
+          { symbol: "6x", matchesVisual: "Two strip halves of 3x", colorToken: "ink" },
           { symbol: "9", matchesVisual: "Missing corner, 3 by 3", colorToken: "emerald" },
-          { symbol: "(x + 3)²", matchesVisual: "The completed square", colorToken: "slate" },
+          { symbol: "(x + 3)²", matchesVisual: "The completed square", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -1052,8 +1052,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Sink the curve: two crossings, one touch, none.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Vertex height", colorToken: "violet" },
-          { label: "Crossings", colorToken: "slate" },
+          { label: "Vertex height", colorToken: "emerald" },
+          { label: "Crossings", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -1067,7 +1067,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 3,
             step: 0.25,
             initial: 2,
-            colorToken: "violet",
+            colorToken: "emerald",
             visualSignaling: "Crossing rings appear on the floor and slide apart as k drops",
           },
         ],
@@ -1096,10 +1096,10 @@ export const algebraModules: LearningModuleInput[] = [
         formalExpression: "x = h ± √(−k / a)",
         caption: "The crossings sit equally either side of h, if −k/a ≥ 0.",
         colorMapping: [
-          { symbol: "h", matchesVisual: "Axis of symmetry", colorToken: "emerald" },
-          { symbol: "k", matchesVisual: "Vertex height", colorToken: "violet" },
-          { symbol: "a", matchesVisual: "Opening (fixed at 1 here)", colorToken: "amber" },
-          { symbol: "x", matchesVisual: "Crossings on the floor", colorToken: "slate" },
+          { symbol: "h", matchesVisual: "Axis of symmetry", colorToken: "blue" },
+          { symbol: "k", matchesVisual: "Vertex height", colorToken: "emerald" },
+          { symbol: "a", matchesVisual: "Opening (fixed at 1 here)", colorToken: "slate" },
+          { symbol: "x", matchesVisual: "Crossings on the floor", colorToken: "ink" },
         ],
       },
       practice: {
@@ -1156,7 +1156,7 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Climbing line", colorToken: "blue" },
-          { label: "Flat line", colorToken: "amber" },
+          { label: "Flat line", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -1170,7 +1170,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 11,
             step: 1,
             initial: 5,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The crossing point and its shadow on the floor move together",
           },
         ],
@@ -1195,8 +1195,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Solving an equation is finding where two lines meet.",
         colorMapping: [
           { symbol: "2x + 1", matchesVisual: "Climbing line", colorToken: "blue" },
-          { symbol: "7", matchesVisual: "Flat line", colorToken: "amber" },
-          { symbol: "x = 3", matchesVisual: "Crossing point", colorToken: "emerald" },
+          { symbol: "7", matchesVisual: "Flat line", colorToken: "emerald" },
+          { symbol: "x = 3", matchesVisual: "Crossing point", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -1240,7 +1240,7 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Fixed line", colorToken: "blue" },
-          { label: "Moving line", colorToken: "amber" },
+          { label: "Moving line", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -1254,7 +1254,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 3,
             step: 1,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The moving line turns; its crossing slides away or disappears",
           },
           {
@@ -1265,7 +1265,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 6,
             step: 1,
             initial: 4,
-            colorToken: "rose",
+            colorToken: "emerald",
             visualSignaling: "The moving line lifts; with equal steepness the constant gap is labelled",
           },
         ],
@@ -1299,8 +1299,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Same slope, different start: no solution. Same line: every x works.",
         colorMapping: [
           { symbol: "2x + 1", matchesVisual: "Fixed line", colorToken: "blue" },
-          { symbol: "2x + 4", matchesVisual: "Moving line", colorToken: "amber" },
-          { symbol: "1 = 4", matchesVisual: "The constant gap between them", colorToken: "rose" },
+          { symbol: "2x + 4", matchesVisual: "Moving line", colorToken: "emerald" },
+          { symbol: "1 = 4", matchesVisual: "The constant gap between them", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -1344,7 +1344,7 @@ export const algebraModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "Big side a", colorToken: "blue" },
-          { label: "Cut side b", colorToken: "rose" },
+          { label: "Cut side b", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -1370,7 +1370,7 @@ export const algebraModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: 2,
-            colorToken: "rose",
+            colorToken: "emerald",
             visualSignaling: "The cut square grows; the rebuilt rectangle pulses, longer and flatter",
           },
         ],
@@ -1401,8 +1401,8 @@ export const algebraModules: LearningModuleInput[] = [
         caption: "Removing a square leaves a rectangle in disguise.",
         colorMapping: [
           { symbol: "a²", matchesVisual: "Big square", colorToken: "blue" },
-          { symbol: "b²", matchesVisual: "Cut corner", colorToken: "rose" },
-          { symbol: "(a + b)(a − b)", matchesVisual: "Rebuilt rectangle", colorToken: "emerald" },
+          { symbol: "b²", matchesVisual: "Cut corner", colorToken: "emerald" },
+          { symbol: "(a + b)(a − b)", matchesVisual: "Rebuilt rectangle", colorToken: "ink" },
         ],
       },
       practice: {

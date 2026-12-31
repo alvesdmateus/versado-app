@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, INK, MISS, MUTE, signed } from "../bands";
+import { bandColor, fmt, GROUND, INK, MISS, signed } from "../bands";
 import {
   clearOfXTicks,
   DirectionArrow,
@@ -79,9 +79,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const range = mode === "m" ? { xMin: -3, xMax: 3, yMin: -4, yMax: 4 } : { xMin: -2, xMax: 4, yMin: -2, yMax: 6 };
   const s = usePlane({ width: W, height: H, pad: 26, ...range });
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
+  const emerald = bandColor("emerald");
   const violet = bandColor("violet");
-  const rose = bandColor("rose");
   const slate = bandColor("slate");
 
   const fixed = fixedOf(spec);
@@ -183,20 +182,20 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* Step bar: one step right, m up (or down when m is negative) */}
       {showStep && (
         <g key={`step-${stepKey}`} className="gb-pulse">
-          <line x1={s.x(0)} y1={s.y(c)} x2={s.x(1)} y2={s.y(c)} stroke={MUTE} strokeWidth={2} strokeDasharray="3 3" />
-          <line x1={s.x(1)} y1={s.y(c)} x2={s.x(1)} y2={s.y(c + m)} stroke={amber} strokeWidth={4} strokeLinecap="round" />
+          <line x1={s.x(0)} y1={s.y(c)} x2={s.x(1)} y2={s.y(c)} stroke={blue} strokeWidth={2} strokeDasharray="3 3" />
+          <line x1={s.x(1)} y1={s.y(c)} x2={s.x(1)} y2={s.y(c + m)} stroke={emerald} strokeWidth={4} strokeLinecap="round" />
           {oneAt && (
-            <Tag {...oneAt} color={slate}>
+            <Tag {...oneAt} color={blue}>
               1
             </Tag>
           )}
           {stepAt && (
-            <Tag {...stepAt} color={amber}>
+            <Tag {...stepAt} color={emerald}>
               {stepText}
             </Tag>
           )}
           {!morphing && Math.abs(raw.m) <= 1e-9 && (
-            <Tag x={s.x(1) + 8} y={s.y(c) - 8} color={amber} anchor="start">
+            <Tag x={s.x(1) + 8} y={s.y(c) - 8} color={emerald} anchor="start">
               {formal ? "m = 0" : "0"}
             </Tag>
           )}
@@ -205,44 +204,44 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {walking &&
         [-1, 0, 1, 2, 3].filter((x) => x + 1 <= walkX).map((x) => (
           <g key={x}>
-            <line x1={s.x(x)} y1={s.y(x * m + c)} x2={s.x(x + 1)} y2={s.y(x * m + c)} stroke={MUTE} strokeWidth={2} strokeDasharray="3 3" />
-            <line x1={s.x(x + 1)} y1={s.y(x * m + c)} x2={s.x(x + 1)} y2={s.y((x + 1) * m + c)} stroke={amber} strokeWidth={4} strokeLinecap="round" />
+            <line x1={s.x(x)} y1={s.y(x * m + c)} x2={s.x(x + 1)} y2={s.y(x * m + c)} stroke={blue} strokeWidth={2} strokeDasharray="3 3" />
+            <line x1={s.x(x + 1)} y1={s.y(x * m + c)} x2={s.x(x + 1)} y2={s.y((x + 1) * m + c)} stroke={emerald} strokeWidth={4} strokeLinecap="round" />
           </g>
         ))}
 
-      {/* Guided demonstration overlay: run (slate) then rise (amber) between the points */}
+      {/* Guided demonstration overlay: run (blue, across) then rise (emerald, up) between the points */}
       {showRun && p1 && p2 && (
         <g>
-          <line x1={s.x(p1.x)} y1={s.y(p1.y)} x2={s.x(p2.x)} y2={s.y(p1.y)} stroke={MUTE} strokeWidth={2.5} strokeDasharray="3 3" />
-          <Tag x={(s.x(p1.x) + s.x(p2.x)) / 2} y={clearOfXTicks(s, s.y(p1.y) + (p2.y >= p1.y ? 18 : -10), p2.y >= p1.y)} color={slate} size={12}>
+          <line x1={s.x(p1.x)} y1={s.y(p1.y)} x2={s.x(p2.x)} y2={s.y(p1.y)} stroke={blue} strokeWidth={2.5} strokeDasharray="3 3" />
+          <Tag x={(s.x(p1.x) + s.x(p2.x)) / 2} y={clearOfXTicks(s, s.y(p1.y) + (p2.y >= p1.y ? 18 : -10), p2.y >= p1.y)} color={blue} size={12}>
             {`run ${fmt(p2.x - p1.x)}`}
           </Tag>
         </g>
       )}
       {showRise && p1 && p2 && (
         <g>
-          <line x1={s.x(p2.x)} y1={s.y(p1.y)} x2={s.x(p2.x)} y2={s.y(p2.y)} stroke={amber} strokeWidth={3.5} strokeDasharray="3 3" />
-          <Tag x={s.x(p2.x) + 10} y={(s.y(p1.y) + s.y(p2.y)) / 2 + 5} color={amber} anchor="start" size={12}>
+          <line x1={s.x(p2.x)} y1={s.y(p1.y)} x2={s.x(p2.x)} y2={s.y(p2.y)} stroke={emerald} strokeWidth={3.5} strokeDasharray="3 3" />
+          <Tag x={s.x(p2.x) + 10} y={(s.y(p1.y) + s.y(p2.y)) / 2 + 5} color={emerald} anchor="start" size={12}>
             {`rise ${signed(p2.y - p1.y)}`}
           </Tag>
         </g>
       )}
 
-      {ends && <line {...ends} stroke={blue} strokeWidth={4} strokeLinecap="round" />}
-      {!walking && <DirectionArrow s={s} m={m} c={c} color={blue} />}
-      {walking && <circle cx={s.x(walkX)} cy={s.y(m * walkX + c)} r={7} fill={blue} />}
+      {ends && <line {...ends} stroke={INK} strokeWidth={4} strokeLinecap="round" />}
+      {!walking && <DirectionArrow s={s} m={m} c={c} color={INK} />}
+      {walking && <circle cx={s.x(walkX)} cy={s.y(m * walkX + c)} r={7} fill={INK} />}
 
       {/* The formula's x and y, measured at one point of the line */}
       {read && readAt && (
         <g>
           <Reading s={s} x={read.x} y={read.y} />
-          <Tag {...readAt.x} color={slate}>{`x = ${fmt(read.x)}`}</Tag>
-          <Tag {...readAt.y} color={blue}>{`y = ${fmt(read.y)}`}</Tag>
+          <Tag {...readAt.x} color={blue}>{`x = ${fmt(read.x)}`}</Tag>
+          <Tag {...readAt.y} color={INK}>{`y = ${fmt(read.y)}`}</Tag>
         </g>
       )}
 
       {/* Pin of the slope-only lever */}
-      {mode === "m" && <circle cx={s.x(0)} cy={s.y(c)} r={5.5} fill={INK} />}
+      {mode === "m" && <circle cx={s.x(0)} cy={s.y(c)} r={6.5} fill={INK} stroke={GROUND} strokeWidth={2} />}
 
       {/* Start height on the vertical axis */}
       {showStart && (
@@ -261,7 +260,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <SignHint s={s} c={c} rising={verdict.needed === "up"} color={MISS} />
       )}
 
-      {/* Target points and, after a miss, the dashed gaps to the learner's line (kept on the board) */}
+      {/* Target points (grey: given, and the start height already is violet) and, after a miss, the dashed gaps to the learner's line (kept on the board) */}
       {rings.map((p, i) => {
           const onLine = m * p.x + c;
           const cut = inView(onLine) !== onLine;
@@ -281,10 +280,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
                   </Tag>
                 </>
               )}
-              <circle cx={s.x(p.x)} cy={s.y(p.y)} r={11} fill="none" stroke={rose} strokeWidth={2} />
-              <circle cx={s.x(p.x)} cy={s.y(p.y)} r={4.5} fill={rose} />
+              <circle cx={s.x(p.x)} cy={s.y(p.y)} r={11} fill="none" stroke={slate} strokeWidth={2} />
+              <circle cx={s.x(p.x)} cy={s.y(p.y)} r={4.5} fill={slate} />
               {ring && (
-                <Tag x={ring.x} y={ring.y} anchor={ring.anchor} color={rose}>
+                <Tag x={ring.x} y={ring.y} anchor={ring.anchor} color={slate}>
                   {ring.text}
                 </Tag>
               )}
@@ -315,7 +314,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <PlaneHandle
           x={s.x(1)}
           y={s.y(raw.c + raw.m)}
-          color={amber}
+          color={emerald}
           cursor="ns-resize"
           r={6}
           onDrag={(pt) => board.set("m", s.fromY(pt.y) - raw.c)}

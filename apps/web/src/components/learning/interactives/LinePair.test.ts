@@ -6,8 +6,8 @@ const spec = {
   stage2Exploration: {
     prompt: "",
     controls: [
-      { controlType: "slider", variableName: "m2", label: "Steepness", min: -3, max: 3, step: 1, initial: 1, colorToken: "amber", visualSignaling: "" },
-      { controlType: "drag_handle", variableName: "b2", label: "Start height", min: -2, max: 6, step: 1, initial: 4, colorToken: "rose", visualSignaling: "" },
+      { controlType: "slider", variableName: "m2", label: "Steepness", min: -3, max: 3, step: 1, initial: 1, colorToken: "emerald", visualSignaling: "" },
+      { controlType: "drag_handle", variableName: "b2", label: "Start height", min: -2, max: 6, step: 1, initial: 4, colorToken: "emerald", visualSignaling: "" },
     ],
     fixed: { m: 2, b: 1 },
     spatialContiguityRules: [],

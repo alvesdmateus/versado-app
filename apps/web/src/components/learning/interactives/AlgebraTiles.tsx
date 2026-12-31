@@ -80,15 +80,16 @@ function middle(boxes: Box[]) {
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, right: x1 };
 }
 
-type TileToken = "blue" | "amber" | "emerald" | "ink";
+type TileToken = "blue" | "ink";
 
-function Tile({ box, token, className, inset = 1 }: { box: Box; token: TileToken; className?: string; inset?: number }) {
+/** Strips and small tiles are products of the sides, so ink; a `spare` one found no place, so it is open and dashed. */
+function Tile({ box, token, className, inset = 1, spare = false }: { box: Box; token: TileToken; className?: string; inset?: number; spare?: boolean }) {
   const r = { x: box.x + inset, y: box.y + inset, width: box.w - 2 * inset, height: box.h - 2 * inset };
   return (
     <>
       {/* Opaque ground first, so the pegs under a tile never give x a number */}
       <rect className={className} {...r} rx={2} fill={GROUND} />
-      <rect className={className} {...r} rx={2} fill={bandFill(token, 32)} stroke={bandColor(token)} strokeWidth={1.5} />
+      <rect className={className} {...r} rx={2} fill={spare ? "none" : bandFill(token, token === "ink" ? 40 : 32)} stroke={bandColor(token)} strokeWidth={1.5} strokeDasharray={spare ? "4 3" : undefined} />
     </>
   );
 }
@@ -116,11 +117,11 @@ function Hole({ box, miss = false }: { box: Box; miss?: boolean }) {
 const ANCHOR = { p: 1, q: 2 } as const;
 const LOOSE: { slot: Box; token: TileToken; dx: number; dy: number; turn: number; from: number }[] = [
   { slot: BIG_SLOT, token: "blue", dx: 78, dy: 14, turn: 9, from: 0.15 },
-  { slot: stripSlot(0, ANCHOR.p), token: "amber", dx: 62, dy: -176, turn: 16, from: 0.32 },
-  { slot: stripSlot(1, ANCHOR.p), token: "amber", dx: -42, dy: -118, turn: -8, from: 0.42 },
-  { slot: stripSlot(2, ANCHOR.p), token: "amber", dx: -10, dy: -148, turn: 7, from: 0.52 },
-  { slot: tileSlot(0, ANCHOR.p), token: "emerald", dx: 72, dy: 96, turn: 24, from: 0.64 },
-  { slot: tileSlot(1, ANCHOR.p), token: "emerald", dx: 14, dy: -96, turn: -18, from: 0.72 },
+  { slot: stripSlot(0, ANCHOR.p), token: "ink", dx: 62, dy: -176, turn: 16, from: 0.32 },
+  { slot: stripSlot(1, ANCHOR.p), token: "ink", dx: -42, dy: -118, turn: -8, from: 0.42 },
+  { slot: stripSlot(2, ANCHOR.p), token: "ink", dx: -10, dy: -148, turn: 7, from: 0.52 },
+  { slot: tileSlot(0, ANCHOR.p), token: "ink", dx: 72, dy: 96, turn: 24, from: 0.64 },
+  { slot: tileSlot(1, ANCHOR.p), token: "ink", dx: 14, dy: -96, turn: -18, from: 0.72 },
 ];
 
 const easeInOut = (t: number) => t * t * (3 - 2 * t);
@@ -154,7 +155,7 @@ function Anchoring({ t, label }: { t: number; label: string }) {
       })}
       <g opacity={lit}>
         <Edge x1={OX} y1={BASE} x2={OX + XS} y2={BASE} token="blue" />
-        <Edge x1={OX + XS} y1={BASE} x2={right} y2={BASE} token="rose" />
+        <Edge x1={OX + XS} y1={BASE} x2={right} y2={BASE} token="emerald" />
         <Edge x1={OX} y1={BASE} x2={OX} y2={BASE - XS} token="blue" />
         <Edge x1={OX} y1={BASE - XS} x2={OX} y2={top} token="violet" />
       </g>
@@ -162,7 +163,7 @@ function Anchoring({ t, label }: { t: number; label: string }) {
   );
 }
 
-function Edge({ token, ...line }: { x1: number; y1: number; x2: number; y2: number; token: "blue" | "rose" | "violet" }) {
+function Edge({ token, ...line }: { x1: number; y1: number; x2: number; y2: number; token: "blue" | "emerald" | "violet" }) {
   return (
     <line className="gb-pulse" {...line} stroke={bandColor(token)} strokeWidth={5} strokeLinecap="round" />
   );
@@ -199,9 +200,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const right = OX + XS + p * U;
   const top = BASE - XS - q * U;
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
   const emerald = bandColor("emerald");
-  const rose = bandColor("rose");
   const violet = bandColor("violet");
   const pulse = (name: string) => (changed?.name === name ? `${name}-${changed.tick}` : name);
   const formal = stage === 4;
@@ -246,10 +245,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         <g>
           <Tile box={BIG_PILE} token="blue" inset={0.5} />
           {range(strips).map((i) => (
-            <Tile key={`ps${i}`} box={stripPile(i)} token="amber" inset={0.5} />
+            <Tile key={`ps${i}`} box={stripPile(i)} token="ink" inset={0.5} />
           ))}
           {range(tiles).map((i) => (
-            <Tile key={`pt${i}`} box={tilePile(i)} token="emerald" inset={0.5} />
+            <Tile key={`pt${i}`} box={tilePile(i)} token="ink" inset={0.5} />
           ))}
         </g>
       )}
@@ -260,14 +259,14 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         const home = gate && i >= laid.strips;
         const spare = missed && i >= fit.strips.placed;
         return (
-          <Tile key={`s${i}`} box={home ? stripPile(i) : stripSlot(i, p)} token={spare ? "ink" : "amber"} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
+          <Tile key={`s${i}`} box={home ? stripPile(i) : stripSlot(i, p)} token="ink" spare={spare} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
         );
       })}
       {range(tiles).map((i) => {
         const home = gate && i >= laid.tiles;
         const spare = missed && i >= fit.tiles.placed;
         return (
-          <Tile key={`t${i}`} box={home ? tilePile(i) : tileSlot(i, p)} token={spare ? "ink" : "emerald"} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
+          <Tile key={`t${i}`} box={home ? tilePile(i) : tileSlot(i, p)} token="ink" spare={spare} className={gate ? "gb-snap" : undefined} inset={home ? 0.5 : 1} />
         );
       })}
 
@@ -305,12 +304,12 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       {/* Sides of the rectangle: x in blue, the two extras in their own bands */}
       <Edge x1={OX} y1={BASE} x2={OX + XS} y2={BASE} token="blue" />
       <Edge x1={OX} y1={BASE} x2={OX} y2={BASE - XS} token="blue" />
-      <Edge key={pulse("p")} x1={OX + XS} y1={BASE} x2={right} y2={BASE} token="rose" />
+      <Edge key={pulse("p")} x1={OX + XS} y1={BASE} x2={right} y2={BASE} token="emerald" />
       <Edge key={pulse("q")} x1={OX} y1={BASE - XS} x2={OX} y2={top} token="violet" />
       <Tag x={OX + XS / 2} y={BASE + 22} color={blue}>
         x
       </Tag>
-      <Tag x={OX + XS + (p * U) / 2} y={BASE + 22} color={rose}>
+      <Tag x={OX + XS + (p * U) / 2} y={BASE + 22} color={emerald}>
         {formal ? `+ ${p}` : p}
       </Tag>
       <Tag x={OX - 12} y={BASE - XS / 2 + 5} color={blue} anchor="end">
@@ -326,18 +325,18 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           x²
         </Tag>
       )}
-      <Tag x={pileMiddle.strips} y={PILE_LABEL} color={amber} size={14}>
+      <Tag x={pileMiddle.strips} y={PILE_LABEL} color={INK} size={14}>
         {formal ? `${strips}x` : strips}
       </Tag>
-      <Tag x={pileMiddle.tiles} y={PILE_LABEL} color={emerald} size={14}>
+      <Tag x={pileMiddle.tiles} y={PILE_LABEL} color={INK} size={14}>
         {tiles}
       </Tag>
       {formal && (
         <>
           {/* Why the middle number adds and the last one multiplies, written on the groups that show it */}
-          <Tag x={OX + XS + (p * U) / 2} y={BASE - XS / 2 + 5} color={amber}>{`${p}x`}</Tag>
-          <Tag x={OX + XS / 2} y={BASE - XS - (q * U) / 2 + 5} color={amber}>{`${q}x`}</Tag>
-          <Tag x={OX + XS + (p * U) / 2} y={BASE - XS - (q * U) / 2 + 5} color={emerald}>{`${p} × ${q}`}</Tag>
+          <Tag x={OX + XS + (p * U) / 2} y={BASE - XS / 2 + 5} color={INK}>{`${p}x`}</Tag>
+          <Tag x={OX + XS / 2} y={BASE - XS - (q * U) / 2 + 5} color={INK}>{`${q}x`}</Tag>
+          <Tag x={OX + XS + (p * U) / 2} y={BASE - XS - (q * U) / 2 + 5} color={INK}>{`${p} × ${q}`}</Tag>
         </>
       )}
 
@@ -355,7 +354,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         <PlaneHandle x={OX} y={top} color={violet} cursor="ns-resize" onDrag={(pt) => board.set("q", (BASE - XS - pt.y) / U)} />
       )}
       {board.can("p") && (
-        <PlaneHandle x={right} y={BASE} color={rose} cursor="ew-resize" onDrag={(pt) => board.set("p", (pt.x - OX - XS) / U)} />
+        <PlaneHandle x={right} y={BASE} color={emerald} cursor="ew-resize" onDrag={(pt) => board.set("p", (pt.x - OX - XS) / U)} />
       )}
       {board.can("p") && board.can("q") && (
         <PlaneHandle

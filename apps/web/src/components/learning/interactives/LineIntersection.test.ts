@@ -23,12 +23,12 @@ const render = (target: Values, props: Partial<BoardProps> = {}) =>
   );
 
 type Line = { x1: number; y1: number; x2: number; y2: number; color: string };
-/** Every blue or amber stroke on the board: the two lines of the equation. */
+/** Every blue or emerald stroke on the board: the two lines of the equation. */
 const lines = (html: string): Line[] =>
   [...html.matchAll(/<line [^>]*>/g)]
     .map(([tag]) => {
       const n = (name: string) => Number(tag.match(new RegExp(` ${name}="([^"]+)"`))?.[1]);
-      return { x1: n("x1"), y1: n("y1"), x2: n("x2"), y2: n("y2"), color: tag.match(/stroke="var\(--color-band-(blue|amber)\)"/)?.[1] ?? "" };
+      return { x1: n("x1"), y1: n("y1"), x2: n("x2"), y2: n("y2"), color: tag.match(/stroke="var\(--color-band-(blue|emerald)\)"/)?.[1] ?? "" };
     })
     .filter((l) => l.color);
 const highest = (ls: Line[], color: string) => Math.min(...ls.filter((l) => l.color === color).flatMap((l) => [l.y1, l.y2]));
@@ -42,10 +42,10 @@ describe("lineIntersection", () => {
       expect(STUB_X + HEADING).toBeLessThan(answer);
       const hidden = lines(render(target));
       // Board heights grow downward: the climbing stub ends below the flat line.
-      expect(highest(hidden, "blue")).toBeGreaterThan(highest(hidden, "amber"));
+      expect(highest(hidden, "blue")).toBeGreaterThan(highest(hidden, "emerald"));
       for (const verdict of [{ correct: true, delta: 0 }, { correct: false, delta: 1 }]) {
         const shown = lines(render(target, { values: { x: answer + verdict.delta }, verdict }));
-        expect(highest(shown, "blue")).toBeLessThan(highest(shown, "amber"));
+        expect(highest(shown, "blue")).toBeLessThan(highest(shown, "emerald"));
       }
     }
   });
