@@ -427,12 +427,11 @@ export function Tag({
  * then the height up to the line or curve (blue). The caller places the two labels.
  */
 export function Reading({ s, x, y }: { s: PlaneScale; x: number; y: number }) {
-  const blue = bandColor("blue");
   return (
     <g>
-      <line x1={s.x(0)} y1={s.y(0)} x2={s.x(x)} y2={s.y(0)} stroke={bandColor("slate")} strokeWidth={4} strokeLinecap="round" />
-      <line x1={s.x(x)} y1={s.y(0)} x2={s.x(x)} y2={s.y(y)} stroke={blue} strokeWidth={3} strokeDasharray="4 5" strokeLinecap="round" />
-      <circle cx={s.x(x)} cy={s.y(y)} r={5} fill={blue} />
+      <line x1={s.x(0)} y1={s.y(0)} x2={s.x(x)} y2={s.y(0)} stroke={bandColor("blue")} strokeWidth={4} strokeLinecap="round" />
+      <line x1={s.x(x)} y1={s.y(0)} x2={s.x(x)} y2={s.y(y)} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+      <circle cx={s.x(x)} cy={s.y(y)} r={5} fill={INK} />
     </g>
   );
 }

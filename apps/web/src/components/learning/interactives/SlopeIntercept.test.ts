@@ -10,7 +10,7 @@ const control = (variableName: string, initial: number) => ({
   max: 5,
   step: 0.5,
   initial,
-  colorToken: "amber" as const,
+  colorToken: "emerald" as const,
   visualSignaling: "",
 });
 

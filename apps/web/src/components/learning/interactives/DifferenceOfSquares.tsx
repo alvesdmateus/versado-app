@@ -69,7 +69,7 @@ function Strip({ a, b, t }: { a: number; b: number; t: number }) {
   );
 }
 
-function Ghost({ x, y, w, h, token }: { x: number; y: number; w: number; h: number; token?: "rose" }) {
+function Ghost({ x, y, w, h, token }: { x: number; y: number; w: number; h: number; token?: "emerald" }) {
   return (
     <rect
       className="gb-snap"
@@ -96,7 +96,7 @@ function Rebuilt({ a, b, opacity = 1, pulseKey }: { a: number; b: number; opacit
       width={(a + b) * U}
       height={(a - b) * U}
       fill="none"
-      stroke={bandColor("emerald")}
+      stroke={INK}
       strokeWidth={3.5}
       strokeLinejoin="round"
       opacity={opacity}
@@ -114,7 +114,7 @@ function Story({ a, b, t }: { a: number; b: number; t: number }) {
   return (
     <>
       <Ghost x={0} y={0} w={a - b} h={b} />
-      <Ghost x={a - b} y={0} w={b} h={b} token="rose" />
+      <Ghost x={a - b} y={0} w={b} h={b} token="emerald" />
       {/* The cut corner drops away to the right, leaving its dashed outline */}
       {out < 1 && (
         <g transform={`translate(${out * 3 * U} ${out * 0.6 * U})`} opacity={1 - out}>
@@ -124,8 +124,8 @@ function Story({ a, b, t }: { a: number; b: number; t: number }) {
             y={Y(b)}
             width={b * U}
             height={b * U}
-            fill={bandFill(cutting < 1 ? "blue" : "rose", 30)}
-            stroke={bandColor(cutting < 1 ? "blue" : "rose")}
+            fill={bandFill(cutting < 1 ? "blue" : "emerald", 30)}
+            stroke={bandColor(cutting < 1 ? "blue" : "emerald")}
             strokeWidth={2}
           />
         </g>
@@ -166,7 +166,6 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const docked = !gate || revealed || (guided && guide >= 0.95);
 
   const blue = bandColor("blue");
-  const rose = bandColor("rose");
   const emerald = bandColor("emerald");
   const dims = { a, b, long: a + b, short: a - b };
   const label = asking
@@ -182,7 +181,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       ) : (
         <>
           {(!gate || revealed) && <Ghost x={0} y={0} w={a - b} h={b} />}
-          <Ghost x={a - b} y={0} w={b} h={b} token="rose" />
+          <Ghost x={a - b} y={0} w={b} h={b} token="emerald" />
           {/* With the formula, the square everything came from is named as a whole */}
           {formal && (
             <rect x={X(0)} y={Y(a)} width={a * U} height={a * U} fill="none" stroke={blue} strokeWidth={2} strokeDasharray="5 4" />
@@ -214,15 +213,15 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       <Tag x={X(a / 2)} y={Y(a) - 13} color={blue}>
         {formal ? "a" : a}
       </Tag>
-      <Tag x={X(a) + 8} y={Y(b / 2) + 5} color={rose} anchor="start">
+      <Tag x={X(a) + 8} y={Y(b / 2) + 5} color={emerald} anchor="start">
         {formal ? "b" : b}
       </Tag>
       {docked && (
         <>
-          <Tag x={X(a + b / 2)} y={Y(a) - 13} color={rose}>
+          <Tag x={X(a + b / 2)} y={Y(a) - 13} color={emerald}>
             {formal ? "+ b" : b}
           </Tag>
-          <Tag x={X(0) - 10} y={Y((a + b) / 2) + 5} color={emerald} anchor="end">
+          <Tag x={X(0) - 10} y={Y((a + b) / 2) + 5} color={INK} anchor="end">
             {formal ? "a − b" : a - b}
           </Tag>
         </>
@@ -248,10 +247,10 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           <Tag x={X(a / 2)} y={BASE + 20} color={blue} size={15}>
             a²
           </Tag>
-          <Tag x={X(a - b / 2)} y={Y(b / 2) + 5} color={rose} size={14}>
+          <Tag x={X(a - b / 2)} y={Y(b / 2) + 5} color={emerald} size={14}>
             b²
           </Tag>
-          <Tag x={X((a + b) / 2)} y={Y((a + b) / 2) + 6} color={emerald} size={16}>
+          <Tag x={X((a + b) / 2)} y={Y((a + b) / 2) + 6} color={INK} size={16}>
             (a + b)(a − b)
           </Tag>
         </>
@@ -273,7 +272,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         <PlaneHandle x={X(a)} y={Y(a)} color={blue} cursor="ew-resize" onDrag={(pt) => board.set("a", (pt.x - OX) / U)} />
       )}
       {board.can("b") && (
-        <PlaneHandle x={X(a - b)} y={Y(b)} color={rose} cursor="ns-resize" onDrag={(pt) => board.set("b", (BASE - pt.y) / U)} />
+        <PlaneHandle x={X(a - b)} y={Y(b)} color={emerald} cursor="ns-resize" onDrag={(pt) => board.set("b", (BASE - pt.y) / U)} />
       )}
       {asking && (board.can("long") || board.can("short")) && (
         <PlaneHandle

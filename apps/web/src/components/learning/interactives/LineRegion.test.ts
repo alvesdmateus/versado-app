@@ -89,8 +89,8 @@ describe("lineRegion", () => {
     expect(out).toStartWith('data-edge="out"><line');
     expect(out.slice(0, out.indexOf("</line>"))).toContain('stroke-dasharray="9 8"');
     expect(within.slice(0, within.indexOf("</line>"))).not.toContain("stroke-dasharray");
-    expect(out).toContain('fill="var(--color-gb-ground)" stroke="var(--color-band-blue)"');
-    expect(within).toContain('fill="var(--color-band-blue)" stroke="var(--color-band-blue)"');
+    expect(out).toContain('fill="var(--color-gb-ground)" stroke="var(--color-gb-ink)"');
+    expect(within).toContain('fill="var(--color-gb-ink)" stroke="var(--color-gb-ink)"');
     expect(pegs(goal.m!, goal.c!, "level").length).toBeGreaterThan(1);
   });
 

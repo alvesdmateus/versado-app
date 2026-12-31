@@ -164,10 +164,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const s = usePlane({ width: W, height: H, pad: PAD, ...WINDOWS[windowKey] });
   const clipId = useId().replace(/:/g, "");
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
   const violet = bandColor("violet");
   const emerald = bandColor("emerald");
-  const rose = bandColor("rose");
+  const slate = bandColor("slate");
 
   // Parameters not under the learner's hand come from the module (fixed) or from the target's own curve.
   const base = stage >= 3 ? { ...fixed, ...solveFor(mode, target, fixed) } : fixed;
@@ -221,32 +220,32 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const named = (letter: string, v: number, sign = false) => (formal ? `${letter} = ${fmt(v)}` : sign ? signed(v) : fmt(v));
   if (stage !== 1 && !morphing) {
     if (mode === "hk") {
-      put(named("h", rh), emerald, [{ x: s.x(rh) + 6, y: s.y(s.yMax) + 14, anchor: "start" }, { x: s.x(rh) - 6, y: s.y(s.yMax) + 14, anchor: "end" }]);
-      put(named("k", rk), violet, [{ x: s.x(rh) + 12, y: s.y(rk) + (ra > 0 ? 20 : -12), anchor: "start" }, ...spotsAround(s.x(rh), s.y(rk), 13, 1, ra > 0 ? 1 : -1, 13)]);
+      put(named("h", rh), blue, [{ x: s.x(rh) + 6, y: s.y(s.yMax) + 14, anchor: "start" }, { x: s.x(rh) - 6, y: s.y(s.yMax) + 14, anchor: "end" }]);
+      put(named("k", rk), emerald, [{ x: s.x(rh) + 12, y: s.y(rk) + (ra > 0 ? 20 : -12), anchor: "start" }, ...spotsAround(s.x(rh), s.y(rk), 13, 1, ra > 0 ? 1 : -1, 13)]);
     }
     if (mode === "a") {
       const bar = [s.x(rh + 1), s.y(rk), s.x(rh + 1), s.y(rk + ra)] as const;
-      put(named("a", ra, true), amber, spotsBeside(...bar, 13, ra < 0, 10));
+      put(named("a", ra, true), emerald, spotsBeside(...bar, 13, ra < 0, 10));
     }
     if (mode === "bc") {
       put(named("c", rc), violet, [{ x: s.x(0) - 12, y: s.y(rc) - 10, anchor: "end" }, ...spotsAround(s.x(0), s.y(rc), 14, 1, 1, 13)]);
       // b reads at the free end of its own touching line, left of the crossing first (targets sit to the right).
       const y = (x: number) => s.y(inView(rc + rb * x));
-      put(named("b", rb, true), amber, [...spotsBeside(s.x(lean.x0 / 2), y(lean.x0 / 2), s.x(lean.x0), y(lean.x0), 13, rb > 0, 8), ...spotsBeside(s.x(0), y(0), s.x(lean.x1), y(lean.x1), 13, rb <= 0, 8)]);
+      put(named("b", rb, true), emerald, [...spotsBeside(s.x(lean.x0 / 2), y(lean.x0 / 2), s.x(lean.x0), y(lean.x0), 13, rb > 0, 8), ...spotsBeside(s.x(0), y(0), s.x(lean.x1), y(lean.x1), 13, rb <= 0, 8)]);
     }
     for (const x of roots) put(formal ? `x = ${fmt(Math.round(x * 100) / 100)}` : fmt(Math.round(x * 100) / 100), INK, [{ x: s.x(x), y: s.y(0) + 27, anchor: "middle" }, { x: s.x(x) + (x < rh ? -5 : 5), y: s.y(0) + 28, anchor: x < rh ? "end" : "start" }, ...spotsAround(s.x(x), s.y(0), 14, x < rh ? -1 : 1, 1, 13)]);
     // Too narrow for two numbers, the halves share one: ±.
-    if (spread > 0 && s.x(spread) - s.x(0) < 34) put(`±${fmt(Math.round(spread * 100) / 100)}`, bandColor("slate"), [{ x: s.x(rh), y: s.y(0) - 14, anchor: "middle" }]);
+    if (spread > 0 && s.x(spread) - s.x(0) < 34) put(`±${fmt(Math.round(spread * 100) / 100)}`, slate, [{ x: s.x(rh), y: s.y(0) - 14, anchor: "middle" }]);
     else if (spread > 0)
       for (const side of [-1, 1])
-        put(signed(side * Math.round(spread * 100) / 100), bandColor("slate"), [{ x: s.x(rh + (side * spread) / 2), y: s.y(0) - 9, anchor: "middle" }, { x: s.x(rh + (side * spread) / 2), y: s.y(0) - 24, anchor: "middle" }]);
+        put(signed(side * Math.round(spread * 100) / 100), slate, [{ x: s.x(rh + (side * spread) / 2), y: s.y(0) - 9, anchor: "middle" }, { x: s.x(rh + (side * spread) / 2), y: s.y(0) - 24, anchor: "middle" }]);
     if (missed) for (const q of rings) if (Math.abs(q.y - g(q.x)) > 1e-9) put(signed(q.y - g(q.x)), MISS, spotsBeside(s.x(q.x), s.y(inView(g(q.x))), s.x(q.x), s.y(q.y), 13, q.y < g(q.x), 10));
     if (read) {
       if (mode === "hk") {
-        put(`x − h = ${fmt(read.x - rh)}`, bandColor("slate"), spotsBeside(s.x(rh), s.y(rk), s.x(read.x), s.y(rk), 13, read.x > rh === ra < 0));
-        put(`x = ${fmt(read.x)}`, bandColor("slate"), [{ x: s.x(read.x), y: s.y(0) + 16, anchor: "middle" }]);
-      } else put(`x = ${fmt(read.x)}`, bandColor("slate"), spotsBeside(s.x(0), s.y(0), s.x(read.x), s.y(0), 13, read.x > 0 === read.y < 0));
-      put(`y = ${fmt(read.y)}`, blue, spotsBeside(s.x(read.x), s.y(0), s.x(read.x), s.y(read.y), 13, read.y < 0));
+        put(`x − h = ${fmt(read.x - rh)}`, slate, spotsBeside(s.x(rh), s.y(rk), s.x(read.x), s.y(rk), 13, read.x > rh === ra < 0));
+        put(`x = ${fmt(read.x)}`, slate, [{ x: s.x(read.x), y: s.y(0) + 16, anchor: "middle" }]);
+      } else put(`x = ${fmt(read.x)}`, blue, spotsBeside(s.x(0), s.y(0), s.x(read.x), s.y(0), 13, read.x > 0 === read.y < 0));
+      put(`y = ${fmt(read.y)}`, INK, spotsBeside(s.x(read.x), s.y(0), s.x(read.x), s.y(read.y), 13, read.y < 0));
     }
   }
 
@@ -268,8 +267,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* a: one step out from the vertex, the curve rises (or drops) by a */}
       {mode === "a" && vertex && !morphing && (
         <g key={`a-${tick("a")}`} className="gb-pulse">
-          <line x1={s.x(vertex.x)} y1={s.y(vertex.y)} x2={s.x(vertex.x + 1)} y2={s.y(vertex.y)} stroke={MUTE} strokeWidth={2} strokeDasharray="3 3" />
-          <line x1={s.x(vertex.x + 1)} y1={s.y(vertex.y)} x2={s.x(vertex.x + 1)} y2={s.y(vertex.y + p.a!)} stroke={amber} strokeWidth={4} strokeLinecap="round" />
+          <line x1={s.x(vertex.x)} y1={s.y(vertex.y)} x2={s.x(vertex.x + 1)} y2={s.y(vertex.y)} stroke={blue} strokeWidth={2} strokeDasharray="3 3" />
+          <line x1={s.x(vertex.x + 1)} y1={s.y(vertex.y)} x2={s.x(vertex.x + 1)} y2={s.y(vertex.y + p.a!)} stroke={emerald} strokeWidth={4} strokeLinecap="round" />
         </g>
       )}
 
@@ -283,7 +282,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             x2={s.x(vertex.x)}
             y1={s.y(s.yMin)}
             y2={s.y(s.yMax)}
-            stroke={emerald}
+            stroke={blue}
             strokeWidth={2}
             strokeDasharray="4 4"
           />
@@ -298,15 +297,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         </g>
       )}
       {showLevel && vertex && (
-        <line x1={s.x(0)} y1={s.y(vertex.y)} x2={s.x(vertex.x)} y2={s.y(vertex.y)} stroke={violet} strokeWidth={2.5} strokeDasharray="3 3" />
+        <line x1={s.x(0)} y1={s.y(vertex.y)} x2={s.x(vertex.x)} y2={s.y(vertex.y)} stroke={emerald} strokeWidth={2.5} strokeDasharray="3 3" />
       )}
 
-      <CurvePath s={s} f={f} color={blue} clipId={clipId} />
+      <CurvePath s={s} f={f} color={INK} clipId={clipId} />
 
       {/* bc: the lean b drawn as a short tangent at the crossing (0, c), over the curve it touches */}
       {mode === "bc" && !morphing && (
         <g key={`b-${tick("b")}`} className="gb-pulse">
-          <line x1={s.x(-1)} y1={s.y(p.c! - p.b!)} x2={s.x(1)} y2={s.y(p.c! + p.b!)} stroke={amber} strokeWidth={3} strokeLinecap="round" clipPath={`url(#${clipId})`} />
+          <line x1={s.x(-1)} y1={s.y(p.c! - p.b!)} x2={s.x(1)} y2={s.y(p.c! + p.b!)} stroke={emerald} strokeWidth={3} strokeLinecap="round" clipPath={`url(#${clipId})`} />
         </g>
       )}
 
@@ -315,13 +314,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {read && mode !== "hk" && <Reading s={s} x={read.x} y={read.y} />}
       {read && mode === "hk" && (
         <g>
-          <line x1={s.x(0)} y1={s.y(rk)} x2={s.x(rh)} y2={s.y(rk)} stroke={emerald} strokeWidth={3} strokeLinecap="round" />
-          <line x1={s.x(rh)} y1={s.y(rk)} x2={s.x(read.x)} y2={s.y(rk)} stroke={bandColor("slate")} strokeWidth={4} strokeLinecap="round" />
-          <line x1={s.x(read.x)} y1={s.y(0)} x2={s.x(read.x)} y2={s.y(read.y)} stroke={blue} strokeWidth={3} strokeDasharray="4 5" strokeLinecap="round" />
-          <circle cx={s.x(read.x)} cy={s.y(read.y)} r={5} fill={blue} />
+          <line x1={s.x(0)} y1={s.y(rk)} x2={s.x(rh)} y2={s.y(rk)} stroke={blue} strokeWidth={3} strokeLinecap="round" />
+          <line x1={s.x(rh)} y1={s.y(rk)} x2={s.x(read.x)} y2={s.y(rk)} stroke={slate} strokeWidth={4} strokeLinecap="round" />
+          <line x1={s.x(read.x)} y1={s.y(0)} x2={s.x(read.x)} y2={s.y(read.y)} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+          <circle cx={s.x(read.x)} cy={s.y(read.y)} r={5} fill={INK} />
         </g>
       )}
-      {spread > 0 && <line x1={s.x(rh - spread)} y1={s.y(0)} x2={s.x(rh + spread)} y2={s.y(0)} stroke={bandColor("slate")} strokeWidth={4} strokeLinecap="round" />}
+      {spread > 0 && <line x1={s.x(rh - spread)} y1={s.y(0)} x2={s.x(rh + spread)} y2={s.y(0)} stroke={slate} strokeWidth={4} strokeLinecap="round" />}
 
       {/* Roots: where the curve meets the floor, as ink rings on the x-axis with their positions */}
       {rootsView &&
@@ -359,7 +358,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         );
       })()}
 
-      {/* Target points and, after a miss, the dashed gaps to the curve (kept on the board) */}
+      {/* Target points (grey: given, as on the line boards) and, after a miss, the dashed gaps to the curve (kept on the board) */}
       {rings.map((q, i) => {
           const on = f(q.x);
           const shown = inView(on);
@@ -372,17 +371,17 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
                   {cut && <line x1={s.x(q.x) - 7} x2={s.x(q.x) + 7} y1={s.y(shown)} y2={s.y(shown)} stroke={MISS} strokeWidth={2.5} />}
                 </>
               )}
-              <circle cx={s.x(q.x)} cy={s.y(q.y)} r={11} fill="none" stroke={rose} strokeWidth={2} />
-              <circle cx={s.x(q.x)} cy={s.y(q.y)} r={4.5} fill={rose} />
+              <circle cx={s.x(q.x)} cy={s.y(q.y)} r={11} fill="none" stroke={slate} strokeWidth={2} />
+              <circle cx={s.x(q.x)} cy={s.y(q.y)} r={4.5} fill={slate} />
             </g>
           );
         })}
 
       {/* Vertex (a, hk) or crossing (bc), drawn above target marks */}
-      {mode === "a" && vertex && <circle cx={s.x(vertex.x)} cy={s.y(vertex.y)} r={5.5} fill={INK} />}
+      {mode === "a" && vertex && <circle cx={s.x(vertex.x)} cy={s.y(vertex.y)} r={6.5} fill={INK} stroke="var(--color-gb-ground)" strokeWidth={2} />}
       {mode === "hk" && vertex && (
         <g key={`k-${tick("k")}`}>
-          <circle className="gb-pulse" cx={s.x(vertex.x)} cy={s.y(vertex.y)} r={7} fill={violet} stroke="var(--color-gb-ground)" strokeWidth={2} />
+          <circle className="gb-pulse" cx={s.x(vertex.x)} cy={s.y(vertex.y)} r={7} fill={emerald} stroke="var(--color-gb-ground)" strokeWidth={2} />
         </g>
       )}
       {mode === "bc" && (
@@ -439,7 +438,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <PlaneHandle
           x={s.x((raw.h ?? 0) + 1)}
           y={s.y((raw.k ?? 0) + (raw.a ?? 0))}
-          color={amber}
+          color={emerald}
           cursor="ns-resize"
           r={6}
           onDrag={(pt) => board.set("a", s.fromY(pt.y) - (raw.k ?? 0))}
@@ -449,7 +448,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <PlaneHandle
           x={s.x(raw.h ?? 0)}
           y={s.y(raw.k ?? 0)}
-          color={violet}
+          color={emerald}
           cursor={board.can("h") && board.can("k") ? "move" : board.can("k") ? "ns-resize" : "ew-resize"}
           onDrag={(pt) => {
             board.set("h", s.fromX(pt.x));

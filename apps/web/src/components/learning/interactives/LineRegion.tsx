@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { bandColor, bandFill, fmt, GROUND, MISS, MUTE, signed } from "../bands";
+import { bandColor, bandFill, fmt, GROUND, INK, MISS, MUTE, signed } from "../bands";
 import { Arrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, svgPoint, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -74,38 +74,40 @@ export function lineText(m: number, c: number) {
   return c === 0 ? x : `${x} ${c < 0 ? "−" : "+"} ${fmt(Math.abs(c))}`;
 }
 
+/** The shaded side. A wrong one is drawn open: broken hatching and hollow pegs. */
 function Region({ s, m, c, side, miss, opacity = 1 }: { s: PlaneScale; m: number; c: number; side: Side; miss: boolean; opacity?: number }) {
   const id = useId().replace(/:/g, "");
-  const token = miss ? "ink" : "emerald";
   return (
     <g opacity={opacity}>
       <defs>
         <pattern id={id} width={9} height={9} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1={0} x2={0} y1={0} y2={9} stroke={bandColor(token)} strokeOpacity={0.45} strokeWidth={1.5} />
+          <line x1={0} x2={0} y1={0} y2={9} stroke={INK} strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray={miss ? "4 5" : undefined} />
         </pattern>
       </defs>
-      <path d={regionPath(s, m, c, side)} fill={bandFill(token, 14)} />
+      <path d={regionPath(s, m, c, side)} fill={bandFill("ink", miss ? 8 : 20)} />
       <path d={regionPath(s, m, c, side)} fill={`url(#${id})`} data-region={side > 0 ? "above" : "below"} />
       {pegs(m, c, side > 0 ? "above" : "below").map((p) => (
-        <circle key={`${p.x}:${p.y}`} cx={s.x(p.x)} cy={s.y(p.y)} r={3} fill={bandColor(token)} />
+        <circle key={`${p.x}:${p.y}`} cx={s.x(p.x)} cy={s.y(p.y)} r={3} fill={miss ? GROUND : INK} stroke={INK} strokeWidth={miss ? 1.5 : 0} />
       ))}
     </g>
   );
 }
 
-/** The boundary: undecided (thin), left out (dashed, hollow pegs) or included (solid, filled pegs). */
+/**
+ * The boundary: undecided (thin), left out (dashed, hollow pegs) or included (solid, filled pegs). Its dashes are
+ * the notation the lesson teaches, and they stand still; only marching dashes are a miss.
+ */
 function Boundary({ s, m, c, edge, miss }: { s: PlaneScale; m: number; c: number; edge: number | undefined; miss: boolean }) {
   const ends = lineEnds(s, m, c);
   if (!ends) return null;
-  const blue = bandColor("blue");
   const decided = edge !== undefined;
   return (
     <g data-edge={decided ? (edge === 1 ? "in" : "out") : "open"}>
-      <line {...ends} stroke={blue} strokeWidth={decided ? 4 : 2} strokeDasharray={edge === 0 ? "9 8" : undefined} strokeLinecap={edge === 0 ? "butt" : "round"} />
+      <line {...ends} stroke={INK} strokeWidth={decided ? 4 : 2} strokeDasharray={edge === 0 ? "9 8" : undefined} strokeLinecap={edge === 0 ? "butt" : "round"} />
       {decided &&
         pegs(m, c, "level").map((p) => (
           <g key={`${p.x}:${p.y}`}>
-            <circle cx={s.x(p.x)} cy={s.y(p.y)} r={5.5} fill={edge === 1 ? blue : GROUND} stroke={blue} strokeWidth={2.5} />
+            <circle cx={s.x(p.x)} cy={s.y(p.y)} r={5.5} fill={edge === 1 ? INK : GROUND} stroke={INK} strokeWidth={2.5} />
             {miss && <circle className="gb-march" cx={s.x(p.x)} cy={s.y(p.y)} r={11} fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="5 4" />}
           </g>
         ))}
@@ -117,7 +119,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
   const { t } = useTranslation("learn");
   const s = usePlane(PLANE);
   const board = useBoardInput(input, values);
-  const blue = bandColor("blue");
   const emerald = bandColor("emerald");
   const violet = bandColor("violet");
   const fixed = spec.stage2Exploration.fixed ?? {};
@@ -142,9 +143,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
       <Svg anchoring width={W} height={H} box={BOX} label={t("lineRegion.aria.anchor")} gutter={GUTTER}>
         <PlaneGrid s={s} />
         {lit &&
-          pegs(m, c, "above").map((p) => <circle key={`${p.x}:${p.y}`} cx={s.x(p.x)} cy={s.y(p.y)} r={4.5} fill={emerald} />)}
+          pegs(m, c, "above").map((p) => <circle key={`${p.x}:${p.y}`} cx={s.x(p.x)} cy={s.y(p.y)} r={4.5} fill={INK} />)}
         {ends && (
-          <line x1={ends.x1} y1={ends.y1} x2={lerp(ends.x1, ends.x2, drawn)} y2={lerp(ends.y1, ends.y2, drawn)} stroke={blue} strokeWidth={4} strokeLinecap="round" />
+          <line x1={ends.x1} y1={ends.y1} x2={lerp(ends.x1, ends.x2, drawn)} y2={lerp(ends.y1, ends.y2, drawn)} stroke={INK} strokeWidth={4} strokeLinecap="round" />
         )}
       </Svg>
     );
@@ -174,31 +175,31 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
               cx={s.x(p.x)}
               cy={s.y(p.y)}
               r={4.5}
-              fill={r === "above" ? emerald : GROUND}
-              stroke={r === "above" ? emerald : r === "level" ? blue : MUTE}
+              fill={r === "above" ? INK : GROUND}
+              stroke={r === "below" ? MUTE : INK}
               strokeWidth={2}
             />
           );
         })}
-        {ends && <line {...ends} stroke={blue} strokeWidth={4} strokeLinecap="round" />}
+        {ends && <line {...ends} stroke={INK} strokeWidth={4} strokeLinecap="round" />}
         {/* The comparison: from the line to the point, at the point's own x */}
         {now === "level" ? (
-          <circle cx={s.x(px)} cy={s.y(py)} r={13} fill="none" stroke={blue} strokeWidth={2.5} />
+          <circle cx={s.x(px)} cy={s.y(py)} r={13} fill="none" stroke={INK} strokeWidth={2.5} />
         ) : (
           <>
-            <Arrow x1={s.x(px)} y1={s.y(line)} x2={s.x(px)} y2={s.y(py)} color={now === "above" ? emerald : MUTE} dashed={now === "below"} />
-            <circle cx={s.x(px)} cy={s.y(line)} r={4.5} fill={blue} />
+            <Arrow x1={s.x(px)} y1={s.y(line)} x2={s.x(px)} y2={s.y(py)} color={now === "above" ? INK : MUTE} dashed={now === "below"} />
+            <circle cx={s.x(px)} cy={s.y(line)} r={4.5} fill={INK} />
           </>
         )}
         <PlaneTicks s={s} avoid={[{ x: px, y: py }, { x: px, y: line }]} />
         {/* The two heights, at the two ends of the gap. Level, they flank the ring as equal numbers;
             at the plane's side edges only one fits. */}
         {!(now === "level" && (px === s.xMin || px === s.xMax)) && (
-          <HeightTag s={s} x={px} y={line} color={blue} left={now === "below" ? m > 0 : true} gap={now === "level" ? 16 : 10}>
+          <HeightTag s={s} x={px} y={line} color={INK} left={now === "below" ? m > 0 : true} gap={now === "level" ? 16 : 10}>
             {fmt(line)}
           </HeightTag>
         )}
-        <HeightTag s={s} x={px} y={py} color={violet} left={false} gap={now === "level" ? 16 : 14}>
+        <HeightTag s={s} x={px} y={py} color={emerald} left={false} gap={now === "level" ? 16 : 14}>
           {fmt(py)}
         </HeightTag>
         <Rails
@@ -261,7 +262,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
             {wrongSide ? (
               <line className="gb-march" x1={s.x(p.x)} x2={s.x(p.x)} y1={s.y(p.line)} y2={s.y(p.y)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" />
             ) : (
-              <Arrow x1={s.x(p.x)} y1={s.y(p.line)} x2={s.x(p.x)} y2={s.y(lerp(p.line, p.y, compare))} color={emerald} />
+              <Arrow x1={s.x(p.x)} y1={s.y(p.line)} x2={s.x(p.x)} y2={s.y(lerp(p.line, p.y, compare))} color={INK} />
             )}
             <circle cx={s.x(p.x)} cy={s.y(lerp(p.line, p.y, compare))} r={6.5} fill={wrongSide ? MISS : violet} />
           </g>
@@ -271,13 +272,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, al
         shown.map((p) => (
           // Read along the gap: the point's height, the sign, the line's height at the same x.
           <g key={`f${p.x}`}>
-            <Tag x={s.x(p.x) + (m > 0 ? -12 : 12)} y={s.y(p.line) + (side === 1 ? 14 : -4)} color={blue} anchor={m > 0 ? "end" : "start"} size={15}>
+            <Tag x={s.x(p.x) + (m > 0 ? -12 : 12)} y={s.y(p.line) + (side === 1 ? 14 : -4)} color={INK} anchor={m > 0 ? "end" : "start"} size={15}>
               {text}
             </Tag>
-            <Tag x={s.x(p.x) + 12} y={s.y((p.line + p.y) / 2) + 6} color={emerald} anchor="start" size={18}>
+            <Tag x={s.x(p.x) + 12} y={s.y((p.line + p.y) / 2) + 6} color={INK} anchor="start" size={18}>
               {sign(side!, edge)}
             </Tag>
-            <Tag x={s.x(p.x) + 12} y={s.y(p.y) + 6} color={violet} anchor="start" size={15}>
+            <Tag x={s.x(p.x) + 12} y={s.y(p.y) + 6} color={emerald} anchor="start" size={15}>
               y
             </Tag>
           </g>

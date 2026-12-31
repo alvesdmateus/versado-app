@@ -40,10 +40,21 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const tiles: { x: number; y: number }[] = [];
   if (showTiles) for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) tiles.push({ x: i, y: j });
 
+  // Too many tiles: the ones past the goal, counted row by row, are left out and outlined as one open shape.
+  const tooMany = predicting && !!verdict && !verdict.correct && verdict.delta > 0;
+  const extraRow = Math.floor(area / a);
+  const extraCol = area % a;
+  const inset = 4;
+  const [left, right, top] = [OX + inset, OX + a * U - inset, OY - b * U + inset];
+  const extraShape =
+    extraCol > 0
+      ? `M${OX + extraCol * U + inset},${OY - extraRow * U - inset}H${right}V${top}${extraRow + 1 < b ? `H${left}V${OY - (extraRow + 1) * U - inset}H${OX + extraCol * U + inset}` : `H${OX + extraCol * U + inset}`}Z`
+      : `M${left},${OY - extraRow * U - inset}H${right}V${top}H${left}Z`;
+  const extraMiddle = OX + ((extraRow + 1 === b ? extraCol + a : a) * U) / 2;
+
   const pulse = (name: string) => (changed?.name === name ? `${name}-${changed.tick}` : name);
   const board = useBoardInput(input, values);
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
   const emerald = bandColor("emerald");
 
   return (
@@ -56,17 +67,12 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     >
       <Lattice cols={COLS} rows={ROWS} unit={U} ox={OX} oy={OY - ROWS * U} />
 
-      {tiles.map((t) => (
-        <rect
-          key={`${t.x}:${t.y}`}
-          x={OX + t.x * U + 2}
-          y={OY - (t.y + 1) * U + 2}
-          width={U - 4}
-          height={U - 4}
-          rx={3}
-          fill={bandFill(verdict && !verdict.correct && verdict.delta > 0 && t.y * a + t.x >= area ? "ink" : "emerald", 30)}
-        />
-      ))}
+      {/* The tiles are the product, so ink */}
+      {tiles
+        .filter((t) => !tooMany || t.y * a + t.x < area)
+        .map((t) => (
+          <rect key={`${t.x}:${t.y}`} data-tile x={OX + t.x * U + 2} y={OY - (t.y + 1) * U + 2} width={U - 4} height={U - 4} rx={3} fill={bandFill("ink", 40)} />
+        ))}
 
       {/* Diagnostic: the rows the answer is missing, drawn where they belong */}
       {predicting && verdict && verdict.delta < 0 && (
@@ -87,10 +93,13 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           </Tag>
         </g>
       )}
-      {predicting && verdict && verdict.delta > 0 && (
-        <Tag x={OX + (a * U) / 2} y={OY - ((goalRows + b) / 2) * U + 5} color={MISS}>
-          {signed(verdict.delta)} tiles
-        </Tag>
+      {tooMany && (
+        <g>
+          <path data-extra d={extraShape} fill="none" stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march" />
+          <Tag x={extraMiddle} y={OY - ((goalRows + b) / 2) * U + 5} color={MISS}>
+            {signed(verdict.delta)} tiles
+          </Tag>
+        </g>
       )}
 
       {/* The same gap in rows, beside the height band that has to grow or shrink */}
@@ -130,7 +139,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         x2={OX}
         y1={OY}
         y2={OY - b * U}
-        stroke={amber}
+        stroke={emerald}
         strokeWidth={5}
         strokeLinecap="round"
       />
@@ -138,12 +147,12 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       <Tag x={OX + (a * U) / 2} y={OY + 22} color={blue}>
         {stage === 4 ? `a = ${a}` : a}
       </Tag>
-      <Tag x={OX - 12} y={OY - (b * U) / 2 + 5} color={amber} anchor="end">
+      <Tag x={OX - 12} y={OY - (b * U) / 2 + 5} color={emerald} anchor="end">
         {stage === 4 ? `b = ${b}` : b}
       </Tag>
 
       {showTiles ? (
-        <Tag x={OX + (a * U) / 2} y={OY - (b * U) / 2 + 6} color={stage === 4 ? emerald : INK} size={18} weight={800}>
+        <Tag x={OX + (a * U) / 2} y={OY - (b * U) / 2 + 6} color={INK} size={18} weight={800}>
           {stage === 4 ? `area = ${a * b}` : a * b}
         </Tag>
       ) : (
@@ -164,7 +173,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
 
       {/* Direct manipulation on the plane: grab a vertex of the rectangle itself */}
       {board.can("b") && (
-        <PlaneHandle x={OX} y={OY - b * U} color={amber} cursor="ns-resize" onDrag={(p) => board.set("b", (OY - p.y) / U)} />
+        <PlaneHandle x={OX} y={OY - b * U} color={emerald} cursor="ns-resize" onDrag={(p) => board.set("b", (OY - p.y) / U)} />
       )}
       {board.can("a") && (
         <PlaneHandle x={OX + a * U} y={OY} color={blue} cursor="ew-resize" onDrag={(p) => board.set("a", (p.x - OX) / U)} />
