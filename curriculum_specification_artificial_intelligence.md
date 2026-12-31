@@ -1,8 +1,8 @@
 # Artificial Intelligence Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `artificial-intelligence` · **Domain:** `software`
-**Boards:** `rule-fit`, `downhill` (built); `neuron`, `neuron-border`, `digit-layers`, `blame-chain`, `token-cutter`, `word-arrows`, `attention`, `next-word` (planned)
-**Content:** `apps/api/src/content/ai.ts` (chapter 1 is published; its header is the board contract)
+**Boards:** `rule-fit`, `downhill`, `neuron`, `neuron-border`, `digit-layers` (built); `blame-chain`, `token-cutter`, `word-arrows`, `attention`, `next-word` (planned)
+**Content:** `apps/api/src/content/ai.ts` (chapter 1) and `ai-neurons.ts` (chapter 2), both published; each header is its board contract
 **Pedagogical sequence:** See it → Turn it → Predict it → Name it
 
 ---
@@ -20,7 +20,7 @@ Nothing here needs the Mathematics course. Someone who took it will recognise sl
 
 1. **Everyday words until Stage 4.** Rule, knob, miss, step, new day. The names of the field (weight, cost,
    gradient, learning rate, overfitting, token, attention) come last, on the thing the learner just moved.
-   `content.test.ts` checks chapter 1 for this.
+   `content.test.ts` checks every published lesson for this.
 2. **The wrong options are the ways people get it wrong.** Every option is the result of a named misconception,
    and a miss draws that reasoning on the board. Feedback never repeats a value: practice and reviews share it.
 3. **Honest pictures.** A board that simplifies says so in the lesson or here. Boards calculate what they show;
@@ -36,7 +36,7 @@ Nothing here needs the Mathematics course. Someone who took it will recognise sl
 | # | Chapter | Tagline | Lessons | Boards | Status |
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Learning from examples | *A machine learns by missing a little less each time.* | 5 | `rule-fit`, `downhill` | **Published** |
-| 2 | Neurons and layers | *Simple parts, stacked, recognise messy things.* | 5 | `neuron`, `neuron-border`, `digit-layers` | Planned |
+| 2 | Neurons and layers | *Simple parts, stacked, recognise messy things.* | 5 | `neuron`, `neuron-border`, `digit-layers` | **Published** |
 | 3 | How networks train | *One miss tells every knob which way to turn.* | 4 | `blame-chain`, `downhill` | Planned |
 | 4 | Words and attention | *Words look at each other to find their meaning.* | 6 | `token-cutter`, `word-arrows`, `attention` | Planned |
 | 5 | Large language models | *Guess the next word, again and again.* | 5 | `next-word` | Planned |
@@ -157,19 +157,102 @@ The rules are fitted to the dots by the board itself (`fitRule`), and the bars c
 
 ---
 
-## Chapter 2 · Neurons and layers (planned)
+## Chapter 2 · Neurons and layers
+**Tagline:** *Simple parts, stacked, recognise messy things.*
+**Story:** the lamp over the lemonade stand. It lights on days worth opening; sun and a day off push, rain holds back.
 **Used for:** reading post codes, sorting photos, finding a spot on a scan. **Limit:** shown noise, a network still
-answers with confidence.
+answers with confidence (2.5).
 
-| # | Lesson | Board | The idea | Named misses |
-| :-- | :-- | :-- | :-- | :-- |
-| 2.1 | Loud and quiet inputs | `neuron` | Each wire has a weight; the lamp adds up what arrives | `unweighted`, `signLost` |
-| 2.2 | When a neuron wakes up | `neuron` | A threshold moves the waking point; a squash keeps the light between off and full | `noThreshold`, `unbounded` |
-| 2.3 | A neuron draws a line | `neuron-border` | Two inputs and one neuron make one straight border | `otherSide`, `ignoresOne` |
-| 2.4 | Two lines beat one | `neuron-border` | Corners no single line can split need a middle layer | `oneIsEnough`, `moreInputs` |
-| 2.5 | From strokes to digits | `digit-layers` | Edges make strokes, strokes make a digit | `saysUnsure`, `needsExact` |
+A lamp that is off is an empty ring, one that is lit is filled **and** has rays, so it reads in both themes and in grey.
+A wire that pushes ends in an arrowhead, one that holds back in a flat end.
 
-Say plainly that the tidy "edges, then strokes" story is a hope, not what every trained network does.
+### Lesson 2.1 · Loud and quiet inputs
+```yaml
+module_id: "ai-inputs-01"
+board: "neuron"               # mode 1: add
+target_skill: "A neuron multiplies each input by its own weight, which can be negative, and adds the results up."
+stage_1_anchoring: "Sun, a day off, then rain send a pulse to one lamp; thick wires brighten it, the rain dims it."
+stage_2_exploration: { controls: [w1 (sun's wire), x3 (rain)], first: w1 }
+stage_3_prediction_loop:
+  challenge_prompt: "All three inputs are on. How much reaches the lamp?"
+  misconceptions:
+    unweighted: "Lit inputs are counted, whatever their wires"
+    signLost: "A wire that holds back is added as a push"
+    offToo: "The wire of an input that is off is added too"
+stage_4_formalization: "sum = w·x + w·x + w·x"   # weight
+```
+
+### Lesson 2.2 · When a neuron wakes up
+```yaml
+module_id: "ai-threshold-01"
+board: "neuron"               # mode 2: wake
+target_skill: "A neuron stays off until enough arrives, then turns on, and its output never leaves the range from off to full."
+stage_1_anchoring: "A post slides along the floor under a lamp. Nothing, nothing, then it comes on, and stays just as bright."
+stage_2_exploration: { controls: [t (wakes at), x (input)], first: x }
+stage_3_prediction_loop:
+  challenge_prompt: "A little more arrives. What does the lamp do?"
+  options: "off lamp: stays off, gets brighter, wakes up; lit lamp: stays as bright, gets brighter, goes off"
+  misconceptions:
+    noThreshold: "Any extra input is expected to add light"
+    asleep: "The push past the waking point is missed"
+    unbounded: "A full lamp is expected to get brighter still"
+    overload: "Too much input is expected to put the lamp out"
+stage_4_formalization: "light = squash(x + b)"   # bias
+```
+
+### Lesson 2.3 · A neuron draws a line
+```yaml
+module_id: "ai-border-01"
+board: "neuron-border"        # mode 1: one
+target_skill: "A neuron with two inputs splits the plane with one straight border, and both inputs decide where a point falls."
+stage_1_anchoring: "A line swings in over filled and hollow dots until every filled one lies on its hatched side."
+stage_2_exploration: { controls: [turn, shift], first: turn }
+stage_3_prediction_loop:
+  challenge_prompt: "Which of the three days lights this lamp?"
+  misconceptions:
+    ignoresOne: "The day that leads on one input is picked"
+    otherSide: "A day behind the border is picked"
+stage_4_formalization: "w₁ · x + w₂ · y > t"
+```
+
+### Lesson 2.4 · Two lines beat one
+```yaml
+module_id: "ai-layers-01"
+board: "neuron-border"        # mode 2: layer
+target_skill: "Patterns no single line can split need a middle layer: each neuron in it draws a line, and the next neuron combines them."
+stage_1_anchoring: "One line leaves half the dots wrong. A second arrives, and only the strip between them stays hatched."
+stage_2_exploration: { controls: [a (first border), b (second border)], first: a }
+stage_3_prediction_loop:
+  challenge_prompt: "Filled days should light the lamp. How many borders will do?"
+  misconceptions:
+    oneIsEnough: "A single straight cut is expected to manage"
+    louder: "Louder wires are expected to bend the border"
+    tooMany: "A second border is asked for where one will do"
+    hopeless: "A cut that exists is not seen"
+stage_4_formalization: "x, y → h₁, h₂ → light"   # hidden layer
+```
+A test searches every direction and shift: no single border splits the sets that ask for two.
+
+### Lesson 2.5 · From strokes to digits
+```yaml
+module_id: "ai-digits-01"
+board: "digit-layers"
+target_skill: "Stacked layers turn dots into strokes and strokes into a digit, and the network names one even when shown noise."
+stage_1_anchoring: "The dots of a digit light up, then the strokes they hold, then one digit on the right."
+stage_2_exploration: { controls: [digit, rub (dots rubbed out)], first: digit }
+stage_3_prediction_loop:
+  challenge_prompt: "These dots are random. What will the network answer?"
+  options: "the answer, the digit closest behind it, not sure"
+  misconceptions:
+    saysUnsure: "The network is expected to notice that it is shown noise"
+    needsExact: "A damaged digit is expected to stop it"
+    otherStrokes: "The digit that shares fewer of the lit strokes is picked"
+stage_4_formalization: "answer = f₂(f₁(x))"   # layers
+```
+The board is a real, small network: every bar is worked out from the dots, for noise too. Its strokes are set by hand,
+and Stage 4 says so. The tidy "edges, then strokes" story is a hope, not what every trained network does.
+
+---
 
 ## Chapter 3 · How networks train (planned)
 **Used for:** understanding why training takes data, time and electricity, and why two runs differ.

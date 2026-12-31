@@ -194,6 +194,25 @@
         "farUp": "Still far up",
         "bottom": "At the bottom",
         "out": "Climbed out"
+      },
+      "neuron": {
+        "off": "Stays off",
+        "wakes": "Wakes up",
+        "full": "Stays as bright",
+        "brighter": "Gets brighter",
+        "goesOff": "Goes off"
+      },
+      "neuron-border": {
+        "a": "Day A",
+        "b": "Day B",
+        "c": "Day C",
+        "one": "One border",
+        "two": "Two borders",
+        "none": "No number works",
+        "louder": "One, with louder wires"
+      },
+      "digit-layers": {
+        "unsure": "Not sure"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -567,7 +586,26 @@
     "groundAsks": "The ground asks for a step of {{step}}.",
     "walkFirst": "The ball starts at {{x}} across and the valley's bottom is at {{low}}. The first step lands at {{next}}.",
     "walkFind": "The ball starts at {{x}} across and the valley's bottom is at {{low}}. It takes six steps.",
-    "walkGap": "After six steps the ball is {{n}} from the bottom."
+    "walkGap": "After six steps the ball is {{n}} from the bottom.",
+    "wireOn": "{{w}} (on)",
+    "wireOff": "{{w}} (off)",
+    "wires": "Three wires go to the lamp, each from its own input: {{list}}.",
+    "wiresFind": "The other wires bring {{list}}. The dotted line is at {{want}}.",
+    "stepsTo": "The steps drawn so far end at {{n}}.",
+    "lampGets": "The lamp wakes at {{t}}. {{x}} arrives now, and then {{add}} more.",
+    "lampFind": "The lamp should stay off at {{lo}} and be lit at {{hi}}.",
+    "dayWires": "The input across has a wire of {{w1}}, the input up has a wire of {{w2}}, and the lamp wakes at {{t}}. The days: {{list}}.",
+    "dayAt": "{{name}} at {{at}}",
+    "daysLit": "Filled days: {{lit}}. Hollow days: {{dark}}.",
+    "strokesLit": "The strokes that light up: {{list}}.",
+    "lampGap": "The lamp goes from {{from}} to {{to}} percent of its full light.",
+    "lampLights": "At {{lo}} the lamp gives {{a}} percent of its light, at {{hi}} it gives {{b}} percent.",
+    "dayGap": "Day {{name}} adds up to {{sum}}, and the lamp wakes at {{t}}.",
+    "daysWrong": "Days on the wrong side: {{n}}.",
+    "singleWrong": "Days that the best single border leaves on the wrong side: {{n}}.",
+    "oneWorks": "One straight border already keeps filled and hollow days apart.",
+    "digitGap": "Your digit gets {{yours}} percent, the longest bar {{best}} percent.",
+    "digitBest": "The longest bar gets {{best}} percent."
   },
   "carry": "Carry this arrow. It starts at ({{x}}, {{y}}). Arrow keys move it, Enter picks the next spot.",
   "pictures": {
@@ -630,5 +668,20 @@
   "downhill": {
     "total": "total miss",
     "knob": "the knob"
+  },
+  "neuron": {
+    "wakes": "wakes at"
+  },
+  "digits": {
+    "sure": "{{n}}% sure",
+    "strokes": {
+      "top": "top",
+      "upperLeft": "upper left",
+      "upperRight": "upper right",
+      "middle": "middle",
+      "lowerLeft": "lower left",
+      "lowerRight": "lower right",
+      "bottom": "bottom"
+    }
   }
 }

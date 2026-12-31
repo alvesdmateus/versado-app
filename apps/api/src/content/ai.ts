@@ -2,7 +2,7 @@ import type { LearningChapterInput, LearningModuleInput, LearningTrackInput } fr
 
 /**
  * Course (track): Artificial Intelligence. Spec: `curriculum_specification_artificial_intelligence.md` (repo root).
- * Chapter 1, Learning from examples: a rule with one knob is fitted to past days of a lemonade stand (hours of
+ * Chapter 2 is in `ai-neurons.ts`. Chapter 1, Learning from examples: a rule with one knob is fitted to past days of a lemonade stand (hours of
  * sun in, cups sold out). Nothing here needs the Mathematics course, and no formal name comes before Stage 4.
  *
  * One colour vocabulary for the whole course: what goes in is blue, the true answer emerald, what the machine

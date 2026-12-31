@@ -223,7 +223,36 @@ export interface Verdict {
     /** Expected tiny steps to be at the bottom already. */
     | "alwaysSettles"
     /** Took crossing the bottom for climbing out. */
-    | "crossing";
+    | "crossing"
+    /** Counted the lit inputs, whatever their wires. */
+    | "unweighted"
+    /** Let a wire that holds back push. */
+    | "signLost"
+    /** Added the wires of inputs that are off. */
+    | "offToo"
+    | "offTarget"
+    /** Expected any push to light the lamp, however far below its waking point. */
+    | "noThreshold"
+    /** Expected a full lamp to get brighter still. */
+    | "unbounded"
+    /** Expected a full lamp to go off when even more arrives. */
+    | "overload"
+    /** Missed that the push passes the waking point. */
+    | "asleep"
+    | "otherSide"
+    /** Judged a day by one of its two inputs. */
+    | "ignoresOne"
+    | "notSplit"
+    | "oneIsEnough"
+    /** Expected heavier wires to bend a straight border. */
+    | "louder"
+    | "tooMany"
+    | "hopeless"
+    /** Expected a network to say when it is shown nothing it knows. */
+    | "saysUnsure"
+    /** Expected a network to need every dot of a digit. */
+    | "needsExact"
+    | "otherStrokes";
 }
 
 export interface BoardProps {

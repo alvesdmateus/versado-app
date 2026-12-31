@@ -240,6 +240,46 @@ export const THUMBNAILS: Readonly<Record<string, ThumbnailSpec>> = {
     bands: [{ points: [[0, 5], [1, 3], [2, 5], [3, 2], [4, 3], [5, 0], [6, 2]], color: "violet" }],
     pegs: [[0, 5], [1, 3], [2, 5], [3, 2], [4, 3], [5, 0], [6, 2]],
   },
+  // Three inputs, one of them loud, on their way to one lamp.
+  "ai-inputs-01": {
+    fills: [{ points: rect(4, 2, 6, 4), color: "violet" }],
+    bands: [
+      { points: [[0, 0], [4, 3]], color: "blue" },
+      { points: [[0, 3], [4, 3]], color: "blue" },
+      { points: [[0, 6], [4, 3]], color: "blue", dashed: true },
+    ],
+    pegs: [[0, 0], [0, 3], [0, 6]],
+  },
+  // Nothing for a long way, then awake, then no brighter.
+  "ai-threshold-01": {
+    guides: [{ points: [[3, 6], [3, 0]], dashed: true }],
+    bands: [{ points: [[0, 6], [2, 6], [4, 1], [6, 1]], color: "violet" }],
+    pegs: [[3, 6]],
+  },
+  // One straight border with the lit days on one side.
+  "ai-border-01": {
+    fills: [{ points: [[1, 0], [6, 0], [6, 5]], color: "emerald" }],
+    bands: [{ points: [[1, 0], [6, 5]], color: "violet" }],
+    pegs: [[4, 1], [5, 2], [1, 3], [3, 5]],
+  },
+  // Two borders with the lit days between them.
+  "ai-layers-01": {
+    fills: [{ points: [[0, 0], [2, 0], [6, 4], [6, 6], [4, 6], [0, 2]], color: "emerald" }],
+    bands: [
+      { points: [[2, 0], [6, 4]], color: "violet" },
+      { points: [[0, 2], [4, 6]], color: "violet" },
+    ],
+    pegs: [[1, 1], [3, 3], [5, 5], [5, 1], [1, 5]],
+  },
+  // The strokes that make a digit.
+  "ai-digits-01": {
+    guides: [{ points: [[1, 0], [1, 6], [5, 6]] }],
+    bands: [
+      { points: [[1, 0], [5, 0], [5, 3], [1, 3]], color: "blue" },
+      { points: [[5, 3], [5, 6], [1, 6]], color: "violet" },
+    ],
+    pegs: [[1, 0], [5, 0], [1, 3], [5, 3], [1, 6], [5, 6]],
+  },
 };
 
 export const hasThumbnail = (moduleId: string) => Object.hasOwn(THUMBNAILS, moduleId);
