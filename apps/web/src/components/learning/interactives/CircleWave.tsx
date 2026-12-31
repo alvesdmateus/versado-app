@@ -96,8 +96,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const boardInput = anchoring || guided ? undefined : input;
   const board = useBoardInput(boardInput, values);
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
-  const rose = bandColor("rose");
+  const violet = bandColor("violet");
+  const emerald = bandColor("emerald");
   const clip = useId().replace(/:/g, "");
   const pulse = changed?.name === "amplitude" || changed?.name === "frequency" ? changed.tick : 0;
   const period = TAU / f;
@@ -136,12 +136,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       <line x1={LEFT} y1={72} x2={LEFT} y2={238} stroke={SEAM} strokeWidth={1.5} />
       <Arrow x1={RIGHT - 12} y1={CY} x2={RIGHT + 5} y2={CY} color={SEAM} width={1.5} head={7} />
 
-      {showGhost && <path data-wave="ghost" d={ghost} fill="none" stroke={rose} strokeOpacity={0.65} strokeDasharray="3 3" strokeWidth={3} clipPath={`url(#${clip})`} />}
+      {showGhost && <path data-wave="ghost" d={ghost} fill="none" stroke={emerald} strokeOpacity={0.65} strokeDasharray="3 3" strokeWidth={3} clipPath={`url(#${clip})`} />}
       {!hidden && <g clipPath={`url(#${clip})`}>
         {missed && <path data-wave="area-gap" d={gap} fill={missFill(14)} stroke="none" />}
-        <path data-wave="trace" d={anchoring ? path(a, f, time) : trace} fill="none" stroke={rose} strokeWidth={3.5} strokeLinecap="round" />
+        <path data-wave="trace" d={anchoring ? path(a, f, time) : trace} fill="none" stroke={emerald} strokeWidth={3.5} strokeLinecap="round" />
         {/* A pen cursor and its already-drawn trail explain motion even in a static frame. */}
-        {!anchoring && !guided && <path d={path(a, f, time)} fill="none" stroke={rose} strokeWidth={5} strokeOpacity={0.35} />}
+        {!anchoring && !guided && <path d={path(a, f, time)} fill="none" stroke={emerald} strokeWidth={5} strokeOpacity={0.35} />}
       </g>}
 
       <g data-wave="wheel" key={`wheel-${pulse}`}>
@@ -149,25 +149,25 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <circle cx={CX} cy={CY} r={3} fill={blue} />
         <line x1={CX} y1={CY} x2={hidden ? CX : bead.x} y2={hidden ? y(a) : bead.y} stroke={blue} strokeWidth={4} strokeLinecap="round" />
         {!hidden && <>
-          <path d={`M${CX + radius * Math.cos(angle - 0.6)},${CY - radius * Math.sin(angle - 0.6)} A${radius},${radius} 0 0 0 ${bead.x},${bead.y}`} fill="none" stroke={amber} strokeWidth={4} />
-          <Arrow x1={CX + radius * Math.cos(angle - 0.16)} y1={CY - radius * Math.sin(angle - 0.16)} x2={bead.x} y2={bead.y} color={amber} width={2} head={8} />
-          <circle cx={bead.x} cy={bead.y} r={5} fill={rose} />
-          <line x1={bead.x} y1={bead.y} x2={shadow.x} y2={shadow.y} stroke={rose} strokeWidth={2} strokeDasharray="3 3" />
-          <circle cx={shadow.x} cy={shadow.y} r={4} fill={rose} />
-          <path data-wave="shadow-link" d={mode === 1 ? `M${shadow.x},${shadow.y} H174 V${pen.y} H${pen.x}` : `M${shadow.x},${shadow.y} H${pen.x}`} fill="none" stroke={rose} strokeWidth={1.5} strokeDasharray="3 3" />
-          <circle data-wave="pen" cx={pen.x} cy={pen.y} r={5} fill={rose} />
+          <path d={`M${CX + radius * Math.cos(angle - 0.6)},${CY - radius * Math.sin(angle - 0.6)} A${radius},${radius} 0 0 0 ${bead.x},${bead.y}`} fill="none" stroke={violet} strokeWidth={4} />
+          <Arrow x1={CX + radius * Math.cos(angle - 0.16)} y1={CY - radius * Math.sin(angle - 0.16)} x2={bead.x} y2={bead.y} color={violet} width={2} head={8} />
+          <circle cx={bead.x} cy={bead.y} r={5} fill={emerald} />
+          <line x1={bead.x} y1={bead.y} x2={shadow.x} y2={shadow.y} stroke={emerald} strokeWidth={2} strokeDasharray="3 3" />
+          <circle cx={shadow.x} cy={shadow.y} r={4} fill={emerald} />
+          <path data-wave="shadow-link" d={mode === 1 ? `M${shadow.x},${shadow.y} H174 V${pen.y} H${pen.x}` : `M${shadow.x},${shadow.y} H${pen.x}`} fill="none" stroke={emerald} strokeWidth={1.5} strokeDasharray="3 3" />
+          <circle data-wave="pen" cx={pen.x} cy={pen.y} r={5} fill={emerald} />
         </>}
         {anchoring && anchorT >= 0.8 && <>
           <line x1={CX} y1={CY} x2={CX + radius} y2={CY} stroke={blue} strokeOpacity={0.3} strokeDasharray="3 3" strokeWidth={3} />
-          <circle cx={CX + radius} cy={CY} r={5} fill="none" stroke={rose} strokeOpacity={0.4} strokeWidth={2} />
+          <circle cx={CX + radius} cy={CY} r={5} fill="none" stroke={emerald} strokeOpacity={0.4} strokeWidth={2} />
         </>}
       </g>
 
       {!hidden && !anchoring && crest <= timeSpan && <g data-wave="spacing">
-        <line x1={crestX} y1={y(a) - 5} x2={crestX} y2={spacingY} stroke={amber} strokeWidth={1.5} strokeDasharray="3 3" />
-        <line x1={crestX} y1={spacingY} x2={Math.min(RIGHT, x(nextCrest))} y2={spacingY} stroke={amber} strokeWidth={2} />
-        {nextCrest <= timeSpan ? <line x1={x(nextCrest)} y1={y(a) - 5} x2={x(nextCrest)} y2={spacingY} stroke={amber} strokeWidth={1.5} strokeDasharray="3 3" /> : <Arrow x1={RIGHT - 12} y1={spacingY} x2={RIGHT} y2={spacingY} color={amber} width={2} head={8} />}
-        {showTags && <Tag k={TAG_K} x={(crestX + Math.min(RIGHT, x(nextCrest))) / 2} y={spacingY - 8} color={amber} size={12}>{formal ? `2π/ω = ${fmt(period)}` : fmt(period)}</Tag>}
+        <line x1={crestX} y1={y(a) - 5} x2={crestX} y2={spacingY} stroke={violet} strokeWidth={1.5} strokeDasharray="3 3" />
+        <line x1={crestX} y1={spacingY} x2={Math.min(RIGHT, x(nextCrest))} y2={spacingY} stroke={violet} strokeWidth={2} />
+        {nextCrest <= timeSpan ? <line x1={x(nextCrest)} y1={y(a) - 5} x2={x(nextCrest)} y2={spacingY} stroke={violet} strokeWidth={1.5} strokeDasharray="3 3" /> : <Arrow x1={RIGHT - 12} y1={spacingY} x2={RIGHT} y2={spacingY} color={violet} width={2} head={8} />}
+        {showTags && <Tag k={TAG_K} x={(crestX + Math.min(RIGHT, x(nextCrest))) / 2} y={spacingY - 8} color={violet} size={12}>{formal ? `2π/ω = ${fmt(period)}` : fmt(period)}</Tag>}
       </g>}
 
       {missed && <g data-wave="diagnosis" stroke={MISS} strokeWidth={2} strokeDasharray="6 4" className="gb-march">
@@ -185,9 +185,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
 
       {showTags && <>
         <Tag k={TAG_K} x={CX} y={y(amplitude) - 13} color={blue}>{formal ? `A = ${fmt(amplitude)}` : fmt(amplitude)}</Tag>
-        <Tag k={TAG_K} x={CX} y={CY + radius + 24} color={amber}>{formal ? `ω = ${fmt(frequency)}` : fmt(frequency)}</Tag>
+        <Tag k={TAG_K} x={CX} y={CY + radius + 24} color={violet}>{formal ? `ω = ${fmt(frequency)}` : fmt(frequency)}</Tag>
         {/* Near the right edge the pen's value stays above it, clear of the time-axis end tick. */}
-        {!hidden && !missed && <Tag k={TAG_K} x={clamp(pen.x + 12, LEFT + 22, RIGHT - 30)} y={clamp(pen.y + (pen.y > CY && pen.x < RIGHT - 50 ? 22 : -15), 78, 242)} color={rose} size={12}>{formal ? `${mode === 1 ? "cos" : "sin"}(ωt)` : fmt(waveHeight(amplitude, frequency, elapsed, mode, phase))}</Tag>}
+        {!hidden && !missed && <Tag k={TAG_K} x={clamp(pen.x + 12, LEFT + 22, RIGHT - 30)} y={clamp(pen.y + (pen.y > CY && pen.x < RIGHT - 50 ? 22 : -15), 78, 242)} color={emerald} size={12}>{formal ? `${mode === 1 ? "cos" : "sin"}(ωt)` : fmt(waveHeight(amplitude, frequency, elapsed, mode, phase))}</Tag>}
         <Tag k={TAG_K} x={RIGHT} y={CY + 18} color={bandColor("slate")} size={11} anchor="end">{paperStart === 0 ? formal ? "t = 2π" : "2π" : `${formal ? "t = " : ""}${fmt(paperStart + timeSpan)}`}</Tag>
       </>}
       {!anchoring && !guided && <Rails input={boardInput} values={values} bind={{ amplitude: { axis: "y", at: y, cross: -RAIL_CROSS, reach: CX } }} />}

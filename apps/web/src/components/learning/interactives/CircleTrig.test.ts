@@ -39,7 +39,7 @@ describe("circleTrig controls and state", () => {
   it("keeps radians on an angular control, accepts between-tick targets within tolerance", () => {
     for (const spec of [radians, shadows, tangent]) {
       expect(circleTrig.predictionControls(spec, { theta: 3 })).toHaveLength(1);
-      expect(circleTrig.predictionControls(spec, { theta: 3 })[0]).toMatchObject({ variableName: "theta", step: PI / 180, colorToken: "amber" });
+      expect(circleTrig.predictionControls(spec, { theta: 3 })[0]).toMatchObject({ variableName: "theta", step: PI / 180, colorToken: "violet" });
     }
     const snapped = Math.round(3 / (PI / 180)) * PI / 180;
     expect(circleTrig.evaluate({ theta: snapped }, { theta: 3 }, 0.02, radians).correct).toBe(true);

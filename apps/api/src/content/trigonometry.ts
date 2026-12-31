@@ -23,7 +23,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * evaluate reads theta; assisted practice also reads answer = theta in radius
  * lengths. Choices: pi/2, pi, 2*pi, 90. Kinds: shortArc, degrees, diameter, fullTurn,
  * halfTurn (picked pi for a smaller turn).
- * Mode 1: fixed.radius = 1. Blue x = cos(theta), rose y = sin(theta), amber angle.
+ * Mode 1: fixed.radius = 1. Blue x = cos(theta), emerald y = sin(theta), violet angle.
  * evaluate reads theta; assisted answer is the horizontal projection at the top.
  * Choices: 0, 1, -1. Kinds: unequal, swapped, sign. Hide both projection lengths
  * during placement; after commitment compare signed projections, not just sizes.
@@ -50,7 +50,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Bind amplitude -> y-axis drag_handle plus an in-plane peak/radius handle;
  * frequency -> slider for angular speed in radians per time unit, NOT an x rail.
  * fixed.phase = 0, fixed.timeSpan = 2*pi; y(t) = amplitude*sin(frequency*t).
- * Blue radius/peak height, amber speed/crest spacing, rose shadow/wave throughout.
+ * Blue radius/peak height, violet speed/crest spacing, emerald shadow/wave throughout.
  * evaluate reads amplitude and frequency for prediction, review and practice.
  * Hide the candidate trace until commitment; afterward compare height and crest
  * spacing with the ghost. Kinds: amplitude, frequency, swapped.
@@ -87,7 +87,7 @@ export const trigModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Centre-to-edge stick", colorToken: "blue" },
-          { label: "Wrapped ribbon", colorToken: "amber" },
+          { label: "Wrapped ribbon", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -101,8 +101,8 @@ export const trigModules: LearningModuleInput[] = [
             max: 2 * Math.PI,
             step: Math.PI / 180,
             initial: Math.PI / 3,
-            colorToken: "amber",
-            visualSignaling: "The amber ribbon follows the rim bead at 60fps; each radius-length wrap pulses beside the blue stick.",
+            colorToken: "violet",
+            visualSignaling: "The violet ribbon follows the rim bead at 60fps; each radius-length wrap pulses beside the blue stick.",
           },
         ],
         fixed: { mode: 0, radius: 1, reviewRadius: 2 },
@@ -133,8 +133,8 @@ export const trigModules: LearningModuleInput[] = [
         formalExpression: "θ = s / r",
         caption: "Radians count radius lengths along the rim. A half turn is π.",
         colorMapping: [
-          { symbol: "θ", matchesVisual: "Amber turn wedge", colorToken: "amber" },
-          { symbol: "s", matchesVisual: "Wrapped ribbon length", colorToken: "amber" },
+          { symbol: "θ", matchesVisual: "Violet turn wedge", colorToken: "violet" },
+          { symbol: "s", matchesVisual: "Wrapped ribbon length", colorToken: "violet" },
           { symbol: "r", matchesVisual: "Centre-to-edge stick", colorToken: "blue" },
         ],
       },
@@ -182,9 +182,9 @@ export const trigModules: LearningModuleInput[] = [
         caption: "A moving bead casts changing shadows.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Bead", colorToken: "slate" },
+          { label: "Bead", colorToken: "violet" },
           { label: "Floor shadow", colorToken: "blue" },
-          { label: "Wall shadow", colorToken: "rose" },
+          { label: "Wall shadow", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -198,8 +198,8 @@ export const trigModules: LearningModuleInput[] = [
             max: 2 * Math.PI,
             step: Math.PI / 180,
             initial: Math.PI / 6,
-            colorToken: "amber",
-            visualSignaling: "Blue floor and rose wall shadows follow the rim bead at 60fps, highlighting direction changes across the centre.",
+            colorToken: "violet",
+            visualSignaling: "Blue floor and emerald wall shadows follow the rim bead at 60fps, highlighting direction changes across the centre.",
           },
         ],
         fixed: { mode: 1, radius: 1 },
@@ -220,7 +220,7 @@ export const trigModules: LearningModuleInput[] = [
           onSignError: "The bars match in size, but one points left or down.",
           byKind: {
             unequal: "The ghost bars share a start; their unmatched ends show the length gap.",
-            swapped: "Blue measures across; rose measures up. Follow each beam to its own shadow.",
+            swapped: "Blue measures across; green measures up. Follow each beam to its own shadow.",
             sign: "Left and down shadows are negative; check which way each bar points.",
           },
         },
@@ -230,8 +230,8 @@ export const trigModules: LearningModuleInput[] = [
         caption: "Cosine measures across; sine measures up. Their signs tell direction.",
         colorMapping: [
           { symbol: "cos θ", matchesVisual: "Floor shadow", colorToken: "blue" },
-          { symbol: "sin θ", matchesVisual: "Wall shadow", colorToken: "rose" },
-          { symbol: "θ", matchesVisual: "Turn from the right", colorToken: "amber" },
+          { symbol: "sin θ", matchesVisual: "Wall shadow", colorToken: "emerald" },
+          { symbol: "θ", matchesVisual: "Turn from the right", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -279,7 +279,7 @@ export const trigModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Wall", colorToken: "slate" },
-          { label: "Wall height", colorToken: "emerald" },
+          { label: "Wall height", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -293,14 +293,14 @@ export const trigModules: LearningModuleInput[] = [
             max: Math.PI,
             step: Math.PI / 180,
             initial: Math.PI / 6,
-            colorToken: "amber",
-            visualSignaling: "The emerald wall segment updates at 60fps; off-screen arrows track large heights and a parallel cue replaces undefined strikes.",
+            colorToken: "violet",
+            visualSignaling: "The ink wall segment updates at 60fps; off-screen arrows track large heights and a parallel cue replaces undefined strikes.",
           },
         ],
         fixed: { mode: 2, radius: 1, wallX: 1 },
         spatialContiguityRules: [
-          "Attach the height readout to the emerald wall segment; show off-screen height beside its arrow.",
-          "Keep blue across and rose up lengths on the bead's shadow triangle.",
+          "Attach the height readout to the ink wall segment; show off-screen height beside its arrow.",
+          "Keep blue across and emerald up lengths on the bead's shadow triangle.",
         ],
       },
       stage3Prediction: {
@@ -325,10 +325,10 @@ export const trigModules: LearningModuleInput[] = [
         formalExpression: "tan θ = sin θ / cos θ",
         caption: "Tangent compares rise with run. An upright line has no finite wall strike.",
         colorMapping: [
-          { symbol: "tan θ", matchesVisual: "Wall strike height", colorToken: "emerald" },
-          { symbol: "sin θ", matchesVisual: "Vertical shadow", colorToken: "rose" },
+          { symbol: "tan θ", matchesVisual: "Wall strike height", colorToken: "ink" },
+          { symbol: "sin θ", matchesVisual: "Vertical shadow", colorToken: "emerald" },
           { symbol: "cos θ", matchesVisual: "Horizontal shadow", colorToken: "blue" },
-          { symbol: "θ", matchesVisual: "Beam turn", colorToken: "amber" },
+          { symbol: "θ", matchesVisual: "Beam turn", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -376,8 +376,8 @@ export const trigModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "Wheel size", colorToken: "blue" },
-          { label: "Spin speed", colorToken: "amber" },
-          { label: "Pen trail", colorToken: "rose" },
+          { label: "Spin speed", colorToken: "violet" },
+          { label: "Pen trail", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -392,7 +392,7 @@ export const trigModules: LearningModuleInput[] = [
             step: 0.5,
             initial: 1,
             colorToken: "blue",
-            visualSignaling: "The y-axis height handle resizes the blue radius and peak marker together at 60fps; the rose trail follows.",
+            visualSignaling: "The y-axis height handle resizes the blue radius and peak marker together at 60fps; the emerald trail follows.",
           },
           {
             controlType: "slider",
@@ -402,8 +402,8 @@ export const trigModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
-            visualSignaling: "Amber turn ticks speed up and crest-spacing guides contract at 60fps while the trace stays rose.",
+            colorToken: "violet",
+            visualSignaling: "Violet turn ticks speed up and crest-spacing guides contract at 60fps while the trace stays emerald.",
           },
         ],
         fixed: { mode: 0, phase: 0, timeSpan: 2 * Math.PI },
@@ -433,8 +433,8 @@ export const trigModules: LearningModuleInput[] = [
         caption: "Amplitude sets height. Angular frequency sets how quickly cycles repeat.",
         colorMapping: [
           { symbol: "A", matchesVisual: "Wheel radius and peak height", colorToken: "blue" },
-          { symbol: "ω", matchesVisual: "Spin speed and cycle-spacing guides", colorToken: "amber" },
-          { symbol: "sin(ωt)", matchesVisual: "Vertical shadow and unrolled trace", colorToken: "rose" },
+          { symbol: "ω", matchesVisual: "Spin speed and cycle-spacing guides", colorToken: "violet" },
+          { symbol: "sin(ωt)", matchesVisual: "Vertical shadow and unrolled trace", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -482,8 +482,8 @@ export const trigModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Floor square", colorToken: "blue" },
-          { label: "Wall square", colorToken: "rose" },
-          { label: "Whole box", colorToken: "slate" },
+          { label: "Wall square", colorToken: "emerald" },
+          { label: "Whole box", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -497,8 +497,8 @@ export const trigModules: LearningModuleInput[] = [
             max: 2 * Math.PI,
             step: Math.PI / 180,
             initial: Math.PI / 4,
-            colorToken: "amber",
-            visualSignaling: "Blue and rose squares resize at 60fps; transferred pieces fill the slate radius-square gauge without changing its total.",
+            colorToken: "violet",
+            visualSignaling: "Blue and emerald squares resize at 60fps; transferred pieces fill the ink radius-square gauge without changing its total.",
           },
         ],
         fixed: { mode: 3, radius: 1, horizontalArea: 0.36 },
@@ -531,8 +531,8 @@ export const trigModules: LearningModuleInput[] = [
         caption: "The shadow squares add to the radius square, which stays fixed.",
         colorMapping: [
           { symbol: "cos²θ", matchesVisual: "Floor square area", colorToken: "blue" },
-          { symbol: "sin²θ", matchesVisual: "Wall square area", colorToken: "rose" },
-          { symbol: "1", matchesVisual: "Fixed radius-square gauge", colorToken: "slate" },
+          { symbol: "sin²θ", matchesVisual: "Wall square area", colorToken: "emerald" },
+          { symbol: "1", matchesVisual: "Fixed radius-square gauge", colorToken: "ink" },
         ],
       },
       retentionHooks: {

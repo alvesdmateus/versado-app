@@ -181,11 +181,11 @@ describe("circleWave board states", () => {
     expect(end).toContain('data-wave="spacing"');
   });
 
-  it("uses blue A, amber ω and rose sin(ωt) on their shapes during formalization", () => {
+  it("uses blue A, violet ω and emerald sin(ωt) on their shapes during formalization", () => {
     const formal = render({ stage: 4 });
     expect(formal).toMatch(/fill="var\(--color-band-blue\)"[^>]*>A = 2<\/text>/);
-    expect(formal).toMatch(/fill="var\(--color-band-amber\)"[^>]*>ω = 3<\/text>/);
-    expect(formal).toMatch(/fill="var\(--color-band-rose\)"[^>]*>sin\(ωt\)<\/text>/);
+    expect(formal).toMatch(/fill="var\(--color-band-violet\)"[^>]*>ω = 3<\/text>/);
+    expect(formal).toMatch(/fill="var\(--color-band-emerald\)"[^>]*>sin\(ωt\)<\/text>/);
     expect(formal).toContain("2π/ω = 2.09");
     expect(formal).not.toContain('data-wave="ghost"');
   });

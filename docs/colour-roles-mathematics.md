@@ -5,11 +5,11 @@
 
 | Chapter | State |
 |---|---|
-| Vectors and matrices | Done |
-| Trigonometry, Algebra, Calculus, Growth | To do, one pull request each, in this order |
+| Vectors and matrices, Trigonometry | Done |
+| Algebra, Calculus, Growth | To do, one pull request each, in this order |
 
 `interactives/colour-roles.test.ts` keeps a finished chapter free of amber and rose, and its formulas in the colours of the board.
-Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` on the dev server.
+Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` or `?shot=trigonometry` on the dev server.
 
 ## The rule
 
@@ -85,6 +85,13 @@ Settled while building, where the list said nothing:
 | Unrolling the circle | A blue, ω amber, trace rose | A blue, **ω violet, trace emerald** |
 | Triangles inside circles | cos² blue, sin² rose, 1 grey | cos² blue, **sin² emerald, 1 ink** |
 
+Settled while building, where the list said nothing:
+
+- **The bead** is violet with the turn it marks. Only its first introduction had it grey.
+- **The choices for tan θ** are grey, because a control is never ink.
+- **The box of area 1** has an ink line where cos² ends and sin² starts, because blue and emerald are the same grey without colour. The space an answer leaves over is dashed inside the box, clear of its outline.
+- **The landing page's Mathematics picture** shows this chapter's board, so it was drawn again, and its description says "green" in every language.
+
 ## Growth
 
 | Lesson | Now | Proposed |
@@ -105,7 +112,7 @@ Settled while building, where the list said nothing:
 | Adding up thin slices | count and strips blue, width and wall amber | **width and wall blue, strip height emerald, area ink**; the slice count is grey |
 | Two sides of the same coin | area blue, height and edge amber, slope emerald | **edge blue, height emerald, area ink, slope violet** |
 
-## What the change would touch
+## What the change touches
 
 - The boards name their colours in code as well as in the content, so each lesson changes in both. Every Mathematics board file has 3 to 22 such places.
 - Texts that name a colour: "Adding vs. multiplying" throughout, two feedback texts in "Measuring turns" and one in "Shadows on the axes". They change together with their boards, in the same commit. Notes for authors that name colours change too.
