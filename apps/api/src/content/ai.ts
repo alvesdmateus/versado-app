@@ -395,7 +395,7 @@ export const learningModules: LearningModuleInput[] = [
       },
       stage2Exploration: {
         prompt: "Now show the new days. Which bend misses them least?",
-        first: { prompt: "Let the rule bend more. Which bar shrinks?", variableName: "bend" },
+        first: { prompt: "Let the rule bend more. Watch its bar shrink.", variableName: "bend" },
         controls: [
           { controlType: "slider", variableName: "bend", label: "Bends", min: 0, max: 4, step: 1, initial: 0, colorToken: "violet", visualSignaling: "The rule bends towards the dots and the bar of known misses shrinks at once" },
           { controlType: "toggle", variableName: "fresh", label: "New days", min: 0, max: 1, step: 1, initial: 0, colorToken: "blue", stateLabels: ["Hidden", "Shown"], visualSignaling: "New rings land with their gaps to the rule, and their own bar rises" },

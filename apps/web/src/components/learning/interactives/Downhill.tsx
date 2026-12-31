@@ -84,7 +84,7 @@ function RuleHere({ s, v, w }: { s: PlaneScale; v: Valley; w: number }) {
 }
 
 function Fog({ s, at }: { s: PlaneScale; at: number }) {
-  const [x0, x1] = [s.x(s.xMin), s.x(s.xMax)];
+  const [x0, x1] = [s.x(0), s.x(s.xMax)];
   const [y0, y1] = [s.y(s.yMax), s.y(0)];
   const [a, b] = [Math.max(x0, s.x(at - SIGHT)), Math.min(x1, s.x(at + SIGHT))];
   return (
