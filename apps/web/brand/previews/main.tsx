@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Logo } from "@versado/ui";
 import { learningModuleSchema, type LearningModuleInput } from "@versado/validation";
-import { algebraModules, electronicsModules, programmingModules, trigonometryModules, vectorsModules } from "./lessons";
+import { algebraModules, calculusModules, electronicsModules, programmingModules, trigonometryModules, vectorsModules } from "./lessons";
 import i18n from "../../src/i18n";
 import "../../src/index.css";
 import { bandColor, INK, MUTE, QUANTITY } from "../../src/components/learning/bands";
@@ -60,6 +60,7 @@ const shots: Record<string, () => React.ReactNode> = {
   /** Not shipped: every lesson of a chapter as it opens, while explored, after a miss and with its formula (VI 8.1). */
   vectors: () => <Chapter modules={vectorsModules} />,
   algebra: () => <Chapter modules={algebraModules} />,
+  calculus: () => <Chapter modules={calculusModules} />,
   trigonometry: () => <Chapter modules={trigonometryModules} />,
   home: () => (
     <Preview title="The formula comes last." line="Move it. Predict it. Then read the formula.">

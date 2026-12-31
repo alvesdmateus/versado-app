@@ -1,13 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, GROUND, MISS, SEAM, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, GROUND, INK, MISS, SEAM, signed } from "../bands";
 import { ChoiceGrid, ControlStack } from "../controls";
 import { Arrow, labelBox, DirectionArrow, lerp, lineEnds, PlaneGrid, PlaneTicks, span, Svg, Tag, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import { catching, OwnControls, SetupNote } from "./setup-note";
 import type { BoardInput, BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 
-/** Linked curve/slope panels: a shrinking bridge, a local lens, and a surfer. */
+/**
+ * Linked curve/slope panels: a shrinking bridge, a local lens, and a surfer. The curve is ink, the place across
+ * blue, a rise emerald and steepness violet, on the curve and on its own panel; the bridge stays grey, because
+ * its steepness is only an average.
+ */
 const W = 340;
 const LOWER = 252;
 const PANEL_H = 218;
@@ -16,9 +20,8 @@ const BRIDGE_H = 340;
 const MIN_GAP = 0.01;
 const EPS = 1e-9;
 const blue = bandColor("blue");
-const amber = bandColor("amber");
-const rose = bandColor("rose");
 const emerald = bandColor("emerald");
+const violet = bandColor("violet");
 const slate = bandColor("slate");
 
 export function slopeMode(spec?: ModuleSpec): number {
@@ -102,7 +105,7 @@ function predictionControls(spec: ModuleSpec, target: Values): ControlDef[] {
     ...(target[setup] !== undefined ? [control(spec, setup)] : []),
     {
       variableName: "answer", label: mode === 2 ? "Slope trail" : "Steepness", min: Math.min(...choices), max: Math.max(...choices), step: 1,
-      colorToken: "emerald", choices,
+      colorToken: "violet", choices,
       // Four short slopes sit in one row, so the bridge and its choices fit a small phone.
       ...(mode === 1 ? { columns: 4 } : {}),
       ...(mode === 2 ? { choiceLabels: graphLabels } : mode === 3 ? { choiceLabels: {
@@ -269,29 +272,29 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
       </defs>
       <PlaneGrid s={top} />
       <g clipPath={`url(#${topClip})`}>
-        {showTop && <path data-slope="curve" d={curve(top, f)} fill="none" stroke={blue} strokeWidth={4} strokeLinecap="round" />}
-        {mode === 2 && straight && <DirectionArrow s={top} m={3} c={1} color={blue} />}
+        {showTop && <path data-slope="curve" d={curve(top, f)} fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" />}
+        {mode === 2 && straight && <DirectionArrow s={top} m={3} c={1} color={INK} />}
         {mode === 1 && <>
           {anchoring && anchorT >= 0.5 && <line data-slope="bridge-ghost" {...lineEnds(top, 5, -4)!} stroke={slate} strokeWidth={2} strokeDasharray="3 3" opacity={0.3} />}
           {bridge && <line data-slope="bridge" {...bridge} stroke={slate} strokeWidth={3} />}
           <DirectionArrow s={top} m={finiteSlope} c={anchor * anchor - finiteSlope * anchor} color={slate} />
-          <line x1={top.x(anchor)} x2={top.x(anchor + gap)} y1={top.y(anchor * anchor)} y2={top.y(anchor * anchor)} stroke={amber} strokeWidth={4} />
-          <line x1={top.x(anchor + gap)} x2={top.x(anchor + gap)} y1={top.y(anchor * anchor)} y2={top.y((anchor + gap) ** 2)} stroke={rose} strokeWidth={4} />
-          <circle cx={top.x(anchor)} cy={top.y(anchor * anchor)} r={6} fill={blue} />
-          <circle key={`gap-${pulse}`} className="gb-pulse" cx={top.x(anchor + gap)} cy={top.y((anchor + gap) ** 2)} r={6} fill={amber} />
+          <line x1={top.x(anchor)} x2={top.x(anchor + gap)} y1={top.y(anchor * anchor)} y2={top.y(anchor * anchor)} stroke={blue} strokeWidth={4} />
+          <line x1={top.x(anchor + gap)} x2={top.x(anchor + gap)} y1={top.y(anchor * anchor)} y2={top.y((anchor + gap) ** 2)} stroke={emerald} strokeWidth={4} />
+          <circle cx={top.x(anchor)} cy={top.y(anchor * anchor)} r={6} fill={slate} stroke={GROUND} strokeWidth={2} />
+          <circle key={`gap-${pulse}`} className="gb-pulse" cx={top.x(anchor + gap)} cy={top.y((anchor + gap) ** 2)} r={6} fill={blue} />
           {!hidden && <g data-slope="limit">
-            {limiting && <line {...limiting} stroke={emerald} strokeWidth={4} />}
-            <DirectionArrow s={top} m={settledSlope} c={anchor * anchor - settledSlope * anchor} color={emerald} />
+            {limiting && <line {...limiting} stroke={violet} strokeWidth={4} />}
+            <DirectionArrow s={top} m={settledSlope} c={anchor * anchor - settledSlope * anchor} color={violet} />
           </g>}
         </>}
         {mode !== 1 && showTop && <>
-          <line x1={top.x(probe)} x2={top.x(probe)} y1={24} y2={PANEL_H - 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.5} />
+          <line x1={top.x(probe)} x2={top.x(probe)} y1={24} y2={PANEL_H - 24} stroke={blue} strokeDasharray="3 3" opacity={0.5} />
           {mode === 3 && <>
-            {anchoring && anchorT >= 0.5 && <line data-slope="surfer-ghost" x1={top.x(-1) - 18} x2={top.x(-1) + 18} y1={top.y(2)} y2={top.y(2)} stroke={amber} strokeWidth={7} opacity={0.3} />}
-            <line data-slope="surfer" x1={top.x(probe - 0.24)} y1={top.y(f(probe) - 0.24 * df(probe))} x2={top.x(probe + 0.24)} y2={top.y(f(probe) + 0.24 * df(probe))} stroke={amber} strokeWidth={7} strokeLinecap="round" />
-            {Math.abs(df(probe)) < EPS && <circle data-slope="level" cx={top.x(probe)} cy={top.y(f(probe))} r={13} fill={bandFill("emerald", 22)} stroke={emerald} strokeWidth={2} />}
+            {anchoring && anchorT >= 0.5 && <line data-slope="surfer-ghost" x1={top.x(-1) - 18} x2={top.x(-1) + 18} y1={top.y(2)} y2={top.y(2)} stroke={blue} strokeWidth={7} opacity={0.3} />}
+            <line data-slope="surfer" x1={top.x(probe - 0.24)} y1={top.y(f(probe) - 0.24 * df(probe))} x2={top.x(probe + 0.24)} y2={top.y(f(probe) + 0.24 * df(probe))} stroke={blue} strokeWidth={7} strokeLinecap="round" />
+            {Math.abs(df(probe)) < EPS && <circle data-slope="level" cx={top.x(probe)} cy={top.y(f(probe))} r={13} fill={bandFill("violet", 22)} stroke={violet} strokeWidth={2} />}
           </>}
-          <circle key={`probe-${pulse}`} className="gb-pulse" cx={top.x(probe)} cy={top.y(f(probe))} r={6} fill={mode === 3 ? amber : blue} />
+          <circle key={`probe-${pulse}`} className="gb-pulse" cx={top.x(probe)} cy={top.y(f(probe))} r={6} fill={blue} />
         </>}
         {wrong && mode === 1 && values.answer !== undefined && <g data-slope="miss">
           <line {...lineEnds(top, values.answer, anchor * anchor - values.answer * anchor)!} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
@@ -300,12 +303,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         </g>}
       </g>
       {tags && mode === 1 && <>
-        <Tag x={top.x(runAt.x)} y={Math.max(chord.y1 + 19, top.y(0) + 15)} color={amber}>{formal ? "h" : fmt(gap)}</Tag>
+        <Tag x={top.x(runAt.x)} y={Math.max(chord.y1 + 19, top.y(0) + 15)} color={blue}>{formal ? "h" : fmt(gap)}</Tag>
         {tight
-          ? <Tag x={chord.x2 + 14} y={chord.y1 + 7} anchor="start" color={rose} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>
-          : <Tag x={Math.min(W - 12, chord.x2 + 8)} y={(chord.y1 + chord.y2) / 2 - 8} anchor={gap > 2 ? "end" : "start"} color={rose} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>}
+          ? <Tag x={chord.x2 + 14} y={chord.y1 + 7} anchor="start" color={emerald} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>
+          : <Tag x={Math.min(W - 12, chord.x2 + 8)} y={(chord.y1 + chord.y2) / 2 - 8} anchor={gap > 2 ? "end" : "start"} color={emerald} size={12}>{formal ? "f(x+h) − f(x)" : fmt(gap * finiteSlope)}</Tag>}
         <Tag x={(chord.x1 + chord.x2) / 2 + normal.x * 14} y={(chord.y1 + chord.y2) / 2 + normal.y * 14 + 4} anchor={normal.x < 0 ? "end" : "start"} color={slate}>{fmt(finiteSlope)}</Tag>
-        {!hidden && <Tag x={top.x(anchor + 1)} y={top.y(anchor * anchor + 2 * anchor) - 12} color={emerald}>{formal ? "f′(x)" : fmt(2 * anchor)}</Tag>}
+        {!hidden && <Tag x={top.x(anchor + 1)} y={top.y(anchor * anchor + 2 * anchor) - 12} color={violet}>{formal ? "f′(x)" : fmt(2 * anchor)}</Tag>}
         {wrong && <Tag x={top.x(anchor + 0.8) + 10} y={top.y(anchor * anchor + 0.8 * 2 * anchor) + 18} color={MISS} anchor="start">{`Δ ${signed(verdict.delta)}`}</Tag>}
       </>}
       {mode === 2 && <g data-slope="lens">
@@ -315,20 +318,20 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
           <path data-slope="lens-curve" d={Array.from({ length: 81 }, (_, i) => {
             const dx = (i - 40) * 1.3 / (30 * zoom);
             return `${i ? "L" : "M"}${lensX + dx * 30 * zoom},${lensY - (f(probe + dx) - f(probe)) * 30 * zoom}`;
-          }).join(" ")} fill="none" stroke={blue} strokeWidth={3} />
+          }).join(" ")} fill="none" stroke={INK} strokeWidth={3} />
           <circle cx={lensX} cy={lensY} r={4} fill={blue} />
-          {anchoring && anchorT > 0.6 && <path d={`M ${lensX - 43} 100 Q ${lensX} 24 ${lensX + 43} 100`} fill="none" stroke={blue} opacity={0.25} strokeDasharray="3 3" strokeWidth={2} />}
+          {anchoring && anchorT > 0.6 && <path d={`M ${lensX - 43} 100 Q ${lensX} 24 ${lensX + 43} 100`} fill="none" stroke={slate} opacity={0.3} strokeDasharray="3 3" strokeWidth={2} />}
         </g>
         {tags && <Tag x={lensX} y={lensY + 63} color={slate}>{`×${fmt(zoom)}`}</Tag>}
       </g>}
-      {tags && mode !== 1 && showTop && !(formal && mode === 3) && <Tag x={top.x(probe) - 10} y={top.y(f(probe)) - 15} anchor="end" color={mode === 3 ? amber : blue}>
+      {tags && mode !== 1 && showTop && !(formal && mode === 3) && <Tag x={top.x(probe) - 10} y={top.y(f(probe)) - 15} anchor="end" color={formal && mode === 2 ? INK : blue}>
         {formal ? mode === 2 ? straight ? "3x+1" : "x²" : "x" : fmt(probe)}
       </Tag>}
-      {tags && mode === 3 && showTop && <Tag x={top.x(probe)} y={top.y(f(probe)) + 23} color={Math.abs(df(probe)) < EPS ? emerald : amber}>{formal && Math.abs(df(probe)) < EPS ? "f′(x) = 0" : df(probe) > EPS ? "+" : df(probe) < -EPS ? "−" : "0"}</Tag>}
+      {tags && mode === 3 && showTop && <Tag x={top.x(probe)} y={top.y(f(probe)) + 23} color={violet}>{formal && Math.abs(df(probe)) < EPS ? "f′(x) = 0" : df(probe) > EPS ? "+" : df(probe) < -EPS ? "−" : "0"}</Tag>}
       {mode === 3 && hidden && <g data-slope="hidden-pin">
-        <line x1={top.x(probe)} x2={top.x(probe)} y1={25} y2={PANEL_H - 24} stroke={amber} strokeDasharray="3 3" />
-        <circle cx={top.x(probe)} cy={top.y(0)} r={7} fill={amber} />
-        <Tag x={top.x(probe)} y={top.y(0) - 15} color={amber}>{fmt(probe)}</Tag>
+        <line x1={top.x(probe)} x2={top.x(probe)} y1={25} y2={PANEL_H - 24} stroke={blue} strokeDasharray="3 3" />
+        <circle cx={top.x(probe)} cy={top.y(0)} r={7} fill={blue} />
+        <Tag x={top.x(probe)} y={top.y(0) - 15} color={blue}>{fmt(probe)}</Tag>
       </g>}
       {!anchoring && <PlaneTicks s={top} yStep={mode === 1 ? 4 : 2} avoid={[{ x: topPoint, y: f(topPoint) }, ...(mode === 1 ? [runAt] : [])]} />}
 
@@ -336,13 +339,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         <PlaneGrid s={low} />
         <g clipPath={`url(#${lowClip})`}>
           {/* A completed derivative is withheld only for the graph-shape prediction. */}
-          {mode === 2 && stage === 2 && swept[1] > swept[0] && <path data-slope="swept" d={curve(low, df, swept[0], swept[1], 40)} fill="none" stroke={emerald} strokeWidth={4} strokeLinecap="round" />}
-          {(mode === 3 || !hidden && !(mode === 2 && stage <= 2)) && <path data-slope="trace" d={curve(low, df, low.xMin, mode === 2 && guided ? lerp(low.xMin, low.xMax, guide) : mode === 2 && stage === 3 ? lerp(low.xMin, low.xMax, clamp(reveal, 0, 1)) : low.xMax)} fill="none" stroke={emerald} strokeWidth={4} strokeLinecap="round" />}
-          {mode !== 3 && !hidden && !(mode === 2 && stage <= 2) && !(guided && guide < 1) && <DirectionArrow s={low} m={straight ? 0 : 2} c={straight ? 3 : 0} color={emerald} />}
+          {mode === 2 && stage === 2 && swept[1] > swept[0] && <path data-slope="swept" d={curve(low, df, swept[0], swept[1], 40)} fill="none" stroke={violet} strokeWidth={4} strokeLinecap="round" />}
+          {(mode === 3 || !hidden && !(mode === 2 && stage <= 2)) && <path data-slope="trace" d={curve(low, df, low.xMin, mode === 2 && guided ? lerp(low.xMin, low.xMax, guide) : mode === 2 && stage === 3 ? lerp(low.xMin, low.xMax, clamp(reveal, 0, 1)) : low.xMax)} fill="none" stroke={violet} strokeWidth={4} strokeLinecap="round" />}
+          {mode !== 3 && !hidden && !(mode === 2 && stage <= 2) && !(guided && guide < 1) && <DirectionArrow s={low} m={straight ? 0 : 2} c={straight ? 3 : 0} color={violet} />}
           {mode === 2 && hidden && candidate !== undefined && <path data-slope="candidate" d={curve(low, (x) => slopeGraph(candidate, x))} fill="none" stroke={slate} strokeWidth={3} strokeDasharray="3 3" />}
           {mode === 3 || !hidden ? <>
-            <line x1={low.x(topPoint)} x2={low.x(topPoint)} y1={24} y2={lowH - 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.45} />
-            <circle data-slope="slope-dot" cx={low.x(topPoint)} cy={low.y(df(topPoint))} r={6} fill={emerald} />
+            <line x1={low.x(topPoint)} x2={low.x(topPoint)} y1={24} y2={lowH - 24} stroke={blue} strokeDasharray="3 3" opacity={0.45} />
+            <circle data-slope="slope-dot" cx={low.x(topPoint)} cy={low.y(df(topPoint))} r={6} fill={violet} />
           </> : null}
           {wrong && mode === 2 && candidate !== undefined && <g data-slope="miss">
             <path d={curve(low, (x) => slopeGraph(candidate, x))} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
@@ -353,29 +356,29 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
             <circle cx={low.x(solution.surfer_x!)} cy={low.y(0)} r={11} fill="none" stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           </g>}
         </g>
-        {tags && (mode === 3 || !hidden) && <Tag x={low.x(topPoint) + 10} y={low.y(df(topPoint)) + (df(topPoint) < -0.5 ? 18 : -12)} anchor="start" color={emerald}>{formal ? mode === 2 ? straight ? "3" : "2x" : "f′(x)" : fmt(df(topPoint))}</Tag>}
+        {tags && (mode === 3 || !hidden) && <Tag x={low.x(topPoint) + 10} y={low.y(df(topPoint)) + (df(topPoint) < -0.5 ? 18 : -12)} anchor="start" color={violet}>{formal ? mode === 2 ? straight ? "3" : "2x" : "f′(x)" : fmt(df(topPoint))}</Tag>}
         {tags && wrong && mode === 2 && candidate !== undefined && <Tag x={low.x(-1) + 10} y={low.y((slopeGraph(candidate, -1) + df(-1)) / 2)} anchor="start" color={MISS}>{`Δ ${signed(slopeGraph(candidate, -1) - df(-1))}`}</Tag>}
         {missTag && <Tag x={missTag.x} y={missTag.y} color={MISS}>{missTag.text}</Tag>}
         {!anchoring && <PlaneTicks s={low} yStep={2} avoid={[{ x: topPoint, y: df(topPoint) }]} clear={missTag ? [labelBox(missTag.text, missTag, 13)] : []} />}
       </g>}
-      {mode !== 1 && showTop && <line x1={top.x(probe)} x2={top.x(probe)} y1={PANEL_H - 24} y2={lower + 24} stroke={mode === 3 ? amber : blue} strokeDasharray="3 3" opacity={0.4} />}
+      {mode !== 1 && showTop && <line x1={top.x(probe)} x2={top.x(probe)} y1={PANEL_H - 24} y2={lower + 24} stroke={blue} strokeDasharray="3 3" opacity={0.4} />}
 
       {/* A static shelf comparison makes zero-without-a-turn visible without another variable. */}
       {(formal || wrong && verdict.kind === "shelf") && mode === 3 && <g data-slope="shelf" transform={`translate(184 ${lower + lowH - 8})`}>
-        <path d={Array.from({ length: 41 }, (_, i) => { const x = (i - 20) / 20; return `${i ? "L" : "M"}${60 + 50 * x},${19 - 13 * x ** 3}`; }).join(" ")} fill="none" stroke={blue} strokeWidth={2} />
-        <path d="M 10 24 Q 60 46 110 24" fill="none" stroke={emerald} strokeWidth={2} />
-        <line x1={48} x2={72} y1={19} y2={19} stroke={amber} strokeWidth={5} />
-        <Tag x={60} y={12} color={emerald} size={11}>0</Tag>
-        <Tag x={112} y={44} color={blue} size={11}>x³</Tag>
-        <Tag x={8} y={44} color={emerald} size={11}>+ 0 +</Tag>
+        <path d={Array.from({ length: 41 }, (_, i) => { const x = (i - 20) / 20; return `${i ? "L" : "M"}${60 + 50 * x},${19 - 13 * x ** 3}`; }).join(" ")} fill="none" stroke={INK} strokeWidth={2} />
+        <path d="M 10 24 Q 60 46 110 24" fill="none" stroke={violet} strokeWidth={2} />
+        <line x1={48} x2={72} y1={19} y2={19} stroke={blue} strokeWidth={5} />
+        <Tag x={60} y={12} color={violet} size={11}>0</Tag>
+        <Tag x={112} y={44} color={INK} size={11}>x³</Tag>
+        <Tag x={8} y={44} color={violet} size={11}>+ 0 +</Tag>
       </g>}
       {formal && mode === 3 && <g data-slope="turn-signs">
-        <circle cx={top.x(-1)} cy={top.y(2)} r={5} fill={amber} />
-        <circle cx={top.x(1)} cy={top.y(-2)} r={5} fill={amber} />
-        <Tag x={top.x(-1) + 8} y={top.y(2) - 12} color={amber} size={12} anchor="start">{spec.stage4Formalization.colorMapping[1]?.symbol}</Tag>
-        <Tag x={top.x(-1) - 8} y={top.y(2) - 12} color={amber} size={11} anchor="end">+ 0 −</Tag>
-        <Tag x={top.x(1)} y={top.y(-2) - 12} color={amber} size={12}>{spec.stage4Formalization.colorMapping[2]?.symbol}</Tag>
-        <Tag x={top.x(1)} y={top.y(-2) + 22} color={amber} size={11}>− 0 +</Tag>
+        <circle cx={top.x(-1)} cy={top.y(2)} r={5} fill={INK} />
+        <circle cx={top.x(1)} cy={top.y(-2)} r={5} fill={INK} />
+        <Tag x={top.x(-1) + 8} y={top.y(2) - 12} color={INK} size={12} anchor="start">{spec.stage4Formalization.colorMapping[1]?.symbol}</Tag>
+        <Tag x={top.x(-1) - 8} y={top.y(2) - 12} color={violet} size={11} anchor="end">+ 0 −</Tag>
+        <Tag x={top.x(1)} y={top.y(-2) - 12} color={INK} size={12}>{spec.stage4Formalization.colorMapping[2]?.symbol}</Tag>
+        <Tag x={top.x(1)} y={top.y(-2) + 22} color={violet} size={11}>− 0 +</Tag>
       </g>}
       <g role="group" aria-label={mode === 3 ? spec.stage2Exploration.controls.find((c) => c.variableName === "surfer_x")?.label : spec.stage2Exploration.controls.find((c) => c.variableName === "probe_x")?.label}>
       <Rails input={railInput} values={values} bind={{
@@ -383,8 +386,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         surfer_x: { axis: "x", at: top.x, cross: boardH + RAIL_CROSS, reach: hidden ? top.y(0) : top.y(f(probe)) },
       }} />
       </g>
-      {(board.can("probe_x") || board.can("surfer_x")) && <PlaneHandle x={top.x(probe)} y={hidden && mode === 3 ? top.y(0) : top.y(f(probe))} color={mode === 3 ? amber : blue} cursor="ew-resize" onDrag={(pt) => board.set(mode === 3 ? "surfer_x" : "probe_x", top.fromX(pt.x))} />}
-      {stage === 3 && !hidden && mode === 3 && target.answer !== undefined && <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe + 0.45)} y2={top.y(f(probe + 0.45))} color={emerald} width={3} />}
+      {(board.can("probe_x") || board.can("surfer_x")) && <PlaneHandle x={top.x(probe)} y={hidden && mode === 3 ? top.y(0) : top.y(f(probe))} color={blue} cursor="ew-resize" onDrag={(pt) => board.set(mode === 3 ? "surfer_x" : "probe_x", top.fromX(pt.x))} />}
+      {stage === 3 && !hidden && mode === 3 && target.answer !== undefined && <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe + 0.45)} y2={top.y(f(probe + 0.45))} color={violet} width={3} />}
       {wrong && mode === 3 && !pinOff && values.answer !== undefined && <g data-slope="miss">
         <Arrow x1={top.x(probe)} y1={top.y(f(probe))} x2={top.x(probe) + 34} y2={top.y(f(probe)) - 22 * values.answer} color={MISS} width={3} className="gb-march" dashed />
       </g>}
@@ -404,7 +407,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, guide, input, ch
         preview={(answer, checked) => <svg viewBox={`0 0 ${PREVIEW.w} ${PREVIEW.h}`} className="block h-full w-full" aria-hidden>
           <line x1={PREVIEW.pad} x2={PREVIEW.w - PREVIEW.pad} y1={trails.axisY} y2={trails.axisY} stroke={SEAM} />
           <line x1={PREVIEW.w / 2} x2={PREVIEW.w / 2} y1={0} y2={PREVIEW.h} stroke={SEAM} />
-          <path {...(checked ? { "data-slope": "candidate" } : {})} d={trails.path(answer)} fill="none" stroke={checked ? emerald : slate} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <path {...(checked ? { "data-slope": "candidate" } : {})} d={trails.path(answer)} fill="none" stroke={checked ? violet : slate} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
         </svg>}
       />
     </div>}

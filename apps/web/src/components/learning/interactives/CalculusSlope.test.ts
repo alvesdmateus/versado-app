@@ -362,7 +362,7 @@ describe("calculusSlope", () => {
     const bowl = render(derivative, { stage: 4, values: { probe_x: 1, zoom_magnification: 50 } });
     expect(bowl).toContain('fill="var(--color-band-blue)"');
     expect(bowl).toContain("x²");
-    expect(bowl).toContain('fill="var(--color-band-emerald)"');
+    expect(bowl).toContain('fill="var(--color-band-violet)"');
     expect(bowl).toContain("2x");
     const turning = render(extrema, { stage: 4, values: { surfer_x: -1 } });
     expect(turning).toContain("f′(x) = 0");

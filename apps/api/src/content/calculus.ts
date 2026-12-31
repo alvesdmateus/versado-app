@@ -18,11 +18,11 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * with the limiting rail. Lock h before choosing; the assisted item presets it.
  * Misconception kinds: secant (finite-gap slope), zero (zero gap means zero slope), sign
  * (with the direction the hillside goes: signUp, signDown).
- * The bridge is slate, limiting rail emerald, gap amber, rise rose, anchor blue.
+ * The bridge and the resting pin are slate, limiting rail violet, gap blue, rise emerald, curve ink.
  *
  * Mode 2: f(x)=x^2; zoom preserves aspect ratio, centred on the probe.
  * Bind zoom_magnification -> slider; probe_x -> x-axis rail + in-plane curve handle.
- * The probe's slope is a computed emerald dot; no independent slope-height control.
+ * The probe's slope is a computed violet dot; no independent slope-height control.
  * Adaptation: replace the spec's three independent markers with one shape choice.
  * Freeze probe/zoom and hide the completed slope trace until the choice commits.
  * Bind answer -> graph choice: 1 rising line through origin; 2 copied U-shaped curve
@@ -32,7 +32,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * evaluate reads answer; practice additionally reads zoom_magnification, held at 50
  * before choice. Main/practice use the parabola; only review uses the straight line.
  * Misconception kinds: height, sign, reversed, intercept, flat.
- * Original curve stays blue; slope trace stays emerald across every stage.
+ * Original curve stays ink; slope trace stays violet across every stage.
  *
  * Mode 3: f(x)=x^3-3x, f'(x)=3x^2-3, domain [-2,2].
  * Bind surfer_x -> x-axis rail + in-plane surfer handle; prediction hides the top
@@ -48,7 +48,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * Misconception kinds, named after what the hill does at the learner's pin: height (it
  * crosses the floor there), valley / hilltop (level, but the other turn), climbing /
  * falling (not level); shelf (zero slope without a turn); a wrong practice direction is reversed.
- * Curve blue, surfer/pins amber, level glow emerald.
+ * Curve and turning points ink, surfer blue, steepness and level glow violet.
  *
  * calculus-area: shaded strips under a curve with an x-axis boundary handle;
  * a linked lower panel shows accumulated area when fixed.mode=2.
@@ -63,7 +63,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * with left wall -1: negative and positive lobes cancel; no extra learner control.
  * Misconception kinds: height (matching bar height), coarse (finite sum as exact),
  * unsigned (counting below-axis slices positively).
- * Strips/height blue, boundary/width amber, curve slate; success outlines emerald.
+ * Strips and area ink, strip height emerald, boundary/width blue, curve and count slate.
  *
  * Mode 2: f(x)=4x-x^2 on [0,4], a=0; A(x)=2x^2-x^3/3.
  * Bind sweep_x -> x-axis rail + leading-edge handle. Main maximum growth is x=2;
@@ -73,7 +73,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * At x=2 choices: 4, 16/3 (total), 2 (position), 0 (curve_flat).
  * At x=1 choices: 3, 5/3 (total), 1 (position), 2 (curve_flat).
  * Practice locks position before choosing; assisted presets sweep_x. One active
- * variable at a time. Area region stays blue, edge height amber, area slope emerald.
+ * variable at a time. Area stays ink, edge blue, edge height emerald, area slope violet.
  * Misconception kinds: total (largest accumulated area), position (x as rate),
  * curve_flat (slope of the original curve instead of slope of accumulated area).
  */
@@ -104,12 +104,12 @@ export const calculusModules: LearningModuleInput[] = [
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "A bridge joins glowing pins on a hill. As the moving pin approaches the resting pin, the bridge settles along the hillside.",
+          "A bridge joins two pins on a hill. As the moving pin approaches the resting pin, the bridge settles along the hillside.",
         caption: "Bring the pins together. Watch the bridge settle.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Resting pin", colorToken: "blue" },
-          { label: "Moving pin", colorToken: "amber" },
+          { label: "Resting pin", colorToken: "slate" },
+          { label: "Moving pin", colorToken: "blue" },
           { label: "Bridge", colorToken: "slate" },
         ],
       },
@@ -125,12 +125,12 @@ export const calculusModules: LearningModuleInput[] = [
             max: 3,
             step: 0.01,
             initial: 3,
-            colorToken: "amber",
-            visualSignaling: "At 60fps, the amber gap and rose rise shrink; the bridge's attached steepness readout approaches a stable value.",
+            colorToken: "blue",
+            visualSignaling: "At 60fps, the blue gap and emerald rise shrink; the bridge's attached steepness readout approaches a stable value.",
           },
         ],
         spatialContiguityRules: [
-          "Keep the rise readout on the rose vertical edge and the gap on the amber horizontal edge.",
+          "Keep the rise readout on the emerald vertical edge and the gap on the blue horizontal edge.",
           "Attach the steepness ratio to the bridge, not a separate legend.",
         ],
       },
@@ -157,9 +157,9 @@ export const calculusModules: LearningModuleInput[] = [
         formalExpression: "f′(x) = lim h→0 (f(x+h) − f(x)) / h",
         caption: "The derivative is the limiting slope, not a fraction evaluated at zero.",
         colorMapping: [
-          { symbol: "f′(x)", matchesVisual: "Steepness of the limiting rail", colorToken: "emerald" },
-          { symbol: "f(x+h) − f(x)", matchesVisual: "Vertical rise between the pins", colorToken: "rose" },
-          { symbol: "h", matchesVisual: "Horizontal gap between the pins", colorToken: "amber" },
+          { symbol: "f′(x)", matchesVisual: "Steepness of the limiting rail", colorToken: "violet" },
+          { symbol: "f(x+h) − f(x)", matchesVisual: "Vertical rise between the pins", colorToken: "emerald" },
+          { symbol: "h", matchesVisual: "Horizontal gap between the pins", colorToken: "blue" },
         ],
       },
       retentionHooks: {
@@ -206,8 +206,8 @@ export const calculusModules: LearningModuleInput[] = [
         caption: "Look closer. The bend starts to look straight.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Bent trail", colorToken: "blue" },
-          { label: "Steepness trail", colorToken: "emerald" },
+          { label: "Bent trail", colorToken: "ink" },
+          { label: "Steepness trail", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -223,7 +223,7 @@ export const calculusModules: LearningModuleInput[] = [
             step: 1,
             initial: 1,
             colorToken: "slate",
-            visualSignaling: "At 60fps, the lens magnifies equally across and upward; the local blue bend approaches a straight segment.",
+            visualSignaling: "At 60fps, the lens magnifies equally across and upward; the local ink bend approaches a straight segment.",
           },
           {
             controlType: "drag_handle",
@@ -234,7 +234,7 @@ export const calculusModules: LearningModuleInput[] = [
             step: 0.1,
             initial: 1,
             colorToken: "blue",
-            visualSignaling: "At 60fps, the curve probe and computed emerald slope dot travel together on a vertical guide.",
+            visualSignaling: "At 60fps, the curve probe and computed violet slope dot travel together on a vertical guide.",
           },
         ],
         spatialContiguityRules: [
@@ -265,8 +265,8 @@ export const calculusModules: LearningModuleInput[] = [
         formalExpression: "d/dx (x²) = 2x",
         caption: "The derivative graph records the original curve's slope at each position.",
         colorMapping: [
-          { symbol: "x²", matchesVisual: "Original bowl-shaped curve", colorToken: "blue" },
-          { symbol: "2x", matchesVisual: "Straight traced slope graph", colorToken: "emerald" },
+          { symbol: "x²", matchesVisual: "Original bowl-shaped curve", colorToken: "ink" },
+          { symbol: "2x", matchesVisual: "Straight traced slope graph", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -312,8 +312,8 @@ export const calculusModules: LearningModuleInput[] = [
         caption: "The board levels out, then tips the other way.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Rolling hill", colorToken: "blue" },
-          { label: "Surfboard", colorToken: "amber" },
+          { label: "Rolling hill", colorToken: "ink" },
+          { label: "Surfboard", colorToken: "blue" },
         ],
       },
       stage2Exploration: {
@@ -328,8 +328,8 @@ export const calculusModules: LearningModuleInput[] = [
             max: 2,
             step: 0.1,
             initial: -1.5,
-            colorToken: "amber",
-            visualSignaling: "At 60fps, the surfboard follows local steepness; an emerald level glow appears at zero, with an optional chime.",
+            colorToken: "blue",
+            visualSignaling: "At 60fps, the surfboard follows local steepness; a violet level glow appears at zero, with an optional chime.",
           },
         ],
         spatialContiguityRules: [
@@ -361,9 +361,9 @@ export const calculusModules: LearningModuleInput[] = [
         formalExpression: "f′(x) = 0 + sign change → peak or valley",
         caption: "A smooth turn has zero slope; both sides tell peak from valley.",
         colorMapping: [
-          { symbol: "f′(x) = 0", matchesVisual: "Level glow on the horizontal board", colorToken: "emerald" },
-          { symbol: "peak", matchesVisual: "Hilltop pin with rising then falling trail", colorToken: "amber" },
-          { symbol: "valley", matchesVisual: "Hollow pin with falling then rising trail", colorToken: "amber" },
+          { symbol: "f′(x) = 0", matchesVisual: "Level glow on the horizontal board", colorToken: "violet" },
+          { symbol: "peak", matchesVisual: "Hilltop pin with rising then falling trail", colorToken: "ink" },
+          { symbol: "valley", matchesVisual: "Hollow pin with falling then rising trail", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -409,7 +409,7 @@ export const calculusModules: LearningModuleInput[] = [
         caption: "Slimmer strips hug the roof more closely.",
         durationSeconds: 8,
         pretrainingElements: [
-          { label: "Area strips", colorToken: "blue" },
+          { label: "Area strips", colorToken: "ink" },
           { label: "Roof", colorToken: "slate" },
         ],
       },
@@ -425,8 +425,8 @@ export const calculusModules: LearningModuleInput[] = [
             max: 200,
             step: 1,
             initial: 4,
-            colorToken: "blue",
-            visualSignaling: "At 60fps, blue rectangles split into thinner strips; their remaining error slivers shrink as the count increases.",
+            colorToken: "slate",
+            visualSignaling: "At 60fps, ink rectangles split into thinner strips; their remaining error slivers shrink as the count increases.",
           },
           {
             controlType: "drag_handle",
@@ -436,13 +436,13 @@ export const calculusModules: LearningModuleInput[] = [
             max: 3,
             step: 0.1,
             initial: 1,
-            colorToken: "amber",
-            visualSignaling: "At 60fps, the amber boundary slides horizontally, resizing the blue strips and updating their summed area.",
+            colorToken: "blue",
+            visualSignaling: "At 60fps, the blue boundary slides horizontally, resizing the ink strips and updating their summed area.",
           },
         ],
         spatialContiguityRules: [
           "Put the summed area inside the shaded region and the boundary value at the wall's foot.",
-          "Attach each strip's height to its side and width to its amber base on selection.",
+          "Attach each strip's height to its side and width to its blue base on selection.",
         ],
       },
       stage3Prediction: {
@@ -465,10 +465,10 @@ export const calculusModules: LearningModuleInput[] = [
         formalExpression: "∫ₐᵇ f(x) dx ≈ Σ f(x) Δx",
         caption: "The integral is the limiting signed sum of slice height times width.",
         colorMapping: [
-          { symbol: "∫ₐᵇ", matchesVisual: "Accumulation between the boundary walls", colorToken: "amber" },
-          { symbol: "f(x)", matchesVisual: "Height of a selected blue strip", colorToken: "blue" },
-          { symbol: "Δx", matchesVisual: "Amber base width of a finite strip", colorToken: "amber" },
-          { symbol: "dx", matchesVisual: "Slice width in the limiting picture", colorToken: "amber" },
+          { symbol: "∫ₐᵇ", matchesVisual: "Area accumulated between the boundary walls", colorToken: "ink" },
+          { symbol: "f(x)", matchesVisual: "Emerald height of a selected strip", colorToken: "emerald" },
+          { symbol: "Δx", matchesVisual: "Blue base width of a finite strip", colorToken: "blue" },
+          { symbol: "dx", matchesVisual: "Slice width in the limiting picture", colorToken: "blue" },
         ],
       },
       retentionHooks: {
@@ -511,12 +511,12 @@ export const calculusModules: LearningModuleInput[] = [
       cognitiveLoadBudget: { maxSimultaneousVariables: 1, onScreenWordLimit: 24 },
       stage1Anchoring: {
         visualMetaphor:
-          "A wall sweeps beneath a hill, gathering a glowing ribbon behind it. Equal little nudges gather bigger patches where the wall is taller.",
+          "A wall sweeps beneath a hill, gathering a shaded ribbon behind it. Equal little nudges gather bigger patches where the wall is taller.",
         caption: "The wall gathers more with each nudge where it stands taller.",
         durationSeconds: 9,
         pretrainingElements: [
-          { label: "Gathered ribbon", colorToken: "blue" },
-          { label: "Leading edge", colorToken: "amber" },
+          { label: "Gathered ribbon", colorToken: "ink" },
+          { label: "Leading edge", colorToken: "blue" },
         ],
       },
       stage2Exploration: {
@@ -531,8 +531,8 @@ export const calculusModules: LearningModuleInput[] = [
             max: 4,
             step: 0.1,
             initial: 0.5,
-            colorToken: "amber",
-            visualSignaling: "At 60fps, the amber edge adds a blue sliver; its height matches the emerald slope readout on the accumulated-area graph.",
+            colorToken: "blue",
+            visualSignaling: "At 60fps, the blue edge adds an ink sliver; its emerald height matches the violet slope readout on the accumulated-area graph.",
           },
         ],
         spatialContiguityRules: [
@@ -560,9 +560,9 @@ export const calculusModules: LearningModuleInput[] = [
         formalExpression: "d/dx ∫ₐˣ f(t) dt = f(x)",
         caption: "On a continuous curve, accumulated area grows at the height of its moving edge.",
         colorMapping: [
-          { symbol: "d/dx", matchesVisual: "Slope readout on the accumulated-area graph", colorToken: "emerald" },
-          { symbol: "∫ₐˣ f(t) dt", matchesVisual: "Blue area accumulated behind the edge", colorToken: "blue" },
-          { symbol: "f(x)", matchesVisual: "Amber height at the leading edge", colorToken: "amber" },
+          { symbol: "d/dx", matchesVisual: "Slope readout on the accumulated-area graph", colorToken: "violet" },
+          { symbol: "∫ₐˣ f(t) dt", matchesVisual: "Area accumulated behind the edge", colorToken: "ink" },
+          { symbol: "f(x)", matchesVisual: "Emerald height at the leading edge", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
