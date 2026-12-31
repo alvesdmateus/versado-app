@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Logo } from "@versado/ui";
 import { learningModuleSchema, type LearningModuleInput } from "@versado/validation";
-import { aiModules, algebraModules, calculusModules, electronicsModules, neuronsModules, programmingModules, trigonometryModules, vectorsModules } from "./lessons";
+import { aiModules, algebraModules, calculusModules, electronicsModules, neuronsModules, programmingModules, trainingModules, trigonometryModules, vectorsModules } from "./lessons";
 import i18n from "../../src/i18n";
 import "../../src/index.css";
 import { bandColor, INK, MUTE, QUANTITY } from "../../src/components/learning/bands";
@@ -62,6 +62,7 @@ const shots: Record<string, () => React.ReactNode> = {
   algebra: () => <Chapter modules={algebraModules} />,
   intelligence: () => <Chapter modules={aiModules} />,
   neurons: () => <Chapter modules={neuronsModules} />,
+  training: () => <Chapter modules={trainingModules} />,
   calculus: () => <Chapter modules={calculusModules} />,
   trigonometry: () => <Chapter modules={trigonometryModules} />,
   home: () => (

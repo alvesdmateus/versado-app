@@ -280,6 +280,42 @@ export const THUMBNAILS: Readonly<Record<string, ThumbnailSpec>> = {
     ],
     pegs: [[1, 0], [5, 0], [1, 3], [5, 3], [1, 6], [5, 6]],
   },
+  // A small turn that every link makes larger.
+  "ai-blame-01": {
+    guides: [{ points: [[0, 6], [6, 6]] }],
+    bands: [
+      { points: [[1, 6], [1, 5]], color: "violet" },
+      { points: [[3, 6], [3, 4]], color: "emerald" },
+      { points: [[5, 6], [5, 0]], color: "emerald" },
+    ],
+    pegs: [[1, 5], [3, 4], [5, 0]],
+  },
+  // The loud input's wire moves far, the quiet one's a little, the silent one's not at all.
+  "ai-share-01": {
+    fills: [{ points: rect(0, 0, 2, 2), color: "blue" }],
+    bands: [
+      { points: [[2, 1], [6, 3]], color: "violet" },
+      { points: [[1, 3], [6, 3]], color: "violet" },
+      { points: [[1, 6], [6, 3]], color: "violet", dashed: true },
+    ],
+    pegs: [[1, 3], [1, 6], [6, 3]],
+  },
+  // Votes to both sides, and the small step they agree on.
+  "ai-votes-01": {
+    guides: [{ points: [[3, 0], [3, 6]] }],
+    bands: [
+      { points: [[3, 1], [6, 1]], color: "emerald" },
+      { points: [[3, 2], [5, 2]], color: "emerald" },
+      { points: [[3, 3], [1, 3]], color: "emerald" },
+      { points: [[3, 5], [4, 5]], color: "violet" },
+    ],
+    pegs: [[6, 1], [5, 2], [1, 3], [4, 5]],
+  },
+  // Two valleys, one deeper, with a ball in each.
+  "ai-valleys-01": {
+    bands: [{ points: [[0, 0], [1, 4], [2, 4], [3, 2], [4, 6], [5, 6], [6, 0]], color: "violet" }],
+    pegs: [[1, 4], [5, 6]],
+  },
 };
 
 export const hasThumbnail = (moduleId: string) => Object.hasOwn(THUMBNAILS, moduleId);

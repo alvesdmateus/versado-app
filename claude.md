@@ -90,8 +90,8 @@ Principles for the refactor:
   Electronics (`electronics.ts`; chapters 1 and 2 are published, the rest is draft): one board,
   `breadboard` (17 modes in `breadboard/scenes.ts`, graded by `lib/circuit`; `turned: 1` turns the battery round;
   `build: 2` makes the learner's own wiring the prediction, committed with Power: `InteractiveDefinition.build`, opt-in, unused so far).
-  Artificial Intelligence (`ai.ts`, `ai-neurons.ts`, spec `curriculum_specification_artificial_intelligence.md`; chapters 1 and 2 are published): `rule-fit`
-  (guess | miss | bend), `downhill` (feel | rate), `neuron` (add | wake), `neuron-border` (one | layer) and `digit-layers`. Colours for the whole course: what goes in blue, the true answer emerald, what the
+  Artificial Intelligence (`ai.ts`, `ai-neurons.ts`, `ai-training.ts`, spec `curriculum_specification_artificial_intelligence.md`; chapters 1 to 3 are published): `rule-fit`
+  (guess | miss | bend), `downhill` (feel | rate), `neuron` (add | wake), `neuron-border` (one | layer), `digit-layers`, `blame-chain` (chain | share | votes) and `twin-valleys`. Colours for the whole course: what goes in blue, the true answer emerald, what the
   machine may change violet, what it says ink, a miss dashed ink.
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
 - **Quantity colours:** first quantity (x, a) blue, second (y, b) emerald, independent third (z, c) violet, their product (ab) ink:

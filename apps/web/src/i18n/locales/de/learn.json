@@ -213,6 +213,17 @@
       },
       "digit-layers": {
         "unsure": "Nicht sicher"
+      },
+      "blame-chain": {
+        "top": "Oberer Draht",
+        "middle": "Mittlerer Draht",
+        "bottom": "Unterer Draht",
+        "all": "Alle gleich"
+      },
+      "twin-valleys": {
+        "deep": "Beide im tieferen Tal",
+        "each": "In jedem Tal eine",
+        "shallow": "Beide im flacheren Tal"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -605,7 +616,22 @@
     "singleWrong": "Tage, die die beste einzelne Grenze auf der falschen Seite lässt: {{n}}.",
     "oneWorks": "Eine gerade Grenze trennt gefüllte und hohle Tage schon.",
     "digitGap": "Deine Ziffer bekommt {{yours}} Prozent, der längste Balken {{best}} Prozent.",
-    "digitBest": "Der längste Balken bekommt {{best}} Prozent."
+    "digitBest": "Der längste Balken bekommt {{best}} Prozent.",
+    "chainTurn": "Der Regler dreht sich um {{n}}. Die Glieder bis zum Fehler multiplizieren das nacheinander mit {{list}}.",
+    "chainFind": "Die Glieder multiplizieren eine Drehung mit {{list}}. Der Fehler soll sich um {{want}} ändern.",
+    "chainPart": "Vor dem letzten Glied beträgt die Änderung {{n}}.",
+    "shareAsk": "Das Licht soll sich um {{gap}} ändern. Die Eingänge bringen von oben nach unten {{inputs}}. Die Drähte sind {{wires}} dick.",
+    "shareFirst": "Der obere Draht ändert sich um {{n}}.",
+    "shareGap": "Von oben nach unten ändern sich die Drähte um {{list}}.",
+    "votes": "Die Beispiele verlangen {{list}}.",
+    "votesFind": "Die anderen Beispiele verlangen {{list}}. Der Ring liegt bei {{want}}.",
+    "votesSum": "Die Stimmen ergeben zusammen {{n}}.",
+    "twoValleys": "Zwei Täler: Das tiefere liegt bei {{deep}}, das andere bei {{shallow}}, die Spitze des Hügels bei {{hill}}.",
+    "ballsStart": "Die Kugeln starten bei {{a}} und {{b}}.",
+    "ballOne": "Die erste Kugel bleibt bei {{n}} liegen.",
+    "ballFind": "Die Kugel soll das tiefere Tal erreichen.",
+    "ballsEnd": "Die Kugeln bleiben bei {{a}} und {{b}} liegen.",
+    "ballEnd": "Die Kugel bleibt bei {{a}} liegen, auf der anderen Seite des Hügels."
   },
   "carry": "Trage diesen Pfeil. Er beginnt bei ({{x}}, {{y}}). Die Pfeiltasten bewegen ihn, die Eingabetaste wählt die nächste Stelle.",
   "pictures": {
@@ -683,5 +709,10 @@
       "lowerRight": "unten rechts",
       "bottom": "unten"
     }
+  },
+  "blame": {
+    "miss": "der Fehler",
+    "light": "das Licht",
+    "sum": "Summe {{n}}"
   }
 }

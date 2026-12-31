@@ -213,6 +213,17 @@
       },
       "digit-layers": {
         "unsure": "Not sure"
+      },
+      "blame-chain": {
+        "top": "Top wire",
+        "middle": "Middle wire",
+        "bottom": "Bottom wire",
+        "all": "All the same"
+      },
+      "twin-valleys": {
+        "deep": "Both in the deeper one",
+        "each": "One in each valley",
+        "shallow": "Both in the shallow one"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -605,7 +616,22 @@
     "singleWrong": "Days that the best single border leaves on the wrong side: {{n}}.",
     "oneWorks": "One straight border already keeps filled and hollow days apart.",
     "digitGap": "Your digit gets {{yours}} percent, the longest bar {{best}} percent.",
-    "digitBest": "The longest bar gets {{best}} percent."
+    "digitBest": "The longest bar gets {{best}} percent.",
+    "chainTurn": "The knob turns by {{n}}. The links to the miss multiply it by {{list}}, one after the other.",
+    "chainFind": "The links multiply a turn by {{list}}. The miss should move by {{want}}.",
+    "chainPart": "Before the last link the change is {{n}}.",
+    "shareAsk": "The light should change by {{gap}}. The inputs carry, from top to bottom, {{inputs}}. Their wires are {{wires}} thick.",
+    "shareFirst": "The top wire changes by {{n}}.",
+    "shareGap": "From top to bottom, the wires change by {{list}}.",
+    "votes": "The examples ask for {{list}}.",
+    "votesFind": "The other examples ask for {{list}}. The ring is at {{want}}.",
+    "votesSum": "The votes add up to {{n}}.",
+    "twoValleys": "Two valleys: the deeper one is at {{deep}}, the other at {{shallow}}, with the top of the hill at {{hill}}.",
+    "ballsStart": "The balls start at {{a}} and {{b}}.",
+    "ballOne": "The first ball rests at {{n}}.",
+    "ballFind": "The ball should reach the deeper valley.",
+    "ballsEnd": "The balls come to rest at {{a}} and {{b}}.",
+    "ballEnd": "The ball comes to rest at {{a}}, on the other side of the hill."
   },
   "carry": "Carry this arrow. It starts at ({{x}}, {{y}}). Arrow keys move it, Enter picks the next spot.",
   "pictures": {
@@ -683,5 +709,10 @@
       "lowerRight": "lower right",
       "bottom": "bottom"
     }
+  },
+  "blame": {
+    "miss": "the miss",
+    "light": "the light",
+    "sum": "sum {{n}}"
   }
 }

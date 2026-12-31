@@ -32,6 +32,8 @@ import { nameBox } from "./NameBox";
 import { valueKinds } from "./ValueKinds";
 import { ruleFit } from "./RuleFit";
 import { downhill } from "./Downhill";
+import { blameChain } from "./BlameChain";
+import { twinValleys } from "./TwinValleys";
 import { neuron } from "./Neuron";
 import { neuronBorder } from "./NeuronBorder";
 import { digitLayers } from "./DigitLayers";
@@ -77,6 +79,8 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = withAllSpeech
   neuron,
   "neuron-border": neuronBorder,
   "digit-layers": digitLayers,
+  "blame-chain": blameChain,
+  "twin-valleys": twinValleys,
   breadboard,
   "solid-board": solidBoard,
 });

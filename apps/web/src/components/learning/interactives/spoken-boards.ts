@@ -4,6 +4,7 @@ import { formatOhms } from "./breadboard/geometry";
 import { biteOf, endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget, type Scene } from "./breadboard/scenes";
 import { modeOf as areaModeOf } from "./MatrixArea";
 import { areaAt, edgeHeight, leftSum } from "./CalculusArea";
+import { blameMode, inputsOf, linksOf, travel, votesOf, wireChanges } from "./BlameChain";
 import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
 import { angleDelta, floorArea, modeOf as trigModeOf, wallStrike } from "./CircleTrig";
 import { compoundCase } from "./CompoundGrowth";
@@ -25,6 +26,7 @@ import { curve, rootsOf } from "./Parabola";
 import { isBlank, output, runTo, spans, type Stmt } from "./program";
 import { bendChoices, bestTilt, fitRule, missDays, misses, pastDays, ruleMiss, ruleMode, setOf, tiles, type Example } from "./RuleFit";
 import type { ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
+import { levels, roll } from "./TwinValleys";
 import { ERROR, resultLabel, resultOf } from "./ValueKinds";
 
 /**
@@ -968,6 +970,53 @@ const digitLayers: Spoken = {
   },
 };
 
+const blameChain: Spoken = {
+  problem: (c) => {
+    const p = c.target;
+    const mode = blameMode(c.spec);
+    if (mode === 1) {
+      const links = linksOf(p);
+      const list = c.list(links.map(c.num));
+      if (p.build === 1) return c.say("chainFind", { list, want: c.signed(p.want ?? 0) });
+      return join(c.say("chainTurn", { n: c.num(p.n ?? 1), list }), p.part === 1 && c.say("chainPart", { n: c.num(travel(p.n ?? 1, links).at(-2)!) }));
+    }
+    if (mode === 2) {
+      const inputs = inputsOf(p);
+      return join(
+        c.say("shareAsk", { gap: c.signed(p.gap ?? 1), inputs: c.list(inputs.map((i) => c.num(i.x))), wires: c.list(inputs.map((i) => c.num(i.w))) }),
+        p.first === 1 && c.say("shareFirst", { n: c.signed(wireChanges(p)[0]!) })
+      );
+    }
+    const list = c.list(votesOf(p).map(c.signed));
+    if (p.build === 1) return c.say("votesFind", { list, want: c.signed(p.want ?? 0) });
+    return join(c.say("votes", { list }), p.sum === 1 && c.say("votesSum", { n: c.num(votesOf(p).reduce((a, b) => a + b, 0)) }));
+  },
+  gap: (c) => {
+    if (c.target.build === 1) return gapSetting(c);
+    const mode = blameMode(c.spec);
+    if (mode === 2) return c.say("shareGap", { list: c.list(wireChanges(c.target).map((n) => (n === 0 ? c.num(0) : c.signed(n)))) });
+    const goal = c.def.solve(c.target, c.spec);
+    return mode === 1 ? gapPicked(c, c.values.moved, goal.moved!) : gapPicked(c, c.values.step, goal.step!);
+  },
+};
+
+const twinValleys: Spoken = {
+  problem: (c) => {
+    const p = c.target;
+    const tilt = p.tilt ?? 0.4;
+    const { left, right, hill } = levels(tilt);
+    const land = c.say("twoValleys", { deep: c.num(tenth(tilt > 0 ? left : right)), shallow: c.num(tenth(tilt > 0 ? right : left)), hill: c.num(tenth(hill)) });
+    if (p.build === 1) return join(land, c.say("ballFind"));
+    const start = p.at ?? 1.5;
+    return join(land, c.say("ballsStart", { a: c.num(start), b: c.num(p.to ?? 6.5) }), p.one === 1 && c.say("ballOne", { n: c.num(tenth(roll(tilt, start).at(-1)!)) }));
+  },
+  gap: (c) => {
+    const rest = (from: number) => c.num(tenth(roll(c.target.tilt ?? 0.4, from).at(-1)!));
+    if (c.target.build === 1) return c.say("ballEnd", { a: rest(c.values.at ?? 1.5) });
+    return c.say("ballsEnd", { a: rest(c.target.at ?? 1.5), b: rest(c.target.to ?? 6.5) });
+  },
+};
+
 /** Keyed like `INTERACTIVES`. A published lesson whose board is missing here fails `spoken.test.tsx`. */
 export const SPOKEN: Record<string, Spoken> = {
   "area-product": areaProduct,
@@ -1007,4 +1056,6 @@ export const SPOKEN: Record<string, Spoken> = {
   neuron,
   "neuron-border": neuronBorder,
   "digit-layers": digitLayers,
+  "blame-chain": blameChain,
+  "twin-valleys": twinValleys,
 };
