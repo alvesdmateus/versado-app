@@ -8,6 +8,7 @@ import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
 import { angleDelta, floorArea, modeOf as trigModeOf, wallStrike } from "./CircleTrig";
 import { compoundCase } from "./CompoundGrowth";
 import { machineCase } from "./DoublingMachine";
+import { answerOf, dotsOf, sharesOf, STROKES, strokesOf, UNSURE } from "./DigitLayers";
 import { hillMode, slopeAt, valleyOf, walk, WALK } from "./Downhill";
 import { heights, raceOf } from "./GrowthRace";
 import { crossings, ENDLESS } from "./LinePair";
@@ -18,6 +19,8 @@ import { systemOf, transform } from "./MatrixSystem";
 import { apply as applyMatrix, modeOf as matrixModeOf } from "./MatrixTransform";
 import { turnCase } from "./MatrixTurn";
 import { modeOf as codeModeOf, options, program, slotNames, SWAP } from "./NameBox";
+import { light, neuronMode, wiresOf } from "./Neuron";
+import { askedDays, bestBorder, borderMode, daySum, past, setOf as daysOf, shouldLight, wrongDays } from "./NeuronBorder";
 import { curve, rootsOf } from "./Parabola";
 import { isBlank, output, runTo, spans, type Stmt } from "./program";
 import { bendChoices, bestTilt, fitRule, missDays, misses, pastDays, ruleMiss, ruleMode, setOf, tiles, type Example } from "./RuleFit";
@@ -900,6 +903,71 @@ const downhill: Spoken = {
   },
 };
 
+const percent = (c: SpokenContext, share: number) => c.num(Math.round(share * 100));
+
+const neuron: Spoken = {
+  problem: (c) => {
+    const p = c.target;
+    if (neuronMode(c.spec) === 2) {
+      if (p.build === 1) return c.say("lampFind", { lo: c.num(p.lo ?? 0), hi: c.num(p.hi ?? 0) });
+      return c.say("lampGets", { t: c.num(p.t ?? 0), x: c.num(p.x ?? 0), add: c.num(p.add ?? 0) });
+    }
+    const wires = wiresOf(p);
+    const list = (from: number) => c.list(wires.slice(from).map(({ w, on }) => c.say(on ? "wireOn" : "wireOff", { w: c.signed(w) })));
+    if (p.build === 1) return c.say("wiresFind", { list: list(1), want: c.num(p.want ?? 0) });
+    const drawn = wires.filter((w) => w.on).slice(0, -1).reduce((sum, { w }) => sum + w, 0);
+    return join(c.say("wires", { list: list(0) }), p.part === 1 && c.say("stepsTo", { n: c.num(drawn) }));
+  },
+  gap: (c) => {
+    const p = c.target;
+    if (neuronMode(c.spec) === 2) {
+      if (p.build === 1) {
+        const [lo, hi, t] = [p.lo ?? 0, p.hi ?? 0, c.values.t ?? 0];
+        return c.say("lampLights", { lo: c.num(lo), a: percent(c, light(lo, t)), hi: c.num(hi), b: percent(c, light(hi, t)) });
+      }
+      const [x, t] = [p.x ?? 0, p.t ?? 0];
+      return c.say("lampGap", { from: percent(c, light(x, t)), to: percent(c, light(x + (p.add ?? 0), t)) });
+    }
+    return p.build === 1 ? gapSetting(c) : gapPicked(c, c.values.total, c.def.solve(p, c.spec).total!);
+  },
+};
+
+const neuronBorder: Spoken = {
+  problem: (c) => {
+    const p = c.target;
+    if (p.ax !== undefined) {
+      const days = askedDays(p).map(([x, y], i) => c.say("dayAt", { name: "ABC"[i]!, at: at(c, x, y) }));
+      return c.say("dayWires", { w1: c.signed(p.w1 ?? 1), w2: c.signed(p.w2 ?? 1), t: c.num(p.t ?? 0), list: c.list(days) });
+    }
+    const set = daysOf(p);
+    const days = (lit: boolean) => c.list(set.days.filter((d) => shouldLight(set, d) === lit).map(([x, y]) => at(c, x, y)));
+    return c.say("daysLit", { lit: days(true), dark: days(false) });
+  },
+  gap: (c) => {
+    const p = c.target;
+    if (p.ax !== undefined) {
+      const day = c.values.day ?? 1;
+      return c.say("dayGap", { name: "ABC"[day - 1]!, sum: c.num(daySum(p, askedDays(p)[day - 1]!)), t: c.num(p.t ?? 0) });
+    }
+    if (p.build === 1) return c.say("daysWrong", { n: c.num(c.verdict?.delta ?? 0) });
+    const set = daysOf(p);
+    const best = bestBorder(set);
+    const left = wrongDays(set, (d) => past(best, d) > 0).length;
+    return borderMode(c.spec) === 2 && left > 0 ? c.say("singleWrong", { n: c.num(left) }) : c.say("oneWorks");
+  },
+};
+
+/** Which strokes light is what a sighted learner compares; the digit they fit is the answer, so it stays unsaid. */
+const digitLayers: Spoken = {
+  problem: (c) => c.say("strokesLit", { list: c.list(strokesOf(dotsOf(c.target)).flatMap((v, i) => (v > 0.5 ? [c.word(`digits.strokes.${STROKES[i]}`)] : []))) }),
+  gap: (c) => {
+    const shares = sharesOf(strokesOf(dotsOf(c.target)));
+    const best = percent(c, shares[answerOf(c.target)]!);
+    const picked = c.values.digit ?? UNSURE;
+    return picked === UNSURE ? c.say("digitBest", { best }) : c.say("digitGap", { yours: percent(c, shares[picked]!), best });
+  },
+};
+
 /** Keyed like `INTERACTIVES`. A published lesson whose board is missing here fails `spoken.test.tsx`. */
 export const SPOKEN: Record<string, Spoken> = {
   "area-product": areaProduct,
@@ -936,4 +1004,7 @@ export const SPOKEN: Record<string, Spoken> = {
   breadboard,
   "rule-fit": ruleFit,
   downhill,
+  neuron,
+  "neuron-border": neuronBorder,
+  "digit-layers": digitLayers,
 };

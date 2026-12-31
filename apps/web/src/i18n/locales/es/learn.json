@@ -194,6 +194,25 @@
         "farUp": "Aún arriba",
         "bottom": "En el fondo",
         "out": "Salió del valle"
+      },
+      "neuron": {
+        "off": "Sigue apagada",
+        "wakes": "Se enciende",
+        "full": "Sigue igual",
+        "brighter": "Brilla más",
+        "goesOff": "Se apaga"
+      },
+      "neuron-border": {
+        "a": "Día A",
+        "b": "Día B",
+        "c": "Día C",
+        "one": "Una frontera",
+        "two": "Dos fronteras",
+        "none": "Ningún número sirve",
+        "louder": "Una, con cables más fuertes"
+      },
+      "digit-layers": {
+        "unsure": "No lo sabe"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -567,7 +586,26 @@
     "groundAsks": "El suelo pide un paso de {{step}}.",
     "walkFirst": "La bola empieza en {{x}} en horizontal y el fondo del valle está en {{low}}. El primer paso llega a {{next}}.",
     "walkFind": "La bola empieza en {{x}} en horizontal y el fondo del valle está en {{low}}. Da seis pasos.",
-    "walkGap": "Después de seis pasos, la bola está a {{n}} del fondo."
+    "walkGap": "Después de seis pasos, la bola está a {{n}} del fondo.",
+    "wireOn": "{{w}} (encendida)",
+    "wireOff": "{{w}} (apagada)",
+    "wires": "Tres cables van a la lámpara, cada uno desde su entrada: {{list}}.",
+    "wiresFind": "Los otros cables traen {{list}}. La línea de puntos está en {{want}}.",
+    "stepsTo": "Los pasos dibujados hasta ahora terminan en {{n}}.",
+    "lampGets": "La lámpara se enciende en {{t}}. Ahora llega {{x}}, y después {{add}} más.",
+    "lampFind": "La lámpara debe seguir apagada en {{lo}} y estar encendida en {{hi}}.",
+    "dayWires": "La entrada horizontal tiene un cable de {{w1}}, la vertical tiene un cable de {{w2}}, y la lámpara se enciende en {{t}}. Los días: {{list}}.",
+    "dayAt": "{{name}} en {{at}}",
+    "daysLit": "Días llenos: {{lit}}. Días huecos: {{dark}}.",
+    "strokesLit": "Los trazos que se encienden: {{list}}.",
+    "lampGap": "La lámpara pasa de {{from}} a {{to}} por ciento de su luz total.",
+    "lampLights": "En {{lo}} la lámpara da {{a}} por ciento de su luz, en {{hi}} da {{b}} por ciento.",
+    "dayGap": "El día {{name}} suma {{sum}}, y la lámpara se enciende en {{t}}.",
+    "daysWrong": "Días en el lado equivocado: {{n}}.",
+    "singleWrong": "Días que la mejor frontera única deja en el lado equivocado: {{n}}.",
+    "oneWorks": "Una sola frontera recta ya separa los días llenos de los huecos.",
+    "digitGap": "Tu dígito recibe {{yours}} por ciento, la barra más larga {{best}} por ciento.",
+    "digitBest": "La barra más larga recibe {{best}} por ciento."
   },
   "carry": "Lleva esta flecha. Empieza en ({{x}}, {{y}}). Las teclas de flecha la mueven, Intro elige el siguiente lugar.",
   "pictures": {
@@ -630,5 +668,20 @@
   "downhill": {
     "total": "error total",
     "knob": "el mando"
+  },
+  "neuron": {
+    "wakes": "enciende en"
+  },
+  "digits": {
+    "sure": "{{n}}% segura",
+    "strokes": {
+      "top": "arriba",
+      "upperLeft": "arriba a la izquierda",
+      "upperRight": "arriba a la derecha",
+      "middle": "en el medio",
+      "lowerLeft": "abajo a la izquierda",
+      "lowerRight": "abajo a la derecha",
+      "bottom": "abajo"
+    }
   }
 }

@@ -194,6 +194,25 @@
         "farUp": "Encore en haut",
         "bottom": "Au fond",
         "out": "Hors de la vallée"
+      },
+      "neuron": {
+        "off": "Reste éteinte",
+        "wakes": "S'allume",
+        "full": "Reste pareille",
+        "brighter": "Brille plus fort",
+        "goesOff": "S'éteint"
+      },
+      "neuron-border": {
+        "a": "Jour A",
+        "b": "Jour B",
+        "c": "Jour C",
+        "one": "Une frontière",
+        "two": "Deux frontières",
+        "none": "Aucun nombre ne suffit",
+        "louder": "Une, avec des fils plus forts"
+      },
+      "digit-layers": {
+        "unsure": "Pas sûr"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -567,7 +586,26 @@
     "groundAsks": "Le sol demande un pas de {{step}}.",
     "walkFirst": "La balle part de {{x}} à l'horizontale et le fond de la vallée est à {{low}}. Le premier pas arrive à {{next}}.",
     "walkFind": "La balle part de {{x}} à l'horizontale et le fond de la vallée est à {{low}}. Elle fait six pas.",
-    "walkGap": "Après six pas, la balle est à {{n}} du fond."
+    "walkGap": "Après six pas, la balle est à {{n}} du fond.",
+    "wireOn": "{{w}} (allumée)",
+    "wireOff": "{{w}} (éteinte)",
+    "wires": "Trois fils vont à la lampe, chacun depuis son entrée : {{list}}.",
+    "wiresFind": "Les autres fils apportent {{list}}. La ligne pointillée est à {{want}}.",
+    "stepsTo": "Les pas dessinés jusqu'ici finissent à {{n}}.",
+    "lampGets": "La lampe s'allume à {{t}}. Il arrive {{x}} maintenant, puis {{add}} de plus.",
+    "lampFind": "La lampe doit rester éteinte à {{lo}} et être allumée à {{hi}}.",
+    "dayWires": "L'entrée horizontale a un fil de {{w1}}, l'entrée verticale a un fil de {{w2}}, et la lampe s'allume à {{t}}. Les jours : {{list}}.",
+    "dayAt": "{{name}} à {{at}}",
+    "daysLit": "Jours pleins : {{lit}}. Jours creux : {{dark}}.",
+    "strokesLit": "Les traits qui s'allument : {{list}}.",
+    "lampGap": "La lampe passe de {{from}} à {{to}} pour cent de sa pleine lumière.",
+    "lampLights": "À {{lo}}, la lampe donne {{a}} pour cent de sa lumière ; à {{hi}}, elle en donne {{b}} pour cent.",
+    "dayGap": "Le jour {{name}} fait {{sum}} en tout, et la lampe s'allume à {{t}}.",
+    "daysWrong": "Jours du mauvais côté : {{n}}.",
+    "singleWrong": "Jours que la meilleure frontière seule laisse du mauvais côté : {{n}}.",
+    "oneWorks": "Une seule frontière droite sépare déjà les jours pleins des jours creux.",
+    "digitGap": "Ton chiffre reçoit {{yours}} pour cent, la barre la plus longue {{best}} pour cent.",
+    "digitBest": "La barre la plus longue reçoit {{best}} pour cent."
   },
   "carry": "Transportez cette flèche. Elle part de ({{x}}, {{y}}). Les touches fléchées la déplacent, Entrée choisit l'endroit suivant.",
   "pictures": {
@@ -630,5 +668,20 @@
   "downhill": {
     "total": "écart total",
     "knob": "le bouton"
+  },
+  "neuron": {
+    "wakes": "s'allume à"
+  },
+  "digits": {
+    "sure": "sûr à {{n}} %",
+    "strokes": {
+      "top": "en haut",
+      "upperLeft": "en haut à gauche",
+      "upperRight": "en haut à droite",
+      "middle": "au milieu",
+      "lowerLeft": "en bas à gauche",
+      "lowerRight": "en bas à droite",
+      "bottom": "en bas"
+    }
   }
 }

@@ -194,6 +194,25 @@
         "farUp": "Noch weit oben",
         "bottom": "Ganz unten",
         "out": "Aus dem Tal"
+      },
+      "neuron": {
+        "off": "Bleibt aus",
+        "wakes": "Geht an",
+        "full": "Bleibt gleich hell",
+        "brighter": "Wird heller",
+        "goesOff": "Geht aus"
+      },
+      "neuron-border": {
+        "a": "Tag A",
+        "b": "Tag B",
+        "c": "Tag C",
+        "one": "Eine Grenze",
+        "two": "Zwei Grenzen",
+        "none": "Keine Anzahl reicht",
+        "louder": "Eine, mit lauteren Drähten"
+      },
+      "digit-layers": {
+        "unsure": "Nicht sicher"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -567,7 +586,26 @@
     "groundAsks": "Der Boden verlangt einen Schritt von {{step}}.",
     "walkFirst": "Die Kugel startet bei {{x}} waagerecht, und der Talgrund liegt bei {{low}}. Der erste Schritt landet bei {{next}}.",
     "walkFind": "Die Kugel startet bei {{x}} waagerecht, und der Talgrund liegt bei {{low}}. Sie macht sechs Schritte.",
-    "walkGap": "Nach sechs Schritten ist die Kugel {{n}} vom Talgrund entfernt."
+    "walkGap": "Nach sechs Schritten ist die Kugel {{n}} vom Talgrund entfernt.",
+    "wireOn": "{{w}} (an)",
+    "wireOff": "{{w}} (aus)",
+    "wires": "Drei Drähte führen zur Lampe, jeder von seinem Eingang: {{list}}.",
+    "wiresFind": "Die anderen Drähte bringen {{list}}. Die gepunktete Linie liegt bei {{want}}.",
+    "stepsTo": "Die bisher gezeichneten Schritte enden bei {{n}}.",
+    "lampGets": "Die Lampe geht bei {{t}} an. Jetzt kommt {{x}} an, dann noch {{add}} mehr.",
+    "lampFind": "Die Lampe soll bei {{lo}} aus bleiben und bei {{hi}} leuchten.",
+    "dayWires": "Der waagerechte Eingang hat einen Draht von {{w1}}, der senkrechte einen von {{w2}}, und die Lampe geht bei {{t}} an. Die Tage: {{list}}.",
+    "dayAt": "{{name}} bei {{at}}",
+    "daysLit": "Gefüllte Tage: {{lit}}. Hohle Tage: {{dark}}.",
+    "strokesLit": "Die Striche, die leuchten: {{list}}.",
+    "lampGap": "Die Lampe geht von {{from}} auf {{to}} Prozent ihres vollen Lichts.",
+    "lampLights": "Bei {{lo}} gibt die Lampe {{a}} Prozent ihres Lichts, bei {{hi}} gibt sie {{b}} Prozent.",
+    "dayGap": "Tag {{name}} ergibt zusammen {{sum}}, und die Lampe geht bei {{t}} an.",
+    "daysWrong": "Tage auf der falschen Seite: {{n}}.",
+    "singleWrong": "Tage, die die beste einzelne Grenze auf der falschen Seite lässt: {{n}}.",
+    "oneWorks": "Eine gerade Grenze trennt gefüllte und hohle Tage schon.",
+    "digitGap": "Deine Ziffer bekommt {{yours}} Prozent, der längste Balken {{best}} Prozent.",
+    "digitBest": "Der längste Balken bekommt {{best}} Prozent."
   },
   "carry": "Trage diesen Pfeil. Er beginnt bei ({{x}}, {{y}}). Die Pfeiltasten bewegen ihn, die Eingabetaste wählt die nächste Stelle.",
   "pictures": {
@@ -630,5 +668,20 @@
   "downhill": {
     "total": "Fehler gesamt",
     "knob": "der Regler"
+  },
+  "neuron": {
+    "wakes": "geht an bei"
+  },
+  "digits": {
+    "sure": "{{n}} % sicher",
+    "strokes": {
+      "top": "oben",
+      "upperLeft": "oben links",
+      "upperRight": "oben rechts",
+      "middle": "Mitte",
+      "lowerLeft": "unten links",
+      "lowerRight": "unten rechts",
+      "bottom": "unten"
+    }
   }
 }

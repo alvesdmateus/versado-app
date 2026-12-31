@@ -194,6 +194,25 @@
         "farUp": "Ainda no alto",
         "bottom": "No fundo",
         "out": "Saiu do vale"
+      },
+      "neuron": {
+        "off": "Continua apagada",
+        "wakes": "Acende",
+        "full": "Continua igual",
+        "brighter": "Fica mais forte",
+        "goesOff": "Apaga"
+      },
+      "neuron-border": {
+        "a": "Dia A",
+        "b": "Dia B",
+        "c": "Dia C",
+        "one": "Uma fronteira",
+        "two": "Duas fronteiras",
+        "none": "Nenhum número serve",
+        "louder": "Uma, com fios mais fortes"
+      },
+      "digit-layers": {
+        "unsure": "Sem certeza"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -567,7 +586,26 @@
     "groundAsks": "O chão pede um passo de {{step}}.",
     "walkFirst": "A bola começa em {{x}} na horizontal e o fundo do vale está em {{low}}. O primeiro passo chega a {{next}}.",
     "walkFind": "A bola começa em {{x}} na horizontal e o fundo do vale está em {{low}}. Ela dá seis passos.",
-    "walkGap": "Depois de seis passos, a bola está a {{n}} do fundo."
+    "walkGap": "Depois de seis passos, a bola está a {{n}} do fundo.",
+    "wireOn": "{{w}} (ligada)",
+    "wireOff": "{{w}} (desligada)",
+    "wires": "Três fios vão até a lâmpada, cada um de sua entrada: {{list}}.",
+    "wiresFind": "Os outros fios trazem {{list}}. A linha pontilhada está em {{want}}.",
+    "stepsTo": "Os passos desenhados até agora terminam em {{n}}.",
+    "lampGets": "A lâmpada acende em {{t}}. Agora chega {{x}}, e depois mais {{add}}.",
+    "lampFind": "A lâmpada deve ficar apagada em {{lo}} e acesa em {{hi}}.",
+    "dayWires": "A entrada horizontal tem um fio de {{w1}}, a vertical tem um fio de {{w2}}, e a lâmpada acende em {{t}}. Os dias: {{list}}.",
+    "dayAt": "{{name}} em {{at}}",
+    "daysLit": "Dias cheios: {{lit}}. Dias vazios: {{dark}}.",
+    "strokesLit": "Os traços que acendem: {{list}}.",
+    "lampGap": "A lâmpada vai de {{from}} a {{to}} por cento da luz total.",
+    "lampLights": "Em {{lo}} a lâmpada dá {{a}} por cento da sua luz, em {{hi}} dá {{b}} por cento.",
+    "dayGap": "O dia {{name}} soma {{sum}}, e a lâmpada acende em {{t}}.",
+    "daysWrong": "Dias do lado errado: {{n}}.",
+    "singleWrong": "Dias que a melhor fronteira única deixa do lado errado: {{n}}.",
+    "oneWorks": "Uma única fronteira reta já separa os dias cheios dos vazios.",
+    "digitGap": "Seu dígito recebe {{yours}} por cento, a barra mais longa {{best}} por cento.",
+    "digitBest": "A barra mais longa recebe {{best}} por cento."
   },
   "carry": "Carregue esta seta. Ela começa em ({{x}}, {{y}}). As teclas de seta a movem, Enter escolhe o próximo lugar.",
   "pictures": {
@@ -630,5 +668,20 @@
   "downhill": {
     "total": "erro total",
     "knob": "o botão"
+  },
+  "neuron": {
+    "wakes": "acende em"
+  },
+  "digits": {
+    "sure": "{{n}}% certa",
+    "strokes": {
+      "top": "em cima",
+      "upperLeft": "em cima à esquerda",
+      "upperRight": "em cima à direita",
+      "middle": "no meio",
+      "lowerLeft": "embaixo à esquerda",
+      "lowerRight": "embaixo à direita",
+      "bottom": "embaixo"
+    }
   }
 }

@@ -13,6 +13,7 @@ const FAMILIES: Record<string, readonly string[]> = {
   calculus: ["calculus-slope", "calculus-area"],
   code: ["name-box", "value-kinds"],
   learning: ["rule-fit", "downhill"],
+  network: ["neuron", "neuron-border", "digit-layers"],
 };
 const familyOf = new Map(Object.entries(FAMILIES).flatMap(([family, boards]) => boards.map((board) => [board, family] as const)));
 export const boardFamily = (interactive: string): string => familyOf.get(interactive) ?? interactive;
