@@ -8,6 +8,7 @@ import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
 import { angleDelta, floorArea, modeOf as trigModeOf, wallStrike } from "./CircleTrig";
 import { compoundCase } from "./CompoundGrowth";
 import { machineCase } from "./DoublingMachine";
+import { hillMode, slopeAt, valleyOf, walk, WALK } from "./Downhill";
 import { heights, raceOf } from "./GrowthRace";
 import { crossings, ENDLESS } from "./LinePair";
 import { landingLetters, probeImage } from "./MatrixEigenvector";
@@ -19,6 +20,7 @@ import { turnCase } from "./MatrixTurn";
 import { modeOf as codeModeOf, options, program, slotNames, SWAP } from "./NameBox";
 import { curve, rootsOf } from "./Parabola";
 import { isBlank, output, runTo, spans, type Stmt } from "./program";
+import { bendChoices, bestTilt, fitRule, missDays, misses, pastDays, ruleMiss, ruleMode, setOf, tiles, type Example } from "./RuleFit";
 import type { ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
 import { ERROR, resultLabel, resultOf } from "./ValueKinds";
 
@@ -836,6 +838,68 @@ const breadboard: Spoken = {
   },
 };
 
+const places = (c: SpokenContext, days: Example[]) => c.list(days.map((d) => at(c, d.x, d.y)));
+const tenth = (n: number) => Math.round(n * 10) / 10;
+
+/** A rule fitted to examples: the dots are drawn, the rule itself only once it is set or can be turned. */
+const ruleFit: Spoken = {
+  problem: (c) => {
+    const mode = ruleMode(c.spec);
+    if (mode === 3) return c.say("examplesAt", { list: places(c, setOf(c.target).seen) });
+    if (mode === 2) {
+      if (c.target.build === 1) return join(c.say("examplesAt", { list: places(c, missDays(c.target)) }), c.say("ruleStart"));
+      return c.say("ruleGaps", { list: c.list(misses(missDays(c.target), c.target.w ?? 1).map(c.signed)) });
+    }
+    return join(
+      c.say("examplesAt", { list: places(c, pastDays(c.target)) }),
+      c.target.build === 1 ? c.say("ruleStart") : c.say("newDay", { x: c.num(c.target.ask ?? 0) })
+    );
+  },
+  now: (c) =>
+    ruleMode(c.spec) === 3
+      ? (c.values.fresh ?? 0) >= 0.5 ? c.say("freshAt", { list: places(c, setOf(c.target).fresh) }) : ""
+      : c.values.w === undefined || (ruleMode(c.spec) === 2 && c.target.build !== 1) ? "" : c.say("slopeFixed", { m: c.num(c.values.w) }),
+  gap: (c) => {
+    const mode = ruleMode(c.spec);
+    if (mode === 3) {
+      const { seen, fresh } = setOf(c.target);
+      const miss = (bends: number) => tenth(ruleMiss(fitRule(seen, bends), fresh));
+      return c.say("bendGap", { yours: c.num(miss(c.values.rule ?? 0)), best: c.num(Math.min(...bendChoices(c.target).map(miss))) });
+    }
+    if (c.target.build === 1) {
+      if (mode === 1) return gapSetting(c);
+      const days = missDays(c.target);
+      return c.say("tiltGap", { made: c.num(tenth(tiles(days, c.values.w ?? 0))), best: c.num(tenth(tiles(days, bestTilt(days)))) });
+    }
+    const goal = c.def.solve(c.target, c.spec);
+    return mode === 2 ? gapPicked(c, c.values.total, goal.total!) : gapPicked(c, c.values.guess, goal.guess!);
+  },
+};
+
+/** The valley of misses: in the fog only the ground under the ball can be told. */
+const downhill: Spoken = {
+  problem: (c) => {
+    const v = valleyOf(c.target);
+    const from = c.target.at ?? 1;
+    if (hillMode(c.spec) === 1) return c.target.build === 1 ? c.say("fogFind") : c.say("fog", { m: c.signed(slopeAt(v, from)) });
+    const start = { x: c.num(from), low: c.num(v.low) };
+    return c.target.build === 1 ? c.say("walkFind", start) : c.say("walkFirst", { ...start, next: c.num(tenth(walk(v, from, c.target.rate ?? 1, 1)[1]!)) });
+  },
+  now: (c) =>
+    hillMode(c.spec) === 1 && c.target.build === 1
+      ? c.say("ballNow", { x: c.num(c.values.w ?? 0), m: c.signed(slopeAt(valleyOf(c.target), c.values.w ?? 0)) })
+      : "",
+  gap: (c) => {
+    const v = valleyOf(c.target);
+    const from = c.target.at ?? 1;
+    if (hillMode(c.spec) === 1) {
+      return c.target.build === 1 ? c.say("spotGap", { delta: c.signed((c.values.w ?? 0) - v.low) }) : c.say("groundAsks", { step: c.signed(-slopeAt(v, from)) });
+    }
+    const rate = c.target.build === 1 ? (c.values.rate ?? 0) : (c.target.rate ?? 1);
+    return c.say("walkGap", { n: c.num(tenth(Math.abs(walk(v, from, rate, WALK).at(-1)! - v.low))) });
+  },
+};
+
 /** Keyed like `INTERACTIVES`. A published lesson whose board is missing here fails `spoken.test.tsx`. */
 export const SPOKEN: Record<string, Spoken> = {
   "area-product": areaProduct,
@@ -870,4 +934,6 @@ export const SPOKEN: Record<string, Spoken> = {
   "name-box": nameBox,
   "value-kinds": valueKinds,
   breadboard,
+  "rule-fit": ruleFit,
+  downhill,
 };

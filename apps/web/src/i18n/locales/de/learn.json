@@ -179,6 +179,21 @@
         "bothEnds": "Beide Enden",
         "middleAndEnd": "Mitte und ein Ende",
         "middleOnly": "Nur die Mitte"
+      },
+      "rule-fit": {
+        "flat": "Flach",
+        "straight": "Gerade",
+        "oneBend": "Eine Biegung",
+        "everyDot": "Durch jeden Punkt"
+      },
+      "downhill": {
+        "left": "Links",
+        "right": "Rechts",
+        "short": "Kurzer Schritt",
+        "long": "Langer Schritt",
+        "farUp": "Noch weit oben",
+        "bottom": "Ganz unten",
+        "out": "Aus dem Tal"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -538,7 +553,21 @@
       "wiperOnly": "Nur das mittlere Bein des Drehknopfs ist angeschlossen.",
       "sameLegs": "Alle drei Beine des Drehknopfs sitzen in einer Spalte.",
       "notWired": "Der Drehknopf ist noch nicht angeschlossen."
-    }
+    },
+    "examplesAt": "Die Beispiele liegen bei {{list}}.",
+    "newDay": "Der neue Tag steht bei {{x}} waagerecht.",
+    "ruleGaps": "Die Abstände von der Regel zu den Beispielen sind {{list}}.",
+    "ruleStart": "Die Regel beginnt bei 0 waagerecht, 0 senkrecht.",
+    "freshAt": "Die neuen Tage liegen bei {{list}}.",
+    "bendGap": "An den neuen Tagen liegt deine Regel um {{yours}} Kästchen daneben, die beste der drei um {{best}}.",
+    "tiltGap": "Die Fehler deiner Regel füllen {{made}} Kästchen, die beste Neigung füllt {{best}}.",
+    "fog": "Nebel verdeckt das Tal. Unter der Kugel ändert ein Schritt nach rechts den Boden um {{m}}.",
+    "fogFind": "Nebel verdeckt das Tal. Die Kugel steht darin, und du kannst sie bewegen.",
+    "ballNow": "Die Kugel ist bei {{x}} waagerecht. Dort ändert ein Schritt nach rechts den Boden um {{m}}.",
+    "groundAsks": "Der Boden verlangt einen Schritt von {{step}}.",
+    "walkFirst": "Die Kugel startet bei {{x}} waagerecht, und der Talgrund liegt bei {{low}}. Der erste Schritt landet bei {{next}}.",
+    "walkFind": "Die Kugel startet bei {{x}} waagerecht, und der Talgrund liegt bei {{low}}. Sie macht sechs Schritte.",
+    "walkGap": "Nach sechs Schritten ist die Kugel {{n}} vom Talgrund entfernt."
   },
   "carry": "Trage diesen Pfeil. Er beginnt bei ({{x}}, {{y}}). Die Pfeiltasten bewegen ihn, die Eingabetaste wählt die nächste Stelle.",
   "pictures": {
@@ -597,5 +626,9 @@
   "tokens": {
     "tray": "Teile für die Lücken",
     "placed": "{{piece}}, eingesetzt: {{slot}}"
+  },
+  "downhill": {
+    "total": "Fehler gesamt",
+    "knob": "der Regler"
   }
 }

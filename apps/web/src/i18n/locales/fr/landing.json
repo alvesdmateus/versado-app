@@ -45,6 +45,11 @@
       "body": "Câblez un circuit sur une platine d’essai et découvrez pourquoi la lumière reste éteinte. Un chapitre pour l’instant.",
       "imageAlt": "Une platine d’essai avec une pile et une LED allumée."
     },
+    "artificial-intelligence": {
+      "title": "Intelligence artificielle",
+      "body": "Voyez comment une machine apprend : ajustez une règle à des exemples, comptez ses écarts et descendez pas à pas vers une meilleure. Un chapitre pour l’instant.",
+      "imageAlt": "Une balle sur le flanc d’une vallée, avec une flèche qui montre son prochain pas vers le bas."
+    },
     "english": "Les leçons sont en anglais pour l’instant. Les menus sont dans votre langue."
   },
   "close": {

@@ -53,7 +53,7 @@ describe("feedback that fits the exercise on screen", () => {
   });
 
   it("never points at something red: a miss is drawn in dashed ink", () => {
-    for (const { id, spec } of lessons.filter((l) => l.id.startsWith("math-"))) {
+    for (const { id, spec } of lessons.filter((l) => /^(math|ai)-/.test(l.id))) {
       expect({ id, red: JSON.stringify(spec).match(/[^"]*\bred\b[^"]*/gi) }).toEqual({ id, red: null });
     }
   });
@@ -70,7 +70,7 @@ describe("feedback that fits the exercise on screen", () => {
 });
 
 describe("exercises that leave something to do", () => {
-  for (const lesson of lessons.filter((m) => /^math-(vectors|trig|growth)$/.test(m.chapterId))) {
+  for (const lesson of lessons.filter((m) => /^(math-(vectors|trig|growth)|ai-learning)$/.test(m.chapterId))) {
     it(`${lesson.id}: no prediction, practice or review opens already solved`, () => {
       const spec = lesson.spec as ModuleSpec;
       const def = INTERACTIVES[lesson.interactive]!;
@@ -97,7 +97,7 @@ describe("exercises that leave something to do", () => {
 describe("plain words until Stage 4", () => {
   /** Names and notation that Stage 4 introduces: before it they would give the rule away or mean nothing yet. */
   const FORMAL = /\b(log(arithm\w*)?|sine?|cos(ine)?|tan(gent)?|radians?|determinant|inverse|reciprocals?|matri(x|ces)|eigen\w*|vectors?|exponent\w*|asymptote)\b|\b1\/[a-z]\b|[₁₂₀]/i;
-  for (const lesson of lessons.filter((m) => /^math-(vectors|trig|growth)$/.test(m.chapterId))) {
+  for (const lesson of lessons.filter((m) => /^(math-(vectors|trig|growth)|ai-learning)$/.test(m.chapterId))) {
     it(lesson.id, () => {
       const spec = lesson.spec as ModuleSpec;
       const { stage1Anchoring, stage2Exploration, stage3Prediction } = spec;

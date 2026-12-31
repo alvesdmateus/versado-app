@@ -45,6 +45,11 @@
       "body": "Verdrahte eine Schaltung auf dem Steckbrett und finde heraus, warum das Licht aus bleibt. Bisher ein Kapitel.",
       "imageAlt": "Ein Steckbrett mit einer Batterie und einer leuchtenden LED."
     },
+    "artificial-intelligence": {
+      "title": "Künstliche Intelligenz",
+      "body": "Sieh, wie eine Maschine lernt: Passe eine Regel an Beispiele an, zähle ihre Fehler und geh Schritt für Schritt bergab zu einer besseren. Bisher ein Kapitel.",
+      "imageAlt": "Eine Kugel am Hang eines Tals, mit einem Pfeil, der ihren nächsten Schritt nach unten zeigt."
+    },
     "english": "Die Lektionen sind vorerst auf Englisch. Die Menüs sind in deiner Sprache."
   },
   "close": {

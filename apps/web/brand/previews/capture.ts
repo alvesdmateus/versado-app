@@ -22,7 +22,7 @@ async function shoot(shot: string, theme: "light" | "dark") {
 for (const shot of ["home", "square-of-a-sum"]) await Bun.write(new URL(`previews/${shot}.png`, out), await shoot(shot, "light"));
 
 // WebP, because these load inside the page: the browser itself converts them.
-for (const shot of ["mathematics", "programming", "electronics"]) {
+for (const shot of ["mathematics", "programming", "electronics", "artificial-intelligence"]) {
   for (const theme of ["light", "dark"] as const) {
     const png = (await shoot(shot, theme)).toString("base64");
     const webp = await page.evaluate(async (data) => {

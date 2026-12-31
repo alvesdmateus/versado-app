@@ -179,6 +179,21 @@
         "bothEnds": "Les deux bouts",
         "middleAndEnd": "Milieu et un bout",
         "middleOnly": "Milieu seul"
+      },
+      "rule-fit": {
+        "flat": "Plate",
+        "straight": "Droite",
+        "oneBend": "Une courbe",
+        "everyDot": "Par tous les points"
+      },
+      "downhill": {
+        "left": "Gauche",
+        "right": "Droite",
+        "short": "Petit pas",
+        "long": "Grand pas",
+        "farUp": "Encore en haut",
+        "bottom": "Au fond",
+        "out": "Hors de la vallée"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -538,7 +553,21 @@
       "wiperOnly": "Seule la patte du milieu du bouton est reliée.",
       "sameLegs": "Les trois pattes du bouton sont dans une même colonne.",
       "notWired": "Le bouton n'est pas encore relié."
-    }
+    },
+    "examplesAt": "Les exemples sont à {{list}}.",
+    "newDay": "Le nouveau jour est à {{x}} à l'horizontale.",
+    "ruleGaps": "Les écarts entre la règle et les exemples sont {{list}}.",
+    "ruleStart": "La règle part de 0 à l'horizontale, 0 à la verticale.",
+    "freshAt": "Les nouveaux jours sont à {{list}}.",
+    "bendGap": "Sur les nouveaux jours, ta règle s'écarte de {{yours}} carreaux ; la meilleure des trois s'écarte de {{best}}.",
+    "tiltGap": "Les écarts de ta règle remplissent {{made}} carreaux ; la meilleure inclinaison en remplit {{best}}.",
+    "fog": "Le brouillard cache la vallée. Sous la balle, un pas à droite change le sol de {{m}}.",
+    "fogFind": "Le brouillard cache la vallée. La balle s'y trouve et tu peux la déplacer.",
+    "ballNow": "La balle est à {{x}} à l'horizontale. Là, un pas à droite change le sol de {{m}}.",
+    "groundAsks": "Le sol demande un pas de {{step}}.",
+    "walkFirst": "La balle part de {{x}} à l'horizontale et le fond de la vallée est à {{low}}. Le premier pas arrive à {{next}}.",
+    "walkFind": "La balle part de {{x}} à l'horizontale et le fond de la vallée est à {{low}}. Elle fait six pas.",
+    "walkGap": "Après six pas, la balle est à {{n}} du fond."
   },
   "carry": "Transportez cette flèche. Elle part de ({{x}}, {{y}}). Les touches fléchées la déplacent, Entrée choisit l'endroit suivant.",
   "pictures": {
@@ -597,5 +626,9 @@
   "tokens": {
     "tray": "Pièces pour les cases vides",
     "placed": "{{piece}}, placée : {{slot}}"
+  },
+  "downhill": {
+    "total": "écart total",
+    "knob": "le bouton"
   }
 }

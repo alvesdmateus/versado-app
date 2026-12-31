@@ -179,6 +179,21 @@
         "bothEnds": "Los dos extremos",
         "middleAndEnd": "Centro y un extremo",
         "middleOnly": "Solo el centro"
+      },
+      "rule-fit": {
+        "flat": "Plana",
+        "straight": "Recta",
+        "oneBend": "Una curva",
+        "everyDot": "Por todos los puntos"
+      },
+      "downhill": {
+        "left": "Izquierda",
+        "right": "Derecha",
+        "short": "Paso corto",
+        "long": "Paso largo",
+        "farUp": "Aún arriba",
+        "bottom": "En el fondo",
+        "out": "Salió del valle"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -538,7 +553,21 @@
       "wiperOnly": "Solo está conectada la pata central de la perilla.",
       "sameLegs": "Las tres patas de la perilla están en la misma columna.",
       "notWired": "La perilla aún no está conectada."
-    }
+    },
+    "examplesAt": "Los ejemplos están en {{list}}.",
+    "newDay": "El nuevo día está en {{x}} en horizontal.",
+    "ruleGaps": "Las distancias de la regla a los ejemplos son {{list}}.",
+    "ruleStart": "La regla empieza en 0 en horizontal, 0 en vertical.",
+    "freshAt": "Los nuevos días están en {{list}}.",
+    "bendGap": "En los nuevos días, tu regla falla por {{yours}} cuadraditos; la mejor de las tres falla por {{best}}.",
+    "tiltGap": "Los fallos de tu regla llenan {{made}} cuadraditos; la mejor inclinación llena {{best}}.",
+    "fog": "La niebla oculta el valle. Bajo la bola, un paso a la derecha cambia el suelo en {{m}}.",
+    "fogFind": "La niebla oculta el valle. La bola está en él y puedes moverla.",
+    "ballNow": "La bola está en {{x}} en horizontal. Allí, un paso a la derecha cambia el suelo en {{m}}.",
+    "groundAsks": "El suelo pide un paso de {{step}}.",
+    "walkFirst": "La bola empieza en {{x}} en horizontal y el fondo del valle está en {{low}}. El primer paso llega a {{next}}.",
+    "walkFind": "La bola empieza en {{x}} en horizontal y el fondo del valle está en {{low}}. Da seis pasos.",
+    "walkGap": "Después de seis pasos, la bola está a {{n}} del fondo."
   },
   "carry": "Lleva esta flecha. Empieza en ({{x}}, {{y}}). Las teclas de flecha la mueven, Intro elige el siguiente lugar.",
   "pictures": {
@@ -597,5 +626,9 @@
   "tokens": {
     "tray": "Piezas para los huecos",
     "placed": "{{piece}}, colocada en {{slot}}"
+  },
+  "downhill": {
+    "total": "error total",
+    "knob": "el mando"
   }
 }

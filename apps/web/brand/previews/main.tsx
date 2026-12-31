@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Logo } from "@versado/ui";
 import { learningModuleSchema, type LearningModuleInput } from "@versado/validation";
-import { algebraModules, calculusModules, electronicsModules, programmingModules, trigonometryModules, vectorsModules } from "./lessons";
+import { aiModules, algebraModules, calculusModules, electronicsModules, programmingModules, trigonometryModules, vectorsModules } from "./lessons";
 import i18n from "../../src/i18n";
 import "../../src/index.css";
 import { bandColor, INK, MUTE, QUANTITY } from "../../src/components/learning/bands";
@@ -60,6 +60,7 @@ const shots: Record<string, () => React.ReactNode> = {
   /** Not shipped: every lesson of a chapter as it opens, while explored, after a miss and with its formula (VI 8.1). */
   vectors: () => <Chapter modules={vectorsModules} />,
   algebra: () => <Chapter modules={algebraModules} />,
+  intelligence: () => <Chapter modules={aiModules} />,
   calculus: () => <Chapter modules={calculusModules} />,
   trigonometry: () => <Chapter modules={trigonometryModules} />,
   home: () => (
@@ -78,6 +79,7 @@ const shots: Record<string, () => React.ReactNode> = {
   ),
   mathematics: () => <Course width={760} down={44}><Board module={find(trigonometryModules, "math-trig-sincos-01")} stage={2} values={{ theta: 0.9 }} /></Course>,
   programming: () => <Course width={800} across={-42} down={-46}><Board module={find(programmingModules, "py-update-01")} stage={2} values={{ add: 2, step: 4 }} /></Course>,
+  "artificial-intelligence": () => <Course width={690} down={52}><Board module={find(aiModules, "ai-downhill-01")} stage={2} values={{ w: 1.25 }} /></Course>,
   electronics: () => <Course width={880} down={14}><Board module={find(electronicsModules, "el-led-direction-01")} stage={2} values={{ flip: 0 }} /></Course>,
 };
 
