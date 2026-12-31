@@ -12,7 +12,7 @@ const contentPath = "../../../../../api/src/content";
 const { loadLearningContent } = (await import(contentPath)) as { loadLearningContent: () => { modules: LearningModuleInput[] }[] };
 
 /** Chapters whose lessons follow docs/colour-roles-mathematics.md. Add one when its lessons change. */
-const FOLLOWING = ["math-vectors", "math-trig", "math-algebra"];
+const FOLLOWING = ["math-vectors", "math-trig", "math-algebra", "math-calculus"];
 const lessons = loadLearningContent()
   .flatMap((course) => course.modules)
   .filter((m) => FOLLOWING.includes(m.chapterId!) && m.status === "published");

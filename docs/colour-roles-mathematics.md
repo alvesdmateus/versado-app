@@ -5,11 +5,11 @@
 
 | Chapter | State |
 |---|---|
-| Vectors and matrices, Trigonometry, Algebra | Done |
-| Calculus, Growth | To do, one pull request each, in this order |
+| Vectors and matrices, Trigonometry, Algebra, Calculus | Done |
+| Growth | To do |
 
 `interactives/colour-roles.test.ts` keeps a finished chapter free of amber and rose, and its formulas in the colours of the board.
-Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` (or `trigonometry`, `algebra`) on the dev server.
+Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` (or `trigonometry`, `algebra`, `calculus`) on the dev server.
 
 ## The rule
 
@@ -123,6 +123,14 @@ Settled while building, where the list said nothing:
 | Peaks, valleys, and flat spots | surfer amber, level glow emerald, peak and valley amber | **surfer blue, level glow violet, peak and valley ink** |
 | Adding up thin slices | count and strips blue, width and wall amber | **width and wall blue, strip height emerald, area ink**; the slice count is grey |
 | Two sides of the same coin | area blue, height and edge amber, slope emerald | **edge blue, height emerald, area ink, slope violet** |
+
+Settled while building, where the list said nothing:
+
+- **Average vs. instant speed:** the curve is ink. The bridge and the resting pin are grey: the bridge's steepness is only an average, and the violet rail is the one it settles on.
+- **Peaks, valleys, and flat spots:** the signs of the slope (+ 0 −) and the arrow of the true direction are violet, like the slope they come from.
+- **Adding up thin slices:** the roof stays grey, because it is given. The slivers the strips leave out are almost empty, and after a coarse sum the strips fade so that the dashed slivers stand out.
+- **Area below the floor** is striped, like a tile that was turned over in Vectors. It no longer has a dashed outline, which would read as a miss.
+- **Two sides of the same coin:** the edge is its place, so the floor from 0 to x and the grip are blue, and the line up from it is emerald. The same number is then emerald as a height above and violet as a slope below, which is the point of the lesson.
 
 ## What the change touches
 
