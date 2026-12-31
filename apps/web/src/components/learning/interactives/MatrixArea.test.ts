@@ -41,7 +41,7 @@ describe("matrixArea diagonal mode", () => {
     expect(matrixArea.axes).toEqual({ a: "x", d: "y" });
     const controls = matrixArea.predictionControls(diagonal, { area: 3 });
     expect(controls.map((c) => [c.variableName, c.min, c.max, c.step, c.colorToken])).toEqual([
-      ["a", -3, 3, 0.25, "blue"], ["d", -3, 3, 0.25, "amber"],
+      ["a", -3, 3, 0.25, "blue"], ["d", -3, 3, 0.25, "emerald"],
     ]);
     expect(matrixArea.solve({ a: 2, area: 3 }, diagonal)).toEqual({ a: 2, d: 1.5 });
     for (const area of [-9, -3, -2, 0, 2, 3, 9]) checkSolution({ area }, diagonal);
@@ -73,7 +73,7 @@ describe("matrixArea collapse mode", () => {
     expect(matrixArea.initialValues(collapse, 4, { firstAngle: 135, angle: 135 })).toEqual({ angle: 135 });
     const controls = matrixArea.predictionControls(collapse, { angle: 45 });
     expect(controls).toHaveLength(1);
-    expect(controls[0]).toMatchObject({ variableName: "angle", min: 0, max: 180, step: 5, colorToken: "amber" });
+    expect(controls[0]).toMatchObject({ variableName: "angle", min: 0, max: 180, step: 5, colorToken: "emerald" });
   });
 
   it("accepts collinearity modulo 180, including endpoints and multiple turns", () => {
@@ -153,12 +153,14 @@ describe("matrixArea reveal and practice", () => {
     }
   });
 
-  it("reveals guided practice, colors a flip violet, and keeps a fixed viewport across stages", () => {
+  it("reveals guided practice, stripes a flip, and keeps a fixed viewport across stages", () => {
     const guided = render(collapse, { guide: 0.7, values: { angle: 60 } });
     expect(guided).toContain('data-matrix-area="landings"');
     expect(guided).not.toContain(">60°</text>");
     const flipped = render(diagonal, { stage: 2, values: { a: 2, d: -1 } });
-    expect(flipped).toContain('stroke="var(--color-band-violet)"');
+    expect(flipped).toContain('data-matrix-area="turned-over"');
+    expect(flipped).toContain(">-2</text>");
+    expect(render(diagonal, { stage: 2, values: { a: 2, d: 1 } })).not.toContain('data-matrix-area="turned-over"');
     const viewBoxes = [1, 2, 3, 4].map((stage) => render(diagonal, { stage: stage as BoardProps["stage"] }).match(/viewBox="([^"]+)"/)![1]);
     expect(new Set(viewBoxes).size).toBe(1);
     const anchor = render(collapse, { stage: 1 });

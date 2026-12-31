@@ -48,12 +48,12 @@ describe("matrixOrder", () => {
     expect(matrixOrder.initialValues(spec, 4, review)).toEqual(matrixOrder.solve(review, spec));
   });
 
-  it("replaces the exploration toggle with two rose marker rails", () => {
+  it("replaces the exploration toggle with two violet marker rails", () => {
     const controls = matrixOrder.predictionControls(spec, target);
     expect(controls.map((c) => c.variableName)).toEqual(["x", "y"]);
     expect(matrixOrder.axes).toEqual({ x: "x", y: "y" });
     for (const c of controls) {
-      expect({ min: c.min, max: c.max, step: c.step, colorToken: c.colorToken }).toEqual({ min: -4, max: 4, step: 1, colorToken: "rose" });
+      expect({ min: c.min, max: c.max, step: c.step, colorToken: c.colorToken }).toEqual({ min: -4, max: 4, step: 1, colorToken: "violet" });
       expect(c.choices).toBeUndefined();
     }
   });

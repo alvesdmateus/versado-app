@@ -10,6 +10,9 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  *  5. a point is a recipe of those arrows, so its image is the same recipe of the landed arrows.
  * Each module follows the YAML template in intuitive_interactive_learning.md §3.
  *
+ * Colours (docs/colour-roles-mathematics.md): across, or the first move, blue; up, or the second, emerald;
+ * the marked point violet; what they make together ink. Emerald is the undo in "Undoing a move".
+ *
  * Draft interactive contracts (content only; these boards are not implemented yet):
  * Common: A = [a b; c d], column vectors, positive turns anticlockwise. Each mode
  * commits a prediction before animating it; hide live answers during prediction.
@@ -45,7 +48,7 @@ import type { LearningChapterInput, LearningModuleInput } from "@versado/validat
  * The tile's free corner drags a and d together.
  * evaluate reads area and compares input.a*input.d with it using tolerance;
  * accept every matching pair, not a canonical a/d pair. Assisted targets also
- * supply a as a solved preset, leaving d free. Amber area turns violet when
+ * supply a as a solved preset, leaving d free. The ink area gets stripes when
  * negative; the magnitude is physical area, the sign records orientation.
  * Collapse binds angle -> slider (0..180 degrees, step 5); fixed firstAngle,
  * firstLength and secondLength define the two nonzero arrows. angle rotates
@@ -125,7 +128,7 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Across", colorToken: "blue" },
-          { label: "Up", colorToken: "amber" },
+          { label: "Up", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -150,8 +153,8 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: 1,
-            colorToken: "amber",
-            visualSignaling: "The climb from the floor to the dot flashes amber",
+            colorToken: "emerald",
+            visualSignaling: "The climb from the floor to the dot flashes emerald",
           },
         ],
         spatialContiguityRules: [
@@ -180,7 +183,7 @@ export const vectorsModules: LearningModuleInput[] = [
         caption: "An ordered pair: across first, then up.",
         colorMapping: [
           { symbol: "x", matchesVisual: "Steps across the floor", colorToken: "blue" },
-          { symbol: "y", matchesVisual: "Steps up (or down)", colorToken: "amber" },
+          { symbol: "y", matchesVisual: "Steps up (or down)", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -227,8 +230,8 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Across", colorToken: "blue" },
-          { label: "Up", colorToken: "amber" },
-          { label: "The move", colorToken: "violet" },
+          { label: "Up", colorToken: "emerald" },
+          { label: "The move", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -253,8 +256,8 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: 1,
-            colorToken: "amber",
-            visualSignaling: "The up leg beside the arrow flashes amber on every copy",
+            colorToken: "emerald",
+            visualSignaling: "The up leg beside the arrow flashes emerald on every copy",
           },
         ],
         spatialContiguityRules: [
@@ -283,9 +286,9 @@ export const vectorsModules: LearningModuleInput[] = [
         caption: "A vector lists the steps of a move. Where it starts doesn't matter.",
         colorMapping: [
           { symbol: "Δx", matchesVisual: "Across leg of the arrow", colorToken: "blue" },
-          { symbol: "Δy", matchesVisual: "Up leg of the arrow", colorToken: "amber" },
-          { symbol: "v", matchesVisual: "The arrow itself", colorToken: "violet" },
-          { symbol: "B", matchesVisual: "The flag", colorToken: "rose" },
+          { symbol: "Δy", matchesVisual: "Up leg of the arrow", colorToken: "emerald" },
+          { symbol: "v", matchesVisual: "The arrow itself", colorToken: "ink" },
+          { symbol: "B", matchesVisual: "The flag", colorToken: "ink" },
           { symbol: "A", matchesVisual: "The starting dot", colorToken: "slate" },
         ],
       },
@@ -333,8 +336,8 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "First move", colorToken: "blue" },
-          { label: "Second move", colorToken: "amber" },
-          { label: "Shortcut", colorToken: "emerald" },
+          { label: "Second move", colorToken: "emerald" },
+          { label: "Shortcut", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
@@ -348,7 +351,7 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: 2,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The shortcut's across leg grows with the second move's",
           },
           {
@@ -359,7 +362,7 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 4,
             step: 1,
             initial: -2,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The shortcut's up leg grows with the second move's",
           },
         ],
@@ -393,9 +396,9 @@ export const vectorsModules: LearningModuleInput[] = [
           { symbol: "u", matchesVisual: "First move", colorToken: "blue" },
           { symbol: "u₁", matchesVisual: "First move across", colorToken: "blue" },
           { symbol: "u₂", matchesVisual: "First move up", colorToken: "blue" },
-          { symbol: "v", matchesVisual: "Second move", colorToken: "amber" },
-          { symbol: "v₁", matchesVisual: "Second move across", colorToken: "amber" },
-          { symbol: "v₂", matchesVisual: "Second move up", colorToken: "amber" },
+          { symbol: "v", matchesVisual: "Second move", colorToken: "emerald" },
+          { symbol: "v₁", matchesVisual: "Second move across", colorToken: "emerald" },
+          { symbol: "v₂", matchesVisual: "Second move up", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -437,7 +440,7 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Across arrow", colorToken: "blue" },
-          { label: "Up arrow", colorToken: "amber" },
+          { label: "Up arrow", colorToken: "emerald" },
         ],
       },
       stage2Exploration: {
@@ -462,7 +465,7 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "Horizontal grid lines spread or squeeze with the up arrow",
           },
         ],
@@ -493,7 +496,7 @@ export const vectorsModules: LearningModuleInput[] = [
         caption: "Each column is where an arrow lands: across first, then up.",
         colorMapping: [
           { symbol: "a", matchesVisual: "Where the across arrow lands", colorToken: "blue" },
-          { symbol: "d", matchesVisual: "Where the up arrow lands", colorToken: "amber" },
+          { symbol: "d", matchesVisual: "Where the up arrow lands", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -541,8 +544,8 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "Across arrow", colorToken: "blue" },
-          { label: "Up arrow", colorToken: "amber" },
-          { label: "The dot", colorToken: "rose" },
+          { label: "Up arrow", colorToken: "emerald" },
+          { label: "The dot", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -556,7 +559,7 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 2,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The up arrow's tip slides sideways and the whole grid shears with it",
           },
           {
@@ -567,7 +570,7 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 3,
             step: 0.5,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The up arrow grows or shrinks and the grid's rows follow",
           },
         ],
@@ -598,10 +601,10 @@ export const vectorsModules: LearningModuleInput[] = [
         formalExpression: "M·(x, y) = x·(a, c) + y·(b, d)",
         caption: "A point is a recipe: x across arrows plus y up arrows.",
         colorMapping: [
-          { symbol: "x", matchesVisual: "How many across arrows", colorToken: "rose" },
-          { symbol: "y", matchesVisual: "How many up arrows", colorToken: "rose" },
+          { symbol: "x", matchesVisual: "How many across arrows", colorToken: "violet" },
+          { symbol: "y", matchesVisual: "How many up arrows", colorToken: "violet" },
           { symbol: "(a, c)", matchesVisual: "Where the across arrow lands", colorToken: "blue" },
-          { symbol: "(b, d)", matchesVisual: "Where the up arrow lands", colorToken: "amber" },
+          { symbol: "(b, d)", matchesVisual: "Where the up arrow lands", colorToken: "emerald" },
         ],
       },
       retentionHooks: {
@@ -644,8 +647,8 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Across arrow", colorToken: "blue" },
-          { label: "Up arrow", colorToken: "amber" },
-          { label: "Marked dot", colorToken: "rose" },
+          { label: "Up arrow", colorToken: "emerald" },
+          { label: "Marked dot", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -689,8 +692,8 @@ export const vectorsModules: LearningModuleInput[] = [
         caption: "A quarter turn moves both arrows; the point keeps its recipe.",
         colorMapping: [
           { symbol: "(0, 1)", matchesVisual: "Turned across arrow", colorToken: "blue" },
-          { symbol: "(−1, 0)", matchesVisual: "Turned up arrow", colorToken: "amber" },
-          { symbol: "(−y, x)", matchesVisual: "Marked dot's landing", colorToken: "rose" },
+          { symbol: "(−1, 0)", matchesVisual: "Turned up arrow", colorToken: "emerald" },
+          { symbol: "(−y, x)", matchesVisual: "Marked dot's landing", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -738,8 +741,8 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "Stretch", colorToken: "blue" },
-          { label: "Turn", colorToken: "amber" },
-          { label: "Marked dot", colorToken: "rose" },
+          { label: "Turn", colorToken: "emerald" },
+          { label: "Marked dot", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -755,7 +758,7 @@ export const vectorsModules: LearningModuleInput[] = [
             step: 1,
             initial: 0,
             colorToken: "slate",
-            visualSignaling: "The selected flag immediately follows its ordered path; blue stretch and amber turn trails stay attached",
+            visualSignaling: "The selected flag immediately follows its ordered path; blue stretch and emerald turn trails stay attached",
           },
         ],
         fixed: { a: 2, d: 1, turn: 1, px: 2, py: 1 },
@@ -783,8 +786,8 @@ export const vectorsModules: LearningModuleInput[] = [
         caption: "The rightmost move acts first. These orders give different landings.",
         colorMapping: [
           { symbol: "S", matchesVisual: "Wide stretch and its trail", colorToken: "blue" },
-          { symbol: "R", matchesVisual: "Quarter turn and its arc", colorToken: "amber" },
-          { symbol: "v", matchesVisual: "Marked dot on the flag", colorToken: "rose" },
+          { symbol: "R", matchesVisual: "Quarter turn and its arc", colorToken: "emerald" },
+          { symbol: "v", matchesVisual: "Marked dot on the flag", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -828,17 +831,17 @@ export const vectorsModules: LearningModuleInput[] = [
       cognitiveLoadBudget: { maxSimultaneousVariables: 2, onScreenWordLimit: 22 },
       stage1Anchoring: {
         visualMetaphor:
-          "A glowing square tile stretches into a wide rectangle. A side crosses the centre and the tile turns over, changing its glow.",
-        caption: "Stretch the tile. Turn it over and its glow changes.",
+          "A glowing square tile stretches into a wide rectangle. A side crosses the centre and the tile turns over, showing a striped back.",
+        caption: "Stretch the tile. Turn it over and stripes appear.",
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Across arrow", colorToken: "blue" },
-          { label: "Up arrow", colorToken: "amber" },
-          { label: "Turned-over tile", colorToken: "violet" },
+          { label: "Up arrow", colorToken: "emerald" },
+          { label: "Turned-over tile", colorToken: "ink" },
         ],
       },
       stage2Exploration: {
-        prompt: "Pull the tile by its corner. Watch its size and glow.",
+        prompt: "Pull the tile by its corner. Watch its size and stripes.",
         controls: [
           {
             controlType: "drag_handle",
@@ -849,7 +852,7 @@ export const vectorsModules: LearningModuleInput[] = [
             step: 0.25,
             initial: 1,
             colorToken: "blue",
-            visualSignaling: "The across edge follows its tip at 60fps; the area fill turns violet if the product becomes negative",
+            visualSignaling: "The across edge follows its tip at 60fps; the area gets stripes if the product becomes negative",
           },
           {
             controlType: "drag_handle",
@@ -859,7 +862,7 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 3,
             step: 0.25,
             initial: 1,
-            colorToken: "amber",
+            colorToken: "emerald",
             visualSignaling: "The up edge follows its tip at 60fps; a signed area readout remains attached to the tile's centre",
           },
         ],
@@ -889,9 +892,9 @@ export const vectorsModules: LearningModuleInput[] = [
         caption: "The product gives signed area here; a negative sign records a flip.",
         colorMapping: [
           { symbol: "a", matchesVisual: "Across arrow's signed stretch", colorToken: "blue" },
-          { symbol: "d", matchesVisual: "Up arrow's signed stretch", colorToken: "amber" },
+          { symbol: "d", matchesVisual: "Up arrow's signed stretch", colorToken: "emerald" },
           { symbol: "b·c", matchesVisual: "zero here: no lean", colorToken: "slate" },
-          { symbol: "det(A)", matchesVisual: "Turned-over tile's signed area", colorToken: "violet" },
+          { symbol: "det(A)", matchesVisual: "Turned-over tile's signed area", colorToken: "ink" },
         ],
       },
       retentionHooks: {
@@ -939,9 +942,9 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "First arrow", colorToken: "blue" },
-          { label: "Moving arrow", colorToken: "amber" },
-          { label: "Flattened thread", colorToken: "slate" },
-          { label: "Overlapping dots", colorToken: "rose" },
+          { label: "Moving arrow", colorToken: "emerald" },
+          { label: "Flattened thread", colorToken: "ink" },
+          { label: "Overlapping dots", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -955,8 +958,8 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 180,
             step: 5,
             initial: 90,
-            colorToken: "amber",
-            visualSignaling: "The second arrow rotates at 60fps; the tile thins to a slate line when both arrows share a track",
+            colorToken: "emerald",
+            visualSignaling: "The second arrow rotates at 60fps; the tile thins to an ink line when both arrows share a track",
           },
         ],
         fixed: { firstAngle: 45, firstLength: 2, secondLength: 2 },
@@ -985,9 +988,10 @@ export const vectorsModules: LearningModuleInput[] = [
         formalExpression: "det(A) = 0 ⇒ Au = Av, u ≠ v",
         caption: "Zero area can merge different inputs. The flattened picture loses their separation.",
         colorMapping: [
-          { symbol: "det(A) = 0", matchesVisual: "Collapsed tile with no thickness", colorToken: "slate" },
-          { symbol: "A", matchesVisual: "The arrow pair defining the fold", colorToken: "blue" },
-          { symbol: "Au = Av", matchesVisual: "Distinct source dots sharing a landing", colorToken: "rose" },
+          { symbol: "det(A) = 0", matchesVisual: "Collapsed tile with no thickness", colorToken: "ink" },
+          { symbol: "A", matchesVisual: "The arrow pair defining the fold", colorToken: "ink" },
+          { symbol: "Au = Av", matchesVisual: "Distinct source dots sharing a landing", colorToken: "ink" },
+          { symbol: "u ≠ v", matchesVisual: "The two dots before the fold", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -1143,8 +1147,8 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 8,
         pretrainingElements: [
           { label: "Input arrow", colorToken: "blue" },
-          { label: "Moving shadow", colorToken: "amber" },
-          { label: "Target pin", colorToken: "rose" },
+          { label: "Moving shadow", colorToken: "ink" },
+          { label: "Target pin", colorToken: "violet" },
         ],
       },
       stage2Exploration: {
@@ -1159,7 +1163,7 @@ export const vectorsModules: LearningModuleInput[] = [
             step: 0.5,
             initial: 0,
             colorToken: "blue",
-            visualSignaling: "Moving the input horizontally updates its amber transformed shadow and the target gap at 60fps",
+            visualSignaling: "Moving the input horizontally updates its ink transformed shadow and the target gap at 60fps",
           },
           {
             controlType: "drag_handle",
@@ -1170,13 +1174,13 @@ export const vectorsModules: LearningModuleInput[] = [
             step: 0.5,
             initial: 0,
             colorToken: "blue",
-            visualSignaling: "Moving the input vertically updates its amber transformed shadow along the second column's direction at 60fps",
+            visualSignaling: "Moving the input vertically updates its ink transformed shadow along the second column's direction at 60fps",
           },
         ],
         fixed: { a: 2, b: 1, c: 0, d: 1, bx: 3, by: 1 },
         spatialContiguityRules: [
-          "Keep input coordinates on the blue tip and output coordinates on the amber shadow",
-          "Draw the discrepancy segment directly from the shadow tip to the rose target pin",
+          "Keep input coordinates on the blue tip and output coordinates on the ink shadow",
+          "Draw the discrepancy segment directly from the shadow tip to the violet target pin",
         ],
       },
       stage3Prediction: {
@@ -1199,8 +1203,8 @@ export const vectorsModules: LearningModuleInput[] = [
         colorMapping: [
           { symbol: "A", matchesVisual: "Fixed transformation's grid", colorToken: "slate" },
           { symbol: "x", matchesVisual: "Input arrow's across and up steps", colorToken: "blue" },
-          { symbol: "Ax", matchesVisual: "Transformed shadow", colorToken: "amber" },
-          { symbol: "b", matchesVisual: "Target pin's coordinates", colorToken: "rose" },
+          { symbol: "Ax", matchesVisual: "Transformed shadow", colorToken: "ink" },
+          { symbol: "b", matchesVisual: "Target pin's coordinates", colorToken: "violet" },
         ],
       },
       retentionHooks: {
@@ -1248,7 +1252,7 @@ export const vectorsModules: LearningModuleInput[] = [
         durationSeconds: 9,
         pretrainingElements: [
           { label: "Sideways arrows", colorToken: "slate" },
-          { label: "On-track arrow", colorToken: "amber" },
+          { label: "On-track arrow", colorToken: "blue" },
           { label: "Length change", colorToken: "emerald" },
         ],
       },
@@ -1263,14 +1267,14 @@ export const vectorsModules: LearningModuleInput[] = [
             max: 355,
             step: 5,
             initial: 20,
-            colorToken: "amber",
-            visualSignaling: "The probe rotates at 60fps; its track glows amber on alignment, with an emerald signed stretch factor at the output tip",
+            colorToken: "blue",
+            visualSignaling: "The probe rotates at 60fps; its track glows blue on alignment, with an emerald signed stretch factor at the output tip",
           },
         ],
         fixed: { a: 1.5, b: 0.5, c: 0.5, d: 1.5 },
         spatialContiguityRules: [
           "Attach the signed length factor to the output arrow tip",
-          "Draw the rose sideways deviation between the output and the probe's original line",
+          "Draw the violet sideways deviation between the output and the probe's original line",
         ],
       },
       stage3Prediction: {
@@ -1292,8 +1296,8 @@ export const vectorsModules: LearningModuleInput[] = [
         formalExpression: "Av = λv",
         caption: "An eigenvector stays on its line; its eigenvalue gives the signed stretch.",
         colorMapping: [
-          { symbol: "A", matchesVisual: "The fixed grid warp", colorToken: "blue" },
-          { symbol: "v", matchesVisual: "On-track probe arrow", colorToken: "amber" },
+          { symbol: "A", matchesVisual: "The fixed grid warp", colorToken: "slate" },
+          { symbol: "v", matchesVisual: "On-track probe arrow", colorToken: "blue" },
           { symbol: "λ", matchesVisual: "Signed length factor at the output tip", colorToken: "emerald" },
         ],
       },

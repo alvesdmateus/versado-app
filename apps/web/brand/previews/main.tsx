@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Logo } from "@versado/ui";
 import { learningModuleSchema, type LearningModuleInput } from "@versado/validation";
-import { electronicsModules, programmingModules, trigonometryModules } from "./lessons";
+import { electronicsModules, programmingModules, trigonometryModules, vectorsModules } from "./lessons";
 import i18n from "../../src/i18n";
 import "../../src/index.css";
 import { bandColor, INK, MUTE, QUANTITY } from "../../src/components/learning/bands";
@@ -57,6 +57,8 @@ const shots: Record<string, () => React.ReactNode> = {
       <Axes />
     </div>
   ),
+  /** Not shipped: every lesson of a chapter as it opens, while explored, after a miss and with its formula (VI 8.1). */
+  vectors: () => <Chapter modules={vectorsModules} />,
   home: () => (
     <Preview title="The formula comes last." line="Move it. Predict it. Then read the formula.">
       <div className="w-[590px]">
@@ -75,6 +77,37 @@ const shots: Record<string, () => React.ReactNode> = {
   programming: () => <Course width={800} across={-42} down={-46}><Board module={find(programmingModules, "py-update-01")} stage={2} values={{ add: 2, step: 4 }} /></Course>,
   electronics: () => <Course width={880} down={14}><Board module={find(electronicsModules, "el-led-direction-01")} stage={2} values={{ flip: 0 }} /></Course>,
 };
+
+/** One row per lesson. The miss is the answer as it opens, so what is left out shows too. */
+function Chapter({ modules }: { modules: LearningModuleInput[] }) {
+  return (
+    <div id="shot" className="gb-surface grid w-[1600px] grid-cols-4 gap-x-6 gap-y-10 p-6">
+      {modules.map((module) => {
+        const { interactive, spec } = learningModuleSchema.parse(module);
+        const { initialValues, solve, evaluate, Board: Picture } = getInteractive(interactive)!;
+        const { target, tolerance } = spec.stage3Prediction;
+        const opened = initialValues(spec, 3, target);
+        const still = { spec, anchorT: 1, changed: null } as const;
+        return [
+          <div key={`${module.id}-anchor`}>
+            <p className="mb-2 font-bold">{module.title}</p>
+            <Picture {...still} stage={1} values={initialValues(spec, 1, {})} target={{}} verdict={null} />
+          </div>,
+          <div key={`${module.id}-explore`} className="pt-8">
+            <Picture {...still} stage={2} values={initialValues(spec, 2, {})} target={{}} verdict={null} />
+          </div>,
+          <div key={`${module.id}-miss`} className="pt-8">
+            <Picture {...still} stage={3} values={opened} target={target} verdict={evaluate(opened, target, tolerance, spec)} />
+          </div>,
+          <div key={`${module.id}-formula`} className="flex flex-col gap-3 pt-8">
+            <Picture {...still} stage={4} values={solve(target, spec)} target={target} verdict={null} />
+            <Formula expression={spec.stage4Formalization.formalExpression} mapping={spec.stage4Formalization.colorMapping} />
+          </div>,
+        ];
+      })}
+    </div>
+  );
+}
 
 /** Three independent quantities, each named where its axis ends; the dashes drop a point to the floor. */
 function Axes() {

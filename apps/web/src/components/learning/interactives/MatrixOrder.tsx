@@ -123,8 +123,8 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
   verdict: BoardProps["verdict"]; pulse: string; clip: string;
 }) {
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
-  const rose = bandColor("rose");
+  const emerald = bandColor("emerald");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   const m = matrixAt(c, order, hidden ? 0 : t);
   const source = { x: c.px, y: c.py };
@@ -135,7 +135,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
   const settled = !hidden && t >= 1;
   const top = s.y(s.yMax);
   const badgeY = top - 14;
-  const colors = order === 0 ? [blue, amber] : [amber, blue];
+  const colors = order === 0 ? [blue, emerald] : [emerald, blue];
   const move = (i: number) => {
     const stretch = (order === 0) === (i === 0);
     return formal ? stretch ? "S" : "R" : `${i + 1}: ${stretch ? `${fmt(c.a)}× / ${fmt(c.d)}×` : `${fmt(c.turn * 90)}°`}`;
@@ -156,7 +156,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
               <circle cx={x} cy={badgeY} r={12} fill="var(--color-gb-ground)" stroke={colors[i]} strokeWidth={2} />
               {stretch
                 ? <rect x={x - 7} y={badgeY - 3} width={14} height={6} fill="none" stroke={blue} strokeWidth={2} />
-                : <><path d={c.turn >= 0 ? `M${x + 5},${badgeY + 4} A7,7 0 1 0 ${x - 5},${badgeY + 4}` : `M${x - 5},${badgeY + 4} A7,7 0 1 1 ${x + 5},${badgeY + 4}`} fill="none" stroke={amber} strokeWidth={2} /><Arrow x1={x + (c.turn >= 0 ? -7 : 7)} y1={badgeY + 1} x2={x + (c.turn >= 0 ? -3 : 3)} y2={badgeY + 5} color={amber} width={1.5} head={5} /></>}
+                : <><path d={c.turn >= 0 ? `M${x + 5},${badgeY + 4} A7,7 0 1 0 ${x - 5},${badgeY + 4}` : `M${x - 5},${badgeY + 4} A7,7 0 1 1 ${x + 5},${badgeY + 4}`} fill="none" stroke={emerald} strokeWidth={2} /><Arrow x1={x + (c.turn >= 0 ? -7 : 7)} y1={badgeY + 1} x2={x + (c.turn >= 0 ? -3 : 3)} y2={badgeY + 5} color={emerald} width={1.5} head={5} /></>}
               <Tag x={x + 18} y={badgeY + 5} color={colors[i]} anchor="start" size={TAG}>{move(i)}</Tag>
             </g>;
           })}
@@ -176,7 +176,7 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
                   <line x1={s.x(u.x)} y1={s.y(u.y)} x2={s.x(v.x)} y2={s.y(v.y)} />
                 </g>;
               })}
-              <polygon data-result-flag={order} points={points(s, m)} fill={bandFill("rose", selected ? 25 : 12)} stroke={rose} strokeWidth={selected ? 2.5 : 1.5} strokeLinejoin="round" />
+              <polygon data-result-flag={order} points={points(s, m)} fill={bandFill("violet", selected ? 25 : 12)} stroke={violet} strokeWidth={selected ? 2.5 : 1.5} strokeLinejoin="round" />
             </g>
             {[0, 0.5].map((step, i) => {
               const end = Math.min(step + 0.5, t);
@@ -188,10 +188,10 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
               </g>;
             })}
             {t >= 0.5 && <circle cx={s.x(midway.x)} cy={s.y(midway.y)} r={4} fill={colors[0]} />}
-            <circle cx={s.x(dot.x)} cy={s.y(dot.y)} r={6} fill={rose} />
+            <circle cx={s.x(dot.x)} cy={s.y(dot.y)} r={6} fill={violet} />
           </g>
         )}
-        <circle cx={s.x(source.x)} cy={s.y(source.y)} r={4} fill={rose} opacity={hidden ? 1 : 0.5} />
+        <circle cx={s.x(source.x)} cy={s.y(source.y)} r={4} fill={violet} opacity={hidden ? 1 : 0.5} />
         {missed && selected && settled && verdict && (
           <g>
             {/* The gap itself is the evidence; both of its ends already carry their addresses. A length
@@ -202,11 +202,11 @@ function Floor({ s, c, order, stage, t, hidden, selected, missed, marker, places
       </g>
       {stage !== 1 && (
         <>
-          {formal ? <Tag x={s.x(source.x) + 10} y={s.y(source.y) + 18} color={rose} anchor="start" size={TAG}>v</Tag>
-            : <Tag x={places.start.x} y={places.start.y} color={rose} anchor={places.start.anchor} size={TAG}>{places.start.text}</Tag>}
+          {formal ? <Tag x={s.x(source.x) + 10} y={s.y(source.y) + 18} color={violet} anchor="start" size={TAG}>v</Tag>
+            : <Tag x={places.start.x} y={places.start.y} color={violet} anchor={places.start.anchor} size={TAG}>{places.start.text}</Tag>}
           {/* A landing near the top edge takes its address below, clear of the move badges. */}
-          {!formal && settled && places.end && <Tag x={places.end.x} y={places.end.y} color={rose} anchor={places.end.anchor} size={TAG}>{places.end.text}</Tag>}
-          {formal && <Tag x={s.x(final.x) + 10} y={s.y(final.y) - 10 - 12 < badgeY + 14 ? s.y(final.y) + 20 : s.y(final.y) - 10} color={rose} anchor="start" size={TAG}>{`(${fmt(final.x)}, ${fmt(final.y)})`}</Tag>}
+          {!formal && settled && places.end && <Tag x={places.end.x} y={places.end.y} color={violet} anchor={places.end.anchor} size={TAG}>{places.end.text}</Tag>}
+          {formal && <Tag x={s.x(final.x) + 10} y={s.y(final.y) - 10 - 12 < badgeY + 14 ? s.y(final.y) + 20 : s.y(final.y) - 10} color={violet} anchor="start" size={TAG}>{`(${fmt(final.x)}, ${fmt(final.y)})`}</Tag>}
           {!hidden && formal && <>
             <Tag x={s.x(midway.x) + 12} y={s.y(midway.y) + 20} color={colors[0]} anchor="start" size={TAG}>{order === 0 ? "S" : "R"}</Tag>
             <Tag x={s.x(final.x) - 12} y={s.y(final.y) + 20} color={colors[1]} anchor="end" size={TAG}>{order === 0 ? "R" : "S"}</Tag>
@@ -251,13 +251,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       </g>)}
       {marking && <g data-marker>
         <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? MISS : INK} strokeWidth={2.5} />
-        {mark && <Tag x={mark.x} y={mark.y} color={missed ? MISS : bandColor("rose")} anchor={mark.anchor} size={TAG}>{mark.text}</Tag>}
+        {mark && <Tag x={mark.x} y={mark.y} color={missed ? MISS : bandColor("violet")} anchor={mark.anchor} size={TAG}>{mark.text}</Tag>}
       </g>}
       <Rails input={stage === 1 ? undefined : input} values={values} bind={{
         x: { axis: "x", at: s.x, cross: (c.order === 0 ? FLOOR_H : H) + RAIL_DROP, reach: s.y(marker.y) },
         y: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(marker.x) },
       }} />
-      {stage === 3 && guide == null && (board.can("x") || board.can("y")) && <PlaneHandle x={s.x(marker.x)} y={s.y(marker.y)} color={bandColor("rose")} onDrag={(pt) => { board.set("x", s.fromX(pt.x)); board.set("y", s.fromY(pt.y)); }} />}
+      {stage === 3 && guide == null && (board.can("x") || board.can("y")) && <PlaneHandle x={s.x(marker.x)} y={s.y(marker.y)} color={bandColor("violet")} onDrag={(pt) => { board.set("x", s.fromX(pt.x)); board.set("y", s.fromY(pt.y)); }} />}
     </Svg>
   );
 }
@@ -278,8 +278,8 @@ export const matrixOrder: InteractiveDefinition = {
   },
   predictionControls() {
     return [
-      { variableName: "x", label: "x", min: -4, max: 4, step: 1, colorToken: "rose" },
-      { variableName: "y", label: "y", min: -4, max: 4, step: 1, colorToken: "rose" },
+      { variableName: "x", label: "x", min: -4, max: 4, step: 1, colorToken: "violet" },
+      { variableName: "y", label: "y", min: -4, max: 4, step: 1, colorToken: "violet" },
     ];
   },
   solve,

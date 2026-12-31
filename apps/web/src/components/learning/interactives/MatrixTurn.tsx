@@ -93,8 +93,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const s = usePlane({ width: W, height: H, pad: 30, xMin: -5, xMax: 5, yMin: -5, yMax: 5 });
   const clip = useId().replace(/:/g, "");
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
-  const rose = bandColor("rose");
+  const emerald = bandColor("emerald");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   const anchoring = stage === 1;
   const guided = guide != null;
@@ -148,7 +148,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {/* A persistent source outline makes the turn legible with reduced motion too. */}
         <g opacity={0.35} data-turn-source="">
           <polygon points={points} fill="none" stroke={slate} strokeWidth={1.5} strokeDasharray="3 3" />
-          <circle cx={s.x(p.x)} cy={s.y(p.y)} r={5} fill="none" stroke={rose} strokeWidth={2} />
+          <circle cx={s.x(p.x)} cy={s.y(p.y)} r={5} fill="none" stroke={violet} strokeWidth={2} />
         </g>
         <g data-turn-floor={hidden ? "source" : "revealed"} transform={`rotate(${-turn * 90} ${s.x(0)} ${s.y(0)})`}>
           {Array.from({ length: 21 }, (_, i) => i - 10).map((k) => (
@@ -157,12 +157,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
               <line x1={s.x(-10)} x2={s.x(10)} y1={s.y(k)} y2={s.y(k)} />
             </g>
           ))}
-          <polygon points={points} fill={bandFill("rose", 22)} stroke={rose} strokeWidth={2} strokeLinejoin="round" />
+          <polygon points={points} fill={bandFill("violet", 22)} stroke={violet} strokeWidth={2} strokeLinejoin="round" />
         </g>
-        {!hidden && <polyline data-turn-trail="" points={arcPoints(s, p, turn)} fill="none" stroke={rose} strokeWidth={1.5} strokeDasharray="3 3" />}
+        {!hidden && <polyline data-turn-trail="" points={arcPoints(s, p, turn)} fill="none" stroke={violet} strokeWidth={1.5} strokeDasharray="3 3" />}
         <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(iTip.x)} y2={s.y(iTip.y)} color={blue} width={5} />
-        <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(jTip.x)} y2={s.y(jTip.y)} color={amber} width={5} />
-        {!hidden && <circle data-turn-landing="" cx={s.x(landing.x)} cy={s.y(landing.y)} r={7} fill={rose} />}
+        <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(jTip.x)} y2={s.y(jTip.y)} color={emerald} width={5} />
+        {!hidden && <circle data-turn-landing="" cx={s.x(landing.x)} cy={s.y(landing.y)} r={7} fill={violet} />}
         {cueTurn !== 0 && (
           <g>
             <polyline points={arcPoints(s, cueStart, cueTurn)} fill="none" stroke={turnColor} strokeWidth={2} />
@@ -180,17 +180,17 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {!anchoring && <PlaneTicks s={s} avoid={[p, landing, iTip, jTip, ...(predicting ? [marker] : [])]} />}
       {!anchoring && !morphing && (
         <g>
-          {hidden ? tag(p, rose, coordinates(p)) : tag(landing, rose, formal ? spec.stage4Formalization.colorMapping[2]?.symbol ?? "(−y, x)" : coordinates(exactLanding))}
+          {hidden ? tag(p, violet, coordinates(p)) : tag(landing, violet, formal ? spec.stage4Formalization.colorMapping[2]?.symbol ?? "(−y, x)" : coordinates(exactLanding))}
           {!hidden && tag(iTip, blue, formal ? spec.stage4Formalization.colorMapping[0]?.symbol ?? coordinates(exactI) : coordinates(exactI))}
-          {!hidden && tag(jTip, amber, formal ? spec.stage4Formalization.colorMapping[1]?.symbol ?? coordinates(exactJ) : coordinates(exactJ))}
+          {!hidden && tag(jTip, emerald, formal ? spec.stage4Formalization.colorMapping[1]?.symbol ?? coordinates(exactJ) : coordinates(exactJ))}
           {/* Below the x-axis number row (baseline y0 + 15), still beside the turn arc. */}
           <Tag {...turnTagPlace(s)} color={turnColor} size={12}>{`${fmt(requestedTurn)} × 90°`}</Tag>
         </g>
       )}
       {predicting && (
         <g key={changed ? `${changed.name}-${changed.tick}` : "marker"} data-turn-marker="">
-          <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? MISS : rose} strokeWidth={2.5} />
-          <path d={`M ${s.x(marker.x) - 5} ${s.y(marker.y)} h 10 M ${s.x(marker.x)} ${s.y(marker.y) - 5} v 10`} fill="none" stroke={missed ? MISS : rose} strokeWidth={1.5} />
+          <circle cx={s.x(marker.x)} cy={s.y(marker.y)} r={10} fill="none" stroke={missed ? MISS : violet} strokeWidth={2.5} />
+          <path d={`M ${s.x(marker.x) - 5} ${s.y(marker.y)} h 10 M ${s.x(marker.x)} ${s.y(marker.y) - 5} v 10`} fill="none" stroke={missed ? MISS : violet} strokeWidth={1.5} />
         </g>
       )}
       <Rails input={boardInput} values={values} bind={{
@@ -198,12 +198,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         y: { axis: "y", at: s.y, cross: -RAIL_CROSS, reach: s.x(marker.x) },
       }} />
       {(board.can("x") || board.can("y")) && (
-        <PlaneHandle x={s.x(marker.x)} y={s.y(marker.y)} color={rose} onDrag={(pt) => { board.set("x", s.fromX(pt.x)); board.set("y", s.fromY(pt.y)); }} />
+        <PlaneHandle x={s.x(marker.x)} y={s.y(marker.y)} color={violet} onDrag={(pt) => { board.set("x", s.fromX(pt.x)); board.set("y", s.fromY(pt.y)); }} />
       )}
       {stage === 2 && board.can("turn") && (
         <>
           {/* Either arrow turns the whole floor: a turn never bends the corner between them */}
-          {[{ tip: iTip, start: 0, color: blue }, { tip: jTip, start: 1, color: amber }].map(({ tip, start, color }) => (
+          {[{ tip: iTip, start: 0, color: blue }, { tip: jTip, start: 1, color: emerald }].map(({ tip, start, color }) => (
             <g key={start}>
               <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(tip.x), y: s.y(tip.y) }} color={color} onDrag={(pt) => turnTo(pt, start)} />
               <PlaneHandle x={s.x(tip.x)} y={s.y(tip.y)} color={color} onDrag={(pt) => turnTo(pt, start)} />
@@ -225,8 +225,8 @@ export const matrixTurn: InteractiveDefinition = {
   },
   predictionControls() {
     return [
-      { variableName: "x", label: "x", min: -4, max: 4, step: 1, colorToken: "rose" },
-      { variableName: "y", label: "y", min: -4, max: 4, step: 1, colorToken: "rose" },
+      { variableName: "x", label: "x", min: -4, max: 4, step: 1, colorToken: "violet" },
+      { variableName: "y", label: "y", min: -4, max: 4, step: 1, colorToken: "violet" },
     ];
   },
   solve,

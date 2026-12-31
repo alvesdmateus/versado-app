@@ -6,7 +6,7 @@ import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
  * A point is an address: walk across the floor, then climb. The walk is drawn as two legs from the
- * centre (across in blue, up in amber) so the order of the pair is something the learner sees.
+ * centre (across in blue, up in emerald) so the order of the pair is something the learner sees.
  */
 
 const W = 340;
@@ -59,7 +59,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
   const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
+  const emerald = bandColor("emerald");
   const board = useBoardInput(input, values);
   // Hooks run on every render, before the anchoring branch returns early.
   const [x, y] = useSettle([values.x ?? 0, values.y ?? 0], stage !== 1 && guide == null) as [number, number];
@@ -78,11 +78,11 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         {legs.map(({ stop, t, x, y }, i) =>
           t > 0 ? (
             <g key={i} opacity={t >= 1 && i === 0 && anchorT > 0.5 ? 0.55 : 1}>
-              <Walk s={s} x={x} y={y} across={blue} up={amber} />
+              <Walk s={s} x={x} y={y} across={blue} up={emerald} />
               {t >= 1 ? (
                 <circle className="gb-snap" cx={s.x(stop.x)} cy={s.y(stop.y)} r={7} fill={INK} />
               ) : (
-                <circle cx={s.x(x)} cy={s.y(y)} r={8} fill={bandColor("violet")} />
+                <circle cx={s.x(x)} cy={s.y(y)} r={8} fill={INK} />
               )}
             </g>
           ) : null
@@ -114,7 +114,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     const texts = formal ? [`x = ${fmt(wx)}`, `y = ${fmt(wy)}`] : [fmt(wx), fmt(wy)];
     return [
       wx !== 0 && { text: texts[0]!, color: blue, ...place(texts[0]!, spotsBeside(s.x(0), s.y(0), s.x(wx), s.y(0), TAG, wx > 0 === wy <= 0), TAG) },
-      wy !== 0 && { text: texts[1]!, color: amber, ...place(texts[1]!, spotsBeside(s.x(wx), s.y(0), s.x(wx), s.y(wy), TAG, wx >= 0 === wy < 0, 11), TAG) },
+      wy !== 0 && { text: texts[1]!, color: emerald, ...place(texts[1]!, spotsBeside(s.x(wx), s.y(0), s.x(wx), s.y(wy), TAG, wx >= 0 === wy < 0, 11), TAG) },
     ].filter((label) => label !== false);
   };
   const address = `(${fmt(rx)}, ${fmt(ry)})`;
@@ -139,7 +139,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       )}
 
       <g key={pulse} className="gb-pulse">
-        <Walk s={s} x={x} y={y} across={blue} up={amber} />
+        <Walk s={s} x={x} y={y} across={blue} up={emerald} />
       </g>
       <circle className="gb-snap" cx={s.x(x)} cy={s.y(y)} r={7.5} fill={INK} />
       {/* Both routes carry their counts after a miss, so swapped or sign-flipped steps can be compared */}

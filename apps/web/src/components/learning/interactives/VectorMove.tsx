@@ -57,7 +57,7 @@ function Flag({ s, x, y, color, flip }: { s: PlaneScale; x: number; y: number; c
   );
 }
 
-/** Across leg (blue) then up leg (amber) under a move. */
+/** Across leg (blue) then up leg (emerald) under a move. */
 function Legs({ s, from, dx, dy }: { s: PlaneScale; from: { x: number; y: number }; dx: number; dy: number }) {
   const cx = from.x + dx;
   return (
@@ -66,7 +66,7 @@ function Legs({ s, from, dx, dy }: { s: PlaneScale; from: { x: number; y: number
         <line x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y)} stroke={bandColor("blue")} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
       )}
       {Math.abs(dy) > 1e-9 && (
-        <line x1={s.x(cx)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y + dy)} stroke={bandColor("amber")} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
+        <line x1={s.x(cx)} y1={s.y(from.y)} x2={s.x(cx)} y2={s.y(from.y + dy)} stroke={bandColor("emerald")} strokeWidth={3} strokeDasharray="4 4" strokeLinecap="round" />
       )}
     </g>
   );
@@ -75,8 +75,6 @@ function Legs({ s, from, dx, dy }: { s: PlaneScale; from: { x: number; y: number
 function Board({ stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
-  const violet = bandColor("violet");
-  const rose = bandColor("rose");
   const slate = bandColor("slate");
   const exploring = stage === 2;
   // Where the learner set the arrow down. It answers nothing, so it stays on the board and is not a control.
@@ -105,7 +103,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
           return (
             <g key={i}>
               <circle cx={s.x(a.x)} cy={s.y(a.y)} r={5} fill={slate} />
-              <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(tip.x)} y2={s.y(tip.y)} color={violet} opacity={i === 0 ? 1 : 0.85} />
+              <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(tip.x)} y2={s.y(tip.y)} color={INK} opacity={i === 0 ? 1 : 0.85} />
               {i === 0 && <circle cx={s.x(tip.x)} cy={s.y(tip.y)} r={7} fill={INK} />}
             </g>
           );
@@ -147,7 +145,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
     if (flag && at) {
       const ux = flip ? -1 : 1;
       const uy = flag.y >= from.y ? -1 : 1;
-      put(`${formal ? "B " : ""}(${fmt(flag.x)}, ${fmt(flag.y)})`, rose, [
+      put(`${formal ? "B " : ""}(${fmt(flag.x)}, ${fmt(flag.y)})`, INK, [
         { x: at.x + 21 * ux, y: at.y - 13, anchor: flip ? "end" : "start" },
         ...spotsAround(at.x, at.y, 14, ux, -uy, TAG),
         { x: at.x, y: at.y - 31, anchor: "middle" },
@@ -155,8 +153,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       put(`${formal ? "A " : ""}(${fmt(from.x)}, ${fmt(from.y)})`, slate, spotsAround(px.from.x, px.from.y, 17, -ux, -uy, TAG));
     }
     if (rdx !== 0) put(formal ? `Δx = ${fmt(rdx)}` : signed(rdx), bandColor("blue"), spotsBeside(px.from.x, px.from.y, px.land.x, px.from.y, TAG, rdx > 0 === rdy <= 0));
-    if (rdy !== 0) put(formal ? `Δy = ${fmt(rdy)}` : signed(rdy), bandColor("amber"), spotsBeside(px.land.x, px.from.y, px.land.x, px.land.y, TAG, rdx >= 0 === rdy < 0, 10));
-    if (formal) put("v", violet, spotsBeside(px.from.x, px.from.y, px.land.x, px.land.y, TAG, rdx > 0 === rdy >= 0));
+    if (rdy !== 0) put(formal ? `Δy = ${fmt(rdy)}` : signed(rdy), bandColor("emerald"), spotsBeside(px.land.x, px.from.y, px.land.x, px.land.y, TAG, rdx >= 0 === rdy < 0, 10));
+    if (formal) put("v", INK, spotsBeside(px.from.x, px.from.y, px.land.x, px.land.y, TAG, rdx > 0 === rdy >= 0));
   }
 
   const carry = (p: { x: number; y: number }) => {
@@ -185,11 +183,11 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         [...COPY_STARTS, EXPLORE_START].filter((c) => (c.x !== from.x || c.y !== from.y) && inside(s, { x: c.x + rdx, y: c.y + rdy })).map((c, i) => (
           <g key={i} opacity={0.4}>
             <circle cx={s.x(c.x)} cy={s.y(c.y)} r={4} fill={slate} />
-            <Arrow x1={s.x(c.x)} y1={s.y(c.y)} x2={s.x(c.x + dx)} y2={s.y(c.y + dy)} color={violet} width={3} />
+            <Arrow x1={s.x(c.x)} y1={s.y(c.y)} x2={s.x(c.x + dx)} y2={s.y(c.y + dy)} color={INK} width={3} />
           </g>
         ))}
 
-      {flag && <Flag s={s} x={flag.x} y={flag.y} color={rose} flip={flip} />}
+      {flag && <Flag s={s} x={flag.x} y={flag.y} color={INK} flip={flip} />}
 
       {/* Diagnosis: the gap from where the move lands to the flag; a wrong-way move also gets the right one */}
       {missed && flag && (
@@ -205,7 +203,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       <g key={pulse} className="gb-pulse">
         <Legs s={s} from={base} dx={dx} dy={dy} />
       </g>
-      <Arrow x1={s.x(base.x)} y1={s.y(base.y)} x2={s.x(land.x)} y2={s.y(land.y)} color={violet} width={5} />
+      <Arrow x1={s.x(base.x)} y1={s.y(base.y)} x2={s.x(land.x)} y2={s.y(land.y)} color={INK} width={5} />
       <circle cx={s.x(base.x)} cy={s.y(base.y)} r={6.5} fill={slate} />
 
       {tags.map(({ text, color, x, y, anchor }) => (
@@ -228,7 +226,7 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
         <ArrowCarry
           from={px.from}
           to={px.land}
-          color={violet}
+          color={INK}
           label={tr("carry", { x: fmt(from.x), y: fmt(from.y) })}
           onCarry={(tail) => carry({ x: s.fromX(tail.x), y: s.fromY(tail.y) })}
           onStep={(x, y) => carry({ x: from.x + x, y: from.y + y })}
@@ -237,8 +235,8 @@ function Board({ stage, values, target, verdict, anchorT, changed, guide, input 
       )}
       {(board.can("dx") || board.can("dy")) && (
         <>
-          {!exploring && <ArrowBody from={px.from} to={px.land} color={violet} cursor={cursor} onDrag={shape} />}
-          <PlaneHandle x={px.land.x} y={px.land.y} color={violet} cursor={cursor} onDrag={shape} hit={exploring ? tipHit(px.land.x - px.from.x, px.land.y - px.from.y) : undefined} />
+          {!exploring && <ArrowBody from={px.from} to={px.land} color={INK} cursor={cursor} onDrag={shape} />}
+          <PlaneHandle x={px.land.x} y={px.land.y} color={INK} cursor={cursor} onDrag={shape} hit={exploring ? tipHit(px.land.x - px.from.x, px.land.y - px.from.y) : undefined} />
         </>
       )}
     </Svg>
