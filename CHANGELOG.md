@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.1.41](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.40...versado-v0.1.41) (2026-12-31)
+
+
+### Features
+
+* **web,api:** give the algebra lessons the same colour roles ([#250](https://github.com/alvesdmateus/versado-app/issues/250)) ([72fccdb](https://github.com/alvesdmateus/versado-app/commit/72fccdb9fb810be637aa96a891f8fc01e0564d12))
+* **web,api:** give the calculus lessons the same colour roles ([#251](https://github.com/alvesdmateus/versado-app/issues/251)) ([3d64bb7](https://github.com/alvesdmateus/versado-app/commit/3d64bb72421839a58dfbce58fddad394ddabc287))
+* **web,api:** give the trigonometry lessons the same colour roles ([#249](https://github.com/alvesdmateus/versado-app/issues/249)) ([54c23c5](https://github.com/alvesdmateus/versado-app/commit/54c23c520ab033673774b19c8cf727290a21e791))
+* **web,api:** give the vectors lessons the same colour roles ([#248](https://github.com/alvesdmateus/versado-app/issues/248)) ([4d39ac1](https://github.com/alvesdmateus/versado-app/commit/4d39ac10b335257b3a1b3190ab08036ff74d6519))
+* **web:** add a block board seen from above or at an angle ([#247](https://github.com/alvesdmateus/versado-app/issues/247)) ([3b6f64d](https://github.com/alvesdmateus/versado-app/commit/3b6f64d0d447a82fd99f968558112f6c3efcbd4d))
+* **web:** build code answers from pieces dropped into blanks ([#234](https://github.com/alvesdmateus/versado-app/issues/234)) ([bc813c6](https://github.com/alvesdmateus/versado-app/commit/bc813c6fb650c896dc80c29e6d25bae6ce25c375))
+* **web:** explore the square of a sum one side at a time, and add its pieces up ([#238](https://github.com/alvesdmateus/versado-app/issues/238)) ([74ca807](https://github.com/alvesdmateus/versado-app/commit/74ca807390165e1a88271a2ec510a027c3486dc8))
+* **web:** give each quantity one colour, draw misses in dashed ink, and keep boards under the finger ([#233](https://github.com/alvesdmateus/versado-app/issues/233)) ([b6fe15b](https://github.com/alvesdmateus/versado-app/commit/b6fe15b06c5e7a5298233ceb2175a487d08caf71))
+* **web:** let a lesson take the learner's own wiring as the prediction ([#246](https://github.com/alvesdmateus/versado-app/issues/246)) ([a1a1d02](https://github.com/alvesdmateus/versado-app/commit/a1a1d02d86b451613114c66a52570cfb8df4f103))
+* **web:** let learners switch movement off in profile ([#237](https://github.com/alvesdmateus/versado-app/issues/237)) ([3131137](https://github.com/alvesdmateus/versado-app/commit/3131137b49a4fb273d078417bf007beac549ec78))
+* **web:** open a failed page by itself when the connection returns ([#236](https://github.com/alvesdmateus/versado-app/issues/236)) ([5a75f86](https://github.com/alvesdmateus/versado-app/commit/5a75f86368261408813650c9cf8807563802bd95))
+* **web:** open a lesson out of its picture from continue on learn and the course page ([#244](https://github.com/alvesdmateus/versado-app/issues/244)) ([f33fd46](https://github.com/alvesdmateus/versado-app/commit/f33fd464c05e8c5205a44a487f721c4ac479326f))
+* **web:** open a lesson out of its picture in the chapter ([#240](https://github.com/alvesdmateus/versado-app/issues/240)) ([508caa2](https://github.com/alvesdmateus/versado-app/commit/508caa27fbfa13146af3d19ba89309379598c593))
+* **web:** show understanding by subject, chapter and lesson from profile ([#245](https://github.com/alvesdmateus/versado-app/issues/245)) ([3812e69](https://github.com/alvesdmateus/versado-app/commit/3812e69f6ef35e0c056da5022e10e75f7c54c67c))
+
+
+### Bug Fixes
+
+* **api:** apply deck access rules to study and exams ([#230](https://github.com/alvesdmateus/versado-app/issues/230)) ([51357ba](https://github.com/alvesdmateus/versado-app/commit/51357ba3aaadab1184d4dd3d78b04d010dced6b4))
+* **api:** match shared deck tags in any spelling and never repeat or skip a deck ([#235](https://github.com/alvesdmateus/versado-app/issues/235)) ([b10abcd](https://github.com/alvesdmateus/versado-app/commit/b10abcd63631946de090a92e2f94ad9bc5d598da))
+* **web:** bring the screens around the lessons in line with the identity guide ([#242](https://github.com/alvesdmateus/versado-app/issues/242)) ([b65df3b](https://github.com/alvesdmateus/versado-app/commit/b65df3bd4bce605ee1f63aa05a2c8782aa320889))
+* **web:** keep every learning screen whole at 320 px, with large text and for any finger ([#239](https://github.com/alvesdmateus/versado-app/issues/239)) ([cf3ca15](https://github.com/alvesdmateus/versado-app/commit/cf3ca15b34ea821ef0fd32cd0ceaa2264efbd57d))
+* **web:** tell screen readers which language each text is in ([#241](https://github.com/alvesdmateus/versado-app/issues/241)) ([44bdcb2](https://github.com/alvesdmateus/versado-app/commit/44bdcb2df0207580abfaeeaeaad0ed9fc45f886a))
+
+
+### Documentation
+
+* **main:** author's guide, colour list for the maths lessons, and design rules as built ([#243](https://github.com/alvesdmateus/versado-app/issues/243)) ([58b573b](https://github.com/alvesdmateus/versado-app/commit/58b573bb2067f70c97a1bce27662325b14f89f4e))
+
+
+### Tests
+
+* **ci:** run every package test, the lesson content tests and the plan limit tests ([#232](https://github.com/alvesdmateus/versado-app/issues/232)) ([fb44c64](https://github.com/alvesdmateus/versado-app/commit/fb44c6445a0de065210dd7abdc920451c01bbc1e))
+
 ## [0.1.40](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.39...versado-v0.1.40) (2026-12-24)
 
 
