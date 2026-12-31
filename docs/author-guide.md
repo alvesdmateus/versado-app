@@ -24,7 +24,7 @@ Take the first line that fits. Each one down costs the learner more attention.
 Draw solids without perspective, so equal lengths stay equal; perspective is only for a lesson about viewpoint.
 The view never turns by itself and never moves while the learner measures.
 
-There is no 3D board in the app yet. The first one is VI 5.1, and other lessons wait for it.
+There is one 3D board so far, a solid made of blocks (`interactives/solid/SolidBoard.tsx`). No published lesson uses it yet.
 
 ## The brief
 

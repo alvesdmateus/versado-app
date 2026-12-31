@@ -92,7 +92,7 @@ Principles for the refactor:
   `build: 2` makes the learner's own wiring the prediction, committed with Power: `InteractiveDefinition.build`, opt-in, unused so far).
   `solve`/`evaluate` receive the spec (mode + `fixed`). Shared `Arrow` lives in `board-kit.tsx`.
 - **Quantity colours:** first quantity (x, a) blue, second (y, b) emerald, independent third (z, c) violet, their product (ab) ink:
-  `QUANTITY` in `components/learning/bands.ts`. `colorMapping` accepts `ink`; controls never do. Only `binomial-square` follows it so far;
+  `QUANTITY` in `components/learning/bands.ts`. `colorMapping` accepts `ink`; controls never do. `binomial-square` and the Vectors chapter follow it so far, the rest per `docs/colour-roles-mathematics.md` (add a finished chapter to `colour-roles.test.ts`);
   check by eye at `brand/previews/index.html?shot=roles` on the dev server.
 - **Lesson thumbnails:** `components/learning/thumbnails.ts` holds one still diagram per lesson id on a 6 × 6 grid (all of Algebra so far);
   every new published Algebra lesson needs one (`thumbnails.test.tsx`).

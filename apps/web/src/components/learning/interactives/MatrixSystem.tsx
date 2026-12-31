@@ -1,11 +1,11 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, fmt, MISS, signed } from "../bands";
+import { bandColor, bandFill, fmt, INK, MISS, signed } from "../bands";
 import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsAround, spotsBeside, sceneLabel, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type Box, type PlaneScale, type Spot } from "./board-kit";
 import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
 
-/** Choose an input, not a destination: its image under A must reach the fixed rose pin. */
+/** Choose an input, not a destination: its image under A must reach the fixed violet pin. */
 const SIZE = 340;
 const TAG = 12;
 const EPS = 1e-9;
@@ -85,8 +85,7 @@ function WarpedGrid({ s, m }: { s: PlaneScale; m: System }) {
 /** The collapsed map sends a whole input line to (2,0), while (2,1) is unreachable. */
 function SingularComparison() {
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
-  const rose = bandColor("rose");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   return (
     <g data-system="singular-comparison">
@@ -97,12 +96,12 @@ function SingularComparison() {
       <Tag x={77} y={286} color={blue} size={16}>∞</Tag>
       <Arrow x1={98} y1={301} x2={168} y2={301} color={slate} width={2} head={9} />
       <Tag x={133} y={326} color={slate} size={11}>A = [1 1; 0 0]</Tag>
-      <Arrow x1={190} y1={310} x2={326} y2={310} color={amber} width={3} head={10} />
-      <circle cx={254} cy={310} r={6} fill={rose} />
-      <circle cx={254} cy={278} r={6} fill="none" stroke={rose} strokeWidth={3} />
-      <line x1={254} y1={286} x2={254} y2={302} stroke={rose} strokeDasharray="3 3" strokeWidth={2} />
-      <Tag x={264} y={269} color={rose} anchor="start" size={11}>(2, 1): 0</Tag>
-      <Tag x={254} y={332} color={rose} size={11}>(2, 0): ∞</Tag>
+      <Arrow x1={190} y1={310} x2={326} y2={310} color={INK} width={3} head={10} />
+      <circle cx={254} cy={310} r={6} fill={violet} />
+      <circle cx={254} cy={278} r={6} fill="none" stroke={violet} strokeWidth={3} />
+      <line x1={254} y1={286} x2={254} y2={302} stroke={violet} strokeDasharray="3 3" strokeWidth={2} />
+      <Tag x={264} y={269} color={violet} anchor="start" size={11}>(2, 1): 0</Tag>
+      <Tag x={254} y={332} color={violet} size={11}>(2, 0): ∞</Tag>
     </g>
   );
 }
@@ -118,8 +117,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const m = systemOf(stage >= 3 ? target : {}, spec);
   const pin = { x: m.bx, y: m.by };
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
-  const rose = bandColor("rose");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   const board = useBoardInput(anchoring || guided ? undefined : input, values);
   const solution = solve(m);
@@ -172,10 +170,10 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   };
   if (showTags) {
     put(`${formal ? "x = " : ""}${pair(raw)}`, blue, beside(raw, 14));
-    put(`${formal ? "b = " : ""}${pair(pin)}`, rose, beside(end, 15));
+    put(`${formal ? "b = " : ""}${pair(pin)}`, violet, beside(end, 15));
     // A shadow on the pin, or under the input it came from, sits on an address already written.
     const named = !formal && (gap <= EPS || Math.hypot(raw.x - exact.x, raw.y - exact.y) <= EPS);
-    if (!hidden && !named) put(`${formal ? "Ax = " : ""}${pair(exact)}`, amber, beside(here, 11));
+    if (!hidden && !named) put(`${formal ? "Ax = " : ""}${pair(exact)}`, INK, beside(here, 11));
     if (missed && gap > EPS && missing) {
       const ends = [...px(missing.from), ...px(missing.to)] as const;
       put(`Δ (${signed(delta.x)}, ${signed(delta.y)})`, MISS, [9, 45, 81].flatMap((far) => spotsBeside(...ends, TAG, true, far)));
@@ -198,27 +196,27 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         {anchoring && (
           <g opacity={0.3}>
             <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(-2)} y2={s.y(-1)} color={blue} dashed width={2} />
-            <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(-5)} y2={s.y(-1)} color={amber} dashed width={2} />
+            <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(-5)} y2={s.y(-1)} color={INK} dashed width={2} />
           </g>
         )}
         {!hidden && <g data-system="shadow" key={`shadow-${pulse}`}>
-          <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(tip.x)} y2={s.y(tip.y)} color={amber} />
-          <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={s.x(tip.x)} cy={s.y(tip.y)} r={6} fill={amber} stroke={amber} strokeWidth={0} />
+          <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(tip.x)} y2={s.y(tip.y)} color={INK} />
+          <circle className={anchoring || guided ? undefined : "gb-pulse"} cx={s.x(tip.x)} cy={s.y(tip.y)} r={6} fill={INK} stroke={INK} strokeWidth={0} />
         </g>}
         <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(p.x)} y2={s.y(p.y)} color={blue} width={5} />
-        {!hidden && gap > EPS && discrepancy && <line data-system="gap" x1={s.x(discrepancy.from.x)} y1={s.y(discrepancy.from.y)} x2={s.x(discrepancy.to.x)} y2={s.y(discrepancy.to.y)} stroke={missed ? MISS : rose} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}
+        {!hidden && gap > EPS && discrepancy && <line data-system="gap" x1={s.x(discrepancy.from.x)} y1={s.y(discrepancy.from.y)} x2={s.x(discrepancy.to.x)} y2={s.y(discrepancy.to.y)} stroke={missed ? MISS : violet} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}
       </g>
 
       {/* The destination is always fixed, never an input handle. */}
       <g data-system="pin">
-        <circle cx={s.x(end.x)} cy={s.y(end.y)} r={11} fill={bandFill("rose", 20)} stroke={rose} strokeWidth={2} />
-        <line x1={s.x(end.x) - 5} x2={s.x(end.x) + 5} y1={s.y(end.y)} y2={s.y(end.y)} stroke={rose} strokeWidth={2} />
-        <line x1={s.x(end.x)} x2={s.x(end.x)} y1={s.y(end.y) - 5} y2={s.y(end.y) + 5} stroke={rose} strokeWidth={2} />
+        <circle cx={s.x(end.x)} cy={s.y(end.y)} r={11} fill={bandFill("violet", 20)} stroke={violet} strokeWidth={2} />
+        <line x1={s.x(end.x) - 5} x2={s.x(end.x) + 5} y1={s.y(end.y)} y2={s.y(end.y)} stroke={violet} strokeWidth={2} />
+        <line x1={s.x(end.x)} x2={s.x(end.x)} y1={s.y(end.y) - 5} y2={s.y(end.y) + 5} stroke={violet} strokeWidth={2} />
       </g>
       {tags.map((tag, i) => <Tag key={i} x={tag.x} y={tag.y} color={tag.color} anchor={tag.anchor} size={TAG}>{tag.text}</Tag>)}
       {showTags && formal && <Tag x={s.x(-4)} y={s.y(2.6)} color={slate} size={11} anchor="start">{`A = [${fmt(m.a)} ${fmt(m.b)}; ${fmt(m.c)} ${fmt(m.d)}]`}</Tag>}
-      {!hidden && outside && <line x1={s.x(tip.x) - 5} x2={s.x(tip.x) + 5} y1={s.y(tip.y) - 5} y2={s.y(tip.y) + 5} stroke={missed ? MISS : amber} strokeWidth={3} />}
-      {!hidden && outside && gap > EPS && discrepancy && <line x1={s.x(discrepancy.from.x) - 5} x2={s.x(discrepancy.from.x) + 5} y1={s.y(discrepancy.from.y) - 5} y2={s.y(discrepancy.from.y) + 5} stroke={missed ? MISS : rose} strokeWidth={3} />}
+      {!hidden && outside && <line x1={s.x(tip.x) - 5} x2={s.x(tip.x) + 5} y1={s.y(tip.y) - 5} y2={s.y(tip.y) + 5} stroke={missed ? MISS : INK} strokeWidth={3} />}
+      {!hidden && outside && gap > EPS && discrepancy && <line x1={s.x(discrepancy.from.x) - 5} x2={s.x(discrepancy.from.x) + 5} y1={s.y(discrepancy.from.y) - 5} y2={s.y(discrepancy.from.y) + 5} stroke={missed ? MISS : violet} strokeWidth={3} />}
       {!anchoring && <PlaneTicks s={s} avoid={[raw, pin, ...(!hidden ? [tip] : [])]} clear={labels} />}
       {formal && <SingularComparison />}
       {!anchoring && !guided && <Rails input={input} values={values} bind={{

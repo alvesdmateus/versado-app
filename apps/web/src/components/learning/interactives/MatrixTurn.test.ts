@@ -42,11 +42,11 @@ describe("matrixTurn", () => {
     expect(matrixTurn.initialValues(spec, 4, target)).toEqual(matrixTurn.solve(target, spec));
   });
 
-  it("uses two rose integer marker rails and replaces the exploration slider", () => {
+  it("uses two violet integer marker rails and replaces the exploration slider", () => {
     expect(matrixTurn.axes).toEqual({ x: "x", y: "y" });
     expect(matrixTurn.predictionControls(spec, target)).toEqual([
-      { variableName: "x", label: "x", min: -4, max: 4, step: 1, colorToken: "rose" },
-      { variableName: "y", label: "y", min: -4, max: 4, step: 1, colorToken: "rose" },
+      { variableName: "x", label: "x", min: -4, max: 4, step: 1, colorToken: "violet" },
+      { variableName: "y", label: "y", min: -4, max: 4, step: 1, colorToken: "violet" },
     ]);
   });
 
@@ -137,7 +137,7 @@ describe("matrixTurn", () => {
     expect(end).toContain("(-1, 2)");
   });
 
-  it("matches the Stage 4 formula's blue, amber and rose tags", () => {
+  it("matches the Stage 4 formula's blue, emerald and violet tags", () => {
     const formal = render({ stage: 4, values: matrixTurn.solve(target, spec) });
     for (const mapping of spec.stage4Formalization.colorMapping) {
       expect(formal).toContain(mapping.symbol);

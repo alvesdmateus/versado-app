@@ -113,7 +113,7 @@ describe("matrixEigenvector", () => {
 
   it("exposes the angle slider plus an independent landing choice only when assisted", () => {
     const controls = matrixEigenvector.predictionControls(spec, target);
-    expect(controls).toEqual([{ variableName: "probeAngle", label: spec.stage2Exploration.controls[0]!.label, min: 0, max: 355, step: 5, colorToken: "amber" }]);
+    expect(controls).toEqual([{ variableName: "probeAngle", label: spec.stage2Exploration.controls[0]!.label, min: 0, max: 355, step: 5, colorToken: "blue" }]);
     const assistedControls = matrixEigenvector.predictionControls(spec, assisted);
     expect(assistedControls.map((c) => c.variableName)).toEqual(["probeAngle", "answer"]);
     // At 45 degrees the sideways distractor sits left of the true image, so it reads first as A.

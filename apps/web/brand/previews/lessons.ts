@@ -1,3 +1,4 @@
 export { loopsModules as electronicsModules } from "../../../api/src/content/electronics";
 export { valuesModules as programmingModules } from "../../../api/src/content/programming";
 export { trigModules as trigonometryModules } from "../../../api/src/content/trigonometry";
+export { vectorsModules } from "../../../api/src/content/vectors";

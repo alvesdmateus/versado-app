@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, MISS, SEAM, signed } from "../bands";
+import { bandColor, fmt, INK, MISS, SEAM, signed } from "../bands";
 import { Arrow, lerp, PlaneGrid, sceneLabel, Svg, Tag, span, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, PlaneHandle, useBoardInput } from "./rail";
 import type { ControlDef, BoardProps, InteractiveDefinition, Values, Verdict } from "./types";
@@ -73,11 +73,11 @@ function angleControl(spec: ModuleSpec): ControlDef {
   const c = spec.stage2Exploration.controls.find((c) => c.variableName === "probeAngle");
   return {
     variableName: "probeAngle", label: c?.label ?? "θ", min: 0, max: 355, step: 5,
-    colorToken: c?.colorToken ?? "amber",
+    colorToken: c?.colorToken ?? "blue",
   };
 }
 
-/** The fixed blue warp supplies context without disclosing the moving probe's output. */
+/** The fixed grey warp supplies context without disclosing the moving probe's output. */
 function Warp({ s, m }: { s: PlaneScale; m: Matrix }) {
   return (
     <g opacity={0.3} aria-hidden>
@@ -87,7 +87,7 @@ function Warp({ s, m }: { s: PlaneScale; m: Matrix }) {
       ].map(([p, q], j) => {
         const from = apply(m, p!);
         const to = apply(m, q!);
-        return <line key={`${k}-${j}`} x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(to.x)} y2={s.y(to.y)} stroke={bandColor("blue")} strokeWidth={k === 0 ? 1.5 : 1} />;
+        return <line key={`${k}-${j}`} x1={s.x(from.x)} y1={s.y(from.y)} x2={s.x(to.x)} y2={s.y(to.y)} stroke={bandColor("slate")} strokeWidth={k === 0 ? 1.5 : 1} />;
       }))}
     </g>
   );
@@ -97,9 +97,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const s = usePlane({ width: W, height: H, pad: 25, xMin: -3.5, xMax: 3.5, yMin: -3.5, yMax: 3.5 });
   const clip = useId().replace(/:/g, "");
   const board = useBoardInput(input, values);
-  const amber = bandColor(angleControl(spec).colorToken);
+  const blue = bandColor(angleControl(spec).colorToken);
   const emerald = bandColor("emerald");
-  const rose = bandColor("rose");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   const anchoring = stage === 1;
   const guided = guide != null;
@@ -186,29 +186,29 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           </g>;
         })}
         {anchoring && <g>
-          <line {...track(135)} stroke={amber} strokeWidth={3} opacity={0.35} />
-          <Arrow {...line({ x: 0, y: 0 }, { x: -v.x, y: v.y })} color={amber} width={4} />
+          <line {...track(135)} stroke={blue} strokeWidth={3} opacity={0.35} />
+          <Arrow {...line({ x: 0, y: 0 }, { x: -v.x, y: v.y })} color={blue} width={4} />
         </g>}
         {stage >= 3 && target.excludeAngle !== undefined && <g>
           <line {...track(target.excludeAngle)} stroke={slate} strokeWidth={2} strokeDasharray="3 3" opacity={0.6} />
           {/* The miss below repeats this label; one is enough. */}
           {!sameTrackMiss && tag({ x: unit(target.excludeAngle).x * 2.8, y: unit(target.excludeAngle).y * 2.8 }, `≠ ${fmt(target.excludeAngle)}°`, slate)}
         </g>}
-        {!hidden && aligned && <line {...track(angle)} stroke={amber} strokeWidth={10} opacity={0.12} />}
-        <line {...track(angle)} stroke={amber} strokeWidth={2} opacity={0.55} />
+        {!hidden && aligned && <line {...track(angle)} stroke={blue} strokeWidth={10} opacity={0.12} />}
+        <line {...track(angle)} stroke={blue} strokeWidth={2} opacity={0.55} />
         <g key={pulse} className="gb-pulse">
-          <Arrow {...line({ x: 0, y: 0 }, v)} color={amber} width={5} />
+          <Arrow {...line({ x: 0, y: 0 }, v)} color={blue} width={5} />
         </g>
-        <circle cx={tip(v).x} cy={tip(v).y} r={5} stroke={amber} strokeWidth={2} fill="var(--color-gb-ground)" />
+        <circle cx={tip(v).x} cy={tip(v).y} r={5} stroke={blue} strokeWidth={2} fill="var(--color-gb-ground)" />
         {assisted && [actual, sideways].map((p, i) => <g key={i} data-landing={i}>
-          <circle cx={tip(p).x} cy={tip(p).y} r={10} fill="var(--color-gb-ground)" stroke={values.answer === i ? amber : slate} strokeWidth={values.answer === i ? 3 : 2} />
+          <circle cx={tip(p).x} cy={tip(p).y} r={10} fill="var(--color-gb-ground)" stroke={values.answer === i ? INK : slate} strokeWidth={values.answer === i ? 3 : 2} />
           {tag(p, letters[i as 0 | 1].toUpperCase(), slate)}
         </g>)}
         {!hidden && <g data-probe-output>
           <Arrow {...line({ x: 0, y: 0 }, output)} color={emerald} width={3} />
-          {!aligned && <line {...line(output, projected)} stroke={missed ? MISS : rose} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}
+          {!aligned && <line {...line(output, projected)} stroke={missed ? MISS : violet} strokeWidth={2.5} strokeDasharray={missed ? "6 4" : "3 3"} className={missed ? "gb-march" : undefined} />}
           {labels && radial(output, `${formal && aligned ? "λ = " : "× "}${aligned ? signed(evidence.factor) : fmt(Math.hypot(evidence.output.x, evidence.output.y))}`, emerald)}
-          {labels && !aligned && sideTag(actual, projected, `${Math.round(evidence.error)}°`, missed ? MISS : rose)}
+          {labels && !aligned && sideTag(actual, projected, `${Math.round(evidence.error)}°`, missed ? MISS : violet)}
         </g>}
         {missed && assisted && values.answer === 1 && <g>
           <line {...line(picked, actual)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
@@ -218,12 +218,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <line {...track(angle)} stroke={MISS} strokeWidth={3} strokeDasharray="6 4" className="gb-march" />
           {tag({ x: -v.x * 1.7, y: -v.y * 1.7 }, `≠ ${fmt(target.excludeAngle)}°`, MISS)}
         </g>}
-        {labels && radial(v, formal ? "v" : `${fmt(angle)}°`, amber, Math.hypot(output.x - v.x, output.y - v.y) < 0.6 ? -18 : 14)}
-        {formal && <Tag x={W - 32} y={48} color={bandColor("blue")} anchor="end">A</Tag>}
+        {labels && radial(v, formal ? "v" : `${fmt(angle)}°`, blue, Math.hypot(output.x - v.x, output.y - v.y) < 0.6 ? -18 : 14)}
+        {formal && <Tag x={W - 32} y={48} color={slate} anchor="end">A</Tag>}
       </g>
       {stage !== 1 && board.can("probeAngle") && <>
-        <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={tip(v)} color={amber} onDrag={aim} />
-        <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={amber} onDrag={aim} />
+        <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={tip(v)} color={blue} onDrag={aim} />
+        <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={blue} onDrag={aim} />
       </>}
       <circle cx={s.x(0)} cy={s.y(0)} r={3} fill={SEAM} />
     </Svg>

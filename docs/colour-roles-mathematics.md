@@ -1,7 +1,15 @@
-# Colour roles for the Mathematics lessons (VI 8.1, for approval)
+# Colour roles for the Mathematics lessons (VI 8.1)
 
-**Status: a proposal. No lesson has been changed.** VI 8.1 asks for this list to be approved before any content is edited.
-It covers the 42 published lessons. "Now" is the colour each quantity has in the lesson's own colour mapping and controls.
+**Status: approved on 31 December 2026, with the recommended answer to each question below.** It covers the 42 published lessons.
+"Now" is the colour each quantity had before its chapter changed.
+
+| Chapter | State |
+|---|---|
+| Vectors and matrices | Done |
+| Trigonometry, Algebra, Calculus, Growth | To do, one pull request each, in this order |
+
+`interactives/colour-roles.test.ts` keeps a finished chapter free of amber and rose, and its formulas in the colours of the board.
+Add the chapter there when it changes. To check one by eye, open `brand/previews/index.html?shot=vectors` on the dev server.
 
 ## The rule
 
@@ -15,7 +23,7 @@ It covers the 42 published lessons. "Now" is the colour each quantity has in the
 
 Amber and rose go. Solid ink is a result. **Dashed ink already means "what an answer missed"**, so nothing below uses it for anything else.
 
-## Questions for you
+## Questions, answered as recommended
 
 1. **Slope in Calculus.** Should steepness be violet in the whole chapter? Today it is emerald, which the rule gives to height. Recommended: violet.
 2. **Two moves (Moves add up).** Blue and emerald could mean *first and second move* or *across and up*. Recommended: first and second, with both legs of a move in its own colour, as now.
@@ -58,6 +66,14 @@ Amber and rose go. Solid ink is a result. **Dashed ink already means "what an an
 | Undoing a move | stretch blue, undo emerald | no change (question 3) |
 | Systems are intersections | input blue, its image amber, target rose | input blue, **image ink, target violet** |
 | The axes that stay on track | grid blue, probe amber, λ emerald | **grid grey, probe blue**, λ emerald |
+
+Settled while building, where the list said nothing:
+
+- **The flag** that a matrix carries is violet, like the dot marked on it. The moving axes of the grid are grey.
+- **The rails of the shortcut** in Moves add up are grey: a control is never ink, and blue and emerald are the two moves.
+- **A gap while exploring** (to the pin, or off the track) is violet dots. After an answer it is dashed ink, as everywhere.
+- **Stretching space** told a turned-over tile by a change of "glow". It now has stripes, and the two texts say so.
+- **Collapsing into a line:** the arrow pair A is ink, and `u ≠ v` is violet in the formula, like the two dots.
 
 ## Trigonometry
 

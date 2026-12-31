@@ -40,8 +40,8 @@ const colorTokenSchema = z.enum([
 ]);
 
 /**
- * What a formula's symbol can be coloured with: a band, or the text's own ink for a quantity made from two
- * others (ab, 2ab). A control never is one, so it always has a band.
+ * What a formula's symbol or a Stage 1 element can be coloured with: a band, or the text's own ink for a
+ * quantity made from two others (ab, 2ab). A control never is one, so it always has a band.
  */
 const symbolColorSchema = z.enum([...colorTokenSchema.options, "ink"]);
 
@@ -88,7 +88,7 @@ export const moduleSpecSchema = z
         .array(
           z.object({
             label: z.string().min(1).max(24),
-            colorToken: colorTokenSchema,
+            colorToken: symbolColorSchema,
           })
         )
         .min(1)

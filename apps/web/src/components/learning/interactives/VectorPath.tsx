@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, fmt, MISS, signed } from "../bands";
+import { bandColor, fmt, INK, MISS, signed } from "../bands";
 import { Arrow, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, spotsBeside, strokeBoxes, Svg, Tag, tickRow, usePlane, useSettle, type PlaneScale } from "./board-kit";
 import { ArrowBody, ArrowCarry, carryTo, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, tipHit, trimInput, useBoardInput } from "./rail";
 import type { BoardProps, InteractiveDefinition, Values } from "./types";
 
 /**
- * Moves add up: a trip of two moves (first blue, second amber, tip to tail) ends where one straight
- * shortcut (emerald) ends. Exploring bends the second move; predicting builds the shortcut while the
+ * Moves add up: a trip of two moves (first blue, second emerald, tip to tail) ends where one straight
+ * shortcut (ink) ends. Exploring bends the second move; predicting builds the shortcut while the
  * second move floats apart, and the reveal snaps it onto the first one's tip.
  *
  * While exploring, the second move can be picked up and dropped. It clicks onto the first one's tip (the trip)
@@ -85,7 +85,6 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const { t: tr } = useTranslation("learn");
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
   const emerald = bandColor("emerald");
   const slate = bandColor("slate");
 
@@ -129,9 +128,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <PlaneGrid s={s} />
         <circle cx={s.x(a.x)} cy={s.y(a.y)} r={5} fill={slate} />
         {t1 > 0 && <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(mid.x)} y2={s.y(mid.y)} color={blue} />}
-        {t2 > 0 && <Arrow x1={s.x(a.x + au.x)} y1={s.y(a.y + au.y)} x2={s.x(end.x)} y2={s.y(end.y)} color={amber} />}
+        {t2 > 0 && <Arrow x1={s.x(a.x + au.x)} y1={s.y(a.y + au.y)} x2={s.x(end.x)} y2={s.y(end.y)} color={emerald} />}
         {t3 > 0 && (
-          <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(lerp(a.x, finish.x, t3))} y2={s.y(lerp(a.y, finish.y, t3))} color={emerald} width={5} />
+          <Arrow x1={s.x(a.x)} y1={s.y(a.y)} x2={s.x(lerp(a.x, finish.x, t3))} y2={s.y(lerp(a.y, finish.y, t3))} color={INK} width={5} />
         )}
         <circle cx={s.x(token.x)} cy={s.y(token.y)} r={7} fill="var(--color-gb-ink)" />
       </Svg>
@@ -173,8 +172,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     ? []
     : [
         { text: formal ? "u" : steps(u), color: blue, spots: spotsBeside(...uArrow, TAG, !turnsLeft) },
-        { text: formal ? "v" : steps(v), color: amber, spots: spotsBeside(...vArrow, TAG, beside ? turnsLeft : !turnsLeft) },
-        ...(showShortcut ? [{ text: formal ? "u + v" : steps(rshort), color: emerald, spots: spotsBeside(...sArrow, TAG, turnsLeft, 11) }] : []),
+        { text: formal ? "v" : steps(v), color: emerald, spots: spotsBeside(...vArrow, TAG, beside ? turnsLeft : !turnsLeft) },
+        ...(showShortcut ? [{ text: formal ? "u + v" : steps(rshort), color: INK, spots: spotsBeside(...sArrow, TAG, turnsLeft, 11) }] : []),
       ].map(({ text, color, spots }) => ({ text, color, ...place(text, spots, TAG) }));
 
   const docks = [chained, start].filter((p) => same(carryTo(s, p, v.x, v.y), p));
@@ -212,21 +211,21 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       {/* Side by side at the start: the same two moves in the other order close the slanted box */}
       {beside && (
         <g data-path="other-order">
-          <Arrow x1={s.x(chained.x)} y1={s.y(chained.y)} x2={s.x(chained.x + svx)} y2={s.y(chained.y + svy)} color={amber} width={3} opacity={0.4} />
+          <Arrow x1={s.x(chained.x)} y1={s.y(chained.y)} x2={s.x(chained.x + svx)} y2={s.y(chained.y + svy)} color={emerald} width={3} opacity={0.4} />
           <Arrow x1={s.x(start.x + svx)} y1={s.y(start.y + svy)} x2={s.x(start.x + svx + u.x)} y2={s.y(start.y + svy + u.y)} color={blue} width={3} opacity={0.4} />
         </g>
       )}
       {/* Set down apart: rings mark where the second move clicks into place */}
       {loose &&
         docks.map((p, i) => (
-          <circle key={i} data-path="dock" cx={s.x(p.x)} cy={s.y(p.y)} r={12} fill="none" stroke={amber} strokeWidth={2.5} strokeDasharray="4 4" />
+          <circle key={i} data-path="dock" cx={s.x(p.x)} cy={s.y(p.y)} r={12} fill="none" stroke={emerald} strokeWidth={2.5} strokeDasharray="4 4" />
         ))}
       {/* After a miss, the second move leaves a faint copy where it floated: the same arrow, carried to the tip */}
       {missed && (
-        <Arrow x1={s.x(floating.x)} y1={s.y(floating.y)} x2={s.x(floating.x + v.x)} y2={s.y(floating.y + v.y)} color={amber} width={3} opacity={0.35} />
+        <Arrow x1={s.x(floating.x)} y1={s.y(floating.y)} x2={s.x(floating.x + v.x)} y2={s.y(floating.y + v.y)} color={emerald} width={3} opacity={0.35} />
       )}
       <g key={pulse} className={predicting ? undefined : "gb-pulse"}>
-        <Arrow x1={s.x(vx0)} y1={s.y(vy0)} x2={s.x(vx0 + svx)} y2={s.y(vy0 + svy)} color={amber} opacity={revealed ? 1 : 0.85} />
+        <Arrow x1={s.x(vx0)} y1={s.y(vy0)} x2={s.x(vx0 + svx)} y2={s.y(vy0 + svy)} color={emerald} opacity={revealed ? 1 : 0.85} />
       </g>
 
       {/* Diagnosis: where the trip really ends, and the gap to the learner's shortcut */}
@@ -242,7 +241,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         y1={s.y(start.y)}
         x2={s.x(start.x + shortcut.x)}
         y2={s.y(start.y + shortcut.y)}
-        color={emerald}
+        color={INK}
         width={5}
         opacity={loose ? 0.25 : 0.95}
       />
@@ -269,7 +268,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <ArrowCarry
           from={{ x: vArrow[0], y: vArrow[1] }}
           to={{ x: vArrow[2], y: vArrow[3] }}
-          color={amber}
+          color={emerald}
           label={tr("carry", { x: fmt(second.x), y: fmt(second.y) })}
           onCarry={(tail) => carry({ x: s.fromX(tail.x), y: s.fromY(tail.y) })}
           onDrop={() => setDropped((p) => dropSpot(p ?? chained, docks))}
@@ -277,11 +276,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           onNext={() => setDown(beside || loose ? null : (docks.find((p) => !same(p, chained)) ?? null))}
         />
       )}
-      {(board.can("vx") || board.can("vy")) && <PlaneHandle x={vArrow[2]} y={vArrow[3]} color={amber} onDrag={bend} hit={exploring ? tipHit(vArrow[2] - vArrow[0], vArrow[3] - vArrow[1]) : undefined} />}
+      {(board.can("vx") || board.can("vy")) && <PlaneHandle x={vArrow[2]} y={vArrow[3]} color={emerald} onDrag={bend} hit={exploring ? tipHit(vArrow[2] - vArrow[0], vArrow[3] - vArrow[1]) : undefined} />}
       {(board.can("sx") || board.can("sy")) && (
         <>
-          <ArrowBody from={{ x: sArrow[0], y: sArrow[1] }} to={{ x: sArrow[2], y: sArrow[3] }} color={emerald} cursor={shortCursor} onDrag={aimShortcut} />
-          <PlaneHandle x={s.x(tip.x)} y={s.y(tip.y)} color={emerald} cursor={shortCursor} onDrag={aimShortcut} />
+          <ArrowBody from={{ x: sArrow[0], y: sArrow[1] }} to={{ x: sArrow[2], y: sArrow[3] }} color={INK} cursor={shortCursor} onDrag={aimShortcut} />
+          <PlaneHandle x={s.x(tip.x)} y={s.y(tip.y)} color={INK} cursor={shortCursor} onDrag={aimShortcut} />
         </>
       )}
     </Svg>
@@ -306,8 +305,8 @@ export const vectorPath: InteractiveDefinition = {
     // The shortcut's tip may reach anywhere on the board, so each rail spans the board from the start.
     const start = tripStart({ x: target.ux ?? 0, y: target.uy ?? 0 }, { x: target.vx ?? 0, y: target.vy ?? 0 });
     return [
-      { variableName: "sx", label: "Across", min: RANGE.xMin - start.x, max: RANGE.xMax - start.x, step: 1, colorToken: "emerald" },
-      { variableName: "sy", label: "Up", min: RANGE.yMin - start.y, max: RANGE.yMax - start.y, step: 1, colorToken: "emerald" },
+      { variableName: "sx", label: "Across", min: RANGE.xMin - start.x, max: RANGE.xMax - start.x, step: 1, colorToken: "slate" },
+      { variableName: "sy", label: "Up", min: RANGE.yMin - start.y, max: RANGE.yMax - start.y, step: 1, colorToken: "slate" },
     ];
   },
   solve,

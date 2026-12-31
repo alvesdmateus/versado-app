@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ModuleSpec } from "@versado/core";
-import { bandColor, bandFill, clamp, fmt, MISS, missFill, signed } from "../bands";
+import { bandColor, bandFill, clamp, fmt, INK, MISS, missFill, signed } from "../bands";
 import { Arrow, labelBox, labelPlacer, lerp, markBox, PlaneGrid, PlaneTicks, span, Svg, Tag, tickRow, usePlane, useSettle, type Spot } from "./board-kit";
 import { ArrowBody, PlaneHandle, RAIL_CROSS, RAIL_GUTTER, Rails, useBoardInput } from "./rail";
 import type { BoardProps, ControlDef, InteractiveDefinition, Values, Verdict } from "./types";
@@ -58,6 +58,7 @@ function solve(target: Values, spec?: ModuleSpec): Values {
 function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, input }: BoardProps) {
   const s = usePlane({ width: W, height: H, pad: 30, xMin: -4.5, xMax: 4.5, yMin: -4.5, yMax: 4.5 });
   const clip = useId().replace(/:/g, "");
+  const stripes = `${clip}-stripes`;
   const collapse = modeOf(spec) === "collapse";
   const anchoring = stage === 1;
   const formal = stage === 4;
@@ -79,12 +80,12 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const v = collapse ? vector(angle, secondLength) : { x: 0, y: d };
   const area = u.x * v.y - u.y * v.x;
   const flat = Math.abs(area) < 1e-8;
-  const fillToken = collapse && flat ? "slate" : area < 0 ? "violet" : "amber";
+  // What the two arrows make together is ink. A turned-over tile says so with stripes and its minus sign, not with a hue.
+  const turnedOver = !flat && area < 0;
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
+  const emerald = bandColor("emerald");
   const slate = bandColor("slate");
-  const rose = bandColor("rose");
-  const tileColor = bandColor(fillToken);
+  const violet = bandColor("violet");
   const corners = (p: Point, q: Point) => [{ x: 0, y: 0 }, p, { x: p.x + q.x, y: p.y + q.y }, q];
   const points = (ps: Point[]) => ps.map((p) => `${s.x(p.x)},${s.y(p.y)}`).join(" ");
   const tile = points(corners(u, v));
@@ -162,6 +163,9 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
     <Svg anchoring={anchoring} width={W} height={H} label={anchoring ? spec.stage1Anchoring.caption : stage === 2 ? spec.stage2Exploration.prompt : spec.stage3Prediction.challengePrompt} gutter={{ left: RAIL_GUTTER, bottom: RAIL_GUTTER }}>
       <defs>
         <clipPath id={clip}><rect x={s.x(s.xMin)} y={s.y(s.yMax)} width={s.x(s.xMax) - s.x(s.xMin)} height={s.y(s.yMin) - s.y(s.yMax)} /></clipPath>
+        <pattern id={stripes} width={9} height={9} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1={0} x2={0} y1={0} y2={9} stroke={INK} strokeOpacity={0.45} strokeWidth={1.5} />
+        </pattern>
       </defs>
       {/* The plain plane never gives the answer away; only the warped grid stays hidden before a verdict. */}
       <PlaneGrid s={s} />
@@ -180,7 +184,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
                 <line x1={s.x(k * v.x - u.x)} y1={s.y(k * v.y - u.y)} x2={s.x(k * v.x + u.x)} y2={s.y(k * v.y + u.y)} stroke={slate} />
               </g>
             ))}
-            <polygon points={tile} fill={bandFill(fillToken, 30)} stroke={tileColor} strokeWidth={flat ? 5 : 2} strokeLinejoin="round" />
+            <polygon points={tile} fill={bandFill("ink", 30)} stroke={INK} strokeWidth={flat ? 5 : 2} strokeLinejoin="round" />
+            {turnedOver && !collapse && <polygon data-matrix-area="turned-over" points={tile} fill={`url(#${stripes})`} />}
             {missed && collapse && !flat && <polygon points={tile} fill={missFill(15)} stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />}
           </g>
         )}
@@ -192,11 +197,11 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         )}
         {collapse && (
           <g data-matrix-area="sources">
-            {[sourceU, sourceV].map((p, i) => <circle key={i} cx={s.x(p.x)} cy={s.y(p.y)} r={5} fill="none" stroke={rose} strokeWidth={2} strokeDasharray="2 2" />)}
+            {[sourceU, sourceV].map((p, i) => <circle key={i} cx={s.x(p.x)} cy={s.y(p.y)} r={5} fill="none" stroke={violet} strokeWidth={2} strokeDasharray="2 2" />)}
             {!hidden && (
               <g data-matrix-area="landings">
-                <line x1={s.x(sourceU.x)} y1={s.y(sourceU.y)} x2={s.x(ux!)} y2={s.y(uy!)} stroke={rose} strokeDasharray="3 5" opacity={0.6} />
-                <line x1={s.x(sourceV.x)} y1={s.y(sourceV.y)} x2={s.x(vx!)} y2={s.y(vy!)} stroke={rose} strokeDasharray="3 5" opacity={0.6} />
+                <line x1={s.x(sourceU.x)} y1={s.y(sourceU.y)} x2={s.x(ux!)} y2={s.y(uy!)} stroke={violet} strokeDasharray="3 5" opacity={0.6} />
+                <line x1={s.x(sourceV.x)} y1={s.y(sourceV.y)} x2={s.x(vx!)} y2={s.y(vy!)} stroke={violet} strokeDasharray="3 5" opacity={0.6} />
               </g>
             )}
           </g>
@@ -204,15 +209,15 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       </g>
 
       <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(u.x)} y2={s.y(u.y)} color={blue} width={5} />
-      <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(v.x)} y2={s.y(v.y)} color={amber} width={3.5} />
-      {collapse && Math.abs(turn) > 0.01 && <path d={arc} fill="none" stroke={amber} strokeWidth={2} />}
+      <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(v.x)} y2={s.y(v.y)} color={emerald} width={3.5} />
+      {collapse && Math.abs(turn) > 0.01 && <path d={arc} fill="none" stroke={emerald} strokeWidth={2} />}
       {collapse && !hidden && (
         <g>
-          <circle cx={s.x(ux!)} cy={s.y(uy!)} r={6} fill={rose} />
-          <circle cx={s.x(vx!)} cy={s.y(vy!)} r={10} fill="none" stroke={rose} strokeWidth={2.5} />
+          <circle cx={s.x(ux!)} cy={s.y(uy!)} r={6} fill={violet} />
+          <circle cx={s.x(vx!)} cy={s.y(vy!)} r={10} fill="none" stroke={violet} strokeWidth={2.5} />
           {missed && "answer" in target && <circle cx={s.x(ux!)} cy={s.y(uy!)} r={15} fill="none" stroke={MISS} strokeWidth={2.5} strokeDasharray="6 4" className="gb-march" />}
-          {formal && <Tag x={s.x(ux!) + 12} y={s.y(uy!) - 16} color={rose} anchor="start">Au = Av</Tag>}
-          {formal && <Tag x={s.x(sourceV.x) - 12} y={s.y(sourceV.y) + 4} color={rose} anchor="end">u ≠ v</Tag>}
+          {formal && <Tag x={s.x(ux!) + 12} y={s.y(uy!) - 16} color={INK} anchor="start">Au = Av</Tag>}
+          {formal && <Tag x={s.x(sourceV.x) - 12} y={s.y(sourceV.y) + 4} color={violet} anchor="end">u ≠ v</Tag>}
         </g>
       )}
       {!anchoring && !morphing && (
@@ -221,27 +226,27 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
             <>
               {/* Each angle sits beside its own tip, on the side facing away from the other arrow, so the
                   pair never prints over itself, aligned or not. */}
-              <Tag {...beside(firstAngle, u, -Math.sign(turn || 1))} color={blue}>{formal ? "A" : `${fmt(firstAngle)}°`}</Tag>
-              <Tag {...beside(angle, v, Math.sign(turn || 1))} color={amber}>{`${fmt(angle)}°`}</Tag>
+              <Tag {...beside(firstAngle, u, -Math.sign(turn || 1))} color={formal ? INK : blue}>{formal ? "A" : `${fmt(firstAngle)}°`}</Tag>
+              <Tag {...beside(angle, v, Math.sign(turn || 1))} color={emerald}>{`${fmt(angle)}°`}</Tag>
             </>
           ) : (
             <>
               <Tag {...stretchTags!.a} color={blue} size={13}>{stretchText.a}</Tag>
-              <Tag {...stretchTags!.d} color={amber} size={13}>{stretchText.d}</Tag>
+              <Tag {...stretchTags!.d} color={emerald} size={13}>{stretchText.d}</Tag>
             </>
           )}
           {/* The goal sits beyond the tile's free corner: on a small start tile, centred text hides under both handles. */}
           {visibleTile && hidden && !collapse && (
-            <Tag {...goalSpot} color={tileColor} size={16}>
+            <Tag {...goalSpot} color={INK} size={16}>
               {goalText}
             </Tag>
           )}
           {/* The long formal readout sits beside the tile: centred on a narrow tile it crossed the y-axis numbers. */}
           {visibleTile && !hidden && !collapse && formal && (
-            <Tag x={s.x(Math.max(a, 0)) + 8} y={s.y(centre.y) + 5} color={bandColor("violet")} size={16} anchor="start">{`det(A) = ${fmt(area)}`}</Tag>
+            <Tag x={s.x(Math.max(a, 0)) + 8} y={s.y(centre.y) + 5} color={INK} size={16} anchor="start">{`det(A) = ${fmt(area)}`}</Tag>
           )}
           {visibleTile && !hidden && !(formal && !collapse) && (
-            <Tag x={s.x(collapse ? u.x + v.x : centre.x) + (!collapse && flat && a === 0 ? 16 : 0)} y={s.y(collapse ? u.y + v.y : centre.y) + (collapse ? -12 : flat && a !== 0 ? 25 : 5)} color={formal ? slate : tileColor} size={16}>
+            <Tag x={s.x(collapse ? u.x + v.x : centre.x) + (!collapse && flat && a === 0 ? 16 : 0)} y={s.y(collapse ? u.y + v.y : centre.y) + (collapse ? -12 : flat && a !== 0 ? 25 : 5)} color={INK} size={16}>
               {formal ? `det(A) = ${fmt(area)}` : fmt(area)}
             </Tag>
           )}
@@ -267,14 +272,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       }} />}
       {/* Each arrow can be taken anywhere along its body; the corner where they meet stretches both at once */}
       {board.can("a") && <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(a), y: s.y(0) }} color={blue} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
-      {board.can("d") && <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(0), y: s.y(d) }} color={amber} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
-      {board.can("angle") && <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(v.x), y: s.y(v.y) }} color={amber} onDrag={aim} />}
+      {board.can("d") && <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(0), y: s.y(d) }} color={emerald} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
+      {board.can("angle") && <ArrowBody aim from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(v.x), y: s.y(v.y) }} color={emerald} onDrag={aim} />}
       {board.can("a") && board.can("d") && (
-        <PlaneHandle x={s.x(a)} y={s.y(d)} color={tileColor} onDrag={(p) => { board.set("a", s.fromX(p.x)); board.set("d", s.fromY(p.y)); }} />
+        <PlaneHandle x={s.x(a)} y={s.y(d)} color={INK} onDrag={(p) => { board.set("a", s.fromX(p.x)); board.set("d", s.fromY(p.y)); }} />
       )}
       {board.can("a") && <PlaneHandle x={s.x(a)} y={s.y(0)} color={blue} cursor="ew-resize" onDrag={(p) => board.set("a", s.fromX(p.x))} />}
-      {board.can("d") && <PlaneHandle x={s.x(0)} y={s.y(d)} color={amber} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
-      {board.can("angle") && <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={amber} onDrag={aim} />}
+      {board.can("d") && <PlaneHandle x={s.x(0)} y={s.y(d)} color={emerald} cursor="ns-resize" onDrag={(p) => board.set("d", s.fromY(p.y))} />}
+      {board.can("angle") && <PlaneHandle x={s.x(v.x)} y={s.y(v.y)} color={emerald} onDrag={aim} />}
     </Svg>
   );
 }
@@ -295,7 +300,7 @@ export const matrixArea: InteractiveDefinition = {
   predictionControls(spec, target) {
     const controls: ControlDef[] = spec.stage2Exploration.controls.map(({ variableName, label, min, max, step, colorToken }) => ({ variableName, label, min, max, step, colorToken }));
     if (modeOf(spec) === "collapse" && "answer" in target) controls.push({
-      variableName: "answer", label: "Landings", min: 0, max: 1, step: 1, colorToken: "rose", choices: [0, 1],
+      variableName: "answer", label: "Landings", min: 0, max: 1, step: 1, colorToken: "violet", choices: [0, 1],
       choiceLabels: { 0: "lesson.choice.matrix-area.overlapping", 1: "lesson.choice.matrix-area.separate" },
     });
     return controls;

@@ -92,7 +92,7 @@ function WarpedGrid({ s, m, opacity = 1 }: { s: PlaneScale; m: M; opacity?: numb
           y1={s.y(p.y)}
           x2={s.x(q.x)}
           y2={s.y(q.y)}
-          stroke={axis ? bandColor("violet") : SEAM}
+          stroke={axis ? bandColor("slate") : SEAM}
           strokeWidth={axis ? 1.75 : 1}
           opacity={axis ? 0.55 : 0.9}
         />
@@ -138,7 +138,7 @@ function Recipe({ s, m, p, faded = false }: { s: PlaneScale; m: M; p: P; faded?:
     }
   };
   push(Math.round(p.x), { x: m.a, y: m.c }, faded ? bandColor("slate") : bandColor("blue"));
-  push(Math.round(p.y), { x: m.b, y: m.d }, faded ? bandColor("slate") : bandColor("amber"));
+  push(Math.round(p.y), { x: m.b, y: m.d }, faded ? bandColor("slate") : bandColor("emerald"));
   return (
     <g opacity={faded ? 0.45 : 1}>
       {steps.map((st, i) => (
@@ -157,8 +157,8 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
   const s = usePlane({ width: W, height: H, pad: 26, ...RANGE });
   const clip = useId().replace(/:/g, "");
   const blue = bandColor("blue");
-  const amber = bandColor("amber");
-  const rose = bandColor("rose");
+  const emerald = bandColor("emerald");
+  const violet = bandColor("violet");
   const slate = bandColor("slate");
   const board = useBoardInput(input, values);
   const mode = modeOf(spec);
@@ -236,16 +236,16 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
       const beside = (dy: number): Spot => ({ x: i.x + 13 * out, y: i.y + dy, anchor: out > 0 ? "start" : "end" });
       put(formal ? `a = ${fmt(ra)}` : fmt(ra), blue, [...(rd >= 0 ? [below, above] : [above, below]), beside(-9), beside(28)]);
       const bare = (y: number): Spot => ({ x: j.x - 14 * out, y, anchor: out > 0 ? "end" : "start" });
-      put(formal ? `d = ${fmt(rd)}` : fmt(rd), amber, [bare(j.y + 5), bare((j.y + s.y(0)) / 2 + 5), bare(j.y + (rd >= 0 ? -12 : 22))]);
+      put(formal ? `d = ${fmt(rd)}` : fmt(rd), emerald, [bare(j.y + 5), bare((j.y + s.y(0)) / 2 + 5), bare(j.y + (rd >= 0 ? -12 : 22))]);
     } else {
       const address = (p: P) => `(${fmt(p.x)}, ${fmt(p.y)})`;
-      if (revealed && onBoard(rImage)) put(formal ? "M·(x, y)" : address(rImage), rose, spotsAround(s.x(rImage.x), s.y(rImage.y), 17, 1, -1, TAG));
+      if (revealed && onBoard(rImage)) put(formal ? "M·(x, y)" : address(rImage), violet, spotsAround(s.x(rImage.x), s.y(rImage.y), 17, 1, -1, TAG));
       // Before the arrows carry it, the dot's address is its recipe: how many of each arrow.
       if (!revealed) put(address(recipe), slate, spotsAround(s.x(recipe.x), s.y(recipe.y), 11, 1, 0, TAG));
       const turn = rTipI.x * rTipJ.y - rTipI.y * rTipJ.x >= 0 ? 1 : -1;
       // Each arrow's landing is written on its outer side, away from the other arrow and the path between.
       put(formal ? "(a, c)" : address(rTipI), blue, [13, 26].flatMap((r) => spotsAround(s.x(rTipI.x), s.y(rTipI.y), r, rTipI.y * turn, rTipI.x * turn, TAG)));
-      put(formal ? "(b, d)" : address(rTipJ), amber, spotsAround(s.x(rTipJ.x), s.y(rTipJ.y), 13, -rTipJ.y * turn, -rTipJ.x * turn, TAG));
+      put(formal ? "(b, d)" : address(rTipJ), emerald, spotsAround(s.x(rTipJ.x), s.y(rTipJ.y), 13, -rTipJ.y * turn, -rTipJ.x * turn, TAG));
     }
   }
 
@@ -281,13 +281,13 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
           <g>
             {/* The flag before any stretch, as the reference for how far each arrow pulled it */}
             {formal && <polygon points={flagPoints(s, IDENTITY)} fill="none" stroke={MUTE} strokeWidth={1.5} opacity={0.7} />}
-            <polygon points={flagPoints(s, m)} fill={bandFill("rose", goal && !verdict?.correct ? 25 : 45)} stroke={rose} strokeWidth={2} strokeLinejoin="round" />
-            {/* The outline to fit, over the flag so both stay readable where they overlap: rose while predicting, ink where it still misses */}
+            <polygon points={flagPoints(s, m)} fill={bandFill("violet", goal && !verdict?.correct ? 25 : 45)} stroke={violet} strokeWidth={2} strokeLinejoin="round" />
+            {/* The outline to fit, over the flag so both stay readable where they overlap: violet while predicting, ink where it still misses */}
             {stage === 3 && (
               <polygon
                 points={flagPoints(s, matrixOf(target, {}))}
                 fill="none"
-                stroke={missed ? MISS : rose}
+                stroke={missed ? MISS : violet}
                 strokeWidth={2.5}
                 strokeDasharray="6 5"
                 className={missed ? "gb-march" : undefined}
@@ -306,14 +306,14 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
                 <Recipe s={s} m={m} p={recipe} />
               </g>
             )}
-            {revealed && <circle className="gb-snap" cx={s.x(image.x)} cy={s.y(image.y)} r={7.5} fill={rose} />}
+            {revealed && <circle className="gb-snap" cx={s.x(image.x)} cy={s.y(image.y)} r={7.5} fill={violet} />}
           </g>
         )}
       </g>
 
       {/* The two unit arrows where they land */}
       <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(iTip.x)} y2={s.y(iTip.y)} color={blue} width={5} />
-      <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(jTip.x)} y2={s.y(jTip.y)} color={amber} width={5} />
+      <Arrow x1={s.x(0)} y1={s.y(0)} x2={s.x(jTip.x)} y2={s.y(jTip.y)} color={emerald} width={5} />
 
       {/* Columns prediction: the learner's marker, and after a miss the gap to the true landing */}
       {columnsPredict && (
@@ -350,7 +350,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(rTipI.x), y: s.y(rTipI.y) }} color={blue} cursor="ew-resize" onDrag={(tip) => board.set("a", s.fromX(tip.x))} />
       )}
       {(board.can("b") || board.can("d")) && (
-        <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(rTipJ.x), y: s.y(rTipJ.y) }} color={amber} cursor={upCursor} onDrag={moveUp} />
+        <ArrowBody from={{ x: s.x(0), y: s.y(0) }} to={{ x: s.x(rTipJ.x), y: s.y(rTipJ.y) }} color={emerald} cursor={upCursor} onDrag={moveUp} />
       )}
       {board.can("a") && (
         <PlaneHandle x={s.x(rTipI.x)} y={s.y(rTipI.y)} color={blue} cursor="ew-resize" onDrag={(pt) => board.set("a", s.fromX(pt.x))} />
@@ -359,7 +359,7 @@ function Board({ spec, stage, values, target, verdict, anchorT, changed, guide, 
         <PlaneHandle
           x={s.x(rTipJ.x)}
           y={s.y(rTipJ.y)}
-          color={amber}
+          color={emerald}
           cursor={upCursor}
           onDrag={moveUp}
         />
@@ -400,8 +400,8 @@ export const matrixTransform: InteractiveDefinition = {
   predictionControls(spec) {
     if (modeOf(spec) === "columns") {
       return [
-        { variableName: "mx", label: "Across", min: -5, max: 5, step: 1, colorToken: "rose" },
-        { variableName: "my", label: "Up", min: -5, max: 5, step: 1, colorToken: "rose" },
+        { variableName: "mx", label: "Across", min: -5, max: 5, step: 1, colorToken: "violet" },
+        { variableName: "my", label: "Up", min: -5, max: 5, step: 1, colorToken: "violet" },
       ];
     }
     return spec.stage2Exploration.controls.map((c) => ({
