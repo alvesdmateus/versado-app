@@ -37,7 +37,7 @@ Versado teaches a subject through **short lessons you handle**. Every lesson has
 ## Features
 
 **Lessons**
-- **Courses** — Mathematics, Programming (Python) and Electronics, each a path of chapters and lessons
+- **Courses** — Mathematics, Programming (Python), Electronics and Artificial Intelligence, each a path of chapters and lessons
 - **Prediction before the answer** — A miss is drawn on the board: the piece you left out, not just "wrong"
 - **Practice that fades** — Watched, then helped, then alone
 - **Spaced review** — Finished lessons come back as prediction checks, scheduled with SM-2 and mixed between topics

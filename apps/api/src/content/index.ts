@@ -23,6 +23,7 @@ import {
   resistanceChapter,
   resistanceModules,
 } from "./electronics";
+import { aiTrack, learningChapter, learningModules } from "./ai";
 
 /**
  * Versioned Course (track) → Chapter → Module content, validated against the
@@ -51,6 +52,10 @@ const SOURCES = [
       { chapter: devBoardsChapter, modules: devBoardsModules },
       { chapter: buildsChapter, modules: buildsModules },
     ],
+  },
+  {
+    track: aiTrack,
+    chapters: [{ chapter: learningChapter, modules: learningModules }],
   },
 ];
 

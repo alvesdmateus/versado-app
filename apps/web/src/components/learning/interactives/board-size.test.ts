@@ -10,7 +10,7 @@ const contentPath = "../../../../../api/src/content";
 const { loadLearningContent } = (await import(contentPath)) as { loadLearningContent: () => { modules: LearningModule[] }[] };
 const lessons = loadLearningContent()
   .flatMap((course) => course.modules)
-  .filter((m) => m.chapterId === "math-algebra" || m.chapterId === "math-calculus");
+  .filter((m) => m.chapterId === "math-algebra" || m.chapterId === "math-calculus" || m.chapterId === "ai-learning");
 
 /** Height over width of the board as drawn: at one width on screen, this is its height. */
 const shape = ({ interactive, spec }: LearningModule, stage: ModuleStage, target = spec.stage3Prediction.target) => {

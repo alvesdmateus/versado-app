@@ -45,6 +45,11 @@
       "body": "Monta un circuito en una protoboard y descubre por qué no se enciende la luz. Un capítulo por ahora.",
       "imageAlt": "Una protoboard con una batería y un LED encendido."
     },
+    "artificial-intelligence": {
+      "title": "Inteligencia artificial",
+      "body": "Mira cómo aprende una máquina: ajusta una regla a ejemplos, cuenta sus fallos y baja paso a paso hasta una mejor. Un capítulo por ahora.",
+      "imageAlt": "Una bola en la ladera de un valle, con una flecha que muestra su próximo paso hacia abajo."
+    },
     "english": "Por ahora las lecciones están en inglés. Los menús están en tu idioma."
   },
   "close": {

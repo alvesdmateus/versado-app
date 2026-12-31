@@ -179,6 +179,21 @@
         "bothEnds": "As duas pontas",
         "middleAndEnd": "Meio e uma ponta",
         "middleOnly": "Só o meio"
+      },
+      "rule-fit": {
+        "flat": "Plana",
+        "straight": "Reta",
+        "oneBend": "Uma curva",
+        "everyDot": "Por todos os pontos"
+      },
+      "downhill": {
+        "left": "Esquerda",
+        "right": "Direita",
+        "short": "Passo curto",
+        "long": "Passo longo",
+        "farUp": "Ainda no alto",
+        "bottom": "No fundo",
+        "out": "Saiu do vale"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -538,7 +553,21 @@
       "wiperOnly": "Só a perna do meio do botão está ligada.",
       "sameLegs": "As três pernas do botão estão na mesma coluna.",
       "notWired": "O botão ainda não está ligado."
-    }
+    },
+    "examplesAt": "Os exemplos estão em {{list}}.",
+    "newDay": "O novo dia está em {{x}} na horizontal.",
+    "ruleGaps": "As distâncias da regra até os exemplos são {{list}}.",
+    "ruleStart": "A regra começa em 0 na horizontal, 0 na vertical.",
+    "freshAt": "Os novos dias estão em {{list}}.",
+    "bendGap": "Nos novos dias, sua regra erra por {{yours}} quadradinhos; a melhor das três erra por {{best}}.",
+    "tiltGap": "Os erros da sua regra enchem {{made}} quadradinhos; a melhor inclinação enche {{best}}.",
+    "fog": "A névoa esconde o vale. Sob a bola, um passo para a direita muda o chão em {{m}}.",
+    "fogFind": "A névoa esconde o vale. A bola está nele, e você pode movê-la.",
+    "ballNow": "A bola está em {{x}} na horizontal. Ali, um passo para a direita muda o chão em {{m}}.",
+    "groundAsks": "O chão pede um passo de {{step}}.",
+    "walkFirst": "A bola começa em {{x}} na horizontal e o fundo do vale está em {{low}}. O primeiro passo chega a {{next}}.",
+    "walkFind": "A bola começa em {{x}} na horizontal e o fundo do vale está em {{low}}. Ela dá seis passos.",
+    "walkGap": "Depois de seis passos, a bola está a {{n}} do fundo."
   },
   "carry": "Carregue esta seta. Ela começa em ({{x}}, {{y}}). As teclas de seta a movem, Enter escolhe o próximo lugar.",
   "pictures": {
@@ -597,5 +626,9 @@
   "tokens": {
     "tray": "Peças para as lacunas",
     "placed": "{{piece}}, colocada em {{slot}}"
+  },
+  "downhill": {
+    "total": "erro total",
+    "knob": "o botão"
   }
 }

@@ -30,6 +30,8 @@ import { calculusSlope } from "./CalculusSlope";
 import { calculusArea } from "./CalculusArea";
 import { nameBox } from "./NameBox";
 import { valueKinds } from "./ValueKinds";
+import { ruleFit } from "./RuleFit";
+import { downhill } from "./Downhill";
 import { breadboard } from "./breadboard";
 import { solidBoard } from "./solid";
 import { withAllSpeech } from "./spoken";
@@ -67,6 +69,8 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = withAllSpeech
   "calculus-area": calculusArea,
   "name-box": nameBox,
   "value-kinds": valueKinds,
+  "rule-fit": ruleFit,
+  downhill,
   breadboard,
   "solid-board": solidBoard,
 });

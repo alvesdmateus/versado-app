@@ -25,7 +25,7 @@ describe("learning content", () => {
   });
 
   it("keeps Algebra, Vectors & matrices, then Trig, Growth and Calculus in Mathematics", () => {
-    expect(content.map((c) => c.track.id)).toEqual(["mathematics", "programming", "electronics"]);
+    expect(content.map((c) => c.track.id)).toEqual(["mathematics", "programming", "electronics", "artificial-intelligence"]);
     expect(content[0]!.track).toMatchObject({ id: "mathematics", title: "Mathematics", domain: "mathematics" });
     expect(content[0]!.chapters.map((c) => c.id)).toEqual([
       "math-algebra",
@@ -98,6 +98,23 @@ describe("learning content", () => {
       expect({ lesson: m.id, status: m.status }).toEqual({ lesson: m.id, status: published.includes(m.id) ? "published" : "draft" });
       expect(m.interactive).toBe("breadboard");
       expect(m.spec.stage3Prediction.adaptiveFeedback.byKind).toBeDefined();
+    }
+  });
+
+  it("opens the Artificial Intelligence course with its first chapter, in teaching order", () => {
+    const ai = content.find((c) => c.track.id === "artificial-intelligence")!;
+    expect(ai.track).toMatchObject({ title: "Artificial Intelligence", status: "published" });
+    expect(ai.chapters.map((c) => [c.id, c.status])).toEqual([["ai-learning", "published"]]);
+    expect(ai.modules.map((m) => m.id)).toEqual(["ai-rule-01", "ai-misses-01", "ai-downhill-01", "ai-step-size-01", "ai-memorise-01"]);
+    expect(ai.modules.every((m) => m.status === "published")).toBe(true);
+  });
+
+  it("keeps the AI course's formal names for Stage 4", () => {
+    const FORMAL = /\b(weights?|cost|gradient|learning rate|overfit\w*|training|parameters?|slope)\b/i;
+    for (const { id, spec } of content.find((c) => c.track.id === "artificial-intelligence")!.modules) {
+      const { stage1Anchoring, stage2Exploration, stage3Prediction, practice } = spec;
+      const early = JSON.stringify([stage1Anchoring.caption, stage1Anchoring.pretrainingElements, stage2Exploration.prompt, stage2Exploration.first?.prompt, stage2Exploration.controls.map((c) => c.label), stage3Prediction.challengePrompt, stage3Prediction.adaptiveFeedback, practice!.items.map((i) => i.prompt)]);
+      expect({ id, formal: early.match(FORMAL)?.[0] }).toEqual({ id, formal: undefined });
     }
   });
 

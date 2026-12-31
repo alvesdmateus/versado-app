@@ -199,6 +199,47 @@ export const THUMBNAILS: Readonly<Record<string, ThumbnailSpec>> = {
     ],
     pegs: [[4, 0], [4, 2], [6, 2]],
   },
+  // Past days in a row, the rule through them, and where it meets a new day.
+  "ai-rule-01": {
+    guides: [{ points: [[0, 0], [0, 6], [6, 6]] }],
+    bands: [
+      { points: [[0, 6], [4, 2]], color: "violet" },
+      { points: [[5, 6], [5, 1]], color: "blue" },
+    ],
+    pegs: [[1, 5], [2, 4], [4, 2]],
+  },
+  // A miss above the rule and one below it, each with its square.
+  "ai-misses-01": {
+    fills: [
+      { points: rect(1, 1, 3, 3), color: "emerald" },
+      { points: rect(4, 3, 5, 4), color: "emerald" },
+    ],
+    guides: [{ points: [[0, 0], [0, 6], [6, 6]] }],
+    bands: [
+      { points: [[0, 3], [6, 3]], color: "violet" },
+      { points: [[1, 1], [1, 3]], color: "emerald", dashed: true },
+      { points: [[4, 4], [4, 3]], color: "emerald", dashed: true },
+    ],
+    pegs: [[1, 1], [4, 4]],
+  },
+  // A place on the slope, and the step it asks for.
+  "ai-downhill-01": {
+    curves: [{ from: [0, 0], bend: [3, 10], to: [6, 0] }],
+    bands: [{ points: [[1, 6], [3, 6]], color: "blue" }],
+    pegs: [[1, 3], [3, 5]],
+  },
+  // Steps that jump across the valley and land higher each time.
+  "ai-step-size-01": {
+    curves: [{ from: [0, 0], bend: [3, 12], to: [6, 0] }],
+    bands: [{ points: [[2, 5], [5, 3], [0, 0]], color: "blue" }],
+    pegs: [[2, 5], [5, 3], [0, 0]],
+  },
+  // A rule that touches every dot, beside the calm one that follows them.
+  "ai-memorise-01": {
+    guides: [{ points: [[0, 5], [6, 1]], dashed: true }],
+    bands: [{ points: [[0, 5], [1, 3], [2, 5], [3, 2], [4, 3], [5, 0], [6, 2]], color: "violet" }],
+    pegs: [[0, 5], [1, 3], [2, 5], [3, 2], [4, 3], [5, 0], [6, 2]],
+  },
 };
 
 export const hasThumbnail = (moduleId: string) => Object.hasOwn(THUMBNAILS, moduleId);

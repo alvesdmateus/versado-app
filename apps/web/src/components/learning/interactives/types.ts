@@ -195,7 +195,35 @@ export interface Verdict {
     // Value-kinds practice: what the two pieces the learner set did, when the task asked for something else.
     | "merged"
     | "joined"
-    | "bounced";
+    | "bounced"
+    // Artificial Intelligence boards (rule-fit, downhill): see apps/api/src/content/ai.ts.
+    /** Repeated the closest example's answer. */
+    | "nearest"
+    /** As much more out as went in. */
+    | "oneMore"
+    /** Repeated the last jump, whatever the distance. */
+    | "sameJump"
+    | "tilt"
+    /** Let misses above and below the rule make up for each other. */
+    | "cancelled"
+    /** Added the gaps without squaring them. */
+    | "lengths"
+    /** Squared after adding. */
+    | "sumSquared"
+    | "notLowest"
+    /** Picked the rule that has learned every example by heart. */
+    | "memorised"
+    | "tooStiff"
+    | "uphill"
+    | "tooBold"
+    | "tooShy"
+    | "notLevel"
+    /** Expected a bigger step to arrive sooner; it climbs out of the valley. */
+    | "biggerFaster"
+    /** Expected tiny steps to be at the bottom already. */
+    | "alwaysSettles"
+    /** Took crossing the bottom for climbing out. */
+    | "crossing";
 }
 
 export interface BoardProps {

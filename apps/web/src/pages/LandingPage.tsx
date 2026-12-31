@@ -7,7 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { usePageTitle } from "@/lib/page-title";
 import { SAMPLE_LESSON_PATH } from "@/lib/public-pages";
 
-const COURSES = ["mathematics", "programming", "electronics"] as const;
+const COURSES = ["mathematics", "programming", "electronics", "artificial-intelligence"] as const;
 
 const textLink = "inline-flex min-h-11 min-w-11 items-center font-semibold text-gb-ink underline-offset-4 hover:underline";
 
@@ -56,7 +56,7 @@ export function LandingPage() {
 
         <section className="gb-landing pt-16 lg:pt-28">
           <h2 className="pb-6 text-balance text-display">{t("courses.title")}</h2>
-          <ul className="grid gap-10 md:grid-cols-3 md:gap-6 lg:gap-8">
+          <ul className="grid gap-10 md:grid-cols-2 md:gap-x-6 lg:grid-cols-4">
             {COURSES.map((course) => (
               <li key={course}>
                 <CoursePicture course={course} alt={t(`courses.${course}.imageAlt`)} />

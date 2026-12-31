@@ -179,6 +179,21 @@
         "bothEnds": "Both ends",
         "middleAndEnd": "Middle and one end",
         "middleOnly": "Middle only"
+      },
+      "rule-fit": {
+        "flat": "Flat",
+        "straight": "Straight",
+        "oneBend": "One bend",
+        "everyDot": "Through every dot"
+      },
+      "downhill": {
+        "left": "Left",
+        "right": "Right",
+        "short": "Short step",
+        "long": "Long step",
+        "farUp": "Still far up",
+        "bottom": "At the bottom",
+        "out": "Climbed out"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -538,7 +553,21 @@
       "wiperOnly": "Only the knob's middle leg is joined.",
       "sameLegs": "All three legs of the knob sit in one column.",
       "notWired": "The knob is not wired on yet."
-    }
+    },
+    "examplesAt": "The examples are at {{list}}.",
+    "newDay": "The new day stands at {{x}} across.",
+    "ruleGaps": "The gaps from the rule to the examples are {{list}}.",
+    "ruleStart": "The rule starts at 0 across, 0 up.",
+    "freshAt": "The new days are at {{list}}.",
+    "bendGap": "On the new days your rule misses by {{yours}} tiles; the best of the three misses by {{best}}.",
+    "tiltGap": "Your rule's misses fill {{made}} tiles; the best tilt fills {{best}}.",
+    "fog": "Fog hides the valley. Under the ball, one step right changes the ground by {{m}}.",
+    "fogFind": "Fog hides the valley. The ball stands on it, and you can move it.",
+    "ballNow": "The ball is at {{x}} across. One step right changes the ground there by {{m}}.",
+    "groundAsks": "The ground asks for a step of {{step}}.",
+    "walkFirst": "The ball starts at {{x}} across and the valley's bottom is at {{low}}. The first step lands at {{next}}.",
+    "walkFind": "The ball starts at {{x}} across and the valley's bottom is at {{low}}. It takes six steps.",
+    "walkGap": "After six steps the ball is {{n}} from the bottom."
   },
   "carry": "Carry this arrow. It starts at ({{x}}, {{y}}). Arrow keys move it, Enter picks the next spot.",
   "pictures": {
@@ -597,5 +626,9 @@
   "tokens": {
     "tray": "Pieces for the blanks",
     "placed": "{{piece}}, placed in {{slot}}"
+  },
+  "downhill": {
+    "total": "total miss",
+    "knob": "the knob"
   }
 }
