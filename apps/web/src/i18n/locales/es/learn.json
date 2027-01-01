@@ -230,9 +230,9 @@
         "b": "B",
         "c": "C",
         "alike": "Todas igual",
-        "stays": "Se queda como está",
-        "added": "El dato se le suma",
-        "swapped": "El dato ocupa su lugar"
+        "stays": "Queda igual",
+        "added": "Se suma el dato",
+        "swapped": "El dato la cambia"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",

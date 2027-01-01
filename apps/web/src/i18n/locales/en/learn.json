@@ -230,9 +230,9 @@
         "b": "B",
         "c": "C",
         "alike": "All alike",
-        "stays": "It stays as it is",
-        "added": "The fact is added to it",
-        "swapped": "The fact takes its place"
+        "stays": "It stays",
+        "added": "Fact is added",
+        "swapped": "Fact replaces it"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",

@@ -338,7 +338,7 @@ export const wordArrows: InteractiveDefinition = {
     }
     const named = (keys: string[]) => Object.fromEntries(keys.map((k, i) => [i + 1, `lesson.choice.word-arrows.${k}`]));
     if (mode === 2) return [pick("pick", "Agrees most", [1, 2, 3, ALIKE], { choiceLabels: named(["a", "b", "c", "alike"]) })];
-    return [pick("end", "The arrow", [STAYS, ADDED, SWAPPED], { choiceLabels: named(["stays", "added", "swapped"]), columns: 1 })];
+    return [pick("end", "The arrow", [STAYS, ADDED, SWAPPED], { choiceLabels: named(["stays", "added", "swapped"]) })];
   },
   solve,
   evaluate(values, target, _tolerance, spec): Verdict {

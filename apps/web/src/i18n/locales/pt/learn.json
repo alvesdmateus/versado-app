@@ -230,9 +230,9 @@
         "b": "B",
         "c": "C",
         "alike": "Todas iguais",
-        "stays": "Fica como está",
-        "added": "O fato é somado a ela",
-        "swapped": "O fato toma o lugar dela"
+        "stays": "Fica igual",
+        "added": "Soma-se o fato",
+        "swapped": "O fato a troca"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",

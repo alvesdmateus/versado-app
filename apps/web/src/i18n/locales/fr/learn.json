@@ -230,9 +230,9 @@
         "b": "B",
         "c": "C",
         "alike": "Toutes pareil",
-        "stays": "Elle reste telle quelle",
-        "added": "Le fait s'y ajoute",
-        "swapped": "Le fait prend sa place"
+        "stays": "Elle reste",
+        "added": "Le fait s'ajoute",
+        "swapped": "Le fait la remplace"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",

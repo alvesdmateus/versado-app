@@ -230,9 +230,9 @@
         "b": "B",
         "c": "C",
         "alike": "Alle gleich",
-        "stays": "Er bleibt, wie er ist",
-        "added": "Der Fakt kommt hinzu",
-        "swapped": "Der Fakt ersetzt ihn"
+        "stays": "Er bleibt",
+        "added": "Fakt kommt dazu",
+        "swapped": "Fakt ersetzt ihn"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
