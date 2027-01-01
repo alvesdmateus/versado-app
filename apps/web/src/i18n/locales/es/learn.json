@@ -213,6 +213,17 @@
       },
       "digit-layers": {
         "unsure": "No lo sabe"
+      },
+      "blame-chain": {
+        "top": "Cable de arriba",
+        "middle": "Cable del medio",
+        "bottom": "Cable de abajo",
+        "all": "Todos igual"
+      },
+      "twin-valleys": {
+        "deep": "Las dos en el más hondo",
+        "each": "Una en cada valle",
+        "shallow": "Las dos en el menos hondo"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -605,7 +616,22 @@
     "singleWrong": "Días que la mejor frontera única deja en el lado equivocado: {{n}}.",
     "oneWorks": "Una sola frontera recta ya separa los días llenos de los huecos.",
     "digitGap": "Tu dígito recibe {{yours}} por ciento, la barra más larga {{best}} por ciento.",
-    "digitBest": "La barra más larga recibe {{best}} por ciento."
+    "digitBest": "La barra más larga recibe {{best}} por ciento.",
+    "chainTurn": "El mando gira {{n}}. Los enlaces hasta el fallo lo multiplican por {{list}}, uno tras otro.",
+    "chainFind": "Los enlaces multiplican el giro por {{list}}. El fallo debe cambiar {{want}}.",
+    "chainPart": "Antes del último enlace, el cambio es {{n}}.",
+    "shareAsk": "La luz debe cambiar {{gap}}. Las entradas traen, de arriba abajo, {{inputs}}. El grosor de los cables es {{wires}}.",
+    "shareFirst": "El cable de arriba cambia {{n}}.",
+    "shareGap": "De arriba abajo, los cables cambian {{list}}.",
+    "votes": "Los ejemplos piden {{list}}.",
+    "votesFind": "Los otros ejemplos piden {{list}}. El anillo está en {{want}}.",
+    "votesSum": "Los votos suman {{n}}.",
+    "twoValleys": "Dos valles: el más hondo está en {{deep}}, el otro en {{shallow}}, con la cima de la colina en {{hill}}.",
+    "ballsStart": "Las bolas empiezan en {{a}} y {{b}}.",
+    "ballOne": "La primera bola se detiene en {{n}}.",
+    "ballFind": "La bola debe llegar al valle más hondo.",
+    "ballsEnd": "Las bolas se detienen en {{a}} y {{b}}.",
+    "ballEnd": "La bola se detiene en {{a}}, al otro lado de la colina."
   },
   "carry": "Lleva esta flecha. Empieza en ({{x}}, {{y}}). Las teclas de flecha la mueven, Intro elige el siguiente lugar.",
   "pictures": {
@@ -683,5 +709,10 @@
       "lowerRight": "abajo a la derecha",
       "bottom": "abajo"
     }
+  },
+  "blame": {
+    "miss": "el fallo",
+    "light": "la luz",
+    "sum": "suma {{n}}"
   }
 }

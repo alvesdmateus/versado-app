@@ -213,6 +213,17 @@
       },
       "digit-layers": {
         "unsure": "Pas sûr"
+      },
+      "blame-chain": {
+        "top": "Fil du haut",
+        "middle": "Fil du milieu",
+        "bottom": "Fil du bas",
+        "all": "Tous pareil"
+      },
+      "twin-valleys": {
+        "deep": "Les deux dans la plus profonde",
+        "each": "Une dans chaque vallée",
+        "shallow": "Les deux dans la moins profonde"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -605,7 +616,22 @@
     "singleWrong": "Jours que la meilleure frontière seule laisse du mauvais côté : {{n}}.",
     "oneWorks": "Une seule frontière droite sépare déjà les jours pleins des jours creux.",
     "digitGap": "Ton chiffre reçoit {{yours}} pour cent, la barre la plus longue {{best}} pour cent.",
-    "digitBest": "La barre la plus longue reçoit {{best}} pour cent."
+    "digitBest": "La barre la plus longue reçoit {{best}} pour cent.",
+    "chainTurn": "Le bouton tourne de {{n}}. Les liens jusqu'à l'écart le multiplient par {{list}}, l'un après l'autre.",
+    "chainFind": "Les liens multiplient le tour par {{list}}. L'écart doit changer de {{want}}.",
+    "chainPart": "Avant le dernier lien, le changement est de {{n}}.",
+    "shareAsk": "La lumière doit changer de {{gap}}. Les entrées apportent, de haut en bas, {{inputs}}. L'épaisseur des fils est de {{wires}}.",
+    "shareFirst": "Le fil du haut change de {{n}}.",
+    "shareGap": "De haut en bas, les fils changent de {{list}}.",
+    "votes": "Les exemples demandent {{list}}.",
+    "votesFind": "Les autres exemples demandent {{list}}. L'anneau est à {{want}}.",
+    "votesSum": "La somme des votes est {{n}}.",
+    "twoValleys": "Deux vallées : la plus profonde est à {{deep}}, l'autre à {{shallow}}, et le sommet de la colline est à {{hill}}.",
+    "ballsStart": "Les balles partent de {{a}} et {{b}}.",
+    "ballOne": "La première balle s'arrête à {{n}}.",
+    "ballFind": "La balle doit atteindre la vallée la plus profonde.",
+    "ballsEnd": "Les balles s'arrêtent à {{a}} et {{b}}.",
+    "ballEnd": "La balle s'arrête à {{a}}, de l'autre côté de la colline."
   },
   "carry": "Transportez cette flèche. Elle part de ({{x}}, {{y}}). Les touches fléchées la déplacent, Entrée choisit l'endroit suivant.",
   "pictures": {
@@ -683,5 +709,10 @@
       "lowerRight": "en bas à droite",
       "bottom": "en bas"
     }
+  },
+  "blame": {
+    "miss": "l'écart",
+    "light": "la lumière",
+    "sum": "somme {{n}}"
   }
 }

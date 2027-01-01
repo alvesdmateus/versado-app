@@ -252,7 +252,21 @@ export interface Verdict {
     | "saysUnsure"
     /** Expected a network to need every dot of a digit. */
     | "needsExact"
-    | "otherStrokes";
+    | "otherStrokes"
+    /** Chapter 3 of the AI course: see `BlameChain.tsx` and `TwinValleys.tsx`. */
+    | "adds"
+    | "lastOnly"
+    | "equalShare"
+    | "silentToo"
+    | "thickest"
+    | "loudest"
+    | "lastSeen"
+    | "summed"
+    | "wrongWay"
+    | "alwaysLowest"
+    | "alwaysApart"
+    | "startIrrelevant"
+    | "wrongHill";
 }
 
 export interface BoardProps {

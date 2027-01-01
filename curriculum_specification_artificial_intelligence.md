@@ -1,7 +1,7 @@
 # Artificial Intelligence Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `artificial-intelligence` · **Domain:** `software`
-**Boards:** `rule-fit`, `downhill`, `neuron`, `neuron-border`, `digit-layers` (built); `blame-chain`, `token-cutter`, `word-arrows`, `attention`, `next-word` (planned)
+**Boards:** `rule-fit`, `downhill`, `neuron`, `neuron-border`, `digit-layers`, `blame-chain`, `twin-valleys` (built); `token-cutter`, `word-arrows`, `attention`, `next-word` (planned)
 **Content:** `apps/api/src/content/ai.ts` (chapter 1) and `ai-neurons.ts` (chapter 2), both published; each header is its board contract
 **Pedagogical sequence:** See it → Turn it → Predict it → Name it
 
@@ -37,7 +37,7 @@ Nothing here needs the Mathematics course. Someone who took it will recognise sl
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | 1 | Learning from examples | *A machine learns by missing a little less each time.* | 5 | `rule-fit`, `downhill` | **Published** |
 | 2 | Neurons and layers | *Simple parts, stacked, recognise messy things.* | 5 | `neuron`, `neuron-border`, `digit-layers` | **Published** |
-| 3 | How networks train | *One miss tells every knob which way to turn.* | 4 | `blame-chain`, `downhill` | Planned |
+| 3 | How networks train | *One miss tells every knob which way to turn.* | 4 | `blame-chain`, `twin-valleys` | **Published** |
 | 4 | Words and attention | *Words look at each other to find their meaning.* | 6 | `token-cutter`, `word-arrows`, `attention` | Planned |
 | 5 | Large language models | *Guess the next word, again and again.* | 5 | `next-word` | Planned |
 
@@ -254,15 +254,79 @@ and Stage 4 says so. The tidy "edges, then strokes" story is a hope, not what ev
 
 ---
 
-## Chapter 3 · How networks train (planned)
-**Used for:** understanding why training takes data, time and electricity, and why two runs differ.
+## Chapter 3 · How networks train
+**Tagline:** *One miss tells every knob which way to turn.*
+**Story:** the network from chapter 2 misses. The miss is traced back through the links, shared out over the wires,
+averaged over the examples, and rolled down to a valley.
+**Used for:** knowing why training takes data, time and electricity. **Limit:** two runs end in different places (3.4).
 
-| # | Lesson | Board | The idea | Named misses |
-| :-- | :-- | :-- | :-- | :-- |
-| 3.1 | Pass the blame back | `blame-chain` | A change travels link by link; the factors multiply | `adds`, `lastOnly` |
-| 3.2 | Loud inputs take more blame | `blame-chain` | A wire that carries a lot changes the result most | `equalShare`, `silentToo` |
-| 3.3 | Every example gets a vote | `blame-chain` | The average of a batch decides | `loudest`, `lastSeen` |
-| 3.4 | Where the ball ends up | `downhill` | Two starts, two valleys | `alwaysLowest`, `startIrrelevant` |
+A link's factor and an example's request are given, so they are emerald; what the machine changes is violet. The two
+balls differ by filled and hollow, never by colour alone.
+
+### Lesson 3.1 · Pass the blame back
+```yaml
+module_id: "ai-blame-01"
+board: "blame-chain"          # mode 1: chain
+target_skill: "A small change to an early knob reaches the miss through every link between them, and the links' factors multiply."
+stage_1_anchoring: "A knob turns a little. The arrow at the next stop is taller, and the one over the miss taller still."
+stage_2_exploration: { controls: [n (turn), f2 (second link)], first: n }
+stage_3_prediction_loop:
+  challenge_prompt: "The knob turns by 1. How far does the miss move?"
+  misconceptions:
+    adds: "The links' factors are added"
+    lastOnly: "Only the link before the miss is counted"
+stage_4_formalization: "slope = link₁ · link₂"   # backpropagation
+```
+
+### Lesson 3.2 · Loud inputs take more blame
+```yaml
+module_id: "ai-share-01"
+board: "blame-chain"          # mode 2: share
+target_skill: "A wire's share of the correction is the gap times what its input carried, so a silent input's wire does not change."
+stage_1_anchoring: "A lamp is too dim. An arrow grows on each wire: long where the input is full, none where it is empty."
+stage_2_exploration: { controls: [x1 (top input), gap], first: x1 }
+stage_3_prediction_loop:
+  challenge_prompt: "The lamp is too dim. Which wire should change most?"
+  misconceptions:
+    equalShare: "All wires are expected to change alike"
+    silentToo: "The wire of a silent input is changed"
+    thickest: "A thick wire is taken for a loud input"
+stage_4_formalization: "change = rate · gap · x"
+```
+In every task the thickest wire carries a quiet input, so weight and input cannot be confused by luck.
+
+### Lesson 3.3 · Every example gets a vote
+```yaml
+module_id: "ai-votes-01"
+board: "blame-chain"          # mode 3: votes
+target_skill: "Each example asks for its own change to a knob, and the knob follows the average of their requests."
+stage_1_anchoring: "One arrow pulls a knob far to the right. More arrive, some to the left, and the knob settles between."
+stage_2_exploration: { controls: [count (votes), v1 (first vote)], first: count }
+stage_3_prediction_loop:
+  challenge_prompt: "Three examples vote. Where does the knob go?"
+  misconceptions:
+    loudest: "The biggest vote is followed"
+    lastSeen: "The last vote is followed"
+    summed: "The votes are added but not shared out"
+stage_4_formalization: "step = average(v₁, v₂, v₃)"   # stochastic gradient descent
+```
+
+### Lesson 3.4 · Where the ball ends up
+```yaml
+module_id: "ai-valleys-01"
+board: "twin-valleys"
+target_skill: "Stepping downhill ends in the valley on the start's side of the hill, which need not be the deepest one."
+stage_1_anchoring: "Two balls on two slopes of the same land, a hill between them. Each comes to rest in its own valley."
+stage_2_exploration: { controls: [steps, at (start)], first: steps }
+stage_3_prediction_loop:
+  challenge_prompt: "Both balls roll downhill. Where do they end?"
+  misconceptions:
+    alwaysLowest: "The ball is expected to find the deepest valley"
+    alwaysApart: "Two starts are expected to mean two ends"
+    startIrrelevant: "The start is ignored"
+stage_4_formalization: "w₀ → local minimum"
+```
+It has its own board because `downhill` has one valley, and its fog and step sizes would only distract here.
 
 ## Chapter 4 · Words and attention (planned)
 **Used for:** translation, search and every chatbot.

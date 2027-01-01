@@ -213,6 +213,17 @@
       },
       "digit-layers": {
         "unsure": "Sem certeza"
+      },
+      "blame-chain": {
+        "top": "Fio de cima",
+        "middle": "Fio do meio",
+        "bottom": "Fio de baixo",
+        "all": "Todos iguais"
+      },
+      "twin-valleys": {
+        "deep": "As duas no mais fundo",
+        "each": "Uma em cada vale",
+        "shallow": "As duas no mais raso"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -605,7 +616,22 @@
     "singleWrong": "Dias que a melhor fronteira única deixa do lado errado: {{n}}.",
     "oneWorks": "Uma única fronteira reta já separa os dias cheios dos vazios.",
     "digitGap": "Seu dígito recebe {{yours}} por cento, a barra mais longa {{best}} por cento.",
-    "digitBest": "A barra mais longa recebe {{best}} por cento."
+    "digitBest": "A barra mais longa recebe {{best}} por cento.",
+    "chainTurn": "O botão gira {{n}}. As ligações até o erro multiplicam isso por {{list}}, uma depois da outra.",
+    "chainFind": "As ligações multiplicam o giro por {{list}}. O erro deve mudar {{want}}.",
+    "chainPart": "Antes da última ligação, a mudança é {{n}}.",
+    "shareAsk": "A luz deve mudar {{gap}}. As entradas trazem, de cima para baixo, {{inputs}}. A espessura dos fios é {{wires}}.",
+    "shareFirst": "O fio de cima muda {{n}}.",
+    "shareGap": "De cima para baixo, os fios mudam {{list}}.",
+    "votes": "Os exemplos pedem {{list}}.",
+    "votesFind": "Os outros exemplos pedem {{list}}. O anel está em {{want}}.",
+    "votesSum": "Os votos somam {{n}}.",
+    "twoValleys": "Dois vales: o mais fundo está em {{deep}}, o outro em {{shallow}}, com o topo do morro em {{hill}}.",
+    "ballsStart": "As bolas começam em {{a}} e {{b}}.",
+    "ballOne": "A primeira bola para em {{n}}.",
+    "ballFind": "A bola deve chegar ao vale mais fundo.",
+    "ballsEnd": "As bolas param em {{a}} e {{b}}.",
+    "ballEnd": "A bola para em {{a}}, do outro lado do morro."
   },
   "carry": "Carregue esta seta. Ela começa em ({{x}}, {{y}}). As teclas de seta a movem, Enter escolhe o próximo lugar.",
   "pictures": {
@@ -683,5 +709,10 @@
       "lowerRight": "embaixo à direita",
       "bottom": "embaixo"
     }
+  },
+  "blame": {
+    "miss": "o erro",
+    "light": "a luz",
+    "sum": "soma {{n}}"
   }
 }
