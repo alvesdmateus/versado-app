@@ -266,7 +266,22 @@ export interface Verdict {
     | "alwaysLowest"
     | "alwaysApart"
     | "startIrrelevant"
-    | "wrongHill";
+    | "wrongHill"
+    /** Chapter 4 of the AI course: see `TokenCutter.tsx`, `WordArrows.tsx` and `Attention.tsx`. */
+    | "wholeWords"
+    | "letters"
+    | "nearestWord"
+    | "samePair"
+    | "lengthOnly"
+    | "angleIgnored"
+    | "halfMatch"
+    | "replaces"
+    | "passesOver"
+    | "proportional"
+    | "winnerTakesAll"
+    | "neighbour"
+    | "peeks"
+    | "fixedMeaning";
 }
 
 export interface BoardProps {

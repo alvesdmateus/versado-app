@@ -224,6 +224,15 @@
         "deep": "Beide im tieferen Tal",
         "each": "In jedem Tal eine",
         "shallow": "Beide im flacheren Tal"
+      },
+      "word-arrows": {
+        "a": "A",
+        "b": "B",
+        "c": "C",
+        "alike": "Alle gleich",
+        "stays": "Er bleibt, wie er ist",
+        "added": "Der Fakt kommt hinzu",
+        "swapped": "Der Fakt ersetzt ihn"
       }
     },
     "predictionLost": "Deine Vorhersage wurde nicht gespeichert. Prüfe sie noch einmal, um abzuschließen.",
@@ -631,7 +640,26 @@
     "ballOne": "Die erste Kugel bleibt bei {{n}} liegen.",
     "ballFind": "Die Kugel soll das tiefere Tal erreichen.",
     "ballsEnd": "Die Kugeln bleiben bei {{a}} und {{b}} liegen.",
-    "ballEnd": "Die Kugel bleibt bei {{a}} liegen, auf der anderen Seite des Hügels."
+    "ballEnd": "Die Kugel bleibt bei {{a}} liegen, auf der anderen Seite des Hügels.",
+    "tokenText": "Der Text lautet: {{text}}. Die Maschine kennt die Stücke {{list}} und jeden einzelnen Buchstaben.",
+    "tokenFirst": "Das erste Wort wird zerlegt in {{list}}.",
+    "tokenCuts": "Die Schnitte ergeben {{list}}.",
+    "stepWords": "Der gezeichnete Schritt führt von {{a}} zu {{b}}, {{dx}} waagerecht und {{dy}} senkrecht. Das Wort mit dem Ring ist {{c}}, bei {{at}}. Darum herum liegen {{list}}.",
+    "wordAt": "{{word}} bei {{at}}",
+    "stepEnds": "Der Schritt endet nahe bei {{word}}.",
+    "arrowsAsk": "Der dicke Pfeil geht bis {{at}}. A geht bis {{a}}, B bis {{b}}, C bis {{c}}.",
+    "arrowFirst": "A erreicht {{n}} Punkte.",
+    "arrowScores": "Die Punkte von A, B und C sind {{list}}.",
+    "factName": "{{name}} erreicht {{x}} für {{first}} und {{y}} für {{last}}. Hinter der Grenze liegt der Fakt: {{fact}}. Zum Überqueren braucht es insgesamt mehr als {{t}}.",
+    "factSum": "Zusammen ergibt das {{n}}.",
+    "shareScores": "Die Punkte sind {{list}}.",
+    "shareRest": "Die anderen beiden Anteile sind {{list}} Prozent.",
+    "shareFind": "Der zweite und dritte Punktwert sind {{list}}. Der erste Anteil soll {{want}} Prozent sein.",
+    "sharesAre": "Die Anteile sind {{list}} Prozent.",
+    "lookText": "Der Satz lautet: {{text}}. Das umrahmte Wort ist {{word}}.",
+    "lookLater": "Spätere Wörter sind markiert: Sie zählen nicht.",
+    "lookGets": "{{word}} bekommt {{n}} Prozent des Blicks.",
+    "factBorder": "Von der Grenze aus gemessen steht er bei {{n}}."
   },
   "carry": "Trage diesen Pfeil. Er beginnt bei ({{x}}, {{y}}). Die Pfeiltasten bewegen ihn, die Eingabetaste wählt die nächste Stelle.",
   "pictures": {
@@ -714,5 +742,14 @@
     "miss": "der Fehler",
     "light": "das Licht",
     "sum": "Summe {{n}}"
+  },
+  "token": {
+    "count": "Stücke: {{n}}",
+    "known": "bekannte Stücke"
+  },
+  "attention": {
+    "score": "Punkte",
+    "share": "Anteil",
+    "meaning": "Bedeutung"
   }
 }

@@ -26,6 +26,7 @@ import {
 import { aiTrack, learningChapter, learningModules } from "./ai";
 import { neuronsChapter, neuronsModules } from "./ai-neurons";
 import { trainingChapter, trainingModules } from "./ai-training";
+import { attentionChapter, attentionModules } from "./ai-attention";
 
 /**
  * Versioned Course (track) → Chapter → Module content, validated against the
@@ -57,7 +58,7 @@ const SOURCES = [
   },
   {
     track: aiTrack,
-    chapters: [{ chapter: learningChapter, modules: learningModules }, { chapter: neuronsChapter, modules: neuronsModules }, { chapter: trainingChapter, modules: trainingModules }],
+    chapters: [{ chapter: learningChapter, modules: learningModules }, { chapter: neuronsChapter, modules: neuronsModules }, { chapter: trainingChapter, modules: trainingModules }, { chapter: attentionChapter, modules: attentionModules }],
   },
 ];
 

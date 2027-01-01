@@ -32,6 +32,9 @@ import { nameBox } from "./NameBox";
 import { valueKinds } from "./ValueKinds";
 import { ruleFit } from "./RuleFit";
 import { downhill } from "./Downhill";
+import { attention } from "./Attention";
+import { tokenCutter } from "./TokenCutter";
+import { wordArrows } from "./WordArrows";
 import { blameChain } from "./BlameChain";
 import { twinValleys } from "./TwinValleys";
 import { neuron } from "./Neuron";
@@ -81,6 +84,9 @@ export const INTERACTIVES: Record<string, InteractiveDefinition> = withAllSpeech
   "digit-layers": digitLayers,
   "blame-chain": blameChain,
   "twin-valleys": twinValleys,
+  "token-cutter": tokenCutter,
+  "word-arrows": wordArrows,
+  attention,
   breadboard,
   "solid-board": solidBoard,
 });
