@@ -1,8 +1,8 @@
 # Artificial Intelligence Curriculum Specification
 **Architecture reference:** `intuitive_interactive_learning.md` (the bible)
 **Course id:** `artificial-intelligence` · **Domain:** `software`
-**Boards:** `rule-fit`, `downhill`, `neuron`, `neuron-border`, `digit-layers`, `blame-chain`, `twin-valleys` (built); `token-cutter`, `word-arrows`, `attention`, `next-word` (planned)
-**Content:** `apps/api/src/content/ai.ts` (chapter 1) and `ai-neurons.ts` (chapter 2), both published; each header is its board contract
+**Boards:** `rule-fit`, `downhill`, `neuron`, `neuron-border`, `digit-layers`, `blame-chain`, `twin-valleys`, `token-cutter`, `word-arrows`, `attention` (built); `next-word` (planned)
+**Content:** `apps/api/src/content/ai.ts`, `ai-neurons.ts`, `ai-training.ts` and `ai-attention.ts` (chapters 1 to 4, published); each header is its board contract
 **Pedagogical sequence:** See it → Turn it → Predict it → Name it
 
 ---
@@ -38,7 +38,7 @@ Nothing here needs the Mathematics course. Someone who took it will recognise sl
 | 1 | Learning from examples | *A machine learns by missing a little less each time.* | 5 | `rule-fit`, `downhill` | **Published** |
 | 2 | Neurons and layers | *Simple parts, stacked, recognise messy things.* | 5 | `neuron`, `neuron-border`, `digit-layers` | **Published** |
 | 3 | How networks train | *One miss tells every knob which way to turn.* | 4 | `blame-chain`, `twin-valleys` | **Published** |
-| 4 | Words and attention | *Words look at each other to find their meaning.* | 6 | `token-cutter`, `word-arrows`, `attention` | Planned |
+| 4 | Words and attention | *Words look at each other to find their meaning.* | 6 | `token-cutter`, `word-arrows`, `attention` | **Published** |
 | 5 | Large language models | *Guess the next word, again and again.* | 5 | `next-word` | Planned |
 
 **25 lessons, 10 boards.** Each chapter is one story on the Trello board.
@@ -328,19 +328,118 @@ stage_4_formalization: "w₀ → local minimum"
 ```
 It has its own board because `downhill` has one valley, and its fog and step sizes would only distract here.
 
-## Chapter 4 · Words and attention (planned)
-**Used for:** translation, search and every chatbot.
+## Chapter 4 · Words and attention
+**Tagline:** *Words look at each other to find their meaning.*
+**Story:** one sentence on its way through a language model: cut into pieces, turned into arrows, compared, blended and
+topped up with facts.
+**Used for:** translation, search and every chatbot. **Limit:** the cuts and the facts are only what was learnt: an
+unknown word falls apart into letters (4.1), and a fact can be missing or wrong.
 
-| # | Lesson | Board | The idea | Named misses |
-| :-- | :-- | :-- | :-- | :-- |
-| 4.1 | Cut the text | `token-cutter` | Text becomes pieces, not always whole words | `wholeWords`, `letters` |
-| 4.2 | Words as arrows | `word-arrows` | Close arrows mean similar things; one step can carry one meaning | `nearestWord`, `wrongWay` |
-| 4.3 | Do two arrows agree? | `word-arrows` | Same way high, right angle zero, opposite negative | `lengthOnly`, `angleIgnored` |
-| 4.4 | From scores to shares | `attention` | Scores become shares that add up to one | `proportional`, `winnerTakesAll` |
-| 4.5 | Words look at each other | `attention` | A word leans another way in another sentence, and may not look ahead | `neighbour`, `peeks`, `fixedMeaning` |
-| 4.6 | Where facts live | `word-arrows` | A question, a threshold and an answer added to the arrow | `halfMatch`, `replaces` |
+Words that go in are blue; what was learnt (known pieces, steps, borders, facts) is violet; results are ink. The words
+on the boards are English examples in every app language, like the lessons themselves. Real models use thousands of
+directions where the boards draw two, learn their own scores, and run many looks side by side, most of them hard to
+read. The chapter's text says the first; the scores here are set by hand.
 
-Say that real models use thousands of directions, and that what one attention head does here is a simplification.
+### Lesson 4.1 · Cut the text
+```yaml
+module_id: "ai-tokens-01"
+board: "token-cutter"        
+target_skill: "A machine cuts text into the pieces it knows, which can be whole words, parts of words or single letters."
+stage_1_anchoring: "Cuts run through two strips of dots and leave pieces of uneven length."
+stage_2_exploration: { controls: [known (pieces on the shelf), sample (text)], first: known }
+stage_3_prediction_loop:
+  challenge_prompt: "How many pieces does the machine cut here?"
+  misconceptions:
+    wholeWords: "Words are counted"
+    letters: "Letters are counted"
+stage_4_formalization: "text → tokens"   # tokens
+```
+The board always takes the longest known piece from the left. Real cutters merge pieces in the order they learnt them,
+which mostly ends the same way.
+
+### Lesson 4.2 · Words as arrows
+```yaml
+module_id: "ai-words-01"
+board: "word-arrows"          # mode 1: step
+target_skill: "Words get places where nearness means likeness, and one step can carry the same change of meaning from word to word."
+stage_1_anchoring: "The same arrow fits from one dot, a second and a third."
+stage_2_exploration: { controls: [turn (step), from (start word)], first: turn }
+stage_3_prediction_loop:
+  challenge_prompt: "Take the same step from the ringed word. Where do you land?"
+  misconceptions:
+    wrongWay: "The step is taken backwards"
+    nearestWord: "The closest word is taken"
+    samePair: "The drawn step's own end is taken"
+stage_4_formalization: "city ≈ town + step"   # embedding
+```
+The answer lies close to where the step ends, never exactly on it, as in real models.
+
+### Lesson 4.3 · Do two arrows agree?
+```yaml
+module_id: "ai-agree-01"
+board: "word-arrows"          # mode 2: agree
+target_skill: "Two arrows score high when they point the same way, zero at a right angle, and below zero when they point apart."
+stage_1_anchoring: "One arrow swings away from another; its shadow shrinks to nothing, then grows backwards."
+stage_2_exploration: { controls: [x (across), y (up)], first: x }
+stage_3_prediction_loop:
+  challenge_prompt: "Which arrow agrees most with the thick one?"
+  misconceptions:
+    lengthOnly: "The longest arrow is taken"
+    angleIgnored: "Direction is ignored"
+stage_4_formalization: "score = a · b"   # dot product
+```
+In every task the longest arrow is not the best one.
+
+### Lesson 4.4 · From scores to shares
+```yaml
+module_id: "ai-shares-01"
+board: "attention"            # mode 1: shares
+target_skill: "Scores become shares that add up to one whole, and a small lead in score becomes a large lead in share."
+stage_1_anchoring: "Three rows of dots, each one shorter; beside them the first bar runs far ahead."
+stage_2_exploration: { controls: [s1 (first score), s2 (second score)], first: s1 }
+stage_3_prediction_loop:
+  challenge_prompt: "What share does the highest score get?"
+  misconceptions:
+    proportional: "The whole is split by the points themselves"
+    winnerTakesAll: "The highest score is given everything"
+    equalShare: "The whole is split evenly"
+    offTarget: "The bar misses the mark (the task to set a score)"
+stage_4_formalization: "share = softmax(score)"   # softmax
+```
+
+### Lesson 4.5 · Words look at each other
+```yaml
+module_id: "ai-look-01"
+board: "attention"            # mode 2: look
+target_skill: "A word shares its look out over the words before it, and the ones that matter most turn its meaning."
+stage_1_anchoring: "Lines run from one word to those before it, one far thicker, and its arrow tips over."
+stage_2_exploration: { controls: [who (word that looks), sentence], first: who }
+stage_3_prediction_loop:
+  challenge_prompt: "Which word does the framed one look at most?"
+  misconceptions:
+    neighbour: "The word just before is taken"
+    peeks: "A later word is taken"
+    fixedMeaning: "The word is taken to need no other"
+stage_4_formalization: "new = word + share · clue"   # attention, transformer
+```
+Looking back only is how models that write work; models that only read may look both ways.
+
+### Lesson 4.6 · Where facts live
+```yaml
+module_id: "ai-facts-01"
+board: "word-arrows"          # mode 3: fact
+target_skill: "A fact can be stored as a question with a border: an arrow that crosses it gets the answer added."
+stage_1_anchoring: "An arrow crosses into a hatched corner and a second one joins on at its tip."
+stage_2_exploration: { controls: [x (first name), y (surname)], first: x }
+stage_3_prediction_loop:
+  challenge_prompt: "What happens to this name's arrow?"
+  misconceptions:
+    halfMatch: "One part of the name is thought to be enough"
+    replaces: "The fact is thought to take the word's place"
+    passesOver: "The border is not noticed"
+stage_4_formalization: "out = word + fact"   # neurons that hold facts
+```
+How models store facts is still being studied, so the lesson says "seem to".
 
 ## Chapter 5 · Large language models (planned)
 **Used for:** writing, coding and summarising with help. **Limit:** a likely sentence is not a true one.

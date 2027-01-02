@@ -224,6 +224,15 @@
         "deep": "Las dos en el más hondo",
         "each": "Una en cada valle",
         "shallow": "Las dos en el menos hondo"
+      },
+      "word-arrows": {
+        "a": "A",
+        "b": "B",
+        "c": "C",
+        "alike": "Todas igual",
+        "stays": "Queda igual",
+        "added": "Se suma el dato",
+        "swapped": "El dato la cambia"
       }
     },
     "predictionLost": "Tu predicción no se guardó. Compruébala otra vez para terminar.",
@@ -631,7 +640,26 @@
     "ballOne": "La primera bola se detiene en {{n}}.",
     "ballFind": "La bola debe llegar al valle más hondo.",
     "ballsEnd": "Las bolas se detienen en {{a}} y {{b}}.",
-    "ballEnd": "La bola se detiene en {{a}}, al otro lado de la colina."
+    "ballEnd": "La bola se detiene en {{a}}, al otro lado de la colina.",
+    "tokenText": "El texto es: {{text}}. La máquina conoce los trozos {{list}} y cada letra suelta.",
+    "tokenFirst": "La primera palabra se corta en {{list}}.",
+    "tokenCuts": "Los cortes dejan {{list}}.",
+    "stepWords": "El paso dibujado lleva de {{a}} a {{b}}, {{dx}} en horizontal y {{dy}} en vertical. La palabra con anillo es {{c}}, en {{at}}. Alrededor están {{list}}.",
+    "wordAt": "{{word}} en {{at}}",
+    "stepEnds": "El paso termina cerca de {{word}}.",
+    "arrowsAsk": "La flecha gruesa va hasta {{at}}. A va hasta {{a}}, B hasta {{b}}, C hasta {{c}}.",
+    "arrowFirst": "A obtiene {{n}} puntos.",
+    "arrowScores": "Los puntos de A, B y C son {{list}}.",
+    "factName": "{{name}} alcanza {{x}} en {{first}} y {{y}} en {{last}}. Tras la frontera está el dato: {{fact}}. Para cruzarla hace falta más de {{t}} en total.",
+    "factSum": "Juntos suman {{n}}.",
+    "shareScores": "Los puntos son {{list}}.",
+    "shareRest": "Las otras dos partes son {{list}} por ciento.",
+    "shareFind": "La segunda y la tercera puntuación son {{list}}. La primera parte debe ser {{want}} por ciento.",
+    "sharesAre": "Las partes son {{list}} por ciento.",
+    "lookText": "La frase es: {{text}}. La palabra enmarcada es {{word}}.",
+    "lookLater": "Las palabras posteriores están marcadas: no cuentan.",
+    "lookGets": "{{word}} recibe el {{n}} por ciento de su mirada.",
+    "factBorder": "Medida desde la frontera, está en {{n}}."
   },
   "carry": "Lleva esta flecha. Empieza en ({{x}}, {{y}}). Las teclas de flecha la mueven, Intro elige el siguiente lugar.",
   "pictures": {
@@ -714,5 +742,14 @@
     "miss": "el fallo",
     "light": "la luz",
     "sum": "suma {{n}}"
+  },
+  "token": {
+    "count": "trozos: {{n}}",
+    "known": "trozos conocidos"
+  },
+  "attention": {
+    "score": "puntos",
+    "share": "parte",
+    "meaning": "sentido"
   }
 }

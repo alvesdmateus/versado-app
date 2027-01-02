@@ -224,6 +224,15 @@
         "deep": "Les deux dans la plus profonde",
         "each": "Une dans chaque vallée",
         "shallow": "Les deux dans la moins profonde"
+      },
+      "word-arrows": {
+        "a": "A",
+        "b": "B",
+        "c": "C",
+        "alike": "Toutes pareil",
+        "stays": "Elle reste",
+        "added": "Le fait s'ajoute",
+        "swapped": "Le fait la remplace"
       }
     },
     "predictionLost": "Votre prédiction n’a pas été enregistrée. Vérifiez-la encore une fois pour terminer.",
@@ -631,7 +640,26 @@
     "ballOne": "La première balle s'arrête à {{n}}.",
     "ballFind": "La balle doit atteindre la vallée la plus profonde.",
     "ballsEnd": "Les balles s'arrêtent à {{a}} et {{b}}.",
-    "ballEnd": "La balle s'arrête à {{a}}, de l'autre côté de la colline."
+    "ballEnd": "La balle s'arrête à {{a}}, de l'autre côté de la colline.",
+    "tokenText": "Le texte est : {{text}}. La machine connaît les morceaux {{list}} et chaque lettre seule.",
+    "tokenFirst": "Le premier mot est coupé en {{list}}.",
+    "tokenCuts": "Les coupes laissent {{list}}.",
+    "stepWords": "Le pas dessiné mène de {{a}} à {{b}}, {{dx}} en largeur et {{dy}} en hauteur. Le mot encerclé est {{c}}, en {{at}}. Autour se trouvent {{list}}.",
+    "wordAt": "{{word}} en {{at}}",
+    "stepEnds": "Le pas finit près de {{word}}.",
+    "arrowsAsk": "La flèche épaisse va jusqu'à {{at}}. A va jusqu'à {{a}}, B jusqu'à {{b}}, C jusqu'à {{c}}.",
+    "arrowFirst": "Le score de A est {{n}}.",
+    "arrowScores": "Les scores de A, B et C sont {{list}}.",
+    "factName": "{{name}} atteint {{x}} pour {{first}} et {{y}} pour {{last}}. Au-delà de la frontière se trouve le fait : {{fact}}. Pour la franchir, il faut plus de {{t}} au total.",
+    "factSum": "Ensemble, cela fait {{n}}.",
+    "shareScores": "Les scores sont {{list}}.",
+    "shareRest": "Les deux autres parts sont {{list}} pour cent.",
+    "shareFind": "Le deuxième et le troisième score sont {{list}}. La première part doit être de {{want}} pour cent.",
+    "sharesAre": "Les parts sont {{list}} pour cent.",
+    "lookText": "La phrase est : {{text}}. Le mot encadré est {{word}}.",
+    "lookLater": "Les mots suivants sont marqués : ils ne comptent pas.",
+    "lookGets": "{{word}} reçoit {{n}} pour cent de son regard.",
+    "factBorder": "Mesurée depuis la frontière, elle est à {{n}}."
   },
   "carry": "Transportez cette flèche. Elle part de ({{x}}, {{y}}). Les touches fléchées la déplacent, Entrée choisit l'endroit suivant.",
   "pictures": {
@@ -714,5 +742,14 @@
     "miss": "l'écart",
     "light": "la lumière",
     "sum": "somme {{n}}"
+  },
+  "token": {
+    "count": "morceaux : {{n}}",
+    "known": "morceaux connus"
+  },
+  "attention": {
+    "score": "score",
+    "share": "part",
+    "meaning": "sens"
   }
 }

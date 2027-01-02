@@ -316,6 +316,56 @@ export const THUMBNAILS: Readonly<Record<string, ThumbnailSpec>> = {
     bands: [{ points: [[0, 0], [1, 4], [2, 4], [3, 2], [4, 6], [5, 6], [6, 0]], color: "violet" }],
     pegs: [[1, 4], [5, 6]],
   },
+  // One strip, cut into pieces of uneven length.
+  "ai-tokens-01": {
+    fills: [
+      { points: rect(0, 2, 2, 2), color: "blue" },
+      { points: rect(3, 2, 1, 2), color: "blue" },
+      { points: rect(5, 2, 1, 2), color: "blue" },
+    ],
+  },
+  // The same step from two words.
+  "ai-words-01": {
+    bands: [
+      { points: [[0, 3], [3, 0]], color: "violet" },
+      { points: [[3, 6], [6, 3]], color: "violet" },
+    ],
+    pegs: [[0, 3], [3, 0], [3, 6], [6, 3]],
+  },
+  // An arrow, and how far it goes another one's way.
+  "ai-agree-01": {
+    guides: [{ points: [[4, 1], [4, 5]] }],
+    bands: [
+      { points: [[0, 5], [6, 5]], color: "blue" },
+      { points: [[0, 5], [4, 1]], color: "violet" },
+    ],
+    pegs: [[6, 5], [4, 1]],
+  },
+  // Three shares, the first far ahead.
+  "ai-shares-01": {
+    fills: [
+      { points: rect(0, 0, 6, 1), color: "blue" },
+      { points: rect(0, 2, 2, 1), color: "blue" },
+      { points: rect(0, 4, 1, 1), color: "blue" },
+    ],
+  },
+  // A word that looks back at an earlier one.
+  "ai-look-01": {
+    fills: [
+      { points: rect(0, 0, 3, 2), color: "blue" },
+      { points: rect(0, 4, 3, 2), color: "blue" },
+    ],
+    bands: [{ points: [[3, 5], [6, 5], [6, 1], [3, 1]], color: "violet" }],
+  },
+  // An arrow past a border, and the fact that joins on.
+  "ai-facts-01": {
+    guides: [{ points: [[1, 0], [6, 5]] }],
+    bands: [
+      { points: [[1, 6], [5, 1]], color: "blue" },
+      { points: [[5, 1], [2, 2]], color: "violet" },
+    ],
+    pegs: [[5, 1], [2, 2]],
+  },
 };
 
 export const hasThumbnail = (moduleId: string) => Object.hasOwn(THUMBNAILS, moduleId);

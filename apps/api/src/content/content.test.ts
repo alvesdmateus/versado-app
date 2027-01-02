@@ -101,18 +101,19 @@ describe("learning content", () => {
     }
   });
 
-  it("opens the Artificial Intelligence course with its three chapters, in teaching order", () => {
+  it("opens the Artificial Intelligence course with its four chapters, in teaching order", () => {
     const ai = content.find((c) => c.track.id === "artificial-intelligence")!;
     expect(ai.track).toMatchObject({ title: "Artificial Intelligence", status: "published" });
-    expect(ai.chapters.map((c) => [c.id, c.status])).toEqual([["ai-learning", "published"], ["ai-neurons", "published"], ["ai-training", "published"]]);
+    expect(ai.chapters.map((c) => [c.id, c.status])).toEqual([["ai-learning", "published"], ["ai-neurons", "published"], ["ai-training", "published"], ["ai-attention", "published"]]);
     expect(ai.modules.map((m) => m.id)).toEqual(["ai-rule-01", "ai-misses-01", "ai-downhill-01", "ai-step-size-01", "ai-memorise-01",
       "ai-inputs-01", "ai-threshold-01", "ai-border-01", "ai-layers-01", "ai-digits-01",
-      "ai-blame-01", "ai-share-01", "ai-votes-01", "ai-valleys-01"]);
+      "ai-blame-01", "ai-share-01", "ai-votes-01", "ai-valleys-01",
+      "ai-tokens-01", "ai-words-01", "ai-agree-01", "ai-shares-01", "ai-look-01", "ai-facts-01"]);
     expect(ai.modules.every((m) => m.status === "published")).toBe(true);
   });
 
   it("keeps the AI course's formal names for Stage 4", () => {
-    const FORMAL = /\b(weights?|cost|gradient|learning rate|overfit\w*|training|parameters?|slope|bias|squash|sigmoid|activation|hidden layer|backprop\w*|batch\w*|stochastic|local minimum)\b/i;
+    const FORMAL = /\b(weights?|cost|gradient|learning rate|overfit\w*|training|parameters?|slope|bias|squash|sigmoid|activation|hidden layer|backprop\w*|batch\w*|stochastic|local minimum|tokens?|embeddings?|dot product|softmax|attention|transformers?)\b/i;
     for (const { id, spec } of content.find((c) => c.track.id === "artificial-intelligence")!.modules) {
       const { stage1Anchoring, stage2Exploration, stage3Prediction, practice } = spec;
       const early = JSON.stringify([stage1Anchoring.caption, stage1Anchoring.pretrainingElements, stage2Exploration.prompt, stage2Exploration.first?.prompt, stage2Exploration.controls.map((c) => c.label), stage3Prediction.challengePrompt, stage3Prediction.adaptiveFeedback, practice!.items.map((i) => i.prompt)]);

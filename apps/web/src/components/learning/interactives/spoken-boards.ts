@@ -4,6 +4,9 @@ import { formatOhms } from "./breadboard/geometry";
 import { biteOf, endHole, gateCodes, gateKind, loopAmps, modeDef, nearestStop, sameStrip, STRIP_COLUMN, stripTarget, type Scene } from "./breadboard/scenes";
 import { modeOf as areaModeOf } from "./MatrixArea";
 import { areaAt, edgeHeight, leftSum } from "./CalculusArea";
+import { looks, lookMode, percent as asPercent, scoresIn, sentenceOf, sharesOf as lookShares, topOf } from "./Attention";
+import { piecesOf, sampleOf, shelfOf } from "./TokenCutter";
+import { arrowMode, asked, ENOUGH, factOf, nameOf, offers, partsOf, placesOf, sceneOf, scoresOf, stepOf } from "./WordArrows";
 import { blameMode, inputsOf, linksOf, travel, votesOf, wireChanges } from "./BlameChain";
 import { bridgeSlope, slopeCase, slopeGraph } from "./CalculusSlope";
 import { angleDelta, floorArea, modeOf as trigModeOf, wallStrike } from "./CircleTrig";
@@ -1017,6 +1020,59 @@ const twinValleys: Spoken = {
   },
 };
 
+const tokenCutter: Spoken = {
+  problem: (c) => join(c.say("tokenText", { text: sampleOf(c.target).text, list: c.list(shelfOf(c.target)) }), c.target.part === 1 && c.say("tokenFirst", { list: c.list(piecesOf(c.target)[0]!) })),
+  gap: (c) => c.say("tokenCuts", { list: c.list(piecesOf(c.target).flat()) }),
+};
+
+const wordArrows: Spoken = {
+  problem: (c) => {
+    const p = c.target;
+    const mode = arrowMode(c.spec);
+    if (mode === 1) {
+      const { from, to, ask, answer, back, near } = placesOf(sceneOf(p));
+      const step = stepOf(sceneOf(p));
+      const around = [near, answer, back].sort((a, b) => a.word.localeCompare(b.word)).map(({ word, at: [x, y] }) => c.say("wordAt", { word, at: at(c, tenth(x), tenth(y)) }));
+      return c.say("stepWords", { a: from.word, b: to.word, dx: c.signed(step[0]), dy: c.signed(step[1]), c: ask.word, at: at(c, ...ask.at), list: c.list(around) });
+    }
+    if (mode === 2) {
+      const [a, b, d] = offers(p).map((o) => at(c, ...o));
+      return join(c.say("arrowsAsk", { at: at(c, ...asked(p)), a: a!, b: b!, c: d! }), p.one === 1 && c.say("arrowFirst", { n: c.num(scoresOf(p)[0]!) }));
+    }
+    const { first, last, fact } = factOf(p);
+    const [x, y] = partsOf(p);
+    return join(c.say("factName", { name: nameOf(p), x: c.num(x), y: c.num(y), first, last, fact, t: c.num(ENOUGH) }), p.sum === 1 && c.say("factSum", { n: c.num(x + y) }));
+  },
+  gap: (c) => {
+    const mode = arrowMode(c.spec);
+    if (mode === 1) return c.say("stepEnds", { word: sceneOf(c.target).answer });
+    if (mode === 2) return c.say("arrowScores", { list: c.list(scoresOf(c.target).map(c.num)) });
+    return c.say("factBorder", { n: c.signed(partsOf(c.target).reduce((a, b) => a + b, 0) - ENOUGH) });
+  },
+};
+
+const attention: Spoken = {
+  problem: (c) => {
+    const p = c.target;
+    if (lookMode(c.spec) === 2) {
+      const s = sentenceOf(p);
+      return join(c.say("lookText", { text: s.words.join(" "), word: s.words[s.asks]! }), p.later === 1 && c.say("lookLater"));
+    }
+    const scores = scoresIn(p);
+    if (p.build === 1) return c.say("shareFind", { list: c.list(scores.slice(1).map(c.num)), want: c.num(p.want ?? 0) });
+    const others = lookShares(scores).filter((_, i) => i !== topOf(scores)).map((v) => c.num(asPercent(v)));
+    return join(c.say("shareScores", { list: c.list(scores.map(c.num)) }), p.rest === 1 && c.say("shareRest", { list: c.list(others) }));
+  },
+  gap: (c) => {
+    if (lookMode(c.spec) === 2) {
+      const s = sentenceOf(c.target);
+      return c.say("lookGets", { word: s.words[s.helper]!, n: c.num(asPercent(looks(s, s.asks)[s.helper]!)) });
+    }
+    const scores = scoresIn(c.target.build === 1 ? { ...c.target, s1: c.values.s1 ?? 1 } : c.target);
+    return c.say("sharesAre", { list: c.list(lookShares(scores).map((v) => c.num(asPercent(v)))) });
+  },
+};
+
 /** Keyed like `INTERACTIVES`. A published lesson whose board is missing here fails `spoken.test.tsx`. */
 export const SPOKEN: Record<string, Spoken> = {
   "area-product": areaProduct,
@@ -1058,4 +1114,7 @@ export const SPOKEN: Record<string, Spoken> = {
   "digit-layers": digitLayers,
   "blame-chain": blameChain,
   "twin-valleys": twinValleys,
+  "token-cutter": tokenCutter,
+  "word-arrows": wordArrows,
+  attention,
 };

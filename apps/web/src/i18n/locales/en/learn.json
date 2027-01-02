@@ -224,6 +224,15 @@
         "deep": "Both in the deeper one",
         "each": "One in each valley",
         "shallow": "Both in the shallow one"
+      },
+      "word-arrows": {
+        "a": "A",
+        "b": "B",
+        "c": "C",
+        "alike": "All alike",
+        "stays": "It stays",
+        "added": "Fact is added",
+        "swapped": "Fact replaces it"
       }
     },
     "predictionLost": "Your prediction did not save. Check it once more to finish.",
@@ -631,7 +640,26 @@
     "ballOne": "The first ball rests at {{n}}.",
     "ballFind": "The ball should reach the deeper valley.",
     "ballsEnd": "The balls come to rest at {{a}} and {{b}}.",
-    "ballEnd": "The ball comes to rest at {{a}}, on the other side of the hill."
+    "ballEnd": "The ball comes to rest at {{a}}, on the other side of the hill.",
+    "tokenText": "The text is: {{text}}. The machine knows the pieces {{list}}, and every single letter.",
+    "tokenFirst": "The first word is cut into {{list}}.",
+    "tokenCuts": "The cuts leave {{list}}.",
+    "stepWords": "The drawn step leads from {{a}} to {{b}}, {{dx}} across and {{dy}} up. The ringed word is {{c}}, at {{at}}. Around it lie {{list}}.",
+    "wordAt": "{{word}} at {{at}}",
+    "stepEnds": "The step ends near {{word}}.",
+    "arrowsAsk": "The thick arrow goes to {{at}}. A goes to {{a}}, B to {{b}}, C to {{c}}.",
+    "arrowFirst": "A scores {{n}}.",
+    "arrowScores": "The scores of A, B and C are {{list}}.",
+    "factName": "{{name}} reaches {{x}} for {{first}} and {{y}} for {{last}}. Past the border lies the fact: {{fact}}. Crossing takes more than {{t}} in all.",
+    "factSum": "Together that makes {{n}}.",
+    "shareScores": "The scores are {{list}}.",
+    "shareRest": "The other two shares are {{list}} percent.",
+    "shareFind": "The second and third scores are {{list}}. The first share should be {{want}} percent.",
+    "sharesAre": "The shares are {{list}} percent.",
+    "lookText": "The sentence is: {{text}}. The framed word is {{word}}.",
+    "lookLater": "Later words are marked: they do not count.",
+    "lookGets": "{{word}} gets {{n}} percent of its look.",
+    "factBorder": "Measured from the border, it stands at {{n}}."
   },
   "carry": "Carry this arrow. It starts at ({{x}}, {{y}}). Arrow keys move it, Enter picks the next spot.",
   "pictures": {
@@ -714,5 +742,14 @@
     "miss": "the miss",
     "light": "the light",
     "sum": "sum {{n}}"
+  },
+  "token": {
+    "count": "pieces: {{n}}",
+    "known": "known pieces"
+  },
+  "attention": {
+    "score": "score",
+    "share": "share",
+    "meaning": "meaning"
   }
 }

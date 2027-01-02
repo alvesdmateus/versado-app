@@ -224,6 +224,15 @@
         "deep": "As duas no mais fundo",
         "each": "Uma em cada vale",
         "shallow": "As duas no mais raso"
+      },
+      "word-arrows": {
+        "a": "A",
+        "b": "B",
+        "c": "C",
+        "alike": "Todas iguais",
+        "stays": "Fica igual",
+        "added": "Soma-se o fato",
+        "swapped": "O fato a troca"
       }
     },
     "predictionLost": "Sua previsão não foi salva. Confira mais uma vez para terminar.",
@@ -631,7 +640,26 @@
     "ballOne": "A primeira bola para em {{n}}.",
     "ballFind": "A bola deve chegar ao vale mais fundo.",
     "ballsEnd": "As bolas param em {{a}} e {{b}}.",
-    "ballEnd": "A bola para em {{a}}, do outro lado do morro."
+    "ballEnd": "A bola para em {{a}}, do outro lado do morro.",
+    "tokenText": "O texto é: {{text}}. A máquina conhece os pedaços {{list}} e cada letra sozinha.",
+    "tokenFirst": "A primeira palavra é cortada em {{list}}.",
+    "tokenCuts": "Os cortes deixam {{list}}.",
+    "stepWords": "O passo desenhado leva de {{a}} a {{b}}, {{dx}} na horizontal e {{dy}} na vertical. A palavra com anel é {{c}}, em {{at}}. Em volta estão {{list}}.",
+    "wordAt": "{{word}} em {{at}}",
+    "stepEnds": "O passo termina perto de {{word}}.",
+    "arrowsAsk": "A seta grossa vai até {{at}}. A vai até {{a}}, B até {{b}}, C até {{c}}.",
+    "arrowFirst": "A faz {{n}} pontos.",
+    "arrowScores": "Os pontos de A, B e C são {{list}}.",
+    "factName": "{{name}} alcança {{x}} em {{first}} e {{y}} em {{last}}. Depois da fronteira está o fato: {{fact}}. Para cruzar é preciso mais de {{t}} no total.",
+    "factSum": "Juntos dão {{n}}.",
+    "shareScores": "Os pontos são {{list}}.",
+    "shareRest": "As outras duas partes são {{list}} por cento.",
+    "shareFind": "O segundo e o terceiro valor são {{list}}. A primeira parte deve ser {{want}} por cento.",
+    "sharesAre": "As partes são {{list}} por cento.",
+    "lookText": "A frase é: {{text}}. A palavra com moldura é {{word}}.",
+    "lookLater": "As palavras seguintes estão marcadas: não contam.",
+    "lookGets": "{{word}} recebe {{n}} por cento do olhar.",
+    "factBorder": "Medida a partir da fronteira, está em {{n}}."
   },
   "carry": "Carregue esta seta. Ela começa em ({{x}}, {{y}}). As teclas de seta a movem, Enter escolhe o próximo lugar.",
   "pictures": {
@@ -714,5 +742,14 @@
     "miss": "o erro",
     "light": "a luz",
     "sum": "soma {{n}}"
+  },
+  "token": {
+    "count": "pedaços: {{n}}",
+    "known": "pedaços conhecidos"
+  },
+  "attention": {
+    "score": "pontos",
+    "share": "parte",
+    "meaning": "sentido"
   }
 }
