@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.42](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.41...versado-v0.1.42) (2027-01-01)
+
+
+### Features
+
+* **web,api:** add the neurons chapter to the AI course ([#254](https://github.com/alvesdmateus/versado-app/issues/254)) ([2624a87](https://github.com/alvesdmateus/versado-app/commit/2624a87a1818e4e1c21256dc0af0f48a9621f1f9))
+* **web,api:** add the training chapter to the AI course ([#255](https://github.com/alvesdmateus/versado-app/issues/255)) ([0f24e41](https://github.com/alvesdmateus/versado-app/commit/0f24e4194d077c70eac5cded1a2ed3b1fbe2b0ce))
+* **web,api:** start the Artificial Intelligence course ([#252](https://github.com/alvesdmateus/versado-app/issues/252)) ([f3201b3](https://github.com/alvesdmateus/versado-app/commit/f3201b396823dc91192123b5e2500062547c4029))
+
 ## [0.1.41](https://github.com/alvesdmateus/versado-app/compare/versado-v0.1.40...versado-v0.1.41) (2026-12-31)
 
 
